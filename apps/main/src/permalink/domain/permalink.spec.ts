@@ -552,6 +552,48 @@ describe("Permalink", () => {
     });
   });
 
+  describe("official flag", () => {
+    it("is not official by default", () => {
+      expect(Permalink.create(baseInput()).isOfficial).toBe(false);
+    });
+
+    it("withOfficial() returns an official copy and leaves the receiver untouched", () => {
+      const permalink = Permalink.create(baseInput());
+
+      const official = permalink.withOfficial();
+
+      expect(official.isOfficial).toBe(true);
+      expect(permalink.isOfficial).toBe(false);
+    });
+
+    it("marks a published permalink as official", () => {
+      const published = Permalink.create(baseInput()).withPublishedUrl("https://example.com/p/a");
+
+      expect(published.withOfficial().isOfficial).toBe(true);
+    });
+
+    it("withoutOfficial() removes the flag from an unpublished permalink", () => {
+      const official = Permalink.create(baseInput()).withOfficial();
+
+      expect(official.withoutOfficial().isOfficial).toBe(false);
+    });
+
+    it("withoutOfficial() throws once the permalink is published", () => {
+      const published = Permalink.create(baseInput())
+        .withOfficial()
+        .withPublishedUrl("https://example.com/p/a");
+
+      expect(() => published.withoutOfficial()).toThrow(ValueError);
+    });
+
+    it("keeps the flag through other changes and a plain round trip", () => {
+      const official = Permalink.create(baseInput()).withOfficial().withSlug("official-one");
+
+      expect(official.isOfficial).toBe(true);
+      expect(Permalink.fromPlain(official.toPlain()).isOfficial).toBe(true);
+    });
+  });
+
   describe("copy() semantics", () => {
     const fullyPopulated = () =>
       Permalink.create({

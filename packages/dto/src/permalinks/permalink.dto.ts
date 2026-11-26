@@ -74,6 +74,7 @@ export const PermalinkDtoSchema = z
     presentationConfigurationId: z.uuid().nullable(),
     uniqueProductIdentifierId: z.uuid().nullable().default(null),
     gs1DataAttributes: Gs1DataAttributesSchema.nullable().default(null),
+    isOfficial: z.boolean().default(false),
     createdAt: DateTimeSchema,
     updatedAt: DateTimeSchema,
   })

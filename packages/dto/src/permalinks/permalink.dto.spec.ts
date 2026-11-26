@@ -673,3 +673,22 @@ describe("PermalinkPaginationDtoSchema", () => {
     expect(() => PermalinkPaginationDtoSchema.parse({ result: [] })).toThrow();
   });
 });
+
+describe("PermalinkDtoSchema isOfficial", () => {
+  const plain = {
+    id: configId,
+    passportId,
+    slug: null,
+    presentationConfigurationId: null,
+    createdAt: isoNow,
+    updatedAt: isoNow,
+  };
+
+  it("defaults to false for data written before the flag existed", () => {
+    expect(PermalinkDtoSchema.parse(plain).isOfficial).toBe(false);
+  });
+
+  it("keeps true", () => {
+    expect(PermalinkDtoSchema.parse({ ...plain, isOfficial: true }).isOfficial).toBe(true);
+  });
+});

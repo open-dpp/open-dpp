@@ -30,6 +30,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
     public readonly uniqueProductIdentifierId: string | null,
     public readonly gs1DataAttributes: Gs1DataAttributes | null,
     public readonly organizationId: string | null,
+    public readonly isOfficial: boolean,
   ) {}
 
   static create(data: {
@@ -99,6 +100,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
       uniqueProductIdentifierId,
       gs1DataAttributes,
       data.organizationId ?? null,
+      false,
     );
   }
 
@@ -120,6 +122,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
       parsed.uniqueProductIdentifierId,
       parsed.gs1DataAttributes,
       organizationId,
+      parsed.isOfficial,
     );
   }
 
@@ -135,6 +138,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
       uniqueProductIdentifierId: this.uniqueProductIdentifierId,
       gs1DataAttributes: this.gs1DataAttributes,
       organizationId: this.organizationId,
+      isOfficial: this.isOfficial,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };
@@ -168,6 +172,24 @@ export class Permalink implements IPersistable, HasCreatedAt {
       parseOrThrow(z.uuid(), presentationConfigurationId, "Permalink presentationConfigurationId");
     }
     return this.copy({ presentationConfigurationId });
+  }
+
+  /** Marks the permalink as the one of its passport that is published to the EU registry. */
+  withOfficial(): Permalink {
+    if (this.isOfficial) {
+      return this;
+    }
+    return this.copy({ isOfficial: true });
+  }
+
+  withoutOfficial(): Permalink {
+    if (!this.isOfficial) {
+      return this;
+    }
+    if (this.publishedUrl !== null) {
+      throw new ValueError("A published permalink cannot stop being the official one.");
+    }
+    return this.copy({ isOfficial: false });
   }
 
   private assertNotPublished(): void {
@@ -206,6 +228,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
       uniqueProductIdentifierId: string | null;
       gs1DataAttributes: Gs1DataAttributes | null;
       organizationId: string | null;
+      isOfficial: boolean;
     }>,
   ): Permalink {
     const s = {
@@ -221,6 +244,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
       uniqueProductIdentifierId: this.uniqueProductIdentifierId,
       gs1DataAttributes: this.gs1DataAttributes,
       organizationId: this.organizationId,
+      isOfficial: this.isOfficial,
       ...overrides,
     };
     return new Permalink(
@@ -236,6 +260,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
       s.uniqueProductIdentifierId,
       s.gs1DataAttributes,
       s.organizationId,
+      s.isOfficial,
     );
   }
 }
