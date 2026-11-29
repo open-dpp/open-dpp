@@ -282,10 +282,15 @@ describe("MediaService", () => {
       mockProcess.mockResolvedValue(processedPdf);
       mockS3Client.bucketExists.mockResolvedValue(true);
       mockS3Client.putObject.mockResolvedValue({ etag: "new-etag", versionId: "v2" });
-      mockMediaModel.findOneAndUpdate.mockResolvedValue(validMediaDoc);
+      let finishSave!: (saved: typeof validMediaDoc) => void;
+      mockMediaModel.findOneAndUpdate.mockReturnValue(
+        new Promise((resolve) => {
+          finishSave = resolve;
+        }),
+      );
       mockS3Client.removeObject.mockResolvedValue(undefined);
 
-      await service.uploadFileOfProductPassport(
+      const upload = service.uploadFileOfProductPassport(
         "new.pdf",
         Buffer.from("test"),
         "field-id",
@@ -293,6 +298,14 @@ describe("MediaService", () => {
         "replacer",
         "org-id",
       );
+
+      // While the save is still running, the media may yet keep its previous object.
+      await vi.waitFor(() => expect(mockMediaModel.findOneAndUpdate).toHaveBeenCalled());
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+
+      finishSave(validMediaDoc);
+      await upload;
 
       const newObjectName = mockS3Client.putObject.mock.calls[0][1];
       expect(newObjectName).toMatch(/^product-passport-files\/upid\/field-id-/);
@@ -306,9 +319,6 @@ describe("MediaService", () => {
       expect(mockS3Client.removeObject).toHaveBeenCalledWith(
         validMediaDoc.bucket,
         validMediaDoc.objectName,
-      );
-      expect(mockMediaModel.findOneAndUpdate.mock.invocationCallOrder[0]).toBeLessThan(
-        mockS3Client.removeObject.mock.invocationCallOrder[0],
       );
     });
 
