@@ -31,6 +31,22 @@ export type MediaProps = MediaCreationProps & {
 
 type MediaState = MediaProps & { updatedByUserId: string | null };
 
+/** Only what describes the file. An object that has more, such as a media, loses the rest. */
+function fileOf(file: MediaFileProps): MediaFileProps {
+  return {
+    title: file.title,
+    description: file.description,
+    mimeType: file.mimeType,
+    fileExtension: file.fileExtension,
+    size: file.size,
+    originalFilename: file.originalFilename,
+    bucket: file.bucket,
+    objectName: file.objectName,
+    eTag: file.eTag,
+    versionId: file.versionId,
+  };
+}
+
 export class Media {
   public readonly id: string;
   public readonly ownedByOrganizationId: string;
@@ -95,7 +111,7 @@ export class Media {
   withReplacedFile(file: MediaFileProps, replacedByUserId: string): Media {
     return new Media({
       ...this,
-      ...file,
+      ...fileOf(file),
       updatedByUserId: replacedByUserId,
       updatedAt: new Date(Date.now()),
     });

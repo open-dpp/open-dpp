@@ -88,6 +88,31 @@ describe("Media", () => {
       });
     });
 
+    it("takes only the file from another media, never its identity", () => {
+      const original = createManual();
+      vi.setSystemTime(REPLACED_AT);
+      const other = Media.create({
+        ...photo,
+        ownedByOrganizationId: "other-organization",
+        createdByUserId: "other-creator",
+        uniqueProductIdentifier: "other-upi",
+        dataFieldId: "other-field",
+      });
+
+      const replaced = original.withReplacedFile(other, "replacer");
+
+      expect(replaced).toMatchObject({
+        ...photo,
+        id: original.id,
+        createdByUserId: "creator",
+        ownedByOrganizationId: "organization",
+        uniqueProductIdentifier: "upi",
+        dataFieldId: "field",
+        createdAt: CREATED_AT,
+        updatedByUserId: "replacer",
+      });
+    });
+
     it("leaves the media it was called on unchanged", () => {
       const original = createManual();
       const before = { ...original };

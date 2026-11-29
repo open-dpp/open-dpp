@@ -10,7 +10,7 @@ import _ from "lodash";
 import { S3Error, Client as S3Client } from "minio";
 import type { MediaFileProps } from "../domain/media";
 import type { ProcessedMediaUpload } from "./media-upload/media-upload-processor";
-import { isDuplicateKeyErrorOnField } from "../../lib/mongo-errors";
+import { isDuplicateKeyErrorOnField, isRejectedWrite } from "../../lib/mongo-errors";
 import { Media } from "../domain/media";
 import { detectMediaProcessor } from "./media-upload/media-upload-processor";
 import { MediaDoc } from "./media.schema";
@@ -74,7 +74,6 @@ export class MediaService {
   private readonly bucketNameProfilePictures: string;
   private readonly pathDelimiter = "/";
   private readonly fallbackMediaVersionId = "unversioned";
-  private readonly logger = new Logger(MediaService.name);
 
   private readonly configService: EnvService;
   private mediaDoc: Model<MediaDoc>;
@@ -180,23 +179,19 @@ export class MediaService {
   }
 
   /**
-   * Removes the object of a media whose save failed. A save can fail after the media was written,
-   * so the object stays if the media points to it. It also stays if the media cannot be read:
-   * an unused object is better than a media that points to a missing file.
+   * Removes the object of a media whose save failed, but only if the media itself was refused, so
+   * that nothing was written. Any other failure leaves open whether the media was written: the
+   * database can apply a write after the connection was lost. The object then stays, because an
+   * unused object is better than a media that points to a missing file.
    */
-  private async removeObjectOfFailedSave(mediaId: string, object: StoredObject) {
-    const isReferenced = await this.mediaReferencesObject(mediaId, object).catch(
-      (error: unknown) => {
-        this.logger.error(
-          `Failed to read media ${mediaId} after its save failed, keeping object ${object.bucket}/${object.objectName}`,
-          error,
-        );
-        return true;
-      },
-    );
-    if (!isReferenced) {
-      await this.removeUnusedObjects([object]);
+  private async removeObjectOfFailedSave(mediaId: string, object: StoredObject, error: unknown) {
+    if (!isRejectedWrite(error)) {
+      this.logger.warn(
+        `Saving media ${mediaId} failed with an unknown outcome, keeping object ${objectKey(object)}`,
+      );
+      return;
     }
+    await this.removeUnusedObjects([object]);
   }
 
   /**
@@ -218,13 +213,6 @@ export class MediaService {
       );
       return duplicates;
     }
-  }
-
-  private async mediaReferencesObject(mediaId: string, object: StoredObject) {
-    const mediaDocument = await this.mediaDoc.findById(mediaId, { bucket: true, objectName: true });
-    return (
-      mediaDocument?.bucket === object.bucket && mediaDocument.objectName === object.objectName
-    );
   }
 
   /**
@@ -294,23 +282,24 @@ export class MediaService {
       return { media, replaced: found };
     } catch (error) {
       if (mayRetry && isDuplicatePassportFieldError(error)) {
-        return this.saveToCurrentMediaOfField(upload, media.id);
+        return this.saveToCurrentMediaOfField(upload);
       }
-      await this.removeObjectOfFailedSave(media.id, upload.file);
+      await this.removeObjectOfFailedSave(media.id, upload.file, error);
       throw error;
     }
   }
 
   /**
-   * Reads the field again after the index rejected the media `rejectedMediaId`, which was not
-   * written, and saves the upload into the media found now.
+   * Reads the field again after the index rejected a new media for it, and saves the upload into
+   * the media found now.
    */
-  private async saveToCurrentMediaOfField(upload: PassportFieldUpload, rejectedMediaId: string) {
+  private async saveToCurrentMediaOfField(upload: PassportFieldUpload) {
     const current = await this.findDppFiles(
       upload.dataFieldId,
       upload.uniqueProductIdentifier,
     ).catch(async (error: unknown) => {
-      await this.removeObjectOfFailedSave(rejectedMediaId, upload.file);
+      // The rejected media was not written, so no media points to the object.
+      await this.removeUnusedObjects([upload.file]);
       throw error;
     });
     return this.saveToPassportField(upload, current, false);
