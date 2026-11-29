@@ -1,5 +1,6 @@
 import type { Model } from "mongoose";
 import type { Buffer } from "node:buffer";
+import type { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
@@ -29,6 +30,9 @@ const MISSING_OBJECT_ERROR_CODES: ReadonlySet<string> = new Set(["NoSuchKey", "N
 function isMissingObjectError(error: unknown) {
   return error instanceof S3Error && MISSING_OBJECT_ERROR_CODES.has(error.code ?? "");
 }
+
+/** How many replacements of a file one download follows before it reports the missing object. */
+const MAX_FOLLOWED_REPLACEMENTS = 3;
 
 /** Where an object is stored in the bucket. */
 interface StoredObject {
@@ -377,22 +381,34 @@ export class MediaService {
 
   /**
    * A replacement removes the previous object once it is saved, so a media read just before that
-   * points to an object that is gone. The media is then read once more and, if it points to
-   * another object now, that one is opened.
+   * points to an object that is gone. The media is then read again and, if it points to another
+   * object now, that one is opened. The file may be replaced once more in the meantime, so this
+   * repeats for up to `MAX_FOLLOWED_REPLACEMENTS` replacements.
    */
   private async openFileOfMedia(findMedia: () => Promise<Media>) {
-    const media = await findMedia();
+    return this.openFileFollowingReplacements(
+      findMedia,
+      await findMedia(),
+      MAX_FOLLOWED_REPLACEMENTS,
+    );
+  }
+
+  private async openFileFollowingReplacements(
+    findMedia: () => Promise<Media>,
+    media: Media,
+    replacementsLeft: number,
+  ): Promise<{ stream: Readable; media: Media }> {
     try {
       return { stream: await this.getFilestreamOfMedia(media), media };
     } catch (error) {
-      if (!isMissingObjectError(error)) {
+      if (!isMissingObjectError(error) || replacementsLeft === 0) {
         throw error;
       }
       const current = await findMedia();
-      if (current.bucket === media.bucket && current.objectName === media.objectName) {
+      if (objectKey(current) === objectKey(media)) {
         throw error;
       }
-      return { stream: await this.getFilestreamOfMedia(current), media: current };
+      return this.openFileFollowingReplacements(findMedia, current, replacementsLeft - 1);
     }
   }
 

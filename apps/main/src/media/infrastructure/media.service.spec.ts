@@ -891,6 +891,38 @@ describe("MediaService", () => {
       expect(result.media.objectName).toBe("folder/upid/field-id-new");
     });
 
+    it("opens the latest file when the replacement was replaced again before it was opened", async () => {
+      mockMediaModel.findById
+        .mockResolvedValueOnce(validMediaDoc)
+        .mockResolvedValueOnce({ ...validMediaDoc, objectName: "folder/upid/field-id-second" })
+        .mockResolvedValueOnce({ ...validMediaDoc, objectName: "folder/upid/field-id-third" });
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.getObject
+        .mockRejectedValueOnce(new MockS3Error("NoSuchKey"))
+        .mockRejectedValueOnce(new MockS3Error("NoSuchKey"))
+        .mockResolvedValueOnce("latest stream");
+
+      const result = await service.getFilestreamById("id");
+
+      expect(result.stream).toBe("latest stream");
+      expect(result.media.objectName).toBe("folder/upid/field-id-third");
+    });
+
+    it("reports the missing object when the file is replaced again and again", async () => {
+      const missing = new MockS3Error("NoSuchKey");
+      let reads = 0;
+      mockMediaModel.findById.mockImplementation(async () => ({
+        ...validMediaDoc,
+        objectName: `folder/upid/field-id-${reads++}`,
+      }));
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.getObject.mockRejectedValue(missing);
+
+      await expect(service.getFilestreamById("id")).rejects.toBe(missing);
+      // The file it read first and three replacements, then it gives up.
+      expect(mockS3Client.getObject).toHaveBeenCalledTimes(4);
+    });
+
     it("reports the missing object when the media still points to it", async () => {
       const missing = new MockS3Error("NoSuchKey");
       mockMediaModel.findById.mockResolvedValue(validMediaDoc);
