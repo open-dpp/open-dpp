@@ -179,13 +179,19 @@ describe("MediaController", () => {
   }
 
   /** Stores the record of a file created at the given time, without a file in the object store. */
-  async function storeMedia(ownedByOrganizationId: string, title: string, createdAt: string) {
+  async function storeMedia(
+    ownedByOrganizationId: string,
+    title: string,
+    createdAt: string,
+    updatedByUserId: string | null = null,
+  ) {
     const id = randomUUID();
     await module.get(MediaService).save(
       Media.loadFromDb({
         id,
         ownedByOrganizationId,
         createdByUserId: "user-id",
+        updatedByUserId,
         title,
         description: title,
         mimeType: "image/png",
@@ -241,6 +247,19 @@ describe("MediaController", () => {
         cursor: expect.any(String),
         total_count: 3,
       });
+    });
+
+    it("tells who replaced a file, and null for a file that was never replaced", async () => {
+      const { organizationId, list } = await signInToNewOrganization();
+      await storeMedia(organizationId, "original.png", "2026-01-01T00:00:00.000Z");
+      await storeMedia(organizationId, "replaced.png", "2026-01-02T00:00:00.000Z", "replacer-id");
+
+      const response = await list().expect(200);
+
+      expect(response.body.result).toMatchObject([
+        { title: "replaced.png", updatedByUserId: "replacer-id" },
+        { title: "original.png", updatedByUserId: null },
+      ]);
     });
 
     it("continues after the cursor until every file was listed once", async () => {

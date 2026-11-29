@@ -122,6 +122,7 @@ export class Media {
       id: this.id,
       ownedByOrganizationId: this.ownedByOrganizationId,
       createdByUserId: this.createdByUserId,
+      updatedByUserId: this.updatedByUserId,
       title: this.title,
       description: this.description,
       mimeType: this.mimeType,
