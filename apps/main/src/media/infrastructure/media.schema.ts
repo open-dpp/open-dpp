@@ -14,7 +14,7 @@ export const MEDIA_COLLECTION = "media";
  * A passport field holds one media at most. Only media with both a passport and a field are
  * covered, so the media of the library, which have neither, are not. Databases that held
  * several media of a field before get the index from migration
- * `20261118180926-unique-passport-field-media`, which builds it with these same options.
+ * `20261129172857-unique-passport-field-media`, which builds it with these same options.
  */
 export const PASSPORT_FIELD_MEDIA_INDEX = {
   fields: { uniqueProductIdentifier: 1, dataFieldId: 1 },

@@ -7,7 +7,7 @@ import { EnvModule, EnvService } from "@open-dpp/env";
 import { generateMongoConfig } from "../../database/config";
 import { MEDIA_COLLECTION, MediaDbSchema } from "../../media/infrastructure/media.schema";
 import { expectMigrationToBeIdempotent } from "../../../test/utils.for.test";
-import { UniquePassportFieldMediaMigration } from "./20261118180926-unique-passport-field-media";
+import { UniquePassportFieldMediaMigration } from "./20261129172857-unique-passport-field-media";
 
 const PASSPORT_FIELD_INDEX_KEY = { uniqueProductIdentifier: 1, dataFieldId: 1 };
 

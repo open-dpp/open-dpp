@@ -29,7 +29,7 @@ type MediaDocument = { _id: string };
  */
 @Injectable()
 export class UniquePassportFieldMediaMigration implements Migration {
-  readonly id = "20261118180926-unique-passport-field-media";
+  readonly id = "20261129172857-unique-passport-field-media";
   private readonly logger = new Logger(UniquePassportFieldMediaMigration.name);
 
   constructor(@InjectConnection() private readonly connection: Connection) {}
