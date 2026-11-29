@@ -22,9 +22,9 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.0",
+    "@nestjs/common": "^12.6.2",
     "@nestjs/config": "^12.1.1",
-    "@nestjs/core": "^12.6.0",
+    "@nestjs/core": "^12.6.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
