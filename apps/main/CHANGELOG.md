@@ -1,5 +1,66 @@
 # @open-dpp/main
 
+## 7.5.2
+
+### Patch Changes
+
+- [#1272](https://github.com/open-dpp/open-dpp/pull/1272) [`8f88a51`](https://github.com/open-dpp/open-dpp/commit/8f88a510985095addc638a9793bcaacf1f134048) Thanks [@florianBieck](https://github.com/florianBieck)! - Update `zod` to 4.6.7, which is patched against the security advisory GHSA-mrhx-c7xc-m3w5: validating an oversized array, set or map could exhaust memory. What changes for API callers:
+
+  - **Date-times need seconds.** Request fields and query parameters that take an ISO 8601 date-time are rejected without seconds: send `2026-01-01T06:15:00Z`, not `2026-01-01T06:15Z`. This applies to `startDate` and `endDate` (listing passports and templates, the registry export, the activity history and its download, passport metrics) and to `createdAt` and `updatedAt` in an imported AAS export file. `xs:dateTime` property values are not affected: seconds stay optional there, so stored values keep loading.
+  - **Unknown keys get a new message.** An unknown key in the policy limits or in `defaultComponents` of a presentation configuration is still rejected, now with `Unrecognized key: "<key>"` instead of `Invalid key in record`. The error names the object, no longer the key, as its path. Policy limits that hold unknown keys only also report `At least one policy key must be provided`.
+  - GS1 data attributes keep their message, `"<key>" is not a known GS1 data-attribute AI`. Several unknown AIs now share one error on the map instead of one error each. A map with an unknown AI and an invalid value now reports both; before, the invalid value showed up only after the unknown AI was removed.
+  - Length limits on text count Unicode code points instead of UTF-16 code units, so an emoji counts once, not twice.
+
+  Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/main: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/dto: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/env: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/testing: `zod` ^4.4.3 → ^4.6.6
+
+## 7.5.1
+
+### Patch Changes
+
+- [#1274](https://github.com/open-dpp/open-dpp/pull/1274) [`6d01e73`](https://github.com/open-dpp/open-dpp/commit/6d01e73f997745197870522e655acbe9b49537a4) Thanks [@florianBieck](https://github.com/florianBieck)! - The bulk import reads every cell of a CSV file, column names included, as the text written in the file. A cell is only unquoted and trimmed. Before, cells were interpreted and rewritten:
+
+  - Numbers lost their form: `007` became `7`, the GTIN `04012345678901` lost its leading zero, `123456789012345678` became `123456789012345680`, `1e5` became `100000`, `50%` became `0.5` and a quoted `"1,5"` became `15`.
+  - Dates became serial numbers that depended on the server's time zone: `2024-01-31` became `45322` or `45322.041666666664`.
+  - `TRUE` became `true`, and a formula such as `=1+1` became an empty cell.
+
+  One notation to check in existing files: a cell written as `="007"` arrived as `007` and now arrives as written. Write `007` instead.
+
+  `.xlsx` files are read as before, with one exception: a date cell that the file stores as ISO text without a time zone offset (for example `2024-07-15T12:00:00`) was shifted by the server's UTC offset and now gives the same serial number on every server. A server that runs in UTC sees no difference.
+
+  The library that reads these files changes from `xlsx` 0.18.5, the last version published under that name on npm, to `@e965/xlsx` 0.20.3, which republishes the vendor's current release. It contains the fixes for two advisories rated high that affect 0.18.5: GHSA-4r6h-8v6p-xvw6 (prototype pollution) and GHSA-5pgg-2g8v-p4x9 (regular expression denial of service).
+
+## 7.5.0
+
+### Minor Changes
+
+- [#1236](https://github.com/open-dpp/open-dpp/pull/1236) [`668e1e1`](https://github.com/open-dpp/open-dpp/commit/668e1e16c6fdd3d95721de7f91c0130889cd12f4) Thanks [@florianBieck](https://github.com/florianBieck)! - The media library and the media picker load the media of the organization one page at a time: six files, newest first. Before, they loaded the info of every file the organization has. An upload shows the first page, where the new file comes first. After a delete the shown page is loaded again, and the previews of the files that stay do not request their files again. The grid has the previous/next bar of the other lists, with the number of all files.
+
+  Breaking: `GET /media/by-organization` no longer answers a bare array with every file. It takes the query parameters `limit` (1 to 100, 100 when absent) and `cursor` and answers `{ paging_metadata: { cursor, total_count }, result }` like the other list endpoints, newest first. The api-client method `media.getMediaInfoByOrganization` takes `{ limit, cursor }` and returns that page. The api-client type `MediaInfoDto` now comes from `@open-dpp/dto` and has every field the backend returns.
+
+  The buttons of the previous/next bar below every list have an accessible name and a tooltip. After a list loads its page again, for example when an API key was revoked, a later page that was opened before no longer repeats an entry or shows a wrong range.
+
+## 7.4.2
+
+## 7.4.1
+
+### Patch Changes
+
+- [#1263](https://github.com/open-dpp/open-dpp/pull/1263) [`ebb5c88`](https://github.com/open-dpp/open-dpp/commit/ebb5c88065974d6736876dda9430032d6f2bc482) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/throttler` ^6.7.1 → ^6.8.0
+
+- [#1265](https://github.com/open-dpp/open-dpp/pull/1265) [`b7723ed`](https://github.com/open-dpp/open-dpp/commit/b7723eda8996e67be57b3aa7b22126ae74cfd937) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/main: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/api-client: `axios` ^1.20.0 → ^1.21.1
+
 ## 7.4.0
 
 ### Minor Changes

@@ -1,5 +1,62 @@
 # @open-dpp/client
 
+## 7.5.2
+
+### Patch Changes
+
+- [#1272](https://github.com/open-dpp/open-dpp/pull/1272) [`8f88a51`](https://github.com/open-dpp/open-dpp/commit/8f88a510985095addc638a9793bcaacf1f134048) Thanks [@florianBieck](https://github.com/florianBieck)! - Update `zod` to 4.6.7, which is patched against the security advisory GHSA-mrhx-c7xc-m3w5: validating an oversized array, set or map could exhaust memory. What changes for API callers:
+
+  - **Date-times need seconds.** Request fields and query parameters that take an ISO 8601 date-time are rejected without seconds: send `2026-01-01T06:15:00Z`, not `2026-01-01T06:15Z`. This applies to `startDate` and `endDate` (listing passports and templates, the registry export, the activity history and its download, passport metrics) and to `createdAt` and `updatedAt` in an imported AAS export file. `xs:dateTime` property values are not affected: seconds stay optional there, so stored values keep loading.
+  - **Unknown keys get a new message.** An unknown key in the policy limits or in `defaultComponents` of a presentation configuration is still rejected, now with `Unrecognized key: "<key>"` instead of `Invalid key in record`. The error names the object, no longer the key, as its path. Policy limits that hold unknown keys only also report `At least one policy key must be provided`.
+  - GS1 data attributes keep their message, `"<key>" is not a known GS1 data-attribute AI`. Several unknown AIs now share one error on the map instead of one error each. A map with an unknown AI and an invalid value now reports both; before, the invalid value showed up only after the unknown AI was removed.
+  - Length limits on text count Unicode code points instead of UTF-16 code units, so an emoji counts once, not twice.
+
+  Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/main: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/dto: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/env: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/testing: `zod` ^4.4.3 → ^4.6.6
+
+## 7.5.1
+
+## 7.5.0
+
+### Minor Changes
+
+- [#1236](https://github.com/open-dpp/open-dpp/pull/1236) [`668e1e1`](https://github.com/open-dpp/open-dpp/commit/668e1e16c6fdd3d95721de7f91c0130889cd12f4) Thanks [@florianBieck](https://github.com/florianBieck)! - The media library and the media picker load the media of the organization one page at a time: six files, newest first. Before, they loaded the info of every file the organization has. An upload shows the first page, where the new file comes first. After a delete the shown page is loaded again, and the previews of the files that stay do not request their files again. The grid has the previous/next bar of the other lists, with the number of all files.
+
+  Breaking: `GET /media/by-organization` no longer answers a bare array with every file. It takes the query parameters `limit` (1 to 100, 100 when absent) and `cursor` and answers `{ paging_metadata: { cursor, total_count }, result }` like the other list endpoints, newest first. The api-client method `media.getMediaInfoByOrganization` takes `{ limit, cursor }` and returns that page. The api-client type `MediaInfoDto` now comes from `@open-dpp/dto` and has every field the backend returns.
+
+  The buttons of the previous/next bar below every list have an accessible name and a tooltip. After a list loads its page again, for example when an API key was revoked, a later page that was opened before no longer repeats an entry or shows a wrong range.
+
+## 7.4.2
+
+### Patch Changes
+
+- [#1268](https://github.com/open-dpp/open-dpp/pull/1268) [`e83cdf7`](https://github.com/open-dpp/open-dpp/commit/e83cdf748dbd310d6b2854f7f789e6e9e2f10ecf) Thanks [@florianBieck](https://github.com/florianBieck)! - Update dependencies:
+
+  - @open-dpp/client: `vue-tsc` ^3.3.11 → ^3.3.14 (dev)
+
+## 7.4.1
+
+### Patch Changes
+
+- [#1264](https://github.com/open-dpp/open-dpp/pull/1264) [`9ce3b1d`](https://github.com/open-dpp/open-dpp/commit/9ce3b1dfbbf0cf57c512944f20c916bd127584ed) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@vueuse/core` ^14.3.0 → ^14.4.0
+
+- [#1265](https://github.com/open-dpp/open-dpp/pull/1265) [`b7723ed`](https://github.com/open-dpp/open-dpp/commit/b7723eda8996e67be57b3aa7b22126ae74cfd937) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/main: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/api-client: `axios` ^1.20.0 → ^1.21.1
+
+- [#1266](https://github.com/open-dpp/open-dpp/pull/1266) [`e3ac8f4`](https://github.com/open-dpp/open-dpp/commit/e3ac8f47e3bf325fe115c05b81b4770a3870386a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `chart.js` ^4.5.1 → ^4.6.2
+
 ## 7.4.0
 
 ### Minor Changes

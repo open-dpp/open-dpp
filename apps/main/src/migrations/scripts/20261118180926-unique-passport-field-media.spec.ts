@@ -137,7 +137,8 @@ describe("UniquePassportFieldMediaMigration", () => {
     const schema = MediaDbSchema.clone().set("autoIndex", false).set("autoCreate", false);
     const model = connection.model(`media-${randomUUID()}`, schema, MEDIA_COLLECTION);
     const { toCreate, toDrop } = await model.diffIndexes();
-    expect(toCreate).toEqual([{ organizationName: 1, sectors: 1 }]);
+    // Whatever else the schema declares is still to build; the passport field's index is not.
+    expect(toCreate).not.toContainEqual(PASSPORT_FIELD_INDEX_KEY);
     expect(toDrop).toEqual([]);
     // Mongoose finds it in place when it builds the schema's indexes after the migration.
     await expect(model.createIndexes()).resolves.toBeUndefined();

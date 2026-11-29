@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/api-client",
-  "version": "7.4.0",
+  "version": "7.5.2",
   "description": "A client for my API",
   "keywords": [],
   "homepage": "https://github.com/open-dpp/open-dpp#readme",
@@ -44,12 +44,12 @@
   },
   "dependencies": {
     "@open-dpp/dto": "workspace:*",
-    "axios": "^1.20.0"
+    "axios": "^1.21.1"
   },
   "devDependencies": {
     "@open-dpp/testing": "workspace:*",
     "@rollup/plugin-typescript": "^12.3.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.10",
     "msw": "^2.15.0",
     "rollup": "^4.68.8",
     "rollup-plugin-dts": "^6.5.1",

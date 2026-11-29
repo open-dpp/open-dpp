@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/dto",
-  "version": "7.4.0",
+  "version": "7.5.2",
   "description": "",
   "keywords": [],
   "homepage": "https://github.com/open-dpp/open-dpp#readme",
@@ -26,7 +26,8 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./src/index.ts",
     "exports": {
       ".": {
         "types": "./src/index.ts",
@@ -34,8 +35,7 @@
       },
       "./package.json": "./package.json"
     },
-    "main": "./dist/index.js",
-    "types": "./src/index.ts"
+    "access": "public"
   },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
@@ -45,12 +45,12 @@
   },
   "dependencies": {
     "uuid": "^13.0.2",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tsconfig/node-lts": "^24.0.1",
     "@tsconfig/node-ts": "^23.6.5",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.10",
     "typescript": "~6.0.3"
   },
   "packageManager": "pnpm@11.29.0"
