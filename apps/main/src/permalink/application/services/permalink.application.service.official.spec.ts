@@ -38,6 +38,12 @@ import { PermalinkApplicationService } from "./permalink.application.service";
 
 describe("PermalinkApplicationService official flag on creation", () => {
   let module: TestingModule;
+  let service: PermalinkApplicationService;
+  let permalinks: PermalinkRepository;
+  let passportRepository: PassportRepository;
+  let presentationConfigurationRepository: PresentationConfigurationRepository;
+  let transactionService: TransactionService;
+  let brandingModel: Model<BrandingDoc>;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -72,14 +78,20 @@ describe("PermalinkApplicationService official flag on creation", () => {
       .compile();
     await module.init();
     await module.get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name)).syncIndexes();
+
+    service = module.get(PermalinkApplicationService);
+    permalinks = module.get(PermalinkRepository);
+    passportRepository = module.get(PassportRepository);
+    presentationConfigurationRepository = module.get(PresentationConfigurationRepository);
+    transactionService = module.get(TransactionService);
+    brandingModel = module.get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), {
+      strict: false,
+    });
   });
 
   afterAll(async () => {
     await module.close();
   });
-
-  const service = () => module.get(PermalinkApplicationService);
-  const permalinks = () => module.get(PermalinkRepository);
 
   async function seedPassport() {
     const passport = Passport.create({
@@ -91,16 +103,14 @@ describe("PermalinkApplicationService official flag on creation", () => {
         conceptDescriptions: [],
       }),
     });
-    await module.get(PassportRepository).save(passport);
+    await passportRepository.save(passport);
     return passport;
   }
 
   async function publish(passport: Passport) {
-    await module
-      .get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), { strict: false })
-      .create({ organizationId: passport.organizationId });
+    await brandingModel.create({ organizationId: passport.organizationId });
     passport.publish();
-    await module.get(PassportRepository).save(passport);
+    await passportRepository.save(passport);
   }
 
   async function seedConfig(passport: Passport) {
@@ -108,19 +118,19 @@ describe("PermalinkApplicationService official flag on creation", () => {
       organizationId: passport.organizationId,
       referenceId: passport.id,
     });
-    await module.get(PresentationConfigurationRepository).save(config);
+    await presentationConfigurationRepository.save(config);
     return config;
   }
 
   const createOpenDpp = (passport: Passport, makeOfficial?: boolean) =>
-    service().createOpenDppPermalink({
+    service.createOpenDppPermalink({
       passportId: passport.id,
       organizationId: passport.organizationId,
       makeOfficial,
     });
 
   const createGs1Link = (passport: Passport, makeOfficial?: boolean) =>
-    service().createGs1LinkPermalink({
+    service.createGs1LinkPermalink({
       passportId: passport.id,
       organizationId: passport.organizationId,
       uniqueProductIdentifierId: randomUUID(),
@@ -128,7 +138,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
     });
 
   async function officialIds(passport: Passport) {
-    return (await permalinks().findAllByPassportId(passport.id))
+    return (await permalinks.findAllByPassportId(passport.id))
       .filter((permalink) => permalink.isOfficial)
       .map((permalink) => permalink.id);
   }
@@ -199,7 +209,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
 
         await expect(create(passport, true)).rejects.toThrow(ConflictException);
 
-        expect(await permalinks().findAllByPassportId(passport.id)).toHaveLength(1);
+        expect(await permalinks.findAllByPassportId(passport.id)).toHaveLength(1);
       });
 
       it("makes the permalink official when the passport has no official one yet", async () => {
@@ -220,7 +230,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
     const created = await createOpenDpp(passport);
 
     expect(created.publishedUrl).not.toBeNull();
-    expect((await permalinks().findOneOrFail(created.id)).isOfficial).toBe(true);
+    expect((await permalinks.findOneOrFail(created.id)).isOfficial).toBe(true);
   });
 
   it("does not move the flag for permalinks created from configurations", async () => {
@@ -228,7 +238,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
     const first = await seedConfig(passport);
     const second = await seedConfig(passport);
 
-    const created = await service().createPermalinksForConfigs(
+    const created = await service.createPermalinksForConfigs(
       [first, second],
       passport.organizationId,
     );
@@ -242,7 +252,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
     const official = await createOpenDpp(passport);
     const config = await seedConfig(passport);
 
-    const [created] = await service().createPermalinksForConfigs([config], passport.organizationId);
+    const [created] = await service.createPermalinksForConfigs([config], passport.organizationId);
 
     expect(created.isOfficial).toBe(false);
     expect(await officialIds(passport)).toEqual([official.id]);
@@ -251,7 +261,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
   it("makes the default permalink of a passport official", async () => {
     const passport = await seedPassport();
 
-    const created = await service().ensureDefaultForPassport(passport);
+    const created = await service.ensureDefaultForPassport(passport);
 
     expect(created.isOfficial).toBe(true);
   });
@@ -261,8 +271,8 @@ describe("PermalinkApplicationService official flag on creation", () => {
     const first = await createOpenDpp(passport);
 
     await expect(
-      module.get(TransactionService).withTransaction(async (options) => {
-        await service().createOpenDppPermalink(
+      transactionService.withTransaction(async (options) => {
+        await service.createOpenDppPermalink(
           { passportId: passport.id, organizationId: passport.organizationId },
           options,
         );
@@ -271,7 +281,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
     ).rejects.toThrow("abort");
 
     expect(await officialIds(passport)).toEqual([first.id]);
-    expect(await permalinks().findAllByPassportId(passport.id)).toHaveLength(1);
+    expect(await permalinks.findAllByPassportId(passport.id)).toHaveLength(1);
   });
 
   it("ends with exactly one official permalink when the first ones are created concurrently", async () => {
@@ -279,7 +289,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
 
     await Promise.all(Array.from({ length: 5 }, () => createOpenDpp(passport)));
 
-    expect(await permalinks().findAllByPassportId(passport.id)).toHaveLength(5);
+    expect(await permalinks.findAllByPassportId(passport.id)).toHaveLength(5);
     expect(await officialIds(passport)).toHaveLength(1);
   });
 });

@@ -292,16 +292,21 @@ export class PermalinkApplicationService {
     return { permalink: frozen, publicUrl: frozen.publishedUrl as string };
   }
 
+  /**
+   * Freezes every permalink of the passport. A passport without any gets its default permalink
+   * first, so a published passport always has an official one.
+   */
   async freezeAllForPassport(passport: Passport, options?: DbSessionOptions): Promise<void> {
-    const permalinks = await this.permalinkRepository.findAllByPassportId(passport.id, options);
-    if (permalinks.length === 0) {
-      return;
-    }
-    const branding = await this.loadBranding(passport.organizationId);
-    const fallbackEnvUrl = await this.getPermalinkBaseUrl();
-    for (const permalink of permalinks) {
-      await this.freezePermalink(permalink, branding, fallbackEnvUrl, options);
-    }
+    await this.inTransaction(options, async (tx) => {
+      const existing = await this.permalinkRepository.findAllByPassportId(passport.id, tx);
+      const permalinks =
+        existing.length > 0 ? existing : [await this.ensureDefaultForPassport(passport, tx)];
+      const branding = await this.loadBranding(passport.organizationId);
+      const fallbackEnvUrl = await this.getPermalinkBaseUrl();
+      for (const permalink of permalinks) {
+        await this.freezePermalink(permalink, branding, fallbackEnvUrl, tx);
+      }
+    });
   }
 
   async loadBranding(organizationId: string): Promise<Branding> {
