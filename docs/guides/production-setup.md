@@ -144,6 +144,18 @@ OPEN_DPP_CLAMAV_URL=http://clamav-rest:9000
 
 ClamAV loads its signature database on start; plan for roughly 1–2 GB of RAM and a short delay before the first scan succeeds. While the scanner is unreachable, uploads are rejected with `The file was denied by our virus scanning system.`
 
+## Stopping the container
+
+When the container is stopped (`docker stop`, `docker compose down`, a redeploy), it receives `SIGTERM`. open-dpp then shuts down in this order:
+
+1. It stops taking new requests. New connections are refused, and a request on a connection that is already open (for example from the pool of a reverse proxy) gets `503 Service Unavailable`.
+2. It closes the AI chat connections. An answer that is still being generated is lost.
+3. It finishes the HTTP requests that are still running.
+4. It closes its MongoDB connection and exits with code 0.
+
+- **Allow enough time.** The container runtime kills the container when its grace period ends, and a request that is still running at that point is cut off. A connection that was busy when the signal arrived can stay open for up to 6 seconds after its last response (HTTP keep-alive), and open-dpp waits for it. If your instance serves requests that take longer than a few seconds, raise the grace period (`stop_grace_period` in Docker Compose, `terminationGracePeriodSeconds` in Kubernetes).
+- **Keep the image's default command.** If you set your own, run `/startup.sh` directly. Behind `sh -c` the signal does not reach open-dpp, and the container is killed when the grace period ends.
+
 ## OAuth Provider
 
 open-dpp can act as an OpenID Connect provider and OAuth 2.1 authorization server for **exactly one** operator-configured application, the **Trusted Client**: for example a landing page or billing portal that lets Users sign in with their open-dpp account. A User signs in once with open-dpp; the Trusted Client receives an id token and userinfo and may call the open-dpp API on the User's behalf with a short-lived access token. Because the operator chose the client, Users are never asked to consent to it.
