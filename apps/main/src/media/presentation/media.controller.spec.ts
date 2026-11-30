@@ -2,7 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import type { TestingModule } from "@nestjs/testing";
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { MongooseModule } from "@nestjs/mongoose";
@@ -443,6 +443,11 @@ describe("MediaController", () => {
   });
 
   describe("POST /media/dpp/:upi/:dataFieldId", () => {
+    // A test that fails before its upload reaches the bucket must not fail the next test's upload.
+    afterEach(() => {
+      bucketFailure.failNextUpload = false;
+    });
+
     it("serves a passport SVG with a sandboxing CSP", async () => {
       const upi = randomUUID();
       await upload(`/media/dpp/${upi}/logo`, SVG_WITH_SCRIPT, "logo.svg", "image/svg+xml").expect(
@@ -530,6 +535,8 @@ describe("MediaController", () => {
         "photo.png",
         "image/png",
       ).expect(500);
+      // The bucket took the failure, so the 500 is not that of an earlier step.
+      expect(bucketFailure.failNextUpload).toBe(false);
 
       const info = await request(app.getHttpServer())
         .get(`/media/dpp/${upi}/manual/info`)

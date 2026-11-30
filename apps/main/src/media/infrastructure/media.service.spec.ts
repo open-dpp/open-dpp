@@ -829,6 +829,12 @@ describe("MediaService", () => {
   });
 
   describe("getFilestreamOfProductPassport", () => {
+    // `vi.clearAllMocks` keeps queued `...Once` results; a test that fails early leaves them.
+    afterEach(() => {
+      mockMediaModel.find.mockReset();
+      mockS3Client.getObject.mockReset();
+    });
+
     it("should return stream and media", async () => {
       mockMediaModel.find.mockResolvedValue([validMediaDoc]);
       mockS3Client.bucketExists.mockResolvedValue(true);
@@ -866,6 +872,12 @@ describe("MediaService", () => {
   });
 
   describe("getFilestreamById", () => {
+    // `vi.clearAllMocks` keeps queued `...Once` results; a test that fails early leaves them.
+    afterEach(() => {
+      mockMediaModel.findById.mockReset();
+      mockS3Client.getObject.mockReset();
+    });
+
     it("should return stream and media", async () => {
       mockMediaModel.findById.mockResolvedValue(validMediaDoc);
       mockS3Client.bucketExists.mockResolvedValue(true);
