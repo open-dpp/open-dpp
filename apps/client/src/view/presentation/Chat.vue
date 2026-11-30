@@ -3,15 +3,18 @@ import { ChatBubbleOvalLeftEllipsisIcon, UserCircleIcon } from "@heroicons/vue/1
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { onMounted, ref } from "vue";
-import { useI18n } from "vue-i18n";
+import { Translation, useI18n } from "vue-i18n";
 import { MsgStatus, Sender, useAiAgentStore } from "../../stores/ai-agent";
+import { useInstanceSettingsStore } from "../../stores/instance-settings";
 
 const { t } = useI18n();
 const aiAgentStore = useAiAgentStore();
+const instanceSettingsStore = useInstanceSettingsStore();
 const input = ref("");
 
 onMounted(() => {
   aiAgentStore.connect();
+  instanceSettingsStore.fetchPublicSettings();
 });
 
 function getMessageColor(msgStatus: MsgStatus) {
@@ -81,5 +84,24 @@ function sanitizeMarkdown(text: string): string {
         @click="sendMessage"
       />
     </div>
+    <p class="text-ink-muted -mt-4 pl-10 text-xs" data-cy="ai-chat-disclaimer">
+      {{ t("presentation.aiChatDisclaimer") }}
+      <Translation
+        v-if="instanceSettingsStore.legalLinks.privacyPolicyUrl"
+        keypath="presentation.aiChatPrivacyHint"
+        tag="span"
+        scope="global"
+      >
+        <template #privacy>
+          <a
+            :href="instanceSettingsStore.legalLinks.privacyPolicyUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-ink underline"
+            >{{ t("legal.privacyPolicy") }}</a
+          >
+        </template>
+      </Translation>
+    </p>
   </div>
 </template>
