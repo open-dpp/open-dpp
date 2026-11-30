@@ -14,7 +14,11 @@ const input = ref("");
 
 onMounted(() => {
   aiAgentStore.connect();
-  instanceSettingsStore.fetchPublicSettings();
+  // Loaded settings are kept, the footer of the layout loads them too. A request which fails would
+  // clear them, and the link to the privacy policy with them.
+  if (instanceSettingsStore.settings === null) {
+    instanceSettingsStore.fetchPublicSettings();
+  }
 });
 
 function getMessageColor(msgStatus: MsgStatus) {
