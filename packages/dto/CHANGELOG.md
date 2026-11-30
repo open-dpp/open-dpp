@@ -1,5 +1,29 @@
 # @open-dpp/dto
 
+## 7.5.3
+
+### Patch Changes
+
+- [#1280](https://github.com/open-dpp/open-dpp/pull/1280) [`3dbe4d8`](https://github.com/open-dpp/open-dpp/commit/3dbe4d81fd376a53c926bdd48d391c56cf3ef6e0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1295](https://github.com/open-dpp/open-dpp/pull/1295) [`809ee9b`](https://github.com/open-dpp/open-dpp/commit/809ee9bb170ad575f356ffdacbf8ec235e7b6f16) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+
 ## 7.5.2
 
 ### Patch Changes

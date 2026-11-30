@@ -1,5 +1,42 @@
 # @open-dpp/client
 
+## 7.5.3
+
+### Patch Changes
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1283](https://github.com/open-dpp/open-dpp/pull/1283) [`067c9c3`](https://github.com/open-dpp/open-dpp/commit/067c9c3cb690fd2c1d128b6bd643b94c99d9b551) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `dompurify` ^3.4.18 → ^3.5.0
+  - @open-dpp/main: `dompurify` ^3.4.18 → ^3.5.0
+
+- [#1287](https://github.com/open-dpp/open-dpp/pull/1287) [`b498da5`](https://github.com/open-dpp/open-dpp/commit/b498da5471e4dc8d0b4211594d2c5bfe6d33367d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `motion` ^12.40.0 → ^12.43.0
+
+- [#1291](https://github.com/open-dpp/open-dpp/pull/1291) [`f42050d`](https://github.com/open-dpp/open-dpp/commit/f42050d4b40e4beeec18522a9dc5f03f5a118b05) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-router` ^5.1.0 → ^5.5.1
+
+- [#1298](https://github.com/open-dpp/open-dpp/pull/1298) [`abbb47a`](https://github.com/open-dpp/open-dpp/commit/abbb47a461319d8ad48ab10b03e9527f34c8ac02) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-i18n` ^11.4.23 → ^11.4.24
+
+- [#1299](https://github.com/open-dpp/open-dpp/pull/1299) [`d2cd23f`](https://github.com/open-dpp/open-dpp/commit/d2cd23f01f66a80304930d08b38344dd53e3f13f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-router` ^5.5.1 → ^5.5.3
+
+- [#1301](https://github.com/open-dpp/open-dpp/pull/1301) [`d06e298`](https://github.com/open-dpp/open-dpp/commit/d06e298fccc39166bab1b83cfd1c9360a7557ea1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vite` ^8.3.8 → ^8.4.0 (dev)
+
 ## 7.5.2
 
 ### Patch Changes
