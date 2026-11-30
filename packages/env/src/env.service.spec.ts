@@ -12,7 +12,7 @@ describe("EnvService.getTrustedClient", () => {
     OPEN_DPP_OAUTH_PROVIDER_ENABLED: true,
     OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID: "landing-page",
     OPEN_DPP_OAUTH_PROVIDER_CLIENT_SECRET: "landing-page-secret",
-    // validateEnv keeps the list as written; getTrustedClient() parses it
+    // envSchema keeps the list as written; getTrustedClient() parses it
     OPEN_DPP_OAUTH_PROVIDER_REDIRECT_URIS: "https://landing.example.com/auth/callback",
   };
 
