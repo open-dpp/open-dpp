@@ -127,6 +127,33 @@ describe("MediaService with a passport field in MongoDB", () => {
     expect(await mediaModel.countDocuments({ uniqueProductIdentifier })).toBe(1);
   });
 
+  it("leaves no file behind when the file is replaced while its media is deleted", async () => {
+    const uniqueProductIdentifier = randomUUID();
+    const media = await uploadToField(uniqueProductIdentifier, "user-a");
+    // The replacement runs after the delete read the media and before it deletes anything.
+    const findOneOrFail = service.findOneOrFail.bind(service);
+    const readBeforeReplacement = vi
+      .spyOn(service, "findOneOrFail")
+      .mockImplementationOnce(async (id) => {
+        const read = await findOneOrFail(id);
+        await uploadToField(uniqueProductIdentifier, "user-b");
+        return read;
+      });
+
+    try {
+      await service.deleteFileById(media.id);
+    } finally {
+      readBeforeReplacement.mockRestore();
+    }
+
+    expect(await mediaModel.countDocuments({ uniqueProductIdentifier })).toBe(0);
+    // Neither the replaced file nor its replacement stays in the bucket without a media.
+    const objectsOfField = [...objectStore.keys()].filter((key) =>
+      key.includes(`/${uniqueProductIdentifier}/`),
+    );
+    expect(objectsOfField).toEqual([]);
+  });
+
   it("stores any number of media without a passport field", async () => {
     const organizationId = randomUUID();
 

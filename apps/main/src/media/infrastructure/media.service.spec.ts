@@ -6,7 +6,11 @@ import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { MEDIA_UPLOAD_MIME_TYPES, ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import { ValueError } from "@open-dpp/exception";
+import {
+  ConcurrentModificationError,
+  NotFoundInDatabaseException,
+  ValueError,
+} from "@open-dpp/exception";
 import { Error as MongooseError, mongo } from "mongoose";
 import { Media } from "../domain/media";
 import { MediaDoc } from "./media.schema";
@@ -1022,41 +1026,123 @@ describe("MediaService", () => {
     });
   });
 
-  describe("removeById", () => {
-    it("should call deleteOne", async () => {
-      await service.removeById("id");
-      expect(mockMediaModel.deleteOne).toHaveBeenCalledWith({ _id: "id" });
-    });
-  });
-
   describe("deleteFileById", () => {
-    it("should remove object from storage and delete from db", async () => {
+    const replacedMediaDoc = { ...validMediaDoc, objectName: "folder/upid/field-id-new" };
+
+    // `vi.clearAllMocks` keeps queued `...Once` results; a test that fails early leaves them.
+    afterEach(() => {
+      mockMediaModel.findById.mockReset();
+      mockMediaModel.deleteOne.mockReset();
+      mockS3Client.removeObject.mockReset();
+    });
+
+    it("deletes the media that still points to the object it read, then removes the object", async () => {
       mockMediaModel.findById.mockResolvedValue(validMediaDoc);
+      let finishDelete!: (result: { deletedCount: number }) => void;
+      mockMediaModel.deleteOne.mockReturnValue(
+        new Promise((resolve) => {
+          finishDelete = resolve;
+        }),
+      );
       mockS3Client.removeObject.mockResolvedValue(undefined);
-      mockMediaModel.deleteOne.mockResolvedValue(undefined);
 
-      await service.deleteFileById("media-id");
+      const deletion = service.deleteFileById("media-id");
 
+      // While the media may still exist, its file stays.
+      await vi.waitFor(() => expect(mockMediaModel.deleteOne).toHaveBeenCalled());
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+
+      finishDelete({ deletedCount: 1 });
+      await deletion;
+
+      expect(mockMediaModel.deleteOne).toHaveBeenCalledWith({
+        _id: "media-id",
+        bucket: validMediaDoc.bucket,
+        objectName: validMediaDoc.objectName,
+      });
+      expect(mockS3Client.removeObject).toHaveBeenCalledTimes(1);
       expect(mockS3Client.removeObject).toHaveBeenCalledWith(
         validMediaDoc.bucket,
         validMediaDoc.objectName,
       );
-      expect(mockMediaModel.deleteOne).toHaveBeenCalledWith({ _id: "media-id" });
     });
 
-    it("should log a failed storage delete through the Logger and keep the record", async () => {
+    it("deletes the media with its new file when the file was replaced after the media was read", async () => {
+      mockMediaModel.findById
+        .mockResolvedValueOnce(validMediaDoc)
+        .mockResolvedValueOnce(replacedMediaDoc);
+      mockMediaModel.deleteOne
+        .mockResolvedValueOnce({ deletedCount: 0 })
+        .mockResolvedValueOnce({ deletedCount: 1 });
+      mockS3Client.removeObject.mockResolvedValue(undefined);
+
+      await service.deleteFileById("media-id");
+
+      expect(mockMediaModel.deleteOne).toHaveBeenLastCalledWith({
+        _id: "media-id",
+        bucket: replacedMediaDoc.bucket,
+        objectName: replacedMediaDoc.objectName,
+      });
+      // The replaced object is the replacement's to remove.
+      expect(mockS3Client.removeObject).toHaveBeenCalledTimes(1);
+      expect(mockS3Client.removeObject).toHaveBeenCalledWith(
+        replacedMediaDoc.bucket,
+        replacedMediaDoc.objectName,
+      );
+    });
+
+    it("reports a media that was deleted in the meantime as not found", async () => {
+      mockMediaModel.findById.mockResolvedValueOnce(validMediaDoc).mockResolvedValueOnce(null);
+      mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 0 });
+
+      await expect(service.deleteFileById("media-id")).rejects.toBeInstanceOf(
+        NotFoundInDatabaseException,
+      );
+      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+    });
+
+    it("reports a conflict when the file is replaced again and again", async () => {
+      let reads = 0;
+      mockMediaModel.findById.mockImplementation(async () => ({
+        ...validMediaDoc,
+        objectName: `folder/upid/field-id-${reads++}`,
+      }));
+      mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 0 });
+
+      await expect(service.deleteFileById("media-id")).rejects.toBeInstanceOf(
+        ConcurrentModificationError,
+      );
+      // The file it read first and three replacements, then it gives up.
+      expect(mockMediaModel.deleteOne).toHaveBeenCalledTimes(4);
+      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+    });
+
+    it("keeps the file when the media could not be deleted", async () => {
+      const databaseError = new Error("database unavailable");
+      mockMediaModel.findById.mockResolvedValue(validMediaDoc);
+      mockMediaModel.deleteOne.mockRejectedValue(databaseError);
+
+      await expect(service.deleteFileById("media-id")).rejects.toBe(databaseError);
+      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+    });
+
+    it("deletes the media and logs through the Logger when its file cannot be removed", async () => {
       const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
       const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
       const storageError = new Error("storage unavailable");
       mockMediaModel.findById.mockResolvedValue(validMediaDoc);
+      mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 1 });
       mockS3Client.removeObject.mockRejectedValue(storageError);
 
       await service.deleteFileById("media-id");
 
       expect(errorSpy).toHaveBeenCalledTimes(1);
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("media-id"), storageError);
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining(validMediaDoc.objectName),
+        storageError,
+      );
       expect(consoleSpy).not.toHaveBeenCalled();
-      expect(mockMediaModel.deleteOne).not.toHaveBeenCalled();
     });
   });
 });

@@ -6,7 +6,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { MEDIA_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import { NotFoundInDatabaseException } from "@open-dpp/exception";
+import { ConcurrentModificationError, NotFoundInDatabaseException } from "@open-dpp/exception";
 import _ from "lodash";
 import { S3Error, Client as S3Client } from "minio";
 import type { MediaFileProps } from "../domain/media";
@@ -31,7 +31,7 @@ function isMissingObjectError(error: unknown) {
   return error instanceof S3Error && MISSING_OBJECT_ERROR_CODES.has(error.code ?? "");
 }
 
-/** How many replacements of a file one download follows before it reports the missing object. */
+/** How many replacements of a file a download or a delete of its media follows before it gives up. */
 const MAX_FOLLOWED_REPLACEMENTS = 3;
 
 /** Where an object is stored in the bucket. */
@@ -135,17 +135,37 @@ export class MediaService {
     };
   }
 
-  async deleteFileById(id: string) {
-    const object = await this.findOneOrFail(id);
+  /**
+   * Deletes the media, then the object of its file. A replacement can give the media another
+   * object after it was read here. The media is therefore deleted only while it still points to
+   * the object that was read; otherwise it is read again, so that the object removed in the end
+   * is the one the deleted media pointed to and no replacement stays behind without a media.
+   * This repeats for up to `MAX_FOLLOWED_REPLACEMENTS` replacements.
+   */
+  async deleteFileById(id: string): Promise<void> {
+    await this.deleteMediaFollowingReplacements(id, MAX_FOLLOWED_REPLACEMENTS);
+  }
 
-    try {
-      await this.client.removeObject(object.bucket, object.objectName);
-    } catch (error) {
-      this.logger.error(`Failed to remove the stored file of media ${id}`, error);
-      return new Error("failed to delete media object");
+  private async deleteMediaFollowingReplacements(
+    id: string,
+    replacementsLeft: number,
+  ): Promise<void> {
+    const media = await this.findOneOrFail(id);
+    const { deletedCount } = await this.mediaDoc.deleteOne({
+      _id: id,
+      bucket: media.bucket,
+      objectName: media.objectName,
+    });
+    if (deletedCount > 0) {
+      await this.removeUnusedObjects([media]);
+      return;
     }
-
-    return this.removeById(id);
+    if (replacementsLeft === 0) {
+      throw new ConcurrentModificationError(
+        `Media ${id} could not be deleted, because its file kept being replaced`,
+      );
+    }
+    await this.deleteMediaFollowingReplacements(id, replacementsLeft - 1);
   }
 
   /** How a media describes a file that was just processed and stored in the bucket. */
@@ -512,10 +532,6 @@ export class MediaService {
   async findAll() {
     const mediaDocuments = await this.mediaDoc.find();
     return mediaDocuments.map((mediaDocument) => this.convertToDomain(mediaDocument));
-  }
-
-  async removeById(id: string) {
-    await this.mediaDoc.deleteOne({ _id: id });
   }
 
   /** One page of the organization's media, newest first, with the number of all its media. */
