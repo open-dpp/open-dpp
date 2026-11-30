@@ -64,6 +64,16 @@ describe("invitationSchema", () => {
     expect(savedInvitation.role).toBe(invitationData.role);
   });
 
+  it("deletes invitations once they have expired", async () => {
+    await InvitationModel.syncIndexes();
+
+    const indexes = await InvitationModel.collection.indexes();
+
+    const ttlIndex = indexes.find((index) => index.name === "expiresAt_1");
+    expect(ttlIndex?.key).toEqual({ expiresAt: 1 });
+    expect(ttlIndex?.expireAfterSeconds).toBe(0);
+  });
+
   it("should validate required fields", async () => {
     const invitation = new InvitationModel({});
 
