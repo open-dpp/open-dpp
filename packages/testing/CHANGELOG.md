@@ -1,5 +1,7 @@
 # @open-dpp/testing
 
+## 7.6.0
+
 ## 7.5.3
 
 ### Patch Changes

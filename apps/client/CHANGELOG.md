@@ -1,5 +1,11 @@
 # @open-dpp/client
 
+## 7.6.0
+
+### Minor Changes
+
+- [#1303](https://github.com/open-dpp/open-dpp/pull/1303) [`f73cf38`](https://github.com/open-dpp/open-dpp/commit/f73cf38be5eecc7543a95d8d8cc009acebd73d9f) Thanks [@Hentra](https://github.com/Hentra)! - The AI chat in the passport view now states below the input that answers come from an AI system (Art. 50(1) AI Act) and asks visitors not to enter personal data. When the instance has a privacy policy URL, the notice links to it.
+
 ## 7.5.3
 
 ### Patch Changes
