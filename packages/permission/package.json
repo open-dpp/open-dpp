@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/permission",
-  "version": "6.4.2",
+  "version": "7.5.3",
   "private": true,
   "description": "",
   "keywords": [],
@@ -17,17 +17,18 @@
     "./package.json": "./package.json"
   },
   "scripts": {
+    "build": "tsc --project tsconfig.build.json",
     "check-ts": "tsc --noEmit",
     "test": "vitest run",
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@casl/ability": "^6.8.1"
+    "@open-dpp/dto": "workspace:*"
   },
   "devDependencies": {
     "@tsconfig/node-lts": "^24.0.1",
-    "@tsconfig/node-ts": "^23.6.4",
+    "@tsconfig/node-ts": "^23.6.5",
     "typescript": "~6.0.3"
   },
-  "packageManager": "pnpm@11.28.9"
+  "packageManager": "pnpm@11.29.0"
 }

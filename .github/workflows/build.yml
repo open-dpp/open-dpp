@@ -23,7 +23,7 @@ jobs:
       NODE_VERSION: 26
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -49,10 +49,15 @@ jobs:
       - name: Type-check
         run: pnpm run check-ts
 
+      - name: Test CI scripts
+        run: node --test ".github/scripts/*.test.mjs"
+
   changeset:
+    # PR author, not github.actor: the actor is whoever pushed last, which on a
+    # Renovate PR can be a maintainer or the changeset bot.
     if: >-
       github.event_name == 'pull_request'
-      && github.actor != 'renovate[bot]'
+      && github.event.pull_request.user.login != 'renovate[bot]'
       && github.head_ref != 'changeset-release/main'
       && !contains(github.event.pull_request.labels.*.name, 'dependencies')
     runs-on: ubuntu-latest
@@ -60,7 +65,7 @@ jobs:
       NODE_VERSION: 26
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -136,7 +141,7 @@ jobs:
     steps:
       # Step 1: Checkout code
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Step 2: Install pnpm
       - name: Install pnpm
@@ -181,7 +186,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Prepare
         run: |

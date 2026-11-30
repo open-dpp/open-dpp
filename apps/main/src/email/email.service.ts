@@ -38,8 +38,8 @@ export class EmailService {
     Handlebars.registerPartial(name, content);
   }
 
-  async compileMjml(mjml: string) {
-    const { html } = mjml2html(mjml);
+  async compileMjml(mjml: string): Promise<string> {
+    const { html } = await mjml2html(mjml);
     return html;
   }
 

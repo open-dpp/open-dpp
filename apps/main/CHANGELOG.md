@@ -1,5 +1,383 @@
 # @open-dpp/main
 
+## 7.5.3
+
+### Patch Changes
+
+- [#1279](https://github.com/open-dpp/open-dpp/pull/1279) [`9f957b1`](https://github.com/open-dpp/open-dpp/commit/9f957b13c8fef258be64f7936a8328cbe94a98fe) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@rspack/core` ^2.3.3 → ^2.3.4 (dev)
+
+- [#1280](https://github.com/open-dpp/open-dpp/pull/1280) [`3dbe4d8`](https://github.com/open-dpp/open-dpp/commit/3dbe4d81fd376a53c926bdd48d391c56cf3ef6e0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+
+- [#1281](https://github.com/open-dpp/open-dpp/pull/1281) [`f222538`](https://github.com/open-dpp/open-dpp/commit/f222538ef273338ca7adb85f31d3f945543e972a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@langchain/core` ^1.5.0 → ^1.5.1
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1283](https://github.com/open-dpp/open-dpp/pull/1283) [`067c9c3`](https://github.com/open-dpp/open-dpp/commit/067c9c3cb690fd2c1d128b6bd643b94c99d9b551) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `dompurify` ^3.4.18 → ^3.5.0
+  - @open-dpp/main: `dompurify` ^3.4.18 → ^3.5.0
+
+- [#1284](https://github.com/open-dpp/open-dpp/pull/1284) [`3ce2c4a`](https://github.com/open-dpp/open-dpp/commit/3ce2c4a36e4059550bd072a0a90d6286589bd3fb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `express` ^5.2.1 → ^5.3.0
+
+- [#1285](https://github.com/open-dpp/open-dpp/pull/1285) [`b923b14`](https://github.com/open-dpp/open-dpp/commit/b923b1490c9642a3a06e95742ab59f21b21c482d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `langchain` ^1.4.4 → ^1.6.8
+
+- [#1289](https://github.com/open-dpp/open-dpp/pull/1289) [`02a5b5a`](https://github.com/open-dpp/open-dpp/commit/02a5b5a88dd5cf17f4d35b6edf94fc698f7a6848) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.0 → ^12.6.2
+
+- [#1290](https://github.com/open-dpp/open-dpp/pull/1290) [`2007964`](https://github.com/open-dpp/open-dpp/commit/20079646e538154d5dfa6936ac90b9354176771c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `nodemailer` ^10.2.1 → ^10.6.1
+
+- [#1295](https://github.com/open-dpp/open-dpp/pull/1295) [`809ee9b`](https://github.com/open-dpp/open-dpp/commit/809ee9bb170ad575f356ffdacbf8ec235e7b6f16) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+
+- [#1296](https://github.com/open-dpp/open-dpp/pull/1296) [`9472b2f`](https://github.com/open-dpp/open-dpp/commit/9472b2fd745679149dddb749f794bd431e88b888) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/mongoose` ^12.0.1 → ^12.0.2
+  - @open-dpp/testing: `@nestjs/mongoose` ^12.0.1 → ^12.0.2
+
+- [#1297](https://github.com/open-dpp/open-dpp/pull/1297) [`aade005`](https://github.com/open-dpp/open-dpp/commit/aade005f559cf6027b644d9a91d89e4d49f2ea3b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/swagger` ^12.1.2 → ^12.1.3
+
+- [#1300](https://github.com/open-dpp/open-dpp/pull/1300) [`347b15c`](https://github.com/open-dpp/open-dpp/commit/347b15c9e13f08ce801e1715f9cec66b01c15252) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.16 → ^12.0.17 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/env: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/testing: `@nestjs/core` ^12.6.2 → ^12.6.3
+
+- [#1302](https://github.com/open-dpp/open-dpp/pull/1302) [`29e24a8`](https://github.com/open-dpp/open-dpp/commit/29e24a86aed4034b08170c07356999bac626d4f9) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `jsonata` ^2.2.2 → ^2.3.0
+
+## 7.5.2
+
+### Patch Changes
+
+- [#1272](https://github.com/open-dpp/open-dpp/pull/1272) [`8f88a51`](https://github.com/open-dpp/open-dpp/commit/8f88a510985095addc638a9793bcaacf1f134048) Thanks [@florianBieck](https://github.com/florianBieck)! - Update `zod` to 4.6.7, which is patched against the security advisory GHSA-mrhx-c7xc-m3w5: validating an oversized array, set or map could exhaust memory. What changes for API callers:
+
+  - **Date-times need seconds.** Request fields and query parameters that take an ISO 8601 date-time are rejected without seconds: send `2026-01-01T06:15:00Z`, not `2026-01-01T06:15Z`. This applies to `startDate` and `endDate` (listing passports and templates, the registry export, the activity history and its download, passport metrics) and to `createdAt` and `updatedAt` in an imported AAS export file. `xs:dateTime` property values are not affected: seconds stay optional there, so stored values keep loading.
+  - **Unknown keys get a new message.** An unknown key in the policy limits or in `defaultComponents` of a presentation configuration is still rejected, now with `Unrecognized key: "<key>"` instead of `Invalid key in record`. The error names the object, no longer the key, as its path. Policy limits that hold unknown keys only also report `At least one policy key must be provided`.
+  - GS1 data attributes keep their message, `"<key>" is not a known GS1 data-attribute AI`. Several unknown AIs now share one error on the map instead of one error each. A map with an unknown AI and an invalid value now reports both; before, the invalid value showed up only after the unknown AI was removed.
+  - Length limits on text count Unicode code points instead of UTF-16 code units, so an emoji counts once, not twice.
+
+  Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/main: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/dto: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/env: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/testing: `zod` ^4.4.3 → ^4.6.6
+
+## 7.5.1
+
+### Patch Changes
+
+- [#1274](https://github.com/open-dpp/open-dpp/pull/1274) [`6d01e73`](https://github.com/open-dpp/open-dpp/commit/6d01e73f997745197870522e655acbe9b49537a4) Thanks [@florianBieck](https://github.com/florianBieck)! - The bulk import reads every cell of a CSV file, column names included, as the text written in the file. A cell is only unquoted and trimmed. Before, cells were interpreted and rewritten:
+
+  - Numbers lost their form: `007` became `7`, the GTIN `04012345678901` lost its leading zero, `123456789012345678` became `123456789012345680`, `1e5` became `100000`, `50%` became `0.5` and a quoted `"1,5"` became `15`.
+  - Dates became serial numbers that depended on the server's time zone: `2024-01-31` became `45322` or `45322.041666666664`.
+  - `TRUE` became `true`, and a formula such as `=1+1` became an empty cell.
+
+  One notation to check in existing files: a cell written as `="007"` arrived as `007` and now arrives as written. Write `007` instead.
+
+  `.xlsx` files are read as before, with one exception: a date cell that the file stores as ISO text without a time zone offset (for example `2024-07-15T12:00:00`) was shifted by the server's UTC offset and now gives the same serial number on every server. A server that runs in UTC sees no difference.
+
+  The library that reads these files changes from `xlsx` 0.18.5, the last version published under that name on npm, to `@e965/xlsx` 0.20.3, which republishes the vendor's current release. It contains the fixes for two advisories rated high that affect 0.18.5: GHSA-4r6h-8v6p-xvw6 (prototype pollution) and GHSA-5pgg-2g8v-p4x9 (regular expression denial of service).
+
+## 7.5.0
+
+### Minor Changes
+
+- [#1236](https://github.com/open-dpp/open-dpp/pull/1236) [`668e1e1`](https://github.com/open-dpp/open-dpp/commit/668e1e16c6fdd3d95721de7f91c0130889cd12f4) Thanks [@florianBieck](https://github.com/florianBieck)! - The media library and the media picker load the media of the organization one page at a time: six files, newest first. Before, they loaded the info of every file the organization has. An upload shows the first page, where the new file comes first. After a delete the shown page is loaded again, and the previews of the files that stay do not request their files again. The grid has the previous/next bar of the other lists, with the number of all files.
+
+  Breaking: `GET /media/by-organization` no longer answers a bare array with every file. It takes the query parameters `limit` (1 to 100, 100 when absent) and `cursor` and answers `{ paging_metadata: { cursor, total_count }, result }` like the other list endpoints, newest first. The api-client method `media.getMediaInfoByOrganization` takes `{ limit, cursor }` and returns that page. The api-client type `MediaInfoDto` now comes from `@open-dpp/dto` and has every field the backend returns.
+
+  The buttons of the previous/next bar below every list have an accessible name and a tooltip. After a list loads its page again, for example when an API key was revoked, a later page that was opened before no longer repeats an entry or shows a wrong range.
+
+## 7.4.2
+
+## 7.4.1
+
+### Patch Changes
+
+- [#1263](https://github.com/open-dpp/open-dpp/pull/1263) [`ebb5c88`](https://github.com/open-dpp/open-dpp/commit/ebb5c88065974d6736876dda9430032d6f2bc482) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/throttler` ^6.7.1 → ^6.8.0
+
+- [#1265](https://github.com/open-dpp/open-dpp/pull/1265) [`b7723ed`](https://github.com/open-dpp/open-dpp/commit/b7723eda8996e67be57b3aa7b22126ae74cfd937) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/main: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/api-client: `axios` ^1.20.0 → ^1.21.1
+
+## 7.4.0
+
+### Minor Changes
+
+- [#1259](https://github.com/open-dpp/open-dpp/pull/1259) [`cbe2287`](https://github.com/open-dpp/open-dpp/commit/cbe22870a52602914fa3d7b2ffcaa2218244cb33) Thanks [@mr42](https://github.com/mr42)! - The bulk import overview shows each config ID, which is copied on click. The template ID links to the template and opens in a new tab. All copy actions now confirm success and report failures.
+
+## 7.3.4
+
+### Patch Changes
+
+- [#1253](https://github.com/open-dpp/open-dpp/pull/1253) [`e348ad3`](https://github.com/open-dpp/open-dpp/commit/e348ad36c1cbab1cdf7f11e5edfe6b7a9d3a4310) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@langchain/core` ^1.1.48 → ^1.5.0
+
+- [#1254](https://github.com/open-dpp/open-dpp/pull/1254) [`d05937a`](https://github.com/open-dpp/open-dpp/commit/d05937abf20b60976fc77a1a5cdfa7158fbced8b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/swagger` ^12.0.5 → ^12.1.2
+
+## 7.3.3
+
+### Patch Changes
+
+- [#1244](https://github.com/open-dpp/open-dpp/pull/1244) [`573bb13`](https://github.com/open-dpp/open-dpp/commit/573bb1388b6ebb4c9db0925f2e8d40498c06ce23) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `mongodb-memory-server` ^11.3.0 → ^11.4.0 (dev)
+
+## 7.3.2
+
+### Patch Changes
+
+- [#1243](https://github.com/open-dpp/open-dpp/pull/1243) [`e9128ea`](https://github.com/open-dpp/open-dpp/commit/e9128eacbb75e11b3cd24829c3a27ae39537a1ac) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.1.0 → ^9.2.0 (dev)
+
+## 7.3.1
+
+## 7.3.0
+
+### Minor Changes
+
+- [#1154](https://github.com/open-dpp/open-dpp/pull/1154) [`dce00c0`](https://github.com/open-dpp/open-dpp/commit/dce00c037c6ce5089cd1013cb15133d87d0e3588) Thanks [@florianBieck](https://github.com/florianBieck)! - The media upload API accepts SVG images and detects every file's type from its content instead of the client's MIME type. SVGs stay vector images: scripts, event handlers and references to other files are removed on upload, and SVG downloads carry a sandboxing Content-Security-Policy. Photos are stored upright, and all image metadata, the GPS position included, is removed. HEIC uploads, which could never be decoded, and other unsupported or broken files are now rejected with a 400 instead of failing with a 500.
+
+  The media library and the media picker now offer WebP and SVG files in the file dialog. When a file is rejected because its type is not supported, it is invalid or it is larger than 15 MB, both say so instead of showing a generic error, and the media picker shows its messages in the selected language. An SVG that only defines a `viewBox` is shown at the size of its container in previews, the product image gallery and the branding logo, and at the size of the screen in the full-screen view of an image.
+
+  After the product images of a passport or template are saved, the gallery in the editor shows the saved images, whichever image it was on. Before, it kept the old images or stayed empty when it was not on its first image.
+
+## 7.2.0
+
+### Minor Changes
+
+- [#1186](https://github.com/open-dpp/open-dpp/pull/1186) [`e56c9f3`](https://github.com/open-dpp/open-dpp/commit/e56c9f329e9e6d698937e2b3186b136a4b78fe0d) Thanks [@Hentra](https://github.com/Hentra)! - Allow creating organizations with an API key or an OAuth/OIDC access token, not only with a Better Auth browser session. The authenticated user becomes the owner of the new organization.
+
+### Patch Changes
+
+- [#1220](https://github.com/open-dpp/open-dpp/pull/1220) [`d42c4f9`](https://github.com/open-dpp/open-dpp/commit/d42c4f9b1417f86b9aeab80c08ffc87cd2a6982a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `mjml` ^5.0.0 → ^5.4.1
+
+- [#1224](https://github.com/open-dpp/open-dpp/pull/1224) [`ab5f0ee`](https://github.com/open-dpp/open-dpp/commit/ab5f0eef744337e579525879cba6aea3237e9a2e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/core` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/platform-express` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/websockets` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/cli` ^12.0.13 → ^12.0.15 (dev)
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.13 → ^12.0.16 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.5.1 → ^12.6.0 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/env: `@nestjs/core` ^12.5.1 → ^12.6.0
+  - @open-dpp/exception: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/exception: `@nestjs/core` ^12.5.1 → ^12.6.0
+  - @open-dpp/exception: `@nestjs/testing` ^12.5.1 → ^12.6.0 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/testing: `@nestjs/core` ^12.5.1 → ^12.6.0
+
+- [#864](https://github.com/open-dpp/open-dpp/pull/864) [`4734957`](https://github.com/open-dpp/open-dpp/commit/47349579671df44692402b0e504ed27ce544470b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `cpx` ^1.5.0 → (removed)
+  - @open-dpp/main: `cpx2` (added) → ^2.0.0
+
+## 7.1.2
+
+### Patch Changes
+
+- [#1218](https://github.com/open-dpp/open-dpp/pull/1218) [`8194e5e`](https://github.com/open-dpp/open-dpp/commit/8194e5e776e02531fd26ff10ed73bcfc7aa3fee0) Thanks [@florianBieck](https://github.com/florianBieck)! - Prepare email rendering for the `mjml` 5 security update ([#814](https://github.com/open-dpp/open-dpp/issues/814)). The email service now renders emails correctly on `mjml` 4 and on `mjml` 5. The emails this release sends are unchanged.
+
+- [#814](https://github.com/open-dpp/open-dpp/pull/814) [`9f55d41`](https://github.com/open-dpp/open-dpp/commit/9f55d414e36345c00d90745ffd1a9d9759828e0c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `mjml` ^4.18.0 → ^5.0.0
+
+## 7.1.1
+
+### Patch Changes
+
+- [#1209](https://github.com/open-dpp/open-dpp/pull/1209) [`a184245`](https://github.com/open-dpp/open-dpp/commit/a184245c531825b22cd034e10517e1e4a53e38f8) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/axios` ^12.0.1 → ^12.0.2
+
+- [#1210](https://github.com/open-dpp/open-dpp/pull/1210) [`1a8b884`](https://github.com/open-dpp/open-dpp/commit/1a8b88418d463c8ae65c08d9a53523aca9bfba4d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/event-emitter` ^12.0.1 → ^12.0.3
+
+- [#1211](https://github.com/open-dpp/open-dpp/pull/1211) [`11aae6b`](https://github.com/open-dpp/open-dpp/commit/11aae6b0e2731f3390bafcf520b4f94c85e79dbe) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/mongoose` ^12.0.0 → ^12.0.1
+  - @open-dpp/testing: `@nestjs/mongoose` ^12.0.0 → ^12.0.1
+
+- [#1213](https://github.com/open-dpp/open-dpp/pull/1213) [`76c25c6`](https://github.com/open-dpp/open-dpp/commit/76c25c67f24927b6eadec7924d46986f210f2c5f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `semver` ^7.8.5 → ^7.8.6
+
+## 7.1.0
+
+### Minor Changes
+
+- [#1158](https://github.com/open-dpp/open-dpp/pull/1158) [`2bb9f5c`](https://github.com/open-dpp/open-dpp/commit/2bb9f5c6cc5d6f4a8a3e9805e4609eb1ff642000) Thanks [@Hentra](https://github.com/Hentra)! - Operators can link their privacy policy, terms of service and imprint through `OPEN_DPP_LEGAL_PRIVACY_POLICY_URL`, `OPEN_DPP_LEGAL_TERMS_OF_SERVICE_URL` and `OPEN_DPP_LEGAL_IMPRINT_URL`. The links show in a footer in the app sidebar, on the presentation view and on every sign-in and sign-up page, and `GET /instance-settings/public` returns them as `legalLinks` to everyone. While terms or a privacy policy are linked, sign-up requires a consent checkbox; the server rejects a sign-up without `termsAccepted: true` and records `termsAcceptedAt` on the user. Users created by an admin are not asked.
+
+## 7.0.1
+
+### Patch Changes
+
+- [#1194](https://github.com/open-dpp/open-dpp/pull/1194) [`04de404`](https://github.com/open-dpp/open-dpp/commit/04de4046fe49091bb938f18c24d364b6398548c9) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/core` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/platform-express` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/websockets` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/cli` ^12.0.12 → ^12.0.13 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.5.0 → ^12.5.1 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/env: `@nestjs/core` ^12.5.0 → ^12.5.1
+  - @open-dpp/exception: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/exception: `@nestjs/core` ^12.5.0 → ^12.5.1
+  - @open-dpp/exception: `@nestjs/testing` ^12.5.0 → ^12.5.1 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/testing: `@nestjs/core` ^12.5.0 → ^12.5.1
+
+- [#1202](https://github.com/open-dpp/open-dpp/pull/1202) [`41b1416`](https://github.com/open-dpp/open-dpp/commit/41b141616f1d49edc62ff957ab07192fd7dbdb76) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@rspack/core` ^2.3.2 → ^2.3.3 (dev)
+
+## 7.0.0
+
+### Major Changes
+
+- [#1192](https://github.com/open-dpp/open-dpp/pull/1192) [`fb90dc4`](https://github.com/open-dpp/open-dpp/commit/fb90dc4a259fb5bd653a6a60e3b7ca56b27e8280) Thanks [@mr42](https://github.com/mr42)! - - A template that is no longer a draft is read-only. A passport created from a published template after this change only allows overwriting data values (table rows can still be added and deleted). Existing passports keep their stored `Full` editing mode. Passports from draft templates or without a template stay fully editable.
+  - The last remaining row of a table (its header row) cannot be deleted; deleting a row while others remain is allowed, and the next row becomes the header. Rows cannot be added to a table without columns.
+  - Breaking: removed `PUT /templates/:id/passport-editing-mode` and `PUT /passports/:id/editing-mode`, the related DTOs and the api-client methods `setEditingMode` / `setPassportEditingMode`. The template field `passportEditingMode` is replaced by the derived `editingMode`.
+  - Client: published templates open in a read-only editor, restricted passports hide column actions, and table rows get a "Clear row values" action.
+
+## 6.6.2
+
+## 6.6.1
+
+### Patch Changes
+
+- [#1179](https://github.com/open-dpp/open-dpp/pull/1179) [`ffbc851`](https://github.com/open-dpp/open-dpp/commit/ffbc85125b709a4603a84e7e6a2910a29615dc99) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/dto: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/env: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/exception: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/permission: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/testing: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+
+## 6.6.0
+
+### Minor Changes
+
+- [#1185](https://github.com/open-dpp/open-dpp/pull/1185) [`0f33629`](https://github.com/open-dpp/open-dpp/commit/0f33629e5d528cda9f7477c89b1eea4414a10463) Thanks [@mr42](https://github.com/mr42)! - Fix tests in main and e2e
+
+### Patch Changes
+
+- [#1149](https://github.com/open-dpp/open-dpp/pull/1149) [`0d27e45`](https://github.com/open-dpp/open-dpp/commit/0d27e45ead4375e66fbd8e3751dcc4cc8b779eba) Thanks [@mr42](https://github.com/mr42)! - Add guest access for external verified users such as repairers. Organization owners invite a person by email and assign a guest role (Repairer, Recycler, Market Surveillance Authority, Independent Operator, Supplier). The invitation is accepted explicitly after sign-in or sign-up with the invited address. A guest is not a member: they can only read, via the presentation view of a passport, and only after the owner has granted access. A guest reads everything the public reads, plus the fields that the access rules allow for their role. Admins, owners, members and guests fall back to the rule of the public for objects without a rule of their own, so existing passports need no migration and new submodels no longer get a default rule per guest role. A guest-only field needs a Read rule for the guest role first, and then the public Read rule can be removed. A role's own rules win over the public rule, on the object and on its parents. Owners manage guests (invite, change role, revoke) in the new organization guests view, and guests are notified by email about invitations, role changes and revocations. The shared subject role hierarchy now lives in `@open-dpp/permission`.
+
+## 6.5.5
+
+### Patch Changes
+
+- [#1015](https://github.com/open-dpp/open-dpp/pull/1015) [`f5a87c4`](https://github.com/open-dpp/open-dpp/commit/f5a87c4b1aa846d02795db69c585aaa8de0432ae) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/config` ^12.0.1 → ^12.1.1
+  - @open-dpp/main: `@nestjs/core` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/platform-express` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/websockets` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/cli` ^12.0.11 → ^12.0.12 (dev)
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.12 → ^12.0.13 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.3.2 → ^12.5.0 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/env: `@nestjs/config` ^12.0.1 → ^12.1.1
+  - @open-dpp/env: `@nestjs/core` ^12.3.2 → ^12.5.0
+  - @open-dpp/exception: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/exception: `@nestjs/core` ^12.3.2 → ^12.5.0
+  - @open-dpp/exception: `@nestjs/testing` ^12.3.2 → ^12.5.0 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/testing: `@nestjs/config` ^12.0.1 → ^12.1.1
+  - @open-dpp/testing: `@nestjs/core` ^12.3.2 → ^12.5.0
+
+## 6.5.4
+
+## 6.5.3
+
+## 6.5.2
+
+## 6.5.1
+
+## 6.5.0
+
+## 6.4.4
+
+## 6.4.3
+
+### Patch Changes
+
+- [#1161](https://github.com/open-dpp/open-dpp/pull/1161) [`0f9ebbc`](https://github.com/open-dpp/open-dpp/commit/0f9ebbc2069ff1b6eb68dbd68d7ebeb8526531bf) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@rspack/core` ^2.3.0 → ^2.3.2 (dev)
+
 ## 6.4.2
 
 ### Patch Changes

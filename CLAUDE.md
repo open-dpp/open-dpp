@@ -25,11 +25,11 @@ pnpm run dev:main             # backend only
 pnpm run lint
 pnpm run check-ts             # tsc / vue-tsc in every workspace (CI gate)
 
-# Test (requires: make test to start test Docker services)
+# Test (the Vitest suites need no Docker services)
 pnpm run test                 # all tests
 pnpm run test:main            # backend (Vitest)
 pnpm run test:client          # frontend (Vitest)
-pnpm run test:e2e             # Playwright E2E
+pnpm run test:e2e             # Playwright E2E (needs make dev and the running app)
 
 # Run a single backend test
 cd apps/main && pnpm exec vitest run path/to/file.spec.ts
@@ -50,7 +50,7 @@ packages/dto/        # Shared Zod schemas and TS types for all DTOs
 packages/api-client/ # Typed axios-based API client
 packages/env/        # Zod-validated env schema + NestJS EnvModule
 packages/exception/  # ValueError, NotFoundError, NotSupportedError + NestJS filters
-packages/permission/ # CASL-based permission helpers
+packages/permission/ # Shared subject role hierarchy (admin > owner > member > guests > anonymous)
 packages/testing/    # Fishery factories for test data
 ```
 

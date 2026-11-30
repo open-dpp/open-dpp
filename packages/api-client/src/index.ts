@@ -37,6 +37,7 @@ export type {
 export { AasIntegrationNamespace } from "./dpp/integrations/aas-integration.namespace";
 export * from "./dpp/digital-product-document/digital-product-document.namespace";
 
+export { GuestAccessNamespace } from "./dpp/guest-access/guest-access.namespace";
 export type { MemberDto } from "./dpp/organizations/member.dtos";
 export type { OrganizationCreateDto, OrganizationDto } from "./dpp/organizations/organization.dtos";
 export { OAuthProviderNamespace } from "./dpp/oauth-provider/oauth-provider.namespace";
@@ -63,7 +64,7 @@ export type {
 export { UniqueProductIdentifiersNamespace } from "./dpp/unique-product-identifiers/unique-product-identifiers.namespace";
 export type { CreateUserDto, UserDto } from "./dpp/users/user.dtos";
 export { UsersNamespace } from "./dpp/users/users.namespace";
-export type { MediaInfoDto } from "./media/media.dtos";
+export type { MediaInfoDto } from "@open-dpp/dto";
 export { MediaNamespace } from "./media/media.namespace";
 
 export { OpenDppClient } from "./open-dpp-client";
