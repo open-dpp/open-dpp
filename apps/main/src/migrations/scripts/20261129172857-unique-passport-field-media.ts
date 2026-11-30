@@ -13,7 +13,8 @@ type MediaDocument = { _id: string };
 /**
  * #1143: a passport field holds one media at most, enforced by a unique index. Concurrent first
  * uploads could store several media for one field before. Of those, the one with the lowest id
- * stays: it is the one every download of the field already opened, and the one an upload kept.
+ * stays: it is the one a download of the field opens and an upload keeps from this release on.
+ * The release before opened the first one the database returned, which can be another of them.
  *
  * Mongoose builds the schema's indexes on its own at startup, but only once: the build fails
  * while the collection still holds several media of a field, and it is never tried again. So
