@@ -219,7 +219,7 @@ describe("PermalinkRepository", () => {
       const passportId = randomUUID();
       const first = await saveOfficial(passportId);
       const second = await repository.save(Permalink.create({ passportId }));
-      const changes = PassportPermalinks.create(passportId, [first, second]).makeOfficial(
+      const changes = PassportPermalinks.create(passportId, true, [first, second]).makeOfficial(
         second.id,
       );
 

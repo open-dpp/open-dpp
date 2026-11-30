@@ -844,6 +844,12 @@ describe("passportController", () => {
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
     const upids = await upidService.findAllByReferencedId(importResponse.body.id);
     expect(upids).toHaveLength(1);
+
+    const permalinks = await ctx
+      .getModuleRef()
+      .get(PermalinkRepository, { strict: false })
+      .findAllByPassportId(importResponse.body.id);
+    expect(permalinks.map((permalink) => permalink.isOfficial)).toEqual([true]);
   });
 
   it("/POST import passport with invalid data returns 400", async () => {

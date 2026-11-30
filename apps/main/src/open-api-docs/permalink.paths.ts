@@ -142,6 +142,10 @@ export const permalinkPaths = {
             [ContentType.JSON]: { schema: PermalinkPublicDtoSchema },
           },
         },
+        [HTTPCode.CONFLICT]: {
+          description:
+            "The slug or GS1 identifier is taken, or makeOfficial is true on a passport that is not a draft and already has an official permalink",
+        },
       },
       security,
     },

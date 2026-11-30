@@ -1,0 +1,285 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ConflictException } from "@nestjs/common";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+import { getModelToken, MongooseModule } from "@nestjs/mongoose";
+import { Test, TestingModule } from "@nestjs/testing";
+import { EnvModule, EnvService } from "@open-dpp/env";
+import type { Model } from "mongoose";
+import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
+import { AasModule } from "../../../aas/aas.module";
+import { Environment } from "../../../aas/domain/environment";
+import {
+  AssetAdministrationShellDoc,
+  AssetAdministrationShellSchema,
+} from "../../../aas/infrastructure/schemas/asset-administration-shell.schema";
+import { SubmodelDoc, SubmodelSchema } from "../../../aas/infrastructure/schemas/submodel.schema";
+import { BrandingDoc } from "../../../branding/infrastructure/branding.schema";
+import { generateMongoConfig } from "../../../database/config";
+import { DatabaseModule } from "../../../database/database.module";
+import { TransactionService } from "../../../database/transaction.service";
+import { EmailService } from "../../../email/email.service";
+import { OrganizationsModule } from "../../../identity/organizations/organizations.module";
+import { UsersModule } from "../../../identity/users/users.module";
+import { Passport } from "../../../passports/domain/passport";
+import { PassportRepository } from "../../../passports/infrastructure/passport.repository";
+import { PassportDoc, PassportSchema } from "../../../passports/infrastructure/passport.schema";
+import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
+import { PresentationConfigurationRepository } from "../../../presentation-configurations/infrastructure/presentation-configuration.repository";
+import { PresentationConfigurationsModule } from "../../../presentation-configurations/presentation-configurations.module";
+import {
+  UniqueProductIdentifierDoc,
+  UniqueProductIdentifierSchema,
+} from "../../../unique-product-identifier/infrastructure/unique-product-identifier.schema";
+import { PermalinkRepository } from "../../infrastructure/permalink.repository";
+import { PermalinkDoc } from "../../infrastructure/permalink.schema";
+import { PermalinkModule } from "../../permalink.module";
+import { PermalinkApplicationService } from "./permalink.application.service";
+
+describe("PermalinkApplicationService official flag on creation", () => {
+  let module: TestingModule;
+
+  beforeAll(async () => {
+    module = await Test.createTestingModule({
+      imports: [
+        EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
+        MongooseModule.forRootAsync({
+          imports: [EnvModule],
+          useFactory: (configService: EnvService) => ({
+            ...generateMongoConfig(configService),
+          }),
+          inject: [EnvService],
+        }),
+        MongooseModule.forFeature([
+          { name: PassportDoc.name, schema: PassportSchema },
+          { name: AssetAdministrationShellDoc.name, schema: AssetAdministrationShellSchema },
+          { name: SubmodelDoc.name, schema: SubmodelSchema },
+          { name: UniqueProductIdentifierDoc.name, schema: UniqueProductIdentifierSchema },
+        ]),
+        ActivityHistoryModule,
+        AasModule,
+        DatabaseModule,
+        UsersModule,
+        OrganizationsModule,
+        PresentationConfigurationsModule,
+        PermalinkModule,
+      ],
+      providers: [PassportRepository],
+    })
+      .overrideProvider(EmailService)
+      .useValue({ send: vi.fn() })
+      .compile();
+    await module.init();
+    await module.get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name)).syncIndexes();
+  });
+
+  afterAll(async () => {
+    await module.close();
+  });
+
+  const service = () => module.get(PermalinkApplicationService);
+  const permalinks = () => module.get(PermalinkRepository);
+
+  async function seedPassport() {
+    const passport = Passport.create({
+      id: randomUUID(),
+      organizationId: randomUUID(),
+      environment: Environment.create({
+        assetAdministrationShells: [],
+        submodels: [],
+        conceptDescriptions: [],
+      }),
+    });
+    await module.get(PassportRepository).save(passport);
+    return passport;
+  }
+
+  async function publish(passport: Passport) {
+    await module
+      .get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), { strict: false })
+      .create({ organizationId: passport.organizationId });
+    passport.publish();
+    await module.get(PassportRepository).save(passport);
+  }
+
+  async function seedConfig(passport: Passport) {
+    const config = PresentationConfiguration.createForPassport({
+      organizationId: passport.organizationId,
+      referenceId: passport.id,
+    });
+    await module.get(PresentationConfigurationRepository).save(config);
+    return config;
+  }
+
+  const createOpenDpp = (passport: Passport, makeOfficial?: boolean) =>
+    service().createOpenDppPermalink({
+      passportId: passport.id,
+      organizationId: passport.organizationId,
+      makeOfficial,
+    });
+
+  const createGs1Link = (passport: Passport, makeOfficial?: boolean) =>
+    service().createGs1LinkPermalink({
+      passportId: passport.id,
+      organizationId: passport.organizationId,
+      uniqueProductIdentifierId: randomUUID(),
+      makeOfficial,
+    });
+
+  async function officialIds(passport: Passport) {
+    return (await permalinks().findAllByPassportId(passport.id))
+      .filter((permalink) => permalink.isOfficial)
+      .map((permalink) => permalink.id);
+  }
+
+  describe.each([
+    ["open-dpp", createOpenDpp],
+    ["gs1-link", createGs1Link],
+  ])("%s permalink", (_, create) => {
+    describe("on a draft", () => {
+      it.each([undefined, true, false])(
+        "makes the first permalink official when makeOfficial is %s",
+        async (makeOfficial) => {
+          const passport = await seedPassport();
+
+          const created = await create(passport, makeOfficial);
+
+          expect(created.isOfficial).toBe(true);
+          expect(await officialIds(passport)).toEqual([created.id]);
+        },
+      );
+
+      it.each([undefined, true])(
+        "moves the flag to a later permalink when makeOfficial is %s",
+        async (makeOfficial) => {
+          const passport = await seedPassport();
+          await createOpenDpp(passport);
+
+          const created = await create(passport, makeOfficial);
+
+          expect(created.isOfficial).toBe(true);
+          expect(await officialIds(passport)).toEqual([created.id]);
+        },
+      );
+
+      it("keeps the official permalink when makeOfficial is false", async () => {
+        const passport = await seedPassport();
+        const first = await createOpenDpp(passport);
+
+        const created = await create(passport, false);
+
+        expect(created.isOfficial).toBe(false);
+        expect(await officialIds(passport)).toEqual([first.id]);
+      });
+    });
+
+    describe("on a published passport", () => {
+      async function publishedPassportWithOfficialPermalink() {
+        const passport = await seedPassport();
+        const official = await createOpenDpp(passport);
+        await publish(passport);
+        return { passport, official };
+      }
+
+      it.each([undefined, false])(
+        "leaves the official permalink alone when makeOfficial is %s",
+        async (makeOfficial) => {
+          const { passport, official } = await publishedPassportWithOfficialPermalink();
+
+          const created = await create(passport, makeOfficial);
+
+          expect(created.isOfficial).toBe(false);
+          expect(await officialIds(passport)).toEqual([official.id]);
+        },
+      );
+
+      it("rejects makeOfficial true with a conflict and saves nothing", async () => {
+        const { passport } = await publishedPassportWithOfficialPermalink();
+
+        await expect(create(passport, true)).rejects.toThrow(ConflictException);
+
+        expect(await permalinks().findAllByPassportId(passport.id)).toHaveLength(1);
+      });
+
+      it("makes the permalink official when the passport has no official one yet", async () => {
+        const passport = await seedPassport();
+        await publish(passport);
+
+        const created = await create(passport, false);
+
+        expect(created.isOfficial).toBe(true);
+      });
+    });
+  });
+
+  it("freezes a new permalink of a published passport and still keeps its flag", async () => {
+    const passport = await seedPassport();
+    await publish(passport);
+
+    const created = await createOpenDpp(passport);
+
+    expect(created.publishedUrl).not.toBeNull();
+    expect((await permalinks().findOneOrFail(created.id)).isOfficial).toBe(true);
+  });
+
+  it("does not move the flag for permalinks created from configurations", async () => {
+    const passport = await seedPassport();
+    const first = await seedConfig(passport);
+    const second = await seedConfig(passport);
+
+    const created = await service().createPermalinksForConfigs(
+      [first, second],
+      passport.organizationId,
+    );
+
+    expect(created.map((permalink) => permalink.isOfficial)).toEqual([true, false]);
+    expect(await officialIds(passport)).toEqual([created[0].id]);
+  });
+
+  it("does not take the flag from a permalink created by the user", async () => {
+    const passport = await seedPassport();
+    const official = await createOpenDpp(passport);
+    const config = await seedConfig(passport);
+
+    const [created] = await service().createPermalinksForConfigs([config], passport.organizationId);
+
+    expect(created.isOfficial).toBe(false);
+    expect(await officialIds(passport)).toEqual([official.id]);
+  });
+
+  it("makes the default permalink of a passport official", async () => {
+    const passport = await seedPassport();
+
+    const created = await service().ensureDefaultForPassport(passport);
+
+    expect(created.isOfficial).toBe(true);
+  });
+
+  it("joins the transaction of the caller and rolls the flag move back with it", async () => {
+    const passport = await seedPassport();
+    const first = await createOpenDpp(passport);
+
+    await expect(
+      module.get(TransactionService).withTransaction(async (options) => {
+        await service().createOpenDppPermalink(
+          { passportId: passport.id, organizationId: passport.organizationId },
+          options,
+        );
+        throw new Error("abort");
+      }),
+    ).rejects.toThrow("abort");
+
+    expect(await officialIds(passport)).toEqual([first.id]);
+    expect(await permalinks().findAllByPassportId(passport.id)).toHaveLength(1);
+  });
+
+  it("ends with exactly one official permalink when the first ones are created concurrently", async () => {
+    const passport = await seedPassport();
+
+    await Promise.all(Array.from({ length: 5 }, () => createOpenDpp(passport)));
+
+    expect(await permalinks().findAllByPassportId(passport.id)).toHaveLength(5);
+    expect(await officialIds(passport)).toHaveLength(1);
+  });
+});

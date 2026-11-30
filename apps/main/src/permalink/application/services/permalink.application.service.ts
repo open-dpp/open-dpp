@@ -14,6 +14,7 @@ import { z } from "zod/v4";
 import { Branding } from "../../../branding/domain/branding";
 import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
 import { DbSessionOptions } from "../../../database/query-options";
+import { TransactionService } from "../../../database/transaction.service";
 import { MembersService } from "../../../identity/organizations/application/services/members.service";
 import { isDuplicateKeyErrorOnField } from "../../../lib/mongo-errors";
 import { Pagination } from "../../../pagination/pagination";
@@ -22,6 +23,7 @@ import { PassportRepository } from "../../../passports/infrastructure/passport.r
 import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationService } from "../../../presentation-configurations/application/services/presentation-configuration.service";
 import { PresentationConfigurationRepository } from "../../../presentation-configurations/infrastructure/presentation-configuration.repository";
+import { PassportPermalinks } from "../../domain/passport-permalinks";
 import { Permalink } from "../../domain/permalink";
 import { PermalinkRepository } from "../../infrastructure/permalink.repository";
 import type { Gs1Identity } from "../../../unique-product-identifier/domain/unique.product.identifier";
@@ -54,6 +56,7 @@ export interface CreateGs1LinkPermalinkInput {
   gs1DataAttributes?: Gs1DataAttributes | null;
   slug?: string | null;
   baseUrl?: string | null;
+  makeOfficial?: boolean;
 }
 
 export interface CreateOpenDppPermalinkInput {
@@ -63,6 +66,7 @@ export interface CreateOpenDppPermalinkInput {
   uniqueProductIdentifierId?: string | null;
   slug?: string | null;
   baseUrl?: string | null;
+  makeOfficial?: boolean;
 }
 
 @Injectable()
@@ -76,7 +80,52 @@ export class PermalinkApplicationService {
     private readonly baseUrlResolver: BaseUrlResolver,
     private readonly uniqueProductIdentifierRepository: UniqueProductIdentifierRepository,
     private readonly membersService: MembersService,
+    private readonly transactionService: TransactionService,
   ) {}
+
+  private async inTransaction<T>(
+    options: DbSessionOptions | undefined,
+    work: (options: DbSessionOptions) => Promise<T>,
+  ): Promise<T> {
+    return options ? await work(options) : await this.transactionService.withTransaction(work);
+  }
+
+  /**
+   * Saves `permalink` and, if the official flag moves, the permalink that gives it up. See
+   * {@link PassportPermalinks.add} for who gets the flag.
+   *
+   * @param passport `undefined` if it is not visible yet, such as when it is created in the same
+   * transaction. It then counts as no draft, which only matters when `officialOptions` are given.
+   * @param officialOptions `undefined` for a system-created permalink
+   * @throws ConflictException if `makeOfficial` is `true` but the passport is no draft and already
+   * has an official permalink
+   */
+  private async saveNewPermalink(
+    permalink: Permalink,
+    passport: Passport | undefined,
+    officialOptions: { makeOfficial?: boolean } | undefined,
+    tx: DbSessionOptions,
+  ): Promise<Permalink> {
+    const siblings = PassportPermalinks.create(
+      permalink.passportId,
+      passport?.isDraft() ?? false,
+      await this.permalinkRepository.findAllByPassportId(permalink.passportId, tx),
+    );
+    let changes: Permalink[];
+    try {
+      changes = siblings.add(permalink, officialOptions);
+    } catch (error) {
+      if (error instanceof ValueError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
+    let saved!: Permalink;
+    for (const change of changes) {
+      saved = await this.permalinkRepository.save(change, tx);
+    }
+    return saved;
+  }
 
   async isMemberOfPassportOrg(
     passport: Passport,
@@ -156,21 +205,20 @@ export class PermalinkApplicationService {
         presentationConfigurationId: config.id,
         organizationId,
       });
-      const saved = await this.permalinkRepository.save(created, options);
-      results.push(await this.freezeNewPermalinkIfPublished(config, saved, options));
+      const passport = await this.passportRepository.findOne(config.referenceId);
+      const saved = await this.inTransaction(options, (tx) =>
+        this.saveNewPermalink(created, passport, undefined, tx),
+      );
+      results.push(await this.freezeNewPermalinkIfPublished(passport, saved, options));
     }
     return results;
   }
 
   private async freezeNewPermalinkIfPublished(
-    config: PresentationConfiguration,
+    passport: Passport | undefined,
     permalink: Permalink,
     options?: DbSessionOptions,
   ): Promise<Permalink> {
-    if (config.referenceType !== DigitalProductDocumentTypes.Passport) {
-      return permalink;
-    }
-    const passport = await this.passportRepository.findOne(config.referenceId);
     if (!passport || !passport.isPublished()) {
       return permalink;
     }
@@ -386,50 +434,62 @@ export class PermalinkApplicationService {
       baseUrl: input.baseUrl ?? null,
       organizationId: input.organizationId,
     });
-    let saved: Permalink;
     try {
-      saved = await this.permalinkRepository.save(permalink, options);
+      return await this.inTransaction(options, async (tx) => {
+        const passport = await this.passportRepository.findOne(input.passportId);
+        const saved = await this.saveNewPermalink(
+          permalink,
+          passport,
+          { makeOfficial: input.makeOfficial },
+          tx,
+        );
+        if (!passport || !passport.isPublished()) {
+          return saved;
+        }
+        const branding = await this.loadBranding(passport.organizationId);
+        return await this.freezePermalink(saved, branding, await this.getPermalinkBaseUrl(), tx);
+      });
     } catch (error) {
       if (isDuplicateKeyErrorOnField(error, "slug")) {
         throw new ConflictException("Slug is already taken");
       }
       throw error;
     }
-    const passport = await this.passportRepository.findOne(input.passportId);
-    if (!passport || !passport.isPublished()) {
-      return saved;
-    }
-    const branding = await this.loadBranding(passport.organizationId);
-    return this.freezePermalink(saved, branding, await this.getPermalinkBaseUrl(), options);
   }
 
   async createGs1LinkPermalink(
     input: CreateGs1LinkPermalinkInput,
     options?: DbSessionOptions,
   ): Promise<Permalink> {
-    const existing = await this.permalinkRepository.findGs1LinkByUpiId(
-      input.uniqueProductIdentifierId,
-      options,
-    );
-    if (existing) {
-      throw new ConflictException(
-        `A GS1-link permalink already exists for UPI ${input.uniqueProductIdentifierId}`,
-      );
-    }
-
-    const permalink = Permalink.create({
-      kind: PermalinkKind.GS1_LINK,
-      passportId: input.passportId,
-      uniqueProductIdentifierId: input.uniqueProductIdentifierId,
-      presentationConfigurationId: input.presentationConfigurationId ?? null,
-      gs1DataAttributes: input.gs1DataAttributes ?? null,
-      slug: input.slug ?? null,
-      baseUrl: input.baseUrl ?? null,
-      organizationId: input.organizationId,
-    });
-
     try {
-      return await this.permalinkRepository.save(permalink, options);
+      return await this.inTransaction(options, async (tx) => {
+        const existing = await this.permalinkRepository.findGs1LinkByUpiId(
+          input.uniqueProductIdentifierId,
+          tx,
+        );
+        if (existing) {
+          throw new ConflictException(
+            `A GS1-link permalink already exists for UPI ${input.uniqueProductIdentifierId}`,
+          );
+        }
+        const permalink = Permalink.create({
+          kind: PermalinkKind.GS1_LINK,
+          passportId: input.passportId,
+          uniqueProductIdentifierId: input.uniqueProductIdentifierId,
+          presentationConfigurationId: input.presentationConfigurationId ?? null,
+          gs1DataAttributes: input.gs1DataAttributes ?? null,
+          slug: input.slug ?? null,
+          baseUrl: input.baseUrl ?? null,
+          organizationId: input.organizationId,
+        });
+        const passport = await this.passportRepository.findOne(input.passportId);
+        return await this.saveNewPermalink(
+          permalink,
+          passport,
+          { makeOfficial: input.makeOfficial },
+          tx,
+        );
+      });
     } catch (error) {
       if (isDuplicateKeyErrorOnField(error, "uniqueProductIdentifierId")) {
         throw new ConflictException(

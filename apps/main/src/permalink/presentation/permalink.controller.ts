@@ -321,6 +321,7 @@ export class PermalinkController {
         gs1DataAttributes: body.gs1DataAttributes ?? null,
         slug: body.slug ?? null,
         baseUrl: body.baseUrl ?? null,
+        makeOfficial: body.makeOfficial,
       });
     } else {
       if (body.uniqueProductIdentifierId != null) {
@@ -335,6 +336,7 @@ export class PermalinkController {
         uniqueProductIdentifierId: body.uniqueProductIdentifierId ?? null,
         slug: body.slug ?? null,
         baseUrl: body.baseUrl ?? null,
+        makeOfficial: body.makeOfficial,
       });
     }
 

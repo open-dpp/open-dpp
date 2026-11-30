@@ -6,13 +6,54 @@ import { Permalink } from "./permalink";
  * official.
  */
 export class PassportPermalinks {
-  private constructor(private readonly permalinks: ReadonlyArray<Permalink>) {}
+  private constructor(
+    private readonly passportId: string,
+    private readonly isDraft: boolean,
+    private readonly permalinks: ReadonlyArray<Permalink>,
+  ) {}
 
-  static create(passportId: string, permalinks: ReadonlyArray<Permalink>): PassportPermalinks {
+  static create(
+    passportId: string,
+    isDraft: boolean,
+    permalinks: ReadonlyArray<Permalink>,
+  ): PassportPermalinks {
     if (permalinks.some((permalink) => permalink.passportId !== passportId)) {
       throw new ValueError(`All permalinks must belong to passport ${passportId}`);
     }
-    return new PassportPermalinks(permalinks);
+    return new PassportPermalinks(passportId, isDraft, permalinks);
+  }
+
+  /**
+   * The permalinks to save, in this order within one transaction, when `added` joins the passport.
+   * The new permalink is always the last one. The demoted one comes first, because a passport can
+   * only store one official permalink.
+   *
+   * The first permalink always becomes official. Otherwise only a request on a draft moves the
+   * flag: it goes to `added` unless `options.makeOfficial` is `false`. Without `options`, such as
+   * for a system-created permalink, the current official permalink stays.
+   *
+   * @throws ValueError if `options.makeOfficial` is `true` but the passport is no draft and already
+   * has an official permalink
+   */
+  add(added: Permalink, options?: { makeOfficial?: boolean }): Permalink[] {
+    if (added.passportId !== this.passportId) {
+      throw new ValueError(`Permalink ${added.id} does not belong to passport ${this.passportId}`);
+    }
+    if (!this.permalinks.some((permalink) => permalink.isOfficial)) {
+      return [added.withOfficial()];
+    }
+    if (options?.makeOfficial === true && !this.isDraft) {
+      throw new ValueError(
+        "The official permalink can only be changed while the passport is a draft.",
+      );
+    }
+    if (!options || !this.isDraft || options.makeOfficial === false) {
+      return [added];
+    }
+    const demoted = this.permalinks
+      .filter((permalink) => permalink.isOfficial)
+      .map((permalink) => permalink.withoutOfficial());
+    return [...demoted, added.withOfficial()];
   }
 
   /**

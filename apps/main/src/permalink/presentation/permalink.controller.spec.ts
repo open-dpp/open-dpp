@@ -14,6 +14,7 @@ import { createAasTestContext } from "../../aas/presentation/aas.test.context";
 
 import { BrandingRepository } from "../../branding/infrastructure/branding.repository";
 import { BrandingDoc, BrandingSchema } from "../../branding/infrastructure/branding.schema";
+import { DatabaseModule } from "../../database/database.module";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -54,6 +55,7 @@ describe("PermalinkController", () => {
     basePathV2,
     {
       imports: [
+        DatabaseModule,
         PermalinkModule,
         PresentationConfigurationsModule,
         InstanceSettingsModule,
@@ -965,6 +967,167 @@ describe("PermalinkController", () => {
       expect(first.status).toEqual(201);
       expect(first.body.slug).toEqual(slug);
       expect(second.status).toEqual(409);
+    });
+  });
+
+  describe("POST /permalinks — official flag", () => {
+    async function createPassportInOrg(orgId: string): Promise<Passport> {
+      const passport = Passport.create({
+        id: randomUUID(),
+        organizationId: orgId,
+        environment: Environment.create({
+          assetAdministrationShells: [],
+          submodels: [],
+          conceptDescriptions: [],
+        }),
+      });
+      await ctx.getModuleRef().get(PassportRepository).save(passport);
+      return passport;
+    }
+
+    async function publish(passport: Passport) {
+      await ctx
+        .getModuleRef()
+        .get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name))
+        .create({ organizationId: passport.organizationId });
+      passport.publish();
+      await ctx.getModuleRef().get(PassportRepository).save(passport);
+    }
+
+    function postPermalink(cookie: string, orgId: string, body: Record<string, unknown>) {
+      return request(ctx.globals().app.getHttpServer())
+        .post(`/${LatestApiVersionWithPrefixDto}/permalinks`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, orgId)
+        .send(body);
+    }
+
+    async function officialIds(passportId: string) {
+      return (await ctx.getModuleRef().get(PermalinkRepository).findAllByPassportId(passportId))
+        .filter((permalink) => permalink.isOfficial)
+        .map((permalink) => permalink.id);
+    }
+
+    async function draftWithOfficialPermalink() {
+      const { org, userCookie } = await ctx
+        .globals()
+        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassportInOrg(org.id);
+      const first = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+      });
+      return { org, userCookie, passport, first: first.body };
+    }
+
+    it.each([undefined, false])(
+      "makes the first permalink official when makeOfficial is %s",
+      async (makeOfficial) => {
+        const { org, userCookie } = await ctx
+          .globals()
+          .betterAuthHelper.createOrganizationAndUserWithCookie();
+        const passport = await createPassportInOrg(org.id);
+
+        const response = await postPermalink(userCookie, org.id, {
+          kind: "open-dpp",
+          passportId: passport.id,
+          makeOfficial,
+        });
+
+        expect(response.status).toEqual(201);
+        expect(response.body.isOfficial).toBe(true);
+      },
+    );
+
+    it("moves the flag to a new permalink on a draft by default", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+      });
+
+      expect(second.status).toEqual(201);
+      expect(second.body.isOfficial).toBe(true);
+      expect(await officialIds(passport.id)).toEqual([second.body.id]);
+    });
+
+    it("keeps the official permalink of a draft when makeOfficial is false", async () => {
+      const { org, userCookie, passport, first } = await draftWithOfficialPermalink();
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+        makeOfficial: false,
+      });
+
+      expect(second.status).toEqual(201);
+      expect(second.body.isOfficial).toBe(false);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("lets a gs1-link permalink take the flag on a draft", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+      const upi = UniqueProductIdentifier.createGs1({
+        referenceId: passport.id,
+        organizationId: org.id,
+        gtin: "09501101020917",
+        serial: `SER-${randomUUID().slice(0, 8)}`,
+      });
+      await ctx.getModuleRef().get(UniqueProductIdentifierRepository).save(upi);
+
+      const response = await postPermalink(userCookie, org.id, {
+        kind: "gs1-link",
+        passportId: passport.id,
+        uniqueProductIdentifierId: upi.uuid,
+        makeOfficial: true,
+      });
+
+      expect(response.status).toEqual(201);
+      expect(response.body.isOfficial).toBe(true);
+      expect(await officialIds(passport.id)).toEqual([response.body.id]);
+    });
+
+    it("does not move the flag on a published passport", async () => {
+      const { org, userCookie, passport, first } = await draftWithOfficialPermalink();
+      await publish(passport);
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+      });
+
+      expect(second.status).toEqual(201);
+      expect(second.body.isOfficial).toBe(false);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("rejects makeOfficial true on a published passport with 409 and saves nothing", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+      await publish(passport);
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+        makeOfficial: true,
+      });
+
+      expect(second.status).toEqual(409);
+      expect(
+        await ctx.getModuleRef().get(PermalinkRepository).findAllByPassportId(passport.id),
+      ).toHaveLength(1);
+    });
+
+    it("rejects a makeOfficial that is not a boolean with 400", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+
+      const response = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+        makeOfficial: "yes",
+      });
+
+      expect(response.status).toEqual(400);
     });
   });
 

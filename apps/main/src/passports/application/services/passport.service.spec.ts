@@ -158,6 +158,21 @@ describe("passportService", () => {
       ).toBeDefined();
     });
 
+    it("gives the new passport a single permalink and makes it official", async () => {
+      const template = await saveTemplate({ published: false });
+
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+
+      const permalinks = await module
+        .get<PermalinkRepository>(PermalinkRepository)
+        .findAllByPassportId(passport.id);
+      expect(permalinks.map((permalink) => permalink.isOfficial)).toEqual([true]);
+    });
+
     it("stores full editing mode for a passport of a draft template", async () => {
       const template = await saveTemplate({ published: false });
 

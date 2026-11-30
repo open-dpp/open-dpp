@@ -12,6 +12,7 @@ import {
 } from "../../../aas/infrastructure/schemas/concept-description.schema";
 import { createAasTestContext } from "../../../aas/presentation/aas.test.context";
 import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
+import { DatabaseModule } from "../../../database/database.module";
 import { BrandingDoc, BrandingSchema } from "../../../branding/infrastructure/branding.schema";
 import { UserRole } from "../../../identity/users/domain/user-role.enum";
 import { Passport } from "../../../passports/domain/passport";
@@ -32,7 +33,12 @@ import { PermalinkModule } from "../../permalink.module";
 import { PermalinkApplicationService } from "./permalink.application.service";
 
 const testModuleConfig = {
-  imports: [PermalinkModule, PresentationConfigurationsModule, InstanceSettingsModule],
+  imports: [
+    DatabaseModule,
+    PermalinkModule,
+    PresentationConfigurationsModule,
+    InstanceSettingsModule,
+  ],
   providers: [
     PermalinkRepository,
     PermalinkApplicationService,
