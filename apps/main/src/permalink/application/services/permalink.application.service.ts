@@ -410,6 +410,45 @@ export class PermalinkApplicationService {
     return await this.permalinkRepository.save(next, options);
   }
 
+  /**
+   * Makes the permalink the official one of `passport`, which is only possible while the passport
+   * is a draft. Does nothing if it already is.
+   *
+   * If a publish commits after `passport` was loaded, the move is still refused: publishing
+   * freezes the official permalink, and a frozen permalink cannot give up the flag.
+   *
+   * @throws NotFoundError if the passport has no such permalink
+   * @throws ConflictException if the passport is no draft
+   */
+  async makeOfficial(
+    passport: Passport,
+    permalinkId: string,
+    options?: DbSessionOptions,
+  ): Promise<Permalink> {
+    return await this.inTransaction(options, async (tx) => {
+      const all = await this.permalinkRepository.findAllByPassportId(passport.id, tx);
+      let changes: Permalink[];
+      try {
+        changes = PassportPermalinks.create(passport.id, passport.isDraft(), all).makeOfficial(
+          permalinkId,
+        );
+      } catch (error) {
+        if (error instanceof ValueError) {
+          throw new ConflictException(error.message);
+        }
+        throw error;
+      }
+      const saved: Permalink[] = [];
+      for (const change of changes) {
+        saved.push(await this.permalinkRepository.save(change, tx));
+      }
+      return (
+        saved.find((permalink) => permalink.id === permalinkId) ??
+        all.find((permalink) => permalink.id === permalinkId)!
+      );
+    });
+  }
+
   async ensureDefaultForPassport(
     passport: Passport,
     options?: DbSessionOptions,

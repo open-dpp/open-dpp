@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ValueError } from "@open-dpp/exception";
+import { NotFoundError, ValueError } from "@open-dpp/exception";
 import { PassportPermalinks } from "./passport-permalinks";
 import { Permalink } from "./permalink";
 
@@ -138,7 +138,16 @@ describe("PassportPermalinks", () => {
     it("rejects a permalink the passport does not have", () => {
       const permalinks = PassportPermalinks.create(passportId, true, [permalink()]);
 
-      expect(() => permalinks.makeOfficial(randomUUID())).toThrow(ValueError);
+      expect(() => permalinks.makeOfficial(randomUUID())).toThrow(NotFoundError);
+    });
+
+    it("refuses to move the flag when the passport is not a draft", () => {
+      const official = permalink().withOfficial();
+      const other = permalink();
+      const permalinks = PassportPermalinks.create(passportId, false, [official, other]);
+
+      expect(() => permalinks.makeOfficial(other.id)).toThrow(ValueError);
+      expect(() => permalinks.makeOfficial(official.id)).toThrow(ValueError);
     });
 
     it("refuses to move the flag away from a published permalink", () => {

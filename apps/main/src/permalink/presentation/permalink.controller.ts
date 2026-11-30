@@ -442,6 +442,26 @@ export class PermalinkController {
     }
   }
 
+  @Post("/permalinks/:id/official")
+  @HttpCode(HttpStatus.OK)
+  async makeOfficial(
+    @Param("id") id: string,
+    @OrganizationId() organizationId: string,
+    @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
+  ) {
+    if (memberRole === undefined) {
+      throw new ForbiddenException();
+    }
+    const permalink = await this.permalinkRepository.findOneOrFail(id);
+    if (permalink.organizationId !== organizationId) {
+      throw new ForbiddenException();
+    }
+    const passport = await this.resolvePassportForPermalink(permalink);
+    const official = await this.permalinkApplicationService.makeOfficial(passport, id);
+    const branding = await this.resolveBranding(organizationId);
+    return PermalinkPublicDtoSchema.parse(await this.toPublicDto(official, branding, passport));
+  }
+
   @Delete("/permalinks/:id")
   @HttpCode(HttpStatus.NO_CONTENT)
   async deletePermalink(

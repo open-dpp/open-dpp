@@ -179,16 +179,27 @@ export const permalinkPaths = {
       security,
     },
   },
-  "/permalinks/{id}/primary": {
+  "/permalinks/{id}/official": {
     post: {
       tags: ["permalinks"],
-      summary: "Sets a permalink as the primary permalink for its passport",
+      summary: "Makes a permalink the official one of its passport",
+      description:
+        "The official permalink is the one published to the EU registry. It can only change while the passport is a draft. Calling this on the official permalink changes nothing.",
       parameters: [permalinkIdParamSchema, orgaIdHeader],
       responses: {
         [HTTPCode.OK]: {
           content: {
             [ContentType.JSON]: { schema: PermalinkPublicDtoSchema },
           },
+        },
+        [HTTPCode.FORBIDDEN]: {
+          description: "The caller is no member of the organization that owns the permalink",
+        },
+        [HTTPCode.NOT_FOUND]: {
+          description: "The permalink does not exist",
+        },
+        [HTTPCode.CONFLICT]: {
+          description: "The passport is published or archived",
         },
       },
       security,

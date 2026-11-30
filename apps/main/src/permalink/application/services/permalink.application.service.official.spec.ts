@@ -5,6 +5,7 @@ import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
+import { NotFoundError } from "@open-dpp/exception";
 import type { Model } from "mongoose";
 import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
 import { AasModule } from "../../../aas/aas.module";
@@ -282,6 +283,46 @@ describe("PermalinkApplicationService official flag on creation", () => {
 
     expect(await officialIds(passport)).toEqual([first.id]);
     expect(await permalinks.findAllByPassportId(passport.id)).toHaveLength(1);
+  });
+
+  describe("makeOfficial", () => {
+    it("refuses a move with a passport that was loaded before a publish committed", async () => {
+      const passport = await seedPassport();
+      await brandingModel.create({ organizationId: passport.organizationId });
+      const first = await createOpenDpp(passport);
+      const second = await createOpenDpp(passport, false);
+      const staleDraft = (await passportRepository.findOneOrFail(passport.id)) as Passport;
+      await service.freezeAllForPassport(passport);
+
+      await expect(service.makeOfficial(staleDraft, second.id)).rejects.toThrow(ConflictException);
+
+      expect(await officialIds(passport)).toEqual([first.id]);
+    });
+
+    it("rejects a permalink the passport does not have", async () => {
+      const passport = await seedPassport();
+      await createOpenDpp(passport);
+      const foreign = await createOpenDpp(await seedPassport());
+
+      await expect(service.makeOfficial(passport, foreign.id)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  it("keeps exactly one frozen official permalink when a move races the publish freeze", async () => {
+    const passport = await seedPassport();
+    await brandingModel.create({ organizationId: passport.organizationId });
+    await createOpenDpp(passport);
+    const second = await createOpenDpp(passport, false);
+
+    await Promise.allSettled([
+      service.makeOfficial(passport, second.id),
+      service.freezeAllForPassport(passport),
+    ]);
+
+    const all = await permalinks.findAllByPassportId(passport.id);
+    const official = all.filter((permalink) => permalink.isOfficial);
+    expect(official).toHaveLength(1);
+    expect(official[0].publishedUrl).not.toBeNull();
   });
 
   it("ends with exactly one official permalink when the first ones are created concurrently", async () => {

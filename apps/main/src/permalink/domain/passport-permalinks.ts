@@ -1,4 +1,4 @@
-import { ValueError } from "@open-dpp/exception";
+import { NotFoundError, ValueError } from "@open-dpp/exception";
 import { Permalink } from "./permalink";
 
 /**
@@ -60,11 +60,19 @@ export class PassportPermalinks {
    * The permalinks that change when `permalinkId` becomes the official one. Save them in this
    * order within one transaction: the demoted one comes first, because a passport can only store
    * one official permalink.
+   *
+   * @throws ValueError if the passport is no draft
+   * @throws NotFoundError if the passport does not have `permalinkId`
    */
   makeOfficial(permalinkId: string): Permalink[] {
+    if (!this.isDraft) {
+      throw new ValueError(
+        "The official permalink can only be changed while the passport is a draft.",
+      );
+    }
     const next = this.permalinks.find((permalink) => permalink.id === permalinkId);
     if (!next) {
-      throw new ValueError(`Permalink ${permalinkId} does not belong to this passport`);
+      throw new NotFoundError(`Permalink ${permalinkId} not found`);
     }
     if (next.isOfficial) {
       return [];
