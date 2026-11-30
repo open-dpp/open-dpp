@@ -1,6 +1,7 @@
+import { Error as MongooseError, mongo } from "mongoose";
 import { describe, expect, it } from "vitest";
 
-import { isDuplicateKeyError, isDuplicateKeyErrorOnField } from "./mongo-errors";
+import { isDuplicateKeyError, isDuplicateKeyErrorOnField, isRejectedWrite } from "./mongo-errors";
 
 describe("isDuplicateKeyError", () => {
   it("detects a duplicate-key error nested at a non-first writeErrors index", () => {
@@ -76,5 +77,55 @@ describe("isDuplicateKeyErrorOnField", () => {
 
   it("returns false when neither keyPattern nor message identifies the index", () => {
     expect(isDuplicateKeyErrorOnField({ code: 11000 }, "slug")).toBe(false);
+  });
+});
+
+describe("isRejectedWrite", () => {
+  it("is true when a unique index rejects the document", () => {
+    const error = new mongo.MongoServerError({
+      errmsg: "E11000 duplicate key error",
+      code: 11000,
+      keyPattern: { slug: 1 },
+    });
+
+    expect(isRejectedWrite(error)).toBe(true);
+  });
+
+  it("is true when Mongoose refuses the document before it is sent", () => {
+    expect(isRejectedWrite(new MongooseError.ValidationError())).toBe(true);
+    expect(isRejectedWrite(new MongooseError.CastError("Number", "many", "size"))).toBe(true);
+  });
+
+  it("is false for another error answer, which can belong to the retry of a stored write", () => {
+    const error = new mongo.MongoServerError({
+      errmsg: "not primary",
+      code: 10107,
+      errorLabels: ["RetryableWriteError"],
+    });
+
+    expect(isRejectedWrite(error)).toBe(false);
+  });
+
+  it("is false when the write was applied but not confirmed by enough members", () => {
+    const error = new mongo.MongoWriteConcernError({
+      ok: 1,
+      writeConcernError: { code: 64, errmsg: "waiting for replication timed out" },
+    });
+
+    expect(isRejectedWrite(error)).toBe(false);
+  });
+
+  it("is false when the connection is lost, because the server may still apply the write", () => {
+    expect(isRejectedWrite(new mongo.MongoNetworkError("connection reset"))).toBe(false);
+    expect(isRejectedWrite(new mongo.MongoNetworkTimeoutError("timed out"))).toBe(false);
+  });
+
+  it.each([
+    ["an error that is not from the database", new Error("failed")],
+    ["an error raised after the write", new TypeError("failed")],
+    ["null", null],
+    ["a string", "failed"],
+  ])("is false for %s, which does not say what happened to the write", (_, error) => {
+    expect(isRejectedWrite(error)).toBe(false);
   });
 });
