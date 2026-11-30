@@ -1073,6 +1073,8 @@
     "productpass": "Produktpass",
     "askQuestion": "Stellen Sie Ihre Frage...",
     "answerPending": "Wird verarbeitet...",
+    "aiChatDisclaimer": "Die Antworten werden von einem KI-System erzeugt. Bitte geben Sie keine personenbezogenen Daten ein.",
+    "aiChatPrivacyHint": "Mehr dazu in der {privacy}.",
     "loadPassportMediaError": "Laden der Produktbilder fehlgeschlagen.",
     "loadPassportError": "Laden des Produktpasses fehlgeschlagen.",
     "loadSubmodelsError": "Laden der Submodels fehlgeschlagen.",
