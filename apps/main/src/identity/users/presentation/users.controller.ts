@@ -30,7 +30,6 @@ import {
   SetUserRoleDtoSchema,
   UpdateProfileDtoSchema,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { UserOrIpThrottlerGuard } from "../../../common/throttler/user-or-ip.throttler-guard";
 import { extractBetterAuthHeaders } from "../../auth/domain/better-auth-headers";
 import { Session as SessionDomainEntity } from "../../auth/domain/session";
@@ -55,9 +54,7 @@ export class UsersController {
 
   @Post()
   @UserHasRole([UserRole.ADMIN])
-  async createUser(
-    @Body(new ZodValidationPipe(CreateUserDtoSchema)) body: CreateUserDto,
-  ): Promise<UserDto> {
+  async createUser(@Body({ schema: CreateUserDtoSchema }) body: CreateUserDto): Promise<UserDto> {
     const user = await this.usersService.createUser(body.email, body.firstName, body.lastName);
     return UserMapper.toDto(user);
   }
@@ -75,7 +72,7 @@ export class UsersController {
   @Patch("me")
   async updateProfile(
     @AuthSession() session: SessionDomainEntity,
-    @Body(new ZodValidationPipe(UpdateProfileDtoSchema)) body: UpdateProfileDto,
+    @Body({ schema: UpdateProfileDtoSchema }) body: UpdateProfileDto,
   ): Promise<MeDto> {
     const user = await this.usersService.updateProfile(session.userId, body);
     const pending = await this.emailChangeRequestsService.findByUserId(session.userId);
@@ -92,7 +89,7 @@ export class UsersController {
   async requestEmailChange(
     @AuthSession() session: SessionDomainEntity,
     @Headers() headers: Record<string, string>,
-    @Body(new ZodValidationPipe(RequestEmailChangeDtoSchema)) body: RequestEmailChangeDto,
+    @Body({ schema: RequestEmailChangeDtoSchema }) body: RequestEmailChangeDto,
   ): Promise<MeDto> {
     const user = await this.usersService.getMe(session.userId);
     const pending = await this.emailChangeRequestsService.request(
@@ -123,7 +120,7 @@ export class UsersController {
   async resendMyVerificationEmail(
     @AuthSession() session: SessionDomainEntity,
     // Callers which send no body keep working
-    @Body(new ZodValidationPipe(ResendVerificationEmailDtoSchema.optional()))
+    @Body({ schema: ResendVerificationEmailDtoSchema.optional() })
     body: ResendVerificationEmailDto = {},
   ): Promise<UserDto> {
     const user = await this.usersService.resendVerificationEmail(session.userId, body.callbackPath);
@@ -134,7 +131,7 @@ export class UsersController {
   @UserHasRole([UserRole.ADMIN])
   async setUserRole(
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(SetUserRoleDtoSchema)) body: SetUserRoleDto,
+    @Body({ schema: SetUserRoleDtoSchema }) body: SetUserRoleDto,
   ): Promise<UserDto> {
     const user = await this.usersService.setUserRole(id, UserRoleEnum.parse(body.role));
     return UserMapper.toDto(user);

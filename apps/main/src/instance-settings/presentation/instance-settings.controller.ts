@@ -1,6 +1,5 @@
 import { Body, Controller, Get, Patch } from "@nestjs/common";
 import { EnvService } from "@open-dpp/env";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { UserHasRole } from "../../identity/auth/presentation/decorators/user-has-role.decorator";
 import { UserRole, type UserRoleType } from "../../identity/users/domain/user-role.enum";
@@ -36,7 +35,7 @@ export class InstanceSettingsController {
   @Patch()
   @UserHasRole([UserRole.ADMIN])
   async updateSettings(
-    @Body(new ZodValidationPipe(InstanceSettingsUpdateDtoSchema)) body: InstanceSettingsUpdateDto,
+    @Body({ schema: InstanceSettingsUpdateDtoSchema }) body: InstanceSettingsUpdateDto,
   ): Promise<InstanceSettingsDto> {
     const settings = await this.instanceSettingsService.updateSettings(body);
     return InstanceSettingsDtoSchema.parse({

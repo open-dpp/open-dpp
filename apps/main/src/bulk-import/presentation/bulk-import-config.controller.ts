@@ -22,7 +22,6 @@ import {
   BulkImportConfigPaginationDtoSchema,
   BulkImportConfigUpdateDtoSchema,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
 import { BulkImportConfigService } from "../application/services/bulk-import-config.service";
 
@@ -33,7 +32,7 @@ export class BulkImportConfigController {
   @Post()
   async createConfig(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(BulkImportConfigCreateDtoSchema)) body: BulkImportConfigCreateDto,
+    @Body({ schema: BulkImportConfigCreateDtoSchema }) body: BulkImportConfigCreateDto,
   ): Promise<BulkImportConfigDto> {
     const config = await this.bulkImportConfigService.createConfig({
       organizationId,
@@ -74,7 +73,7 @@ export class BulkImportConfigController {
   async updateConfig(
     @OrganizationId() organizationId: string,
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(BulkImportConfigUpdateDtoSchema)) body: BulkImportConfigUpdateDto,
+    @Body({ schema: BulkImportConfigUpdateDtoSchema }) body: BulkImportConfigUpdateDto,
   ): Promise<BulkImportConfigDto> {
     const config = await this.bulkImportConfigService.updateConfig(id, organizationId, {
       name: body.name,

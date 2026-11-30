@@ -4,6 +4,7 @@ import { getModelToken } from "@nestjs/mongoose";
 import { LatestApiVersionWithPrefixDto, DigitalProductDocumentTypes } from "@open-dpp/dto";
 import type { Model } from "mongoose";
 import request from "supertest";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { Environment } from "../../aas/domain/environment";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import {
@@ -179,6 +180,19 @@ describe("PermalinkController", () => {
     );
 
     expect(response.status).toEqual(404);
+  });
+
+  it(`/GET rejects an id that is neither a UUID nor a slug with 400`, async () => {
+    const response = await request(ctx.globals().app.getHttpServer()).get(
+      `/${LatestApiVersionWithPrefixDto}/p/Not_A_Slug`,
+    );
+
+    expect(response.status).toEqual(400);
+    expect(response.body).toEqual(
+      schemaValidationError([
+        "Must be a UUID or a kebab-case slug (2-64 chars, lowercase alphanumerics)",
+      ]),
+    );
   });
 
   it(`/GET permalink by passport id`, async () => {
