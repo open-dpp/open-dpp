@@ -28,7 +28,7 @@ describe("userSchema", () => {
       ],
     }).compile();
     mongoConnection = module.get<Connection>(getConnectionToken());
-    UserModel = mongoConnection.model(User.name, UserSchema);
+    UserModel = mongoConnection.model<User>(User.name, UserSchema);
   });
 
   afterEach(async () => {

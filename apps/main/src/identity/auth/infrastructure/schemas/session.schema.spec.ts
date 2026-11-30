@@ -26,7 +26,7 @@ describe("sessionSchema", () => {
       ],
     }).compile();
     mongoConnection = module.get<Connection>(getConnectionToken());
-    SessionModel = mongoConnection.model(Session.name, SessionSchema);
+    SessionModel = mongoConnection.model<Session>(Session.name, SessionSchema);
 
     await SessionModel.createIndexes();
   });

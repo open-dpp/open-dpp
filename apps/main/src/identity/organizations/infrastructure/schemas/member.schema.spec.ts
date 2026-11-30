@@ -28,7 +28,7 @@ describe("memberSchema", () => {
       ],
     }).compile();
     mongoConnection = module.get<Connection>(getConnectionToken());
-    MemberModel = mongoConnection.model(Member.name, MemberSchema);
+    MemberModel = mongoConnection.model<Member>(Member.name, MemberSchema);
   });
 
   afterEach(async () => {

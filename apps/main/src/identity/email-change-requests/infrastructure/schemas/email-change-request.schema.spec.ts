@@ -32,7 +32,7 @@ describe("emailChangeRequestSchema", () => {
       ],
     }).compile();
     mongoConnection = module.get<Connection>(getConnectionToken());
-    EmailChangeRequestModel = mongoConnection.model(
+    EmailChangeRequestModel = mongoConnection.model<EmailChangeRequest>(
       EmailChangeRequest.name,
       EmailChangeRequestSchema,
     );

@@ -47,8 +47,11 @@ export class TraceabilityEventsService {
   }
 
   async findById(id: string) {
+    // The type argument asserts full documents. Without it mongoose types the result by the
+    // projection, which selects none of the other fields the loader reads: ip, userId, itemId,
+    // organizationId and type are undefined on the result, chargeId and geolocation are null.
     const foundDocs = await this.traceabilityEventDocument
-      .find(
+      .find<TraceabilityEventDocument>(
         { _id: id },
         {
           _id: true,
