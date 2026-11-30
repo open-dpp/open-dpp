@@ -1,5 +1,73 @@
 # @open-dpp/client
 
+## 7.5.3
+
+### Patch Changes
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1283](https://github.com/open-dpp/open-dpp/pull/1283) [`067c9c3`](https://github.com/open-dpp/open-dpp/commit/067c9c3cb690fd2c1d128b6bd643b94c99d9b551) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `dompurify` ^3.4.18 → ^3.5.0
+  - @open-dpp/main: `dompurify` ^3.4.18 → ^3.5.0
+
+- [#1287](https://github.com/open-dpp/open-dpp/pull/1287) [`b498da5`](https://github.com/open-dpp/open-dpp/commit/b498da5471e4dc8d0b4211594d2c5bfe6d33367d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `motion` ^12.40.0 → ^12.43.0
+
+- [#1291](https://github.com/open-dpp/open-dpp/pull/1291) [`f42050d`](https://github.com/open-dpp/open-dpp/commit/f42050d4b40e4beeec18522a9dc5f03f5a118b05) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-router` ^5.1.0 → ^5.5.1
+
+- [#1298](https://github.com/open-dpp/open-dpp/pull/1298) [`abbb47a`](https://github.com/open-dpp/open-dpp/commit/abbb47a461319d8ad48ab10b03e9527f34c8ac02) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-i18n` ^11.4.23 → ^11.4.24
+
+- [#1299](https://github.com/open-dpp/open-dpp/pull/1299) [`d2cd23f`](https://github.com/open-dpp/open-dpp/commit/d2cd23f01f66a80304930d08b38344dd53e3f13f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-router` ^5.5.1 → ^5.5.3
+
+- [#1301](https://github.com/open-dpp/open-dpp/pull/1301) [`d06e298`](https://github.com/open-dpp/open-dpp/commit/d06e298fccc39166bab1b83cfd1c9360a7557ea1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vite` ^8.3.8 → ^8.4.0 (dev)
+
+## 7.5.2
+
+### Patch Changes
+
+- [#1272](https://github.com/open-dpp/open-dpp/pull/1272) [`8f88a51`](https://github.com/open-dpp/open-dpp/commit/8f88a510985095addc638a9793bcaacf1f134048) Thanks [@florianBieck](https://github.com/florianBieck)! - Update `zod` to 4.6.7, which is patched against the security advisory GHSA-mrhx-c7xc-m3w5: validating an oversized array, set or map could exhaust memory. What changes for API callers:
+
+  - **Date-times need seconds.** Request fields and query parameters that take an ISO 8601 date-time are rejected without seconds: send `2026-01-01T06:15:00Z`, not `2026-01-01T06:15Z`. This applies to `startDate` and `endDate` (listing passports and templates, the registry export, the activity history and its download, passport metrics) and to `createdAt` and `updatedAt` in an imported AAS export file. `xs:dateTime` property values are not affected: seconds stay optional there, so stored values keep loading.
+  - **Unknown keys get a new message.** An unknown key in the policy limits or in `defaultComponents` of a presentation configuration is still rejected, now with `Unrecognized key: "<key>"` instead of `Invalid key in record`. The error names the object, no longer the key, as its path. Policy limits that hold unknown keys only also report `At least one policy key must be provided`.
+  - GS1 data attributes keep their message, `"<key>" is not a known GS1 data-attribute AI`. Several unknown AIs now share one error on the map instead of one error each. A map with an unknown AI and an invalid value now reports both; before, the invalid value showed up only after the unknown AI was removed.
+  - Length limits on text count Unicode code points instead of UTF-16 code units, so an emoji counts once, not twice.
+
+  Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/main: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/dto: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/env: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/testing: `zod` ^4.4.3 → ^4.6.6
+
+## 7.5.1
+
+## 7.5.0
+
+### Minor Changes
+
+- [#1236](https://github.com/open-dpp/open-dpp/pull/1236) [`668e1e1`](https://github.com/open-dpp/open-dpp/commit/668e1e16c6fdd3d95721de7f91c0130889cd12f4) Thanks [@florianBieck](https://github.com/florianBieck)! - The media library and the media picker load the media of the organization one page at a time: six files, newest first. Before, they loaded the info of every file the organization has. An upload shows the first page, where the new file comes first. After a delete the shown page is loaded again, and the previews of the files that stay do not request their files again. The grid has the previous/next bar of the other lists, with the number of all files.
+
+  Breaking: `GET /media/by-organization` no longer answers a bare array with every file. It takes the query parameters `limit` (1 to 100, 100 when absent) and `cursor` and answers `{ paging_metadata: { cursor, total_count }, result }` like the other list endpoints, newest first. The api-client method `media.getMediaInfoByOrganization` takes `{ limit, cursor }` and returns that page. The api-client type `MediaInfoDto` now comes from `@open-dpp/dto` and has every field the backend returns.
+
+  The buttons of the previous/next bar below every list have an accessible name and a tooltip. After a list loads its page again, for example when an API key was revoked, a later page that was opened before no longer repeats an entry or shows a wrong range.
+
 ## 7.4.2
 
 ### Patch Changes

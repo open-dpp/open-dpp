@@ -1,5 +1,48 @@
 # @open-dpp/exception
 
+## 7.5.3
+
+### Patch Changes
+
+- [#1289](https://github.com/open-dpp/open-dpp/pull/1289) [`02a5b5a`](https://github.com/open-dpp/open-dpp/commit/02a5b5a88dd5cf17f4d35b6edf94fc698f7a6848) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.0 → ^12.6.2
+
+- [#1300](https://github.com/open-dpp/open-dpp/pull/1300) [`347b15c`](https://github.com/open-dpp/open-dpp/commit/347b15c9e13f08ce801e1715f9cec66b01c15252) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.16 → ^12.0.17 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/env: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/testing: `@nestjs/core` ^12.6.2 → ^12.6.3
+
+## 7.5.2
+
+## 7.5.1
+
+## 7.5.0
+
 ## 7.4.2
 
 ## 7.4.1

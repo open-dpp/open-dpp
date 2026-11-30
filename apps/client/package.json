@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/client",
-  "version": "7.4.2",
+  "version": "7.5.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,10 +26,10 @@
     "better-auth": "^1.7.28",
     "chart.js": "^4.6.2",
     "dayjs": "^1.11.23",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.0",
     "lodash": "^4.18.1",
     "marked": "^17.0.6",
-    "motion": "^12.40.0",
+    "motion": "^12.43.0",
     "pinia": "^3.0.4",
     "primeicons": "^7.0.0",
     "primevue": "^4.5.5",
@@ -38,9 +38,9 @@
     "vee-validate": "^4.15.1",
     "vue": "^3.5.46",
     "vue-chartjs": "^5.3.7",
-    "vue-i18n": "^11.4.23",
-    "vue-router": "^5.1.0",
-    "zod": "^4.4.3",
+    "vue-i18n": "^11.4.24",
+    "vue-router": "^5.5.3",
+    "zod": "^4.6.7",
     "zod-vue-i18n": "^0.0.10"
   },
   "devDependencies": {
@@ -66,7 +66,7 @@
     "typescript": "~6.0.3",
     "unplugin-vue-components": "^31.1.0",
     "uuid": "^13.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vitest": "^4.1.12",
     "vue-tsc": "^3.3.14"
   },
