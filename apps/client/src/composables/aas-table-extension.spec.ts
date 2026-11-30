@@ -703,7 +703,7 @@ describe("aasTableExtension composable", () => {
           {
             Column1: null,
             Column2: null,
-            Column3: { contentType: "text/plain", value: null },
+            Column3: { contentType: "application/octet-stream", value: null },
             Column4: null,
           },
         ],
@@ -718,6 +718,89 @@ describe("aasTableExtension composable", () => {
         Column4: null,
       }),
     );
+  });
+
+  it("should not bring back the content type of a cleared file cell on a later save", async () => {
+    const { openDrawer } = useAasDrawer({ onHideDrawer: vi.fn(), can: vi.fn() });
+    const pathToList = {
+      submodelId: "s1",
+      idShortPath: "Path.To.List",
+      idShortPathIncludingSubmodel: "s1p.Path.To.List",
+    };
+    const { rows, rowMenu, buildRowMenu, save } = useAasTableExtension({
+      id: aasId,
+      pathToList,
+      initialData: submodelElementList,
+      aasNamespace: apiClient.dpp.templates.aas,
+      openConfirm: vi.fn(),
+      errorHandlingStore,
+      selectedLanguage: Language.en,
+      translate,
+      openDrawer,
+      callbackOfSubmodelElementListEditor,
+    });
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({
+      data: submodelElementList,
+      status: HTTPCode.OK,
+    });
+    buildRowMenu({ position: 1 });
+    const clearRowButton = rowMenu.value.find((e) => e.label === "aasEditor.table.clearRowValues")!;
+    clearRowButton.command!({} as MenuItemCommandEvent);
+    await waitFor(() => expect(rows.value[1]!.Column3).toBeNull());
+
+    await save();
+
+    const savedRows = mocks.modifyValueOfSubmodelElement.mock.lastCall![3];
+    expect(savedRows[1].Column3).toEqual({
+      contentType: "application/octet-stream",
+      value: null,
+    });
+  });
+
+  it("should keep the content type of a file cell that was already empty when clearing its row", async () => {
+    const { openDrawer } = useAasDrawer({ onHideDrawer: vi.fn(), can: vi.fn() });
+    const pathToList = {
+      submodelId: "s1",
+      idShortPath: "Path.To.List",
+      idShortPathIncludingSubmodel: "s1p.Path.To.List",
+    };
+    // Row 0 holds an empty file cell that declares a content type, as an imported template can.
+    const listWithTypedEmptyFileCell = SubmodelElementListJsonSchema.parse({
+      ...submodelElementList,
+      value: submodelElementList.value.map((row: any, index: number) =>
+        index === 0
+          ? {
+              ...row,
+              value: row.value.map((cell: any) =>
+                cell.idShort === "Column3" ? { ...cell, contentType: "application/pdf" } : cell,
+              ),
+            }
+          : row,
+      ),
+    });
+    const { rowMenu, buildRowMenu } = useAasTableExtension({
+      id: aasId,
+      pathToList,
+      initialData: listWithTypedEmptyFileCell,
+      aasNamespace: apiClient.dpp.templates.aas,
+      openConfirm: vi.fn(),
+      errorHandlingStore,
+      selectedLanguage: Language.en,
+      translate,
+      openDrawer,
+      callbackOfSubmodelElementListEditor,
+    });
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({
+      data: listWithTypedEmptyFileCell,
+      status: HTTPCode.OK,
+    });
+    buildRowMenu({ position: 0 });
+    const clearRowButton = rowMenu.value.find((e) => e.label === "aasEditor.table.clearRowValues")!;
+    clearRowButton.command!({} as MenuItemCommandEvent);
+
+    await waitFor(() => expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalled());
+    const savedRows = mocks.modifyValueOfSubmodelElement.mock.lastCall![3];
+    expect(savedRows[0].Column3).toEqual({ contentType: "application/pdf", value: null });
   });
 
   it("should keep the values of the other rows when clearing a row", async () => {

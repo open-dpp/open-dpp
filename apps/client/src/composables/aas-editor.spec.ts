@@ -612,6 +612,46 @@ describe("aasEditor composable", () => {
     expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledTimes(2);
   });
 
+  // The backend reads a missing value as "leave the file as it is", so a removal has to
+  // arrive as an explicit null on the value endpoint too.
+  it("sends a removed file as an explicit empty value when isEditingRestrictedToData is true", async () => {
+    mocks.getSubmodels.mockResolvedValue({
+      data: { paging_metadata: { cursor: null }, result: [submodel1, submodel2] },
+      status: HTTPCode.OK,
+    });
+    mocks.asSubject.mockReturnValue({
+      userRole: UserRoleDto.USER,
+      memberRole: MemberRoleDto.MEMBER,
+    });
+    const { init, selectTreeNode, editorVNode } = mountHarness({
+      id: aasWrapperId,
+      aasNamespace: apiClient.dpp.templates.aas,
+      changeQueryParams,
+      errorHandlingStore,
+      selectedLanguage,
+      openConfirm: mockOpenConfirm,
+      translate,
+      isReadOnly,
+      isEditingRestrictedToData: true,
+    });
+    await init();
+
+    selectTreeNode("Design_V01.AdditionalInformation.FileProp");
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+    await editorVNode.value!.props.callback!({
+      idShort: "FileProp",
+      value: null,
+      contentType: "application/octet-stream",
+    });
+
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+      aasWrapperId,
+      submodel1.id,
+      "Design_V01.AdditionalInformation.FileProp",
+      { value: null, contentType: "application/octet-stream" },
+    );
+  });
+
   it.each([
     {
       keyToSelect: submodel2.id,

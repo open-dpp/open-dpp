@@ -30,6 +30,7 @@ import {
   isGroupColumn,
   resolveFieldValue,
   setFieldValue,
+  withEmptyFileContentType,
 } from "../lib/table/columns.ts";
 import type { ColumnMenuOptions, RowMenuOptions, TableMenuDeps } from "../lib/table/menu.ts";
 import {
@@ -379,18 +380,36 @@ export function useAasTableExtension({
           AasSubmodelElements.SubmodelElementList,
       );
     try {
+      // An emptied File cell also gives up the content type of the file it held.
+      const rowToClear = rows.value[rowIndex];
+      const contextsWithClearedRow = rowsContext.value.map((context, index) =>
+        index === rowIndex && rowToClear
+          ? withEmptyFileContentType(context, rowToClear, fieldsToClear)
+          : context,
+      );
       const modifications = rows.value.map((row, index) => {
         if (index !== rowIndex) {
           return convertRowToRequestDto(row, rowsContext.value);
         }
         const cleared = { ...row };
         fieldsToClear.forEach((field) => setFieldValue(cleared, field, null));
-        return convertRowToRequestDto(cleared, rowsContext.value);
+        return convertRowToRequestDto(cleared, contextsWithClearedRow);
       });
       const success = await tableMutations.saveRows(modifications, mutationDeps, errorMessage);
       if (success) {
         // Resolve the row by identity: other row actions may have shifted indexes while saving.
         const target = rows.value.find((row) => row.idShort === targetIdShort);
+        const contextIndex = rowsContext.value.findIndex(
+          (context) => context.idShort === targetIdShort,
+        );
+        if (target && contextIndex !== -1) {
+          // Before the values go: which File cells held a file is read from them.
+          rowsContext.value[contextIndex] = withEmptyFileContentType(
+            rowsContext.value[contextIndex]!,
+            target,
+            fieldsToClear,
+          );
+        }
         if (target) {
           fieldsToClear.forEach((field) => setFieldValue(target, field, null));
         }

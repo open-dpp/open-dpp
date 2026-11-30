@@ -6,6 +6,7 @@ import {
 } from "@open-dpp/dto";
 import { match, P } from "ts-pattern";
 import { resolveLanguageTexts } from "../../composables/language";
+import { EMPTY_FILE_CONTENT_TYPE } from "../submodel-element.ts";
 
 export interface Column {
   idShort: string;
@@ -94,6 +95,28 @@ export function convertCell(value: Value, context: RowContext) {
       ({ value }) => value,
     )
     .otherwise(() => null);
+}
+
+/**
+ * Returns the row context for emptying `fields` of `row`: every File cell among them that
+ * holds a file gets the content type of an empty file, so the type of the removed file does
+ * not stay behind. A File cell that is already empty keeps the content type it declares.
+ */
+export function withEmptyFileContentType(
+  rowContext: RowContext,
+  row: Row,
+  fields: string[],
+): RowContext {
+  const emptiedFileCells = Object.fromEntries(
+    fields
+      .filter(
+        (field) =>
+          rowContext[field]?.modelType === AasSubmodelElements.File &&
+          resolveFieldValue(row, field) !== null,
+      )
+      .map((field) => [field, { ...rowContext[field], contentType: EMPTY_FILE_CONTENT_TYPE }]),
+  );
+  return { ...rowContext, ...emptiedFileCells };
 }
 
 /** Converts a flat row (dot-notation keys) into the nested request DTO the backend expects. */
