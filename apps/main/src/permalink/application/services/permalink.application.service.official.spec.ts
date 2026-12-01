@@ -32,6 +32,7 @@ import {
   UniqueProductIdentifierDoc,
   UniqueProductIdentifierSchema,
 } from "../../../unique-product-identifier/infrastructure/unique-product-identifier.schema";
+import { Permalink } from "../../domain/permalink";
 import { PermalinkRepository } from "../../infrastructure/permalink.repository";
 import { PermalinkDoc } from "../../infrastructure/permalink.schema";
 import { PermalinkModule } from "../../permalink.module";
@@ -306,6 +307,52 @@ describe("PermalinkApplicationService official flag on creation", () => {
 
       await expect(service.makeOfficial(passport, foreign.id)).rejects.toThrow(NotFoundError);
     });
+  });
+
+  describe.each([
+    ["deletePermalink", createOpenDpp, (p: Permalink) => service.deletePermalink(p.id)],
+    [
+      "deleteGs1LinkForUpi",
+      createGs1Link,
+      (p: Permalink) => service.deleteGs1LinkForUpi(p.uniqueProductIdentifierId!),
+    ],
+  ])("%s", (_, create, remove) => {
+    it("moves the flag to the newest remaining permalink when the official one is deleted", async () => {
+      const passport = await seedPassport();
+      await createOpenDpp(passport);
+      const newest = await createOpenDpp(passport, false);
+      const official = await create(passport, true);
+
+      await remove(official);
+
+      expect(await officialIds(passport)).toEqual([newest.id]);
+      expect(await permalinks.findAllByPassportId(passport.id)).toHaveLength(2);
+    });
+
+    it("keeps the official permalink when another one is deleted", async () => {
+      const passport = await seedPassport();
+      const first = await createOpenDpp(passport);
+      const other = await create(passport, false);
+
+      await remove(other);
+
+      expect(await officialIds(passport)).toEqual([first.id]);
+    });
+  });
+
+  it("keeps the last permalink when the last two are deleted concurrently", async () => {
+    const passport = await seedPassport();
+    const first = await createOpenDpp(passport);
+    const second = await createOpenDpp(passport, false);
+
+    const results = await Promise.allSettled([
+      service.deletePermalink(first.id),
+      service.deletePermalink(second.id),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(await permalinks.findAllByPassportId(passport.id)).toHaveLength(1);
+    expect(await officialIds(passport)).toHaveLength(1);
   });
 
   it("keeps exactly one frozen official permalink when a move races the publish freeze", async () => {

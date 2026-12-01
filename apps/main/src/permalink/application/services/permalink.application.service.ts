@@ -90,6 +90,18 @@ export class PermalinkApplicationService {
     return options ? await work(options) : await this.transactionService.withTransaction(work);
   }
 
+  /** A rule of {@link PassportPermalinks} that refuses a change is a conflict with its state. */
+  private asConflict<T>(change: () => T): T {
+    try {
+      return change();
+    } catch (error) {
+      if (error instanceof ValueError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
+  }
+
   /**
    * Saves `permalink` and, if the official flag moves, the permalink that gives it up. See
    * {@link PassportPermalinks.add} for who gets the flag.
@@ -111,15 +123,7 @@ export class PermalinkApplicationService {
       passport?.isDraft() ?? false,
       await this.permalinkRepository.findAllByPassportId(permalink.passportId, tx),
     );
-    let changes: Permalink[];
-    try {
-      changes = siblings.add(permalink, officialOptions);
-    } catch (error) {
-      if (error instanceof ValueError) {
-        throw new ConflictException(error.message);
-      }
-      throw error;
-    }
+    const changes = this.asConflict(() => siblings.add(permalink, officialOptions));
     let saved!: Permalink;
     for (const change of changes) {
       saved = await this.permalinkRepository.save(change, tx);
@@ -427,17 +431,8 @@ export class PermalinkApplicationService {
   ): Promise<Permalink> {
     return await this.inTransaction(options, async (tx) => {
       const all = await this.permalinkRepository.findAllByPassportId(passport.id, tx);
-      let changes: Permalink[];
-      try {
-        changes = PassportPermalinks.create(passport.id, passport.isDraft(), all).makeOfficial(
-          permalinkId,
-        );
-      } catch (error) {
-        if (error instanceof ValueError) {
-          throw new ConflictException(error.message);
-        }
-        throw error;
-      }
+      const permalinks = PassportPermalinks.create(passport.id, passport.isDraft(), all);
+      const changes = this.asConflict(() => permalinks.makeOfficial(permalinkId));
       const saved: Permalink[] = [];
       for (const change of changes) {
         saved.push(await this.permalinkRepository.save(change, tx));
@@ -547,27 +542,38 @@ export class PermalinkApplicationService {
     }
   }
 
+  /** @throws ConflictException see {@link deletePermalink} */
   async deleteGs1LinkForUpi(upiUuid: string, options?: DbSessionOptions): Promise<void> {
-    const permalink = await this.permalinkRepository.findGs1LinkByUpiId(upiUuid, options);
-    if (!permalink) return;
-    if (permalink.publishedUrl !== null) {
-      throw new ConflictException(
-        `UPI ${upiUuid} is referenced by the published permalink ${permalink.id} and cannot be deleted`,
-      );
-    }
-    await this.permalinkRepository.deleteById(permalink.id, options);
+    await this.inTransaction(options, async (tx) => {
+      const permalink = await this.permalinkRepository.findGs1LinkByUpiId(upiUuid, tx);
+      if (permalink) {
+        await this.removePermalink(permalink, tx);
+      }
+    });
   }
 
+  /** @throws ConflictException if the permalink is published or the last one of its passport */
   async deletePermalink(permalinkId: string, options?: DbSessionOptions): Promise<void> {
     const permalink = await this.permalinkRepository.findOneOrFail(permalinkId);
+    await this.inTransaction(options, (tx) => this.removePermalink(permalink, tx));
+  }
 
-    if (permalink.publishedUrl !== null) {
-      throw new ConflictException(
-        `Permalink ${permalinkId} has been published and cannot be deleted`,
-      );
+  /**
+   * The one way to delete a single permalink, so that {@link PassportPermalinks.remove} always
+   * applies. Deleting a whole passport removes all its permalinks without it.
+   */
+  private async removePermalink(permalink: Permalink, tx: DbSessionOptions): Promise<void> {
+    const passport = await this.passportRepository.findOne(permalink.passportId);
+    const siblings = PassportPermalinks.create(
+      permalink.passportId,
+      passport?.isDraft() ?? false,
+      await this.permalinkRepository.findAllByPassportId(permalink.passportId, tx),
+    );
+    const changes = this.asConflict(() => siblings.remove(permalink.id));
+    await this.permalinkRepository.deleteById(permalink.id, tx);
+    for (const change of changes) {
+      await this.permalinkRepository.save(change, tx);
     }
-
-    await this.permalinkRepository.deleteById(permalinkId, options);
   }
 
   async listByOrganization(
