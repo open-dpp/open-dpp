@@ -182,8 +182,8 @@ importers:
         specifier: ^1.0.4
         version: 1.0.4
       '@types/lodash':
-        specifier: ^4.17.27
-        version: 4.17.27
+        specifier: ^4.17.28
+        version: 4.17.28
       '@vitejs/plugin-vue':
         specifier: ^6.0.11
         version: 6.0.11(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
@@ -477,8 +477,8 @@ importers:
         specifier: ^27.0.0
         version: 27.0.0
       '@types/lodash':
-        specifier: ^4.17.27
-        version: 4.17.27
+        specifier: ^4.17.28
+        version: 4.17.28
       '@types/mjml':
         specifier: ^5.4.2
         version: 5.4.2
@@ -687,8 +687,8 @@ importers:
         specifier: ^23.6.5
         version: 23.6.5
       '@types/lodash':
-        specifier: ^4.17.27
-        version: 4.17.27
+        specifier: ^4.17.28
+        version: 4.17.28
       '@types/supertest':
         specifier: ^6.0.3
         version: 6.0.3
@@ -3350,8 +3350,8 @@ packages:
   '@types/linkify-it@5.0.0':
     resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
 
-  '@types/lodash@4.17.27':
-    resolution: {integrity: sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew==}
+  '@types/lodash@4.17.28':
+    resolution: {integrity: sha512-2iP9dTMtHQOGZq086o7CyIVz5h3hCS7xqG1dZg3hfbxqcB5/ZaFD+vOp9ebR8YlbCQr84OQjBiv/qgITjHSrYA==}
 
   '@types/markdown-it@14.2.0':
     resolution: {integrity: sha512-NoQ2yGlLWj4wpxMs+TYmRKk3thDrQ97agr7sFqfLsAlvoS8SNQuTrlObhFqG9iugdTtgOE9jpJ6FNM4ZGsa5xQ==}
@@ -11222,7 +11222,7 @@ snapshots:
 
   '@types/linkify-it@5.0.0': {}
 
-  '@types/lodash@4.17.27': {}
+  '@types/lodash@4.17.28': {}
 
   '@types/markdown-it@14.2.0':
     dependencies:
