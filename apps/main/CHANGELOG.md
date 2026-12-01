@@ -1,5 +1,11 @@
 # @open-dpp/main
 
+## 7.6.2
+
+### Patch Changes
+
+- [#1305](https://github.com/open-dpp/open-dpp/pull/1305) [`1299b65`](https://github.com/open-dpp/open-dpp/commit/1299b650c83f7f08edaf8c07046638d459447e23) Thanks [@Hentra](https://github.com/Hentra)! - Expired sessions, expired organization invitations and revoked guest accesses are now deleted from the database by TTL indexes. Accepted, rejected and canceled organization invitations are deleted at the latest when they would have expired. A one-time migration also adds indexes on the session token and user, so looking up a session no longer scans the whole collection.
+
 ## 7.6.1
 
 ### Patch Changes
