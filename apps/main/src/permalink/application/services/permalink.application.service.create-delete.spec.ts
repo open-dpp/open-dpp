@@ -1,112 +1,133 @@
 import { randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
-import { getModelToken } from "@nestjs/mongoose";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConflictException } from "@nestjs/common";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+import { getModelToken, MongooseModule } from "@nestjs/mongoose";
+import { Test, TestingModule } from "@nestjs/testing";
+import { EnvModule, EnvService } from "@open-dpp/env";
 import { gs1DataAttributesPlainFactory } from "@open-dpp/testing";
 import type { Model } from "mongoose";
+import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
+import { AasModule } from "../../../aas/aas.module";
 import { Environment } from "../../../aas/domain/environment";
-import { SubjectAttributes } from "../../../aas/domain/security/subject-attributes";
 import {
-  ConceptDescriptionDoc,
-  ConceptDescriptionSchema,
-} from "../../../aas/infrastructure/schemas/concept-description.schema";
-import { createAasTestContext } from "../../../aas/presentation/aas.test.context";
-import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
+  AssetAdministrationShellDoc,
+  AssetAdministrationShellSchema,
+} from "../../../aas/infrastructure/schemas/asset-administration-shell.schema";
+import { SubmodelDoc, SubmodelSchema } from "../../../aas/infrastructure/schemas/submodel.schema";
+import { BrandingDoc } from "../../../branding/infrastructure/branding.schema";
+import { generateMongoConfig } from "../../../database/config";
 import { DatabaseModule } from "../../../database/database.module";
-import { BrandingDoc, BrandingSchema } from "../../../branding/infrastructure/branding.schema";
-import { UserRole } from "../../../identity/users/domain/user-role.enum";
+import { EmailService } from "../../../email/email.service";
+import { OrganizationsModule } from "../../../identity/organizations/organizations.module";
+import { UsersModule } from "../../../identity/users/users.module";
 import { Passport } from "../../../passports/domain/passport";
 import { PassportRepository } from "../../../passports/infrastructure/passport.repository";
 import { PassportDoc, PassportSchema } from "../../../passports/infrastructure/passport.schema";
 import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationRepository } from "../../../presentation-configurations/infrastructure/presentation-configuration.repository";
-import {
-  PresentationConfigurationDoc,
-  PresentationConfigurationSchema,
-} from "../../../presentation-configurations/infrastructure/presentation-configuration.schema";
 import { PresentationConfigurationsModule } from "../../../presentation-configurations/presentation-configurations.module";
+import {
+  UniqueProductIdentifierDoc,
+  UniqueProductIdentifierSchema,
+} from "../../../unique-product-identifier/infrastructure/unique-product-identifier.schema";
 import { Permalink } from "../../domain/permalink";
 import { PermalinkRepository } from "../../infrastructure/permalink.repository";
-import { PermalinkDoc, PermalinkSchema } from "../../infrastructure/permalink.schema";
-import { InstanceSettingsModule } from "../../../instance-settings/instance-settings.module";
+import { PermalinkDoc } from "../../infrastructure/permalink.schema";
 import { PermalinkModule } from "../../permalink.module";
 import { PermalinkApplicationService } from "./permalink.application.service";
 
-const testModuleConfig = {
-  imports: [
-    DatabaseModule,
-    PermalinkModule,
-    PresentationConfigurationsModule,
-    InstanceSettingsModule,
-  ],
-  providers: [
-    PermalinkRepository,
-    PermalinkApplicationService,
-    PassportRepository,
-    BrandingRepository,
-    PresentationConfigurationRepository,
-  ],
-};
+let module: TestingModule;
+let service: PermalinkApplicationService;
+let permalinkRepository: PermalinkRepository;
+let passportRepository: PassportRepository;
+let presentationConfigurationRepository: PresentationConfigurationRepository;
+let permalinkModel: Model<PermalinkDoc>;
+let brandingModel: Model<BrandingDoc>;
 
-const testModels = [
-  { name: PassportDoc.name, schema: PassportSchema },
-  { name: BrandingDoc.name, schema: BrandingSchema },
-  { name: PermalinkDoc.name, schema: PermalinkSchema },
-  { name: PresentationConfigurationDoc.name, schema: PresentationConfigurationSchema },
-  { name: ConceptDescriptionDoc.name, schema: ConceptDescriptionSchema },
-];
+beforeAll(async () => {
+  module = await Test.createTestingModule({
+    imports: [
+      EnvModule.forRoot(),
+      EventEmitterModule.forRoot(),
+      MongooseModule.forRootAsync({
+        imports: [EnvModule],
+        useFactory: (configService: EnvService) => ({
+          ...generateMongoConfig(configService),
+        }),
+        inject: [EnvService],
+      }),
+      MongooseModule.forFeature([
+        { name: PassportDoc.name, schema: PassportSchema },
+        { name: AssetAdministrationShellDoc.name, schema: AssetAdministrationShellSchema },
+        { name: SubmodelDoc.name, schema: SubmodelSchema },
+        { name: UniqueProductIdentifierDoc.name, schema: UniqueProductIdentifierSchema },
+      ]),
+      ActivityHistoryModule,
+      AasModule,
+      DatabaseModule,
+      UsersModule,
+      OrganizationsModule,
+      PresentationConfigurationsModule,
+      PermalinkModule,
+    ],
+    providers: [PassportRepository],
+  })
+    .overrideProvider(EmailService)
+    .useValue({ send: vi.fn() })
+    .compile();
+  await module.init();
+
+  service = module.get(PermalinkApplicationService);
+  permalinkRepository = module.get(PermalinkRepository);
+  passportRepository = module.get(PassportRepository);
+  presentationConfigurationRepository = module.get(PresentationConfigurationRepository);
+  permalinkModel = module.get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name), {
+    strict: false,
+  });
+  brandingModel = module.get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), {
+    strict: false,
+  });
+  await permalinkModel.syncIndexes();
+});
+
+afterAll(async () => {
+  await module.close();
+});
+
+async function seedPassport(options?: { published?: boolean }) {
+  const passport = Passport.create({
+    id: randomUUID(),
+    organizationId: randomUUID(),
+    environment: Environment.create({
+      assetAdministrationShells: [],
+      submodels: [],
+      conceptDescriptions: [],
+    }),
+  });
+  if (options?.published) {
+    passport.publish();
+  }
+  await passportRepository.save(passport);
+  return passport;
+}
+
+async function seedConfig(passport: Passport) {
+  const config = PresentationConfiguration.createForPassport({
+    organizationId: passport.organizationId,
+    referenceId: passport.id,
+  });
+  await presentationConfigurationRepository.save(config);
+  return config;
+}
 
 describe("PermalinkApplicationService.createOpenDppPermalink", () => {
-  const ctx = createAasTestContext(
-    "/p",
-    "/p",
-    testModuleConfig,
-    testModels,
-    PermalinkRepository,
-    SubjectAttributes.create({ userRole: UserRole.USER }),
-  );
-
-  beforeAll(async () => {
-    await ctx
-      .getModuleRef()
-      .get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name))
-      .syncIndexes();
-  });
-
-  async function seedPassport(options?: { published?: boolean }) {
-    const passport = Passport.create({
-      id: randomUUID(),
-      organizationId: randomUUID(),
-      environment: Environment.create({
-        assetAdministrationShells: [],
-        submodels: [],
-        conceptDescriptions: [],
-      }),
-    });
-    if (options?.published) {
-      passport.publish();
-    }
-    await ctx.getModuleRef().get(PassportRepository).save(passport);
-    return passport;
-  }
-
-  async function seedConfig(passport: Passport) {
-    const config = PresentationConfiguration.createForPassport({
-      organizationId: passport.organizationId,
-      referenceId: passport.id,
-    });
-    await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-    return config;
-  }
-
   async function seedBranding(organizationId: string) {
-    const model = ctx.getModuleRef().get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name));
-    await model.create({ organizationId });
+    await brandingModel.create({ organizationId });
   }
 
   it("creates a bare permalink (no config, no UPI) bound to the passport", async () => {
     const passport = await seedPassport();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createOpenDppPermalink({
       passportId: passport.id,
@@ -118,7 +139,7 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
     expect(created.presentationConfigurationId).toBeNull();
     expect(created.uniqueProductIdentifierId).toBeNull();
 
-    const persisted = await ctx.getModuleRef().get(PermalinkRepository).findOneOrFail(created.id);
+    const persisted = await permalinkRepository.findOneOrFail(created.id);
     expect(persisted.passportId).toBe(passport.id);
     expect(persisted.organizationId).toBe(passport.organizationId);
   });
@@ -126,7 +147,6 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
   it("creates a config-bound permalink", async () => {
     const passport = await seedPassport();
     const config = await seedConfig(passport);
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createOpenDppPermalink({
       passportId: passport.id,
@@ -141,7 +161,6 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
   it("creates a UPI-bound permalink", async () => {
     const passport = await seedPassport();
     const upiId = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createOpenDppPermalink({
       passportId: passport.id,
@@ -156,7 +175,6 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
   it("allows multiple permalinks bound to the same UPI (open-dpp kind is not UPI-unique)", async () => {
     const passport = await seedPassport();
     const upiId = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     await service.createOpenDppPermalink({
       passportId: passport.id,
@@ -175,7 +193,6 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
   it("allows multiple permalinks sharing one config", async () => {
     const passport = await seedPassport();
     const config = await seedConfig(passport);
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     await service.createOpenDppPermalink({
       passportId: passport.id,
@@ -194,7 +211,6 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
   it("maps a duplicate slug to ConflictException", async () => {
     const passport = await seedPassport();
     const slug = `dup-${randomUUID().slice(0, 8)}`;
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     await service.createOpenDppPermalink({
       passportId: passport.id,
@@ -213,7 +229,6 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
   it("freezes the new permalink when the passport is already published", async () => {
     const passport = await seedPassport({ published: true });
     await seedBranding(passport.organizationId);
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createOpenDppPermalink({
       passportId: passport.id,
@@ -226,43 +241,10 @@ describe("PermalinkApplicationService.createOpenDppPermalink", () => {
 });
 
 describe("PermalinkApplicationService.createPermalinksForConfigs", () => {
-  const ctx = createAasTestContext(
-    "/p",
-    "/p",
-    testModuleConfig,
-    testModels,
-    PermalinkRepository,
-    SubjectAttributes.create({ userRole: UserRole.USER }),
-  );
-
-  async function seedPassport() {
-    const passport = Passport.create({
-      id: randomUUID(),
-      organizationId: randomUUID(),
-      environment: Environment.create({
-        assetAdministrationShells: [],
-        submodels: [],
-        conceptDescriptions: [],
-      }),
-    });
-    await ctx.getModuleRef().get(PassportRepository).save(passport);
-    return passport;
-  }
-
-  async function seedConfig(passport: Passport) {
-    const config = PresentationConfiguration.createForPassport({
-      organizationId: passport.organizationId,
-      referenceId: passport.id,
-    });
-    await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-    return config;
-  }
-
   it("creates one permalink per config, stamped with passportId and organizationId", async () => {
     const passport = await seedPassport();
     const config1 = await seedConfig(passport);
     const config2 = await seedConfig(passport);
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createPermalinksForConfigs(
       [config1, config2],
@@ -283,7 +265,6 @@ describe("PermalinkApplicationService.createPermalinksForConfigs", () => {
   it("returns the existing permalink instead of creating a second one for the same config", async () => {
     const passport = await seedPassport();
     const config = await seedConfig(passport);
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const [first] = await service.createPermalinksForConfigs([config], passport.organizationId);
     const [second] = await service.createPermalinksForConfigs([config], passport.organizationId);
@@ -293,20 +274,10 @@ describe("PermalinkApplicationService.createPermalinksForConfigs", () => {
 });
 
 describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
-  const ctx = createAasTestContext(
-    "/p",
-    "/p",
-    testModuleConfig,
-    testModels,
-    PermalinkRepository,
-    SubjectAttributes.create({ userRole: UserRole.USER }),
-  );
-
   it("(a) creates a gs1-link permalink with upiId, passportId, optional fields", async () => {
     const upiUuid = randomUUID();
     const passportId = randomUUID();
     const gs1DataAttributes = gs1DataAttributesPlainFactory.build();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createGs1LinkPermalink({
       passportId,
@@ -320,7 +291,7 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
     expect(created.presentationConfigurationId).toBeNull();
     expect(created.gs1DataAttributes).toEqual(gs1DataAttributes);
 
-    const persisted = await ctx.getModuleRef().get(PermalinkRepository).findOneOrFail(created.id);
+    const persisted = await permalinkRepository.findOneOrFail(created.id);
     expect(persisted.uniqueProductIdentifierId).toBe(upiUuid);
     expect(persisted.passportId).toBe(passportId);
     expect(persisted.presentationConfigurationId).toBeNull();
@@ -329,7 +300,6 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
 
   it("(a) optional fields default to null when omitted", async () => {
     const upiUuid = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createGs1LinkPermalink({
       passportId: randomUUID(),
@@ -345,7 +315,6 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
   it("(a) accepts optional presentationConfigurationId", async () => {
     const upiUuid = randomUUID();
     const configId = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createGs1LinkPermalink({
       passportId: randomUUID(),
@@ -360,7 +329,6 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
 
   it("(b) a second gs1-link permalink for the same UPI throws ConflictException", async () => {
     const upiUuid = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     await service.createGs1LinkPermalink({
       passportId: randomUUID(),
@@ -379,7 +347,6 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
 
   it("(c) invalid gs1DataAttributes AI key surfaces as ValueError", async () => {
     const upiUuid = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const { ValueError } = await import("@open-dpp/exception");
     await expect(
@@ -394,7 +361,6 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
 
   it("(e) persists the caller's organizationId", async () => {
     const organizationId = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     const created = await service.createGs1LinkPermalink({
       passportId: randomUUID(),
@@ -402,16 +368,13 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
       organizationId,
     });
 
-    const persisted = await ctx.getModuleRef().get(PermalinkRepository).findOneOrFail(created.id);
+    const persisted = await permalinkRepository.findOneOrFail(created.id);
     expect(persisted.organizationId).toBe(organizationId);
   });
 
   it("(f) a duplicate-key on a different index is rethrown, not misreported as UPI conflict", async () => {
-    const model = ctx.getModuleRef().get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name));
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
-
-    await model.collection.deleteMany({});
-    await model.collection.createIndex(
+    await permalinkModel.collection.deleteMany({});
+    await permalinkModel.collection.createIndex(
       { presentationConfigurationId: 1 },
       { unique: true, name: "presentationConfigurationId_1" },
     );
@@ -435,112 +398,99 @@ describe("PermalinkApplicationService.createGs1LinkPermalink", () => {
       expect(thrown).toBeDefined();
       expect(thrown).not.toBeInstanceOf(ConflictException);
     } finally {
-      await model.syncIndexes();
+      await permalinkModel.syncIndexes();
     }
   });
 });
 
 describe("PermalinkApplicationService.deleteGs1LinkForUpi", () => {
-  const ctx = createAasTestContext(
-    "/p",
-    "/p",
-    testModuleConfig,
-    testModels,
-    PermalinkRepository,
-    SubjectAttributes.create({ userRole: UserRole.USER }),
-  );
-
   it("deletes the unpublished gs1-link permalink referencing the UPI", async () => {
     const upiUuid = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
+    const passportId = randomUUID();
+    await permalinkRepository.save(Permalink.create({ passportId }).withOfficial());
     const created = await service.createGs1LinkPermalink({
-      passportId: randomUUID(),
+      passportId,
       uniqueProductIdentifierId: upiUuid,
       organizationId: randomUUID(),
     });
 
     await service.deleteGs1LinkForUpi(upiUuid);
 
-    const repository = ctx.getModuleRef().get(PermalinkRepository);
-    expect(await repository.findOne(created.id)).toBeUndefined();
+    expect(await permalinkRepository.findOne(created.id)).toBeUndefined();
   });
 
-  it("is a no-op when the UPI has no gs1-link permalink", async () => {
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
-    await expect(service.deleteGs1LinkForUpi(randomUUID())).resolves.toBeUndefined();
-  });
-
-  it("throws ConflictException when the gs1-link permalink is published (frozen)", async () => {
+  it("refuses to delete the passport's last permalink", async () => {
     const upiUuid = randomUUID();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
-    const repository = ctx.getModuleRef().get(PermalinkRepository);
     const created = await service.createGs1LinkPermalink({
       passportId: randomUUID(),
       uniqueProductIdentifierId: upiUuid,
       organizationId: randomUUID(),
     });
-    await repository.save(created.withPublishedUrl("https://frozen.example.com/x"));
+
+    await expect(service.deleteGs1LinkForUpi(upiUuid)).rejects.toThrow(ConflictException);
+
+    expect(await permalinkRepository.findOne(created.id)).toBeDefined();
+  });
+
+  it("is a no-op when the UPI has no gs1-link permalink", async () => {
+    await expect(service.deleteGs1LinkForUpi(randomUUID())).resolves.toBeUndefined();
+  });
+
+  it("throws ConflictException when the gs1-link permalink is published (frozen)", async () => {
+    const upiUuid = randomUUID();
+    const created = await service.createGs1LinkPermalink({
+      passportId: randomUUID(),
+      uniqueProductIdentifierId: upiUuid,
+      organizationId: randomUUID(),
+    });
+    await permalinkRepository.save(created.withPublishedUrl("https://frozen.example.com/x"));
 
     await expect(service.deleteGs1LinkForUpi(upiUuid)).rejects.toThrow(ConflictException);
   });
 });
 
 describe("PermalinkApplicationService.deletePermalink", () => {
-  const ctx = createAasTestContext(
-    "/p",
-    "/p",
-    testModuleConfig,
-    testModels,
-    PermalinkRepository,
-    SubjectAttributes.create({ userRole: UserRole.USER }),
-  );
-
-  async function seedPermalink(options?: { publishedUrl?: string }) {
+  async function seedPermalink(options?: { publishedUrl?: string; passportId?: string }) {
     let permalink = Permalink.create({
-      passportId: randomUUID(),
+      passportId: options?.passportId ?? randomUUID(),
       presentationConfigurationId: randomUUID(),
     });
     if (options?.publishedUrl) {
       permalink = permalink.withPublishedUrl(options.publishedUrl);
     }
-    await ctx.getModuleRef().get(PermalinkRepository).save(permalink);
+    await permalinkRepository.save(permalink);
     return permalink;
   }
 
   it("rejects deletion of a published permalink (publishedUrl set)", async () => {
     const permalink = await seedPermalink({ publishedUrl: "https://example.com/p/foo" });
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     await expect(service.deletePermalink(permalink.id)).rejects.toThrow(ConflictException);
 
-    const repo = ctx.getModuleRef().get(PermalinkRepository);
-    expect(await repo.findOne(permalink.id)).toBeDefined();
+    expect(await permalinkRepository.findOne(permalink.id)).toBeDefined();
   });
 
-  it("deletes a passport's last (and only) permalink — the standard view keeps the passport reachable", async () => {
+  it("refuses to delete a passport's last permalink", async () => {
     const permalink = await seedPermalink();
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
-    await service.deletePermalink(permalink.id);
+    await expect(service.deletePermalink(permalink.id)).rejects.toThrow(ConflictException);
 
-    const repo = ctx.getModuleRef().get(PermalinkRepository);
-    expect(await repo.findOne(permalink.id)).toBeUndefined();
+    expect(await permalinkRepository.findOne(permalink.id)).toBeDefined();
   });
 
   it("deletes an unpublished gs1-link permalink", async () => {
+    const { passportId } = await seedPermalink();
     const gs1Link = Permalink.create({
       kind: "gs1-link" as const,
-      passportId: randomUUID(),
+      passportId,
       uniqueProductIdentifierId: randomUUID(),
       presentationConfigurationId: null,
     });
-    await ctx.getModuleRef().get(PermalinkRepository).save(gs1Link);
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
+    await permalinkRepository.save(gs1Link);
 
     await service.deletePermalink(gs1Link.id);
 
-    const repo = ctx.getModuleRef().get(PermalinkRepository);
-    expect(await repo.findOne(gs1Link.id)).toBeUndefined();
+    expect(await permalinkRepository.findOne(gs1Link.id)).toBeUndefined();
   });
 
   it("rejects deletion of a published gs1-link permalink", async () => {
@@ -551,12 +501,10 @@ describe("PermalinkApplicationService.deletePermalink", () => {
       presentationConfigurationId: null,
     });
     gs1Link = gs1Link.withPublishedUrl("https://id.example.com/gs1/v1/01/04006381333931");
-    await ctx.getModuleRef().get(PermalinkRepository).save(gs1Link);
-    const service = ctx.getModuleRef().get(PermalinkApplicationService);
+    await permalinkRepository.save(gs1Link);
 
     await expect(service.deletePermalink(gs1Link.id)).rejects.toThrow(ConflictException);
 
-    const repo = ctx.getModuleRef().get(PermalinkRepository);
-    expect(await repo.findOne(gs1Link.id)).toBeDefined();
+    expect(await permalinkRepository.findOne(gs1Link.id)).toBeDefined();
   });
 });
