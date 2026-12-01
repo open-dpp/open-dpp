@@ -1,5 +1,15 @@
 # @open-dpp/main
 
+## 7.6.1
+
+### Patch Changes
+
+- [#1315](https://github.com/open-dpp/open-dpp/pull/1315) [`a166b5a`](https://github.com/open-dpp/open-dpp/commit/a166b5a5169086f905f546ac4b7a1309a2ec2588) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/main: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/testing: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+
 ## 7.6.0
 
 ## 7.5.3

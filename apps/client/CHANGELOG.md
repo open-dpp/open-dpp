@@ -1,5 +1,23 @@
 # @open-dpp/client
 
+## 7.6.1
+
+### Patch Changes
+
+- [#1315](https://github.com/open-dpp/open-dpp/pull/1315) [`a166b5a`](https://github.com/open-dpp/open-dpp/commit/a166b5a5169086f905f546ac4b7a1309a2ec2588) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/main: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/testing: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+
+- [#1316](https://github.com/open-dpp/open-dpp/pull/1316) [`c5872b0`](https://github.com/open-dpp/open-dpp/commit/c5872b0b7e72e8f8413654b6339baa377b2c8790) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `autoprefixer` ^10.7.0 → ^10.7.1 (dev)
+
+- [#1317](https://github.com/open-dpp/open-dpp/pull/1317) [`b573a0f`](https://github.com/open-dpp/open-dpp/commit/b573a0fd5d05561b16ebb90913fb32fd87d25500) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `postcss` ^8.5.33 → ^8.5.34 (dev)
+
 ## 7.6.0
 
 ### Minor Changes
