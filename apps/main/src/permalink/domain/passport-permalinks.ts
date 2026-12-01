@@ -82,4 +82,34 @@ export class PassportPermalinks {
       .map((permalink) => permalink.withoutOfficial());
     return [...demoted, next.withOfficial()];
   }
+
+  /**
+   * The permalinks to save once `permalinkId` is deleted. Delete it first, within the same
+   * transaction: if it is the official one, the newest remaining permalink takes over the flag.
+   *
+   * @throws NotFoundError if the passport does not have `permalinkId`
+   * @throws ValueError if it is published or the last one of the passport
+   */
+  remove(permalinkId: string): Permalink[] {
+    const removed = this.permalinks.find((permalink) => permalink.id === permalinkId);
+    if (!removed) {
+      throw new NotFoundError(`Permalink ${permalinkId} not found`);
+    }
+    if (removed.publishedUrl !== null) {
+      throw new ValueError(`Permalink ${permalinkId} has been published and cannot be deleted`);
+    }
+    const remaining = this.permalinks.filter((permalink) => permalink.id !== permalinkId);
+    if (remaining.length === 0) {
+      throw new ValueError(
+        `Permalink ${permalinkId} is the last one of its passport and cannot be deleted`,
+      );
+    }
+    if (!removed.isOfficial) {
+      return [];
+    }
+    const newest = remaining.reduce((latest, permalink) =>
+      permalink.createdAt > latest.createdAt ? permalink : latest,
+    );
+    return [newest.withOfficial()];
+  }
 }

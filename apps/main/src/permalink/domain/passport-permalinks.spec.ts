@@ -158,4 +158,57 @@ describe("PassportPermalinks", () => {
       expect(() => permalinks.makeOfficial(other.id)).toThrow(ValueError);
     });
   });
+
+  describe("remove", () => {
+    const createdAt = (day: number) =>
+      Permalink.fromPlain({
+        ...permalink().toPlain(),
+        createdAt: new Date(Date.UTC(2026, 0, day)).toISOString(),
+      });
+
+    it("changes nothing else when the removed permalink is not the official one", () => {
+      const official = permalink().withOfficial();
+      const other = permalink();
+      const permalinks = PassportPermalinks.create(passportId, true, [official, other]);
+
+      expect(permalinks.remove(other.id)).toEqual([]);
+    });
+
+    it("moves the flag to the newest remaining permalink, whatever the given order", () => {
+      const official = createdAt(4).withOfficial();
+      const oldest = createdAt(1);
+      const newest = createdAt(3);
+      const middle = createdAt(2);
+      const permalinks = PassportPermalinks.create(passportId, true, [
+        newest,
+        official,
+        oldest,
+        middle,
+      ]);
+
+      expect(permalinks.remove(official.id).map((p) => [p.id, p.isOfficial])).toEqual([
+        [newest.id, true],
+      ]);
+    });
+
+    it("refuses to remove the last permalink", () => {
+      const only = permalink().withOfficial();
+      const permalinks = PassportPermalinks.create(passportId, true, [only]);
+
+      expect(() => permalinks.remove(only.id)).toThrow(ValueError);
+    });
+
+    it("refuses to remove a published permalink", () => {
+      const published = permalink().withPublishedUrl("https://example.com/p/a");
+      const permalinks = PassportPermalinks.create(passportId, true, [published, permalink()]);
+
+      expect(() => permalinks.remove(published.id)).toThrow(ValueError);
+    });
+
+    it("rejects a permalink the passport does not have", () => {
+      const permalinks = PassportPermalinks.create(passportId, true, [permalink(), permalink()]);
+
+      expect(() => permalinks.remove(randomUUID())).toThrow(NotFoundError);
+    });
+  });
 });
