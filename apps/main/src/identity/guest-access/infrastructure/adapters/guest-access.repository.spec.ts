@@ -82,7 +82,7 @@ describe("GuestAccessRepository", () => {
     return User.create({ email, firstName: "Rita", lastName: "Repair", emailVerified: true });
   }
 
-  it("creates the indexes for the owner's list and for authorization", async () => {
+  it("creates the indexes for the owner's list, for authorization and for deleting revoked accesses", async () => {
     await connection.model(GuestAccessSchemaClass.name).syncIndexes();
 
     const indexes = await connection.collection(GUEST_ACCESS_COLLECTION).indexes();
@@ -91,12 +91,16 @@ describe("GuestAccessRepository", () => {
       { _id: 1 },
       { organizationId: 1, email: 1, revokedAt: 1 },
       { acceptedByUserId: 1, organizationId: 1 },
+      { revokedAt: 1 },
     ]);
     const uniqueIndex = indexes.find((i) => "email" in i.key);
     expect(uniqueIndex?.unique).toBe(true);
     expect(uniqueIndex?.partialFilterExpression).toEqual({ email: { $exists: true } });
     const userIndex = indexes.find((i) => "acceptedByUserId" in i.key);
     expect(userIndex?.partialFilterExpression).toEqual({ acceptedByUserId: { $exists: true } });
+    const ttlIndex = indexes.find((i) => i.name === "revokedAt_1");
+    expect(ttlIndex?.expireAfterSeconds).toBe(0);
+    expect(ttlIndex?.partialFilterExpression).toEqual({ revokedAt: { $exists: true } });
   });
 
   describe("one live access per organization and email", () => {

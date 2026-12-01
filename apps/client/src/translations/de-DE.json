@@ -20,6 +20,7 @@
     "send": "Senden",
     "actions": "Aktionen",
     "clipboardSuccess": "In die Zwischenablage kopiert.",
+    "clipboardError": "Kopieren in die Zwischenablage fehlgeschlagen.",
     "edit": "Editieren",
     "qrCode": "QR-Code",
     "add": "Hinzufügen",
@@ -187,7 +188,10 @@
   },
   "pagination": {
     "footer": "Zeigt: {from} - {to}, Anzahl: {count}",
-    "footerWithTotal": "Zeigt: {from} - {to} von {total}"
+    "footerWithTotal": "Zeigt: {from} - {to} von {total}",
+    "firstPage": "Erste Seite",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite"
   },
   "language": {
     "all": "Verfügbare Sprachen",
@@ -336,6 +340,7 @@
       "label": "Massenimport",
       "newConfig": "Neue Konfiguration",
       "editConfig": "Konfiguration bearbeiten",
+      "configId": "Konfigurations-ID",
       "template": "Vorlage",
       "idField": "ID-Feld",
       "runHistory": "Durchlaufverlauf",
@@ -714,7 +719,8 @@
       "message": "Falls diese Datei in Produktpässen angezeigt wird, wird sie daraus entfernt. Trotzdem löschen?"
     },
     "deleteSuccess": "Datei wurde erfolgreich gelöscht",
-    "deleteFailure": "Fehler beim Löschen der Datei"
+    "deleteFailure": "Fehler beim Löschen der Datei",
+    "loadFailure": "Fehler beim Laden der Medien"
   },
   "activityHistory": {
     "errorLoading": "Fehler beim Laden des Aktivitätsverlaufs",
@@ -950,7 +956,6 @@
       "revokeSuccess": "API-Schlüssel widerrufen",
       "revokeError": "Der API-Schlüssel konnte nicht widerrufen werden",
       "createError": "Der API-Schlüssel konnte nicht erstellt werden",
-      "copyError": "Der Schlüssel konnte nicht in die Zwischenablage kopiert werden",
       "loadError": "Deine API-Schlüssel konnten nicht geladen werden",
       "empty": "Noch keine API-Schlüssel"
     }
@@ -1068,6 +1073,8 @@
     "productpass": "Produktpass",
     "askQuestion": "Stellen Sie Ihre Frage...",
     "answerPending": "Wird verarbeitet...",
+    "aiChatDisclaimer": "Die Antworten werden von einem KI-System erzeugt. Bitte geben Sie keine personenbezogenen Daten ein.",
+    "aiChatPrivacyHint": "Mehr dazu in der {privacy}.",
     "loadPassportMediaError": "Laden der Produktbilder fehlgeschlagen.",
     "loadPassportError": "Laden des Produktpasses fehlgeschlagen.",
     "loadSubmodelsError": "Laden der Submodels fehlgeschlagen.",
@@ -1304,8 +1311,7 @@
       "png": "PNG herunterladen"
     },
     "loadError": "Der Datenträger konnte nicht geladen werden.",
-    "downloadError": "Der Datenträger konnte nicht heruntergeladen werden.",
-    "copyError": "Der Link konnte nicht in die Zwischenablage kopiert werden."
+    "downloadError": "Der Datenträger konnte nicht heruntergeladen werden."
   },
   "legal": {
     "navigationLabel": "Rechtliches",

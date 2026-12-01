@@ -96,3 +96,9 @@ GuestAccessSchema.index(
   { acceptedByUserId: 1, organizationId: 1 },
   { partialFilterExpression: { acceptedByUserId: { $exists: true } } },
 );
+// TTL: MongoDB deletes a revoked access shortly after it was revoked. Live accesses have no
+// revokedAt and stay out of this index.
+GuestAccessSchema.index(
+  { revokedAt: 1 },
+  { expireAfterSeconds: 0, partialFilterExpression: { revokedAt: { $exists: true } } },
+);
