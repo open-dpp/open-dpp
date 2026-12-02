@@ -1,5 +1,9 @@
 # @open-dpp/permission
 
+## 7.6.2
+
+No changes in this release.
+
 ## 7.6.1
 
 ## 7.6.0
