@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
     createTemplate: vi.fn(),
     fetchTemplates: vi.fn(),
     importOfficial: vi.fn(),
+    copy: vi.fn(),
     routerPush: vi.fn(),
   };
 });
@@ -25,6 +26,7 @@ vi.mock("../lib/api-client", () => ({
         create: mocks.createTemplate,
         getAll: mocks.fetchTemplates,
         importOfficial: mocks.importOfficial,
+        copy: mocks.copy,
       },
     },
   },
@@ -154,5 +156,34 @@ describe("templates", () => {
     expect(notificationStore.notifications[0]).toEqual(
       expect.objectContaining({ message: "templates.importOfficialError" }),
     );
+  });
+
+  it("should copy a template, notify and navigate to the copy", async () => {
+    const { copyTemplate } = mountHarness();
+    const copy = templatesPlainFactory.build();
+    mocks.copy.mockResolvedValueOnce({ data: copy, status: HTTPCode.CREATED });
+
+    await copyTemplate("source-id");
+
+    expect(mocks.copy).toHaveBeenCalledWith("source-id");
+    const notificationStore = useNotificationStore();
+    expect(notificationStore.notifications[0]).toEqual(
+      expect.objectContaining({ message: "templates.copySuccess" }),
+    );
+    expect(mocks.routerPush).toHaveBeenCalledWith(`/templates/${copy.id}`);
+  });
+
+  it("should show an error notification and stay on the page when copying fails", async () => {
+    const { copyTemplate } = mountHarness();
+    mocks.copy.mockRejectedValueOnce(new Error("network error"));
+
+    await copyTemplate("source-id");
+
+    const notificationStore = useNotificationStore();
+    expect(notificationStore.notifications).toHaveLength(1);
+    expect(notificationStore.notifications[0]).toEqual(
+      expect.objectContaining({ message: "templates.copyError" }),
+    );
+    expect(mocks.routerPush).not.toHaveBeenCalled();
   });
 });
