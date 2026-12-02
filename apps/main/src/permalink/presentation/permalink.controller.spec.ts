@@ -148,6 +148,7 @@ describe("PermalinkController", () => {
       passportId: passport.id,
       presentationConfigurationId: config.id,
       slug: options.slug ?? null,
+      organizationId,
     });
 
     await passportRepository.save(passport);
@@ -1702,6 +1703,19 @@ describe("PermalinkController", () => {
         .send({ presentationConfigurationId: foreignConfig.id });
 
       expect(response.status).toEqual(400);
+    });
+
+    it("DELETE /permalinks/:id returns 409 for the passport's last permalink", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { permalink } = await createPassportWithPermalink({ organizationId: org.id });
+
+      const response = await request(app.getHttpServer())
+        .delete(`/${LatestApiVersionWithPrefixDto}/permalinks/${permalink.id}`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(409);
+      expect(await permalinkRepository.findOne(permalink.id)).toBeDefined();
     });
 
     it("DELETE /permalinks/:id deletes a permalink for an org member", async () => {

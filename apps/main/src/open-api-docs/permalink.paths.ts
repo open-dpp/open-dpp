@@ -172,9 +172,14 @@ export const permalinkPaths = {
     delete: {
       tags: ["permalinks"],
       summary: "Deletes a permalink by id",
+      description:
+        "Deleting the official permalink makes the newest remaining one official. A published permalink and the last permalink of a passport cannot be deleted.",
       parameters: [permalinkIdParamSchema, orgaIdHeader],
       responses: {
         [HTTPCode.NO_CONTENT]: {},
+        [HTTPCode.CONFLICT]: {
+          description: "The permalink is published or the last one of its passport",
+        },
       },
       security,
     },
