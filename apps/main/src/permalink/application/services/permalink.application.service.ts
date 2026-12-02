@@ -90,18 +90,6 @@ export class PermalinkApplicationService {
     return options ? await work(options) : await this.transactionService.withTransaction(work);
   }
 
-  /** A rule of {@link PassportPermalinks} that refuses a change is a conflict with its state. */
-  private asConflict<T>(change: () => T): T {
-    try {
-      return change();
-    } catch (error) {
-      if (error instanceof ValueError) {
-        throw new ConflictException(error.message);
-      }
-      throw error;
-    }
-  }
-
   /**
    * Saves `permalink` and, if the official flag moves, the permalink that gives it up. See
    * {@link PassportPermalinks.add} for who gets the flag.
@@ -109,7 +97,7 @@ export class PermalinkApplicationService {
    * @param passport `undefined` if it is not visible yet, such as when it is created in the same
    * transaction. It then counts as no draft, which only matters when `officialOptions` are given.
    * @param officialOptions `undefined` for a system-created permalink
-   * @throws ConflictException if `makeOfficial` is `true` but the passport is no draft and already
+   * @throws ConflictError if `makeOfficial` is `true` but the passport is no draft and already
    * has an official permalink
    */
   private async saveNewPermalink(
@@ -123,7 +111,7 @@ export class PermalinkApplicationService {
       passport?.isDraft() ?? false,
       await this.permalinkRepository.findAllByPassportId(permalink.passportId, tx),
     );
-    const changes = this.asConflict(() => siblings.add(permalink, officialOptions));
+    const changes = siblings.add(permalink, officialOptions);
     let saved!: Permalink;
     for (const change of changes) {
       saved = await this.permalinkRepository.save(change, tx);
@@ -422,7 +410,7 @@ export class PermalinkApplicationService {
    * freezes the official permalink, and a frozen permalink cannot give up the flag.
    *
    * @throws NotFoundError if the passport has no such permalink
-   * @throws ConflictException if the passport is no draft
+   * @throws ConflictError if the passport is no draft
    */
   async makeOfficial(
     passport: Passport,
@@ -432,7 +420,7 @@ export class PermalinkApplicationService {
     return await this.inTransaction(options, async (tx) => {
       const all = await this.permalinkRepository.findAllByPassportId(passport.id, tx);
       const permalinks = PassportPermalinks.create(passport.id, passport.isDraft(), all);
-      const changes = this.asConflict(() => permalinks.makeOfficial(permalinkId));
+      const changes = permalinks.makeOfficial(permalinkId);
       const saved: Permalink[] = [];
       for (const change of changes) {
         saved.push(await this.permalinkRepository.save(change, tx));
@@ -542,7 +530,7 @@ export class PermalinkApplicationService {
     }
   }
 
-  /** @throws ConflictException see {@link deletePermalink} */
+  /** @throws ConflictError see {@link deletePermalink} */
   async deleteGs1LinkForUpi(upiUuid: string, options?: DbSessionOptions): Promise<void> {
     await this.inTransaction(options, async (tx) => {
       const permalink = await this.permalinkRepository.findGs1LinkByUpiId(upiUuid, tx);
@@ -552,7 +540,7 @@ export class PermalinkApplicationService {
     });
   }
 
-  /** @throws ConflictException if the permalink is published or the last one of its passport */
+  /** @throws ConflictError if the permalink is published or the last one of its passport */
   async deletePermalink(permalinkId: string, options?: DbSessionOptions): Promise<void> {
     const permalink = await this.permalinkRepository.findOneOrFail(permalinkId);
     await this.inTransaction(options, (tx) => this.removePermalink(permalink, tx));
@@ -569,7 +557,7 @@ export class PermalinkApplicationService {
       passport?.isDraft() ?? false,
       await this.permalinkRepository.findAllByPassportId(permalink.passportId, tx),
     );
-    const changes = this.asConflict(() => siblings.remove(permalink.id));
+    const changes = siblings.remove(permalink.id);
     await this.permalinkRepository.deleteById(permalink.id, tx);
     for (const change of changes) {
       await this.permalinkRepository.save(change, tx);

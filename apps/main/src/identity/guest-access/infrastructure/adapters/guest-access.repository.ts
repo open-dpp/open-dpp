@@ -1,10 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import {
-  ConcurrentModificationError,
-  NotFoundInDatabaseException,
-  ValueError,
-} from "@open-dpp/exception";
+import { ConflictError, NotFoundInDatabaseException, ValueError } from "@open-dpp/exception";
 import { Model } from "mongoose";
 import { GuestAccess } from "../../domain/guest-access";
 import { GuestAccessMapper, GuestAccessPersistence } from "../mappers/guest-access.mapper";
@@ -91,7 +87,7 @@ export class GuestAccessRepository {
       .lean<GuestAccessPersistence>()
       .exec();
     if (!replaced) {
-      throw new ConcurrentModificationError(GUEST_ACCESS_CHANGED_MESSAGE);
+      throw new ConflictError(GUEST_ACCESS_CHANGED_MESSAGE);
     }
     return replaced;
   }

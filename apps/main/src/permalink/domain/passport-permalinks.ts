@@ -1,4 +1,4 @@
-import { NotFoundError, ValueError } from "@open-dpp/exception";
+import { ConflictError, NotFoundError, ValueError } from "@open-dpp/exception";
 import { Permalink } from "./permalink";
 
 /**
@@ -32,7 +32,7 @@ export class PassportPermalinks {
    * flag: it goes to `added` unless `options.makeOfficial` is `false`. Without `options`, such as
    * for a system-created permalink, the current official permalink stays.
    *
-   * @throws ValueError if `options.makeOfficial` is `true` but the passport is no draft and already
+   * @throws ConflictError if `options.makeOfficial` is `true` but the passport is no draft and already
    * has an official permalink
    */
   add(added: Permalink, options?: { makeOfficial?: boolean }): Permalink[] {
@@ -43,7 +43,7 @@ export class PassportPermalinks {
       return [added.withOfficial()];
     }
     if (options?.makeOfficial === true && !this.isDraft) {
-      throw new ValueError(
+      throw new ConflictError(
         "The official permalink can only be changed while the passport is a draft.",
       );
     }
@@ -61,12 +61,12 @@ export class PassportPermalinks {
    * order within one transaction: the demoted one comes first, because a passport can only store
    * one official permalink.
    *
-   * @throws ValueError if the passport is no draft
+   * @throws ConflictError if the passport is no draft
    * @throws NotFoundError if the passport does not have `permalinkId`
    */
   makeOfficial(permalinkId: string): Permalink[] {
     if (!this.isDraft) {
-      throw new ValueError(
+      throw new ConflictError(
         "The official permalink can only be changed while the passport is a draft.",
       );
     }
@@ -88,7 +88,7 @@ export class PassportPermalinks {
    * transaction: if it is the official one, the newest remaining permalink takes over the flag.
    *
    * @throws NotFoundError if the passport does not have `permalinkId`
-   * @throws ValueError if it is published or the last one of the passport
+   * @throws ConflictError if it is published or the last one of the passport
    */
   remove(permalinkId: string): Permalink[] {
     const removed = this.permalinks.find((permalink) => permalink.id === permalinkId);
@@ -96,11 +96,11 @@ export class PassportPermalinks {
       throw new NotFoundError(`Permalink ${permalinkId} not found`);
     }
     if (removed.publishedUrl !== null) {
-      throw new ValueError(`Permalink ${permalinkId} has been published and cannot be deleted`);
+      throw new ConflictError(`Permalink ${permalinkId} has been published and cannot be deleted`);
     }
     const remaining = this.permalinks.filter((permalink) => permalink.id !== permalinkId);
     if (remaining.length === 0) {
-      throw new ValueError(
+      throw new ConflictError(
         `Permalink ${permalinkId} is the last one of its passport and cannot be deleted`,
       );
     }

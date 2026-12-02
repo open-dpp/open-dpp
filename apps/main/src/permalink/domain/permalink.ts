@@ -10,7 +10,7 @@ import {
   PermalinkPublishedUrlSchema,
   PermalinkSlugSchema,
 } from "@open-dpp/dto";
-import { parseOrThrow, ValueError } from "@open-dpp/exception";
+import { ConflictError, parseOrThrow, ValueError } from "@open-dpp/exception";
 import { z } from "zod/v4";
 import { IPersistable } from "../../aas/domain/persistable";
 import { DateTime } from "../../lib/date-time";
@@ -187,7 +187,7 @@ export class Permalink implements IPersistable, HasCreatedAt {
       return this;
     }
     if (this.publishedUrl !== null) {
-      throw new ValueError("A published permalink cannot stop being the official one.");
+      throw new ConflictError("A published permalink cannot stop being the official one.");
     }
     return this.copy({ isOfficial: false });
   }

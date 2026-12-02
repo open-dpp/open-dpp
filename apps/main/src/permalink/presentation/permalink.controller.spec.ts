@@ -15,6 +15,7 @@ import {
 } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -107,6 +108,7 @@ describe("PermalinkController", () => {
       new NotFoundExceptionFilter(),
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
+      new ConflictErrorFilter(),
     );
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: AllApiVersions });
     await app.init();

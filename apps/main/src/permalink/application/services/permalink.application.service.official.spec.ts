@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { ConflictException } from "@nestjs/common";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
-import { NotFoundError } from "@open-dpp/exception";
+import { ConflictError, NotFoundError } from "@open-dpp/exception";
 import type { Model } from "mongoose";
 import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
 import { AasModule } from "../../../aas/aas.module";
@@ -209,7 +208,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
       it("rejects makeOfficial true with a conflict and saves nothing", async () => {
         const { passport } = await publishedPassportWithOfficialPermalink();
 
-        await expect(create(passport, true)).rejects.toThrow(ConflictException);
+        await expect(create(passport, true)).rejects.toThrow(ConflictError);
 
         expect(await permalinks.findAllByPassportId(passport.id)).toHaveLength(1);
       });
@@ -295,7 +294,7 @@ describe("PermalinkApplicationService official flag on creation", () => {
       const staleDraft = (await passportRepository.findOneOrFail(passport.id)) as Passport;
       await service.freezeAllForPassport(passport);
 
-      await expect(service.makeOfficial(staleDraft, second.id)).rejects.toThrow(ConflictException);
+      await expect(service.makeOfficial(staleDraft, second.id)).rejects.toThrow(ConflictError);
 
       expect(await officialIds(passport)).toEqual([first.id]);
     });

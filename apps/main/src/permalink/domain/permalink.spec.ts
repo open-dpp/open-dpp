@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ValueError } from "@open-dpp/exception";
+import { ConflictError, ValueError } from "@open-dpp/exception";
 import { gs1DataAttributesPlainFactory } from "@open-dpp/testing";
 import { ZodError } from "zod";
 import { Permalink } from "./permalink";
@@ -583,7 +583,7 @@ describe("Permalink", () => {
         .withOfficial()
         .withPublishedUrl("https://example.com/p/a");
 
-      expect(() => published.withoutOfficial()).toThrow(ValueError);
+      expect(() => published.withoutOfficial()).toThrow(ConflictError);
     });
 
     it("keeps the flag through other changes and a plain round trip", () => {

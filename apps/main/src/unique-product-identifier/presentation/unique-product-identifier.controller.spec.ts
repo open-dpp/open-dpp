@@ -11,6 +11,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { AllApiVersions, PermalinkKind, UniqueProductIdentifierType } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -92,6 +93,7 @@ describe("UniqueProductIdentifierController", () => {
       new NotFoundExceptionFilter(),
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
+      new ConflictErrorFilter(),
     );
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: AllApiVersions });
     await app.init();

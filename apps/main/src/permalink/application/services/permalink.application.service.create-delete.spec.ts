@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConflictException } from "@nestjs/common";
+import { ConflictError } from "@open-dpp/exception";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -427,7 +428,7 @@ describe("PermalinkApplicationService.deleteGs1LinkForUpi", () => {
       organizationId: randomUUID(),
     });
 
-    await expect(service.deleteGs1LinkForUpi(upiUuid)).rejects.toThrow(ConflictException);
+    await expect(service.deleteGs1LinkForUpi(upiUuid)).rejects.toThrow(ConflictError);
 
     expect(await permalinkRepository.findOne(created.id)).toBeDefined();
   });
@@ -436,7 +437,7 @@ describe("PermalinkApplicationService.deleteGs1LinkForUpi", () => {
     await expect(service.deleteGs1LinkForUpi(randomUUID())).resolves.toBeUndefined();
   });
 
-  it("throws ConflictException when the gs1-link permalink is published (frozen)", async () => {
+  it("throws ConflictError when the gs1-link permalink is published (frozen)", async () => {
     const upiUuid = randomUUID();
     const created = await service.createGs1LinkPermalink({
       passportId: randomUUID(),
@@ -445,7 +446,7 @@ describe("PermalinkApplicationService.deleteGs1LinkForUpi", () => {
     });
     await permalinkRepository.save(created.withPublishedUrl("https://frozen.example.com/x"));
 
-    await expect(service.deleteGs1LinkForUpi(upiUuid)).rejects.toThrow(ConflictException);
+    await expect(service.deleteGs1LinkForUpi(upiUuid)).rejects.toThrow(ConflictError);
   });
 });
 
@@ -465,7 +466,7 @@ describe("PermalinkApplicationService.deletePermalink", () => {
   it("rejects deletion of a published permalink (publishedUrl set)", async () => {
     const permalink = await seedPermalink({ publishedUrl: "https://example.com/p/foo" });
 
-    await expect(service.deletePermalink(permalink.id)).rejects.toThrow(ConflictException);
+    await expect(service.deletePermalink(permalink.id)).rejects.toThrow(ConflictError);
 
     expect(await permalinkRepository.findOne(permalink.id)).toBeDefined();
   });
@@ -473,7 +474,7 @@ describe("PermalinkApplicationService.deletePermalink", () => {
   it("refuses to delete a passport's last permalink", async () => {
     const permalink = await seedPermalink();
 
-    await expect(service.deletePermalink(permalink.id)).rejects.toThrow(ConflictException);
+    await expect(service.deletePermalink(permalink.id)).rejects.toThrow(ConflictError);
 
     expect(await permalinkRepository.findOne(permalink.id)).toBeDefined();
   });
@@ -503,7 +504,7 @@ describe("PermalinkApplicationService.deletePermalink", () => {
     gs1Link = gs1Link.withPublishedUrl("https://id.example.com/gs1/v1/01/04006381333931");
     await permalinkRepository.save(gs1Link);
 
-    await expect(service.deletePermalink(gs1Link.id)).rejects.toThrow(ConflictException);
+    await expect(service.deletePermalink(gs1Link.id)).rejects.toThrow(ConflictError);
 
     expect(await permalinkRepository.findOne(gs1Link.id)).toBeDefined();
   });

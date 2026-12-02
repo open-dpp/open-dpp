@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { NotFoundError, ValueError } from "@open-dpp/exception";
+import { ConflictError, NotFoundError, ValueError } from "@open-dpp/exception";
 import { PassportPermalinks } from "./passport-permalinks";
 import { Permalink } from "./permalink";
 
@@ -83,7 +83,7 @@ describe("PassportPermalinks", () => {
       const official = permalink().withOfficial().withPublishedUrl("https://example.com/p/a");
       const permalinks = PassportPermalinks.create(passportId, false, [official]);
 
-      expect(() => permalinks.add(permalink(), { makeOfficial: true })).toThrow(ValueError);
+      expect(() => permalinks.add(permalink(), { makeOfficial: true })).toThrow(ConflictError);
     });
 
     it("does not take the flag without options, such as a system-created permalink", () => {
@@ -146,8 +146,8 @@ describe("PassportPermalinks", () => {
       const other = permalink();
       const permalinks = PassportPermalinks.create(passportId, false, [official, other]);
 
-      expect(() => permalinks.makeOfficial(other.id)).toThrow(ValueError);
-      expect(() => permalinks.makeOfficial(official.id)).toThrow(ValueError);
+      expect(() => permalinks.makeOfficial(other.id)).toThrow(ConflictError);
+      expect(() => permalinks.makeOfficial(official.id)).toThrow(ConflictError);
     });
 
     it("refuses to move the flag away from a published permalink", () => {
@@ -155,7 +155,7 @@ describe("PassportPermalinks", () => {
       const other = permalink();
       const permalinks = PassportPermalinks.create(passportId, true, [published, other]);
 
-      expect(() => permalinks.makeOfficial(other.id)).toThrow(ValueError);
+      expect(() => permalinks.makeOfficial(other.id)).toThrow(ConflictError);
     });
   });
 
@@ -195,14 +195,14 @@ describe("PassportPermalinks", () => {
       const only = permalink().withOfficial();
       const permalinks = PassportPermalinks.create(passportId, true, [only]);
 
-      expect(() => permalinks.remove(only.id)).toThrow(ValueError);
+      expect(() => permalinks.remove(only.id)).toThrow(ConflictError);
     });
 
     it("refuses to remove a published permalink", () => {
       const published = permalink().withPublishedUrl("https://example.com/p/a");
       const permalinks = PassportPermalinks.create(passportId, true, [published, permalink()]);
 
-      expect(() => permalinks.remove(published.id)).toThrow(ValueError);
+      expect(() => permalinks.remove(published.id)).toThrow(ConflictError);
     });
 
     it("rejects a permalink the passport does not have", () => {
