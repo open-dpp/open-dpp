@@ -1156,6 +1156,8 @@
       "upiConflict": "A GS1 Digital Link permalink for this product identifier already exists.",
       "slugConflict": "This short name is already in use by another permalink.",
       "createFailed": "The permalink could not be created. Please try again.",
+      "makeOfficial": "Make this the official permalink",
+      "firstIsOfficial": "The first permalink of a passport is always the official one.",
       "submit": "Create"
     },
     "edit": {

@@ -96,6 +96,9 @@ const passportStatus = ref<DigitalProductDocumentStatusDtoType>();
 const passportIsPublished = computed(
   () => passportStatus.value === DigitalProductDocumentStatusDto.Published,
 );
+const passportIsDraft = computed(
+  () => passportStatus.value === DigitalProductDocumentStatusDto.Draft,
+);
 
 async function loadPassportStatus() {
   const passport = await fetchPassportById(passportId.value);
@@ -103,7 +106,7 @@ async function loadPassportStatus() {
 }
 
 const { canMakeOfficial, makeOfficial } = useOfficialPermalink({
-  isDraft: () => passportStatus.value === DigitalProductDocumentStatusDto.Draft,
+  isDraft: passportIsDraft,
   onChanged: reloadCurrentPage,
 });
 
@@ -332,6 +335,8 @@ onMounted(async () => {
       :upis="linkableUpis"
       :configs="configs"
       :preselected-upi-id="preselectedUpiId"
+      :is-draft="passportIsDraft"
+      :is-first-permalink="permalinks.length === 0 && !hasPrevious"
       @created="onPermalinkCreated"
     />
 

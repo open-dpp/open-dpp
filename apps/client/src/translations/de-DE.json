@@ -1156,6 +1156,8 @@
       "upiConflict": "Ein GS1 Digital Link Permalink für diesen Produktidentifikator existiert bereits.",
       "slugConflict": "Dieser Kurzname wird bereits von einem anderen Permalink verwendet.",
       "createFailed": "Der Permalink konnte nicht erstellt werden. Bitte erneut versuchen.",
+      "makeOfficial": "Diesen Permalink als offiziell festlegen",
+      "firstIsOfficial": "Der erste Permalink eines Produktpasses ist immer der offizielle.",
       "submit": "Erstellen"
     },
     "edit": {
