@@ -36,6 +36,7 @@ export const permalinkUpdateRequest = permalinkUpdateRequestPlainFactory.build({
   baseUrl: null,
 });
 export const updatedPermalink = { ...permalink1, slug: "my-slug" };
+export const officialPermalink = { ...permalink1, isOfficial: true };
 
 export const permalinkBundle: PassportPermalinkBundleDto = {
   passport: passportsPlainFactory.build({ organizationId: activeOrganization.id }),
@@ -139,6 +140,11 @@ function backofficeHandlers() {
       return isSameJson(body, permalinkUpdateRequest)
         ? HttpResponse.json(updatedPermalink, { status: 200 })
         : unexpectedBody();
+    }),
+    http.post(`${endpoint}/:id/official`, ({ params }) => {
+      return knownPermalinkIds.includes(String(params.id))
+        ? HttpResponse.json(officialPermalink, { status: 200 })
+        : unknownPermalink();
     }),
     http.delete(`${endpoint}/:id`, ({ params }) => {
       return knownPermalinkIds.includes(String(params.id))
