@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "@open-dpp/testing": "workspace:*",
-    "@primevue/auto-import-resolver": "^4.5.5",
+    "@primevue/auto-import-resolver": "^5.0.6",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/vue": "^8.1.0",
