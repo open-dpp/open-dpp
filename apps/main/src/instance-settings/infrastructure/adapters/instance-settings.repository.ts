@@ -29,7 +29,9 @@ export class InstanceSettingsRepository {
   }
 
   async save(settings: InstanceSettings): Promise<InstanceSettings> {
-    return await save(
+    // Named explicitly: from a model of hydrated documents TypeScript infers the schema
+    // class, which is no mongoose `Document` and so fails the helper's constraint.
+    return await save<InstanceSettingsDocument, InstanceSettings>(
       settings,
       this.model,
       InstanceSettingsDocVersion.v1_3_0,

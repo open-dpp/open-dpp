@@ -28,7 +28,7 @@ describe("invitationSchema", () => {
       ],
     }).compile();
     mongoConnection = module.get<Connection>(getConnectionToken());
-    InvitationModel = mongoConnection.model(InvitationDoc.name, InvitationSchema);
+    InvitationModel = mongoConnection.model<InvitationDoc>(InvitationDoc.name, InvitationSchema);
   });
 
   afterEach(async () => {

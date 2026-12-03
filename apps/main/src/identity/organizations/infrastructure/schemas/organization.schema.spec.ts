@@ -27,7 +27,7 @@ describe("organizationSchema", () => {
       ],
     }).compile();
     mongoConnection = module.get<Connection>(getConnectionToken());
-    OrganizationModel = mongoConnection.model(Organization.name, OrganizationSchema);
+    OrganizationModel = mongoConnection.model<Organization>(Organization.name, OrganizationSchema);
   });
 
   afterEach(async () => {

@@ -27,7 +27,7 @@ describe("accountSchema", () => {
       ],
     }).compile();
     mongoConnection = module.get<Connection>(getConnectionToken());
-    AccountModel = mongoConnection.model(Account.name, AccountSchema);
+    AccountModel = mongoConnection.model<Account>(Account.name, AccountSchema);
   });
 
   afterEach(async () => {
