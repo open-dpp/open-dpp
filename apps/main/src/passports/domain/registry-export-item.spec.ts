@@ -26,43 +26,34 @@ describe("registryExportItem.fromPermalinks", () => {
     expect(RegistryExportItem.fromPermalinks([])).toBeUndefined();
   });
 
-  it("uses the oldest permalink", () => {
-    const oldest = openDpp(new Date("2026-01-01"), "https://a.example/1");
-    const newer = openDpp(new Date("2026-02-01"), "https://a.example/2");
-    expect(RegistryExportItem.fromPermalinks([newer, oldest])?.uniqueProductIdentifier).toBe(
-      "https://a.example/1",
-    );
+  it("uses the official permalink, whatever its age and kind", () => {
+    const older = gs1(new Date("2026-01-01"), "https://gs1.example/older");
+    const official = openDpp(new Date("2026-02-01"), "https://a.example/official").withOfficial();
+    const newer = openDpp(new Date("2026-03-01"), "https://a.example/newer");
+
+    expect(
+      RegistryExportItem.fromPermalinks([older, official, newer])?.uniqueProductIdentifier,
+    ).toBe("https://a.example/official");
   });
 
-  it("does not prefer a kind of permalink, only the age counts", () => {
-    const openDppOlder = RegistryExportItem.fromPermalinks([
-      gs1(new Date("2026-03-01"), "https://gs1.example/x"),
-      openDpp(new Date("2026-01-01"), "https://a.example/old"),
-    ]);
-    expect(openDppOlder?.uniqueProductIdentifier).toBe("https://a.example/old");
+  it("uses an official gs1-link permalink", () => {
+    const official = gs1(new Date("2026-02-01"), "https://gs1.example/official").withOfficial();
 
-    const gs1Older = RegistryExportItem.fromPermalinks([
-      openDpp(new Date("2026-03-01"), "https://a.example/new"),
-      gs1(new Date("2026-01-01"), "https://gs1.example/old"),
-    ]);
-    expect(gs1Older?.uniqueProductIdentifier).toBe("https://gs1.example/old");
+    expect(
+      RegistryExportItem.fromPermalinks([openDpp(new Date("2026-01-01")), official])
+        ?.uniqueProductIdentifier,
+    ).toBe("https://gs1.example/official");
   });
 
-  it("chooses the same permalink when a newer permalink is added later", () => {
-    const first = openDpp(new Date("2026-01-01"), "https://a.example/first");
-    const before = RegistryExportItem.fromPermalinks([first]);
-    const after = RegistryExportItem.fromPermalinks([
-      gs1(new Date("2026-06-01"), "https://gs1.example/later"),
-      first,
-    ]);
-    expect(after).toEqual(before);
+  it("returns undefined when no permalink is official, without substituting one", () => {
+    expect(RegistryExportItem.fromPermalinks([openDpp(new Date("2026-01-01"))])).toBeUndefined();
   });
 
-  it("returns undefined when the oldest permalink is not published, without falling back", () => {
+  it("returns undefined when the official permalink is not published, without substituting one", () => {
     expect(
       RegistryExportItem.fromPermalinks([
-        openDpp(new Date("2026-01-01"), null),
-        openDpp(new Date("2026-02-01"), "https://a.example/newer"),
+        openDpp(new Date("2026-01-01")),
+        openDpp(new Date("2026-02-01"), null).withOfficial(),
       ]),
     ).toBeUndefined();
   });
