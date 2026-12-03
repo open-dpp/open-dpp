@@ -1194,6 +1194,11 @@
       "frozenInfo": "Dieser Produktpass wurde veröffentlicht. Die veröffentlichten URLs sind eingefroren und können nicht mehr geändert werden.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Offiziell",
+      "officialTooltip": "Dieser Permalink ist die eindeutige Produktkennung, die an das EU-Register veröffentlicht wird.",
+      "makeOfficial": "Als offiziell festlegen",
+      "makeOfficialSuccess": "Offizieller Permalink geändert.",
+      "makeOfficialError": "Der offizielle Permalink konnte nicht geändert werden.",
       "createPermalink": "Permalink erstellen",
       "empty": "Keine Permalinks gefunden.",
       "actions": "Aktionen"

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type {
+  DigitalProductDocumentStatusDtoType,
   PagingParamsDto,
   PermalinkPublicDto,
   PresentationConfigurationDto,
@@ -19,6 +20,7 @@ import PermalinkEditDialog from "../../components/permalinks/PermalinkEditDialog
 import DataCarrier from "../../components/permalinks/DataCarrier.vue";
 import TablePagination from "../../components/pagination/TablePagination.vue";
 import { useDigitalProductDocument } from "../../composables/digital-product-document";
+import { useOfficialPermalink } from "../../composables/official-permalink";
 import { usePagination } from "../../composables/pagination";
 import { useUniqueProductIdentifiers } from "../../composables/unique-product-identifiers";
 import apiClient from "../../lib/api-client";
@@ -90,13 +92,20 @@ const selectedPermalink = ref<PermalinkPublicDto | null>(null);
 const qrDialogVisible = ref(false);
 const qrPermalink = ref<PermalinkPublicDto | null>(null);
 
-const passportIsPublished = ref(false);
+const passportStatus = ref<DigitalProductDocumentStatusDtoType>();
+const passportIsPublished = computed(
+  () => passportStatus.value === DigitalProductDocumentStatusDto.Published,
+);
 
 async function loadPassportStatus() {
   const passport = await fetchPassportById(passportId.value);
-  passportIsPublished.value =
-    passport?.lastStatusChange.currentStatus === DigitalProductDocumentStatusDto.Published;
+  passportStatus.value = passport?.lastStatusChange.currentStatus;
 }
+
+const { canMakeOfficial, makeOfficial } = useOfficialPermalink({
+  isDraft: () => passportStatus.value === DigitalProductDocumentStatusDto.Draft,
+  onChanged: reloadCurrentPage,
+});
 
 const { upis, fetchUniqueProductIdentifiers } = useUniqueProductIdentifiers();
 
@@ -237,6 +246,13 @@ onMounted(async () => {
             <span :data-testid="`permalink-kind-${data.id}`">
               {{ kindLabel(data.kind) }}
             </span>
+            <Tag
+              v-if="data.isOfficial"
+              severity="success"
+              :value="t('permalink.list.official')"
+              :title="t('permalink.list.officialTooltip')"
+              :data-testid="`permalink-official-badge-${data.id}`"
+            />
           </div>
         </template>
       </Column>
@@ -257,6 +273,16 @@ onMounted(async () => {
       <Column :header="t('common.actions')">
         <template #body="{ data }">
           <div class="flex gap-1">
+            <Button
+              v-if="canMakeOfficial(data)"
+              icon="pi pi-star"
+              severity="secondary"
+              :aria-label="t('permalink.list.makeOfficial')"
+              :title="t('permalink.list.makeOfficial')"
+              :data-testid="`permalink-make-official-btn-${data.id}`"
+              @click="makeOfficial(data)"
+            />
+
             <Button
               icon="pi pi-qrcode"
               severity="info"

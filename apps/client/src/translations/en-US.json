@@ -1194,6 +1194,11 @@
       "frozenInfo": "This passport has been published. The published URLs are frozen and can no longer change.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Official",
+      "officialTooltip": "This permalink is the unique product identifier published to the EU registry.",
+      "makeOfficial": "Make official",
+      "makeOfficialSuccess": "Official permalink changed.",
+      "makeOfficialError": "Could not change the official permalink.",
       "createPermalink": "Create Permalink",
       "empty": "No permalinks found.",
       "actions": "Actions"
