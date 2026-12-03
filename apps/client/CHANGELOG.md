@@ -1,5 +1,17 @@
 # @open-dpp/client
 
+## 7.7.1
+
+### Patch Changes
+
+- [#1342](https://github.com/open-dpp/open-dpp/pull/1342) [`3cda688`](https://github.com/open-dpp/open-dpp/commit/3cda68854ab68702f37ee45c7640005a3a0eb20a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primevue/auto-import-resolver` ^4.5.5 → ^5.0.6 (dev)
+
+- [#1343](https://github.com/open-dpp/open-dpp/pull/1343) [`161b80f`](https://github.com/open-dpp/open-dpp/commit/161b80f003fec5c6280f12134ed093f7cfe8e621) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@testing-library/jest-dom` ^6.9.1 → ^8.0.0 (dev)
+
 ## 7.7.0
 
 ### Minor Changes
