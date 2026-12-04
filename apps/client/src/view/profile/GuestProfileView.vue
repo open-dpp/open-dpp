@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import Button from "primevue/button";
 import { useI18n } from "vue-i18n";
+import DeleteAccountCard from "../../components/profile/DeleteAccountCard.vue";
 import ProfileForm from "../../components/profile/ProfileForm.vue";
 import { useGuestProfile } from "../../composables/guest-profile.ts";
 
@@ -33,6 +34,9 @@ const { backTarget, goBack, signOut } = useGuestProfile();
     <main class="mx-auto max-w-5xl px-4 py-6 sm:px-8" data-testid="guest-profile">
       <h1 class="mb-4 text-lg font-semibold text-gray-900">{{ t("user.profile") }}</h1>
       <ProfileForm />
+      <div class="border-rule mt-6 w-full max-w-160 border-t pt-6">
+        <DeleteAccountCard />
+      </div>
     </main>
   </div>
 </template>

@@ -1,3 +1,4 @@
+import type { Response } from "express";
 import {
   Body,
   Controller,
@@ -9,11 +10,13 @@ import {
   Param,
   Patch,
   Post,
+  Res,
   UseGuards,
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type {
   CreateUserDto,
+  DeleteAccountDto,
   InvitationResponseDto,
   InvitationStatusDtoType,
   MeDto,
@@ -25,6 +28,7 @@ import type {
 } from "@open-dpp/dto";
 import {
   CreateUserDtoSchema,
+  DeleteAccountDtoSchema,
   RequestEmailChangeDtoSchema,
   ResendVerificationEmailDtoSchema,
   SetUserRoleDtoSchema,
@@ -34,12 +38,15 @@ import { ZodValidationPipe } from "@open-dpp/exception";
 import { UserOrIpThrottlerGuard } from "../../../common/throttler/user-or-ip.throttler-guard";
 import { extractBetterAuthHeaders } from "../../auth/domain/better-auth-headers";
 import { Session as SessionDomainEntity } from "../../auth/domain/session";
+import { SessionsService } from "../../auth/application/services/sessions.service";
 import { AuthSession } from "../../auth/presentation/decorators/auth-session.decorator";
+import { SessionOnly } from "../../auth/presentation/decorators/session-only.decorator";
 import { UserEmailDecorator } from "../../auth/presentation/decorators/user-email.decorator";
 import { UserHasRole } from "../../auth/presentation/decorators/user-has-role.decorator";
 import { EmailChangeRequestsService } from "../../email-change-requests/application/services/email-change-requests.service";
 import { EmailChangeRequestMapper } from "../../email-change-requests/infrastructure/mappers/email-change-request.mapper";
 import { OrganizationsService } from "../../organizations/application/services/organizations.service";
+import { UserDeletionService } from "../application/services/user-deletion.service";
 import { UsersService } from "../application/services/users.service";
 import { UserRole, UserRoleEnum } from "../domain/user-role.enum";
 import { UserMapper } from "../infrastructure/mappers/user.mapper";
@@ -51,6 +58,8 @@ export class UsersController {
     private readonly usersService: UsersService,
     private readonly emailChangeRequestsService: EmailChangeRequestsService,
     private readonly organizationsService: OrganizationsService,
+    private readonly userDeletionService: UserDeletionService,
+    private readonly sessionsService: SessionsService,
   ) {}
 
   @Post()
@@ -83,6 +92,24 @@ export class UsersController {
       user: UserMapper.toDto(user),
       pendingEmailChange: pending ? EmailChangeRequestMapper.toDto(pending) : null,
     };
+  }
+
+  @Delete("me")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @SessionOnly()
+  @UseGuards(UserOrIpThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: 3600_000 } })
+  async deleteMe(
+    @AuthSession() session: SessionDomainEntity,
+    @Headers() headers: Record<string, string>,
+    @Body(new ZodValidationPipe(DeleteAccountDtoSchema)) body: DeleteAccountDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.userDeletionService.deleteSelf(session.userId, body.password);
+    response.setHeader(
+      "Set-Cookie",
+      await this.sessionsService.expiredSessionCookies(extractBetterAuthHeaders(headers)),
+    );
   }
 
   @Post("me/email-change")
