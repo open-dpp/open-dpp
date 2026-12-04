@@ -188,7 +188,12 @@ function toggleColumnMenu(event: any, options: ColumnMenuOptions) {
   columnMenuPopover.value.toggle(event);
 }
 
-function onFileChange(value: string | undefined, cellData: any, rowIndex: number, field: string) {
+function onFileChange(
+  value: string | null | undefined,
+  cellData: any,
+  rowIndex: number,
+  field: string,
+) {
   onCellEditComplete({
     data: cellData,
     newValue: value ?? null,
@@ -252,7 +257,6 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             newValue: event.newValue,
           })
       "
-      tableStyle="min-width: 50rem"
       showGridlines
     >
       <template #header>
