@@ -257,7 +257,6 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             newValue: event.newValue,
           })
       "
-      tableStyle="min-width: 50rem"
       showGridlines
     >
       <template #header>

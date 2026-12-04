@@ -31,16 +31,32 @@ export class TemplateTableFileCells {
   }
 
   /**
+   * Expects the button that chooses the file of the row, counted from 1, to be in view once the
+   * row is: the table needs no scrolling to the side.
+   */
+  async expectEditButtonInView(row: number): Promise<void> {
+    const cells = this.rows.nth(row - 1);
+    // The row menu is the first cell of the row, so bringing it into view only scrolls down.
+    await cells.getByRole("button").first().scrollIntoViewIfNeeded();
+    await expect(this.editButton(cells)).toBeInViewport({ ratio: 1 });
+  }
+
+  /**
    * Uploads the file in the media picker and puts it into the file cell of the row, counted
    * from 1. The cell saves it right away.
    */
   async choose(row: number, file: UploadFile): Promise<MediaPreview> {
     const cells = this.rows.nth(row - 1);
-    await cells.getByRole("button", { name: /^(Editieren|Edit)$/ }).click();
+    await this.editButton(cells).click();
     const picker = new MediaPickerDialog(this.page);
     await picker.media.upload(file);
     await picker.select(file.name);
     await expect(cells).toContainText(file.name);
     return new MediaPreview(cells);
+  }
+
+  /** The button of the row's file cell that opens the media picker. */
+  private editButton(cells: Locator): Locator {
+    return cells.getByRole("button", { name: /^(Editieren|Edit)$/ });
   }
 }
