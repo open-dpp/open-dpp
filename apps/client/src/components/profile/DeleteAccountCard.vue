@@ -81,9 +81,10 @@ async function confirmDeletion() {
       <p class="text-ink-muted m-0 min-w-0 flex-1 basis-60 text-sm leading-normal">
         {{ t("user.deleteAccount.description") }}
       </p>
+      <!-- opening the dialog is not the final action; the red button inside the dialog is -->
       <Button
         type="button"
-        severity="danger"
+        severity="secondary"
         size="small"
         icon="pi pi-trash"
         :label="t('user.deleteAccount.action')"

@@ -1,6 +1,7 @@
 import { useToast } from "primevue/usetoast";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
+import { authClient } from "../auth-client.ts";
 import apiClient from "../lib/api-client.ts";
 import { useIndexStore } from "../stores";
 import { HTTPCode } from "../stores/http-codes.ts";
@@ -45,6 +46,8 @@ export function useAccountDeletion() {
     indexStore.selectOrganization(null);
     userStore.reset();
     organizationsStore.reset();
+    // better-auth's session store refetches and finds no session, like after a sign-out
+    authClient.$store.notify("$sessionSignal");
     await router.push("/signin");
     toast.add({
       severity: "success",

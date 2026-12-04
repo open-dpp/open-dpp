@@ -46,7 +46,7 @@ import { UserHasRole } from "../../auth/presentation/decorators/user-has-role.de
 import { EmailChangeRequestsService } from "../../email-change-requests/application/services/email-change-requests.service";
 import { EmailChangeRequestMapper } from "../../email-change-requests/infrastructure/mappers/email-change-request.mapper";
 import { OrganizationsService } from "../../organizations/application/services/organizations.service";
-import { AccountDeletionService } from "../application/services/account-deletion.service";
+import { UserDeletionService } from "../application/services/user-deletion.service";
 import { UsersService } from "../application/services/users.service";
 import { UserRole, UserRoleEnum } from "../domain/user-role.enum";
 import { UserMapper } from "../infrastructure/mappers/user.mapper";
@@ -58,7 +58,7 @@ export class UsersController {
     private readonly usersService: UsersService,
     private readonly emailChangeRequestsService: EmailChangeRequestsService,
     private readonly organizationsService: OrganizationsService,
-    private readonly accountDeletionService: AccountDeletionService,
+    private readonly userDeletionService: UserDeletionService,
     private readonly sessionsService: SessionsService,
   ) {}
 
@@ -99,13 +99,13 @@ export class UsersController {
   @SessionOnly()
   @UseGuards(UserOrIpThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 3600_000 } })
-  async deleteAccount(
+  async deleteMe(
     @AuthSession() session: SessionDomainEntity,
     @Headers() headers: Record<string, string>,
     @Body(new ZodValidationPipe(DeleteAccountDtoSchema)) body: DeleteAccountDto,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    await this.accountDeletionService.deleteOwnAccount(session.userId, body.password);
+    await this.userDeletionService.deleteSelf(session.userId, body.password);
     response.setHeader(
       "Set-Cookie",
       await this.sessionsService.expiredSessionCookies(extractBetterAuthHeaders(headers)),

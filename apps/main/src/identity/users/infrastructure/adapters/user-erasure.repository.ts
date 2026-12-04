@@ -20,12 +20,12 @@ const TRACEABILITY_EVENT_COLLECTION = "traceability_events";
 const TRUSTED_CLIENT_GRANT_COLLECTIONS = ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"];
 
 /**
- * Erases a user account in one MongoDB transaction: the user and everything that only exists
- * for them. Works on the raw collections, because most of them belong to better-auth and have
+ * Erases a User in one MongoDB transaction: the User, their Accounts and everything else that
+ * only exists for them. Works on the raw collections, because most of them belong to better-auth and have
  * no domain entity.
  */
 @Injectable()
-export class AccountErasureRepository {
+export class UserErasureRepository {
   constructor(@InjectConnection() private readonly connection: Connection) {}
 
   async erase(userId: string): Promise<void> {
@@ -74,7 +74,8 @@ export class AccountErasureRepository {
     await db
       .collection(API_KEY_COLLECTION)
       .deleteMany({ referenceId: idFilter(userId) }, { session });
-    // the events stay with the user id, which nothing links to a person any more
+    // a raw bulk write, like a migration's: the events stay with the user id, which nothing
+    // links to a person any more, and erasing their ip involves no domain rule
     await db
       .collection(TRACEABILITY_EVENT_COLLECTION)
       .updateMany({ userId: { $eq: userId } }, { $set: { ip: null } }, { session });

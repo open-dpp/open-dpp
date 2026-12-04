@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   deleteAccount: vi.fn(),
   routerPush: vi.fn(),
   toastAdd: vi.fn(),
+  notifySession: vi.fn(),
 }));
 
 // the real stores run; selecting an organization tells the api and better-auth about it
@@ -23,7 +24,10 @@ vi.mock("../lib/api-client", () => ({
 }));
 
 vi.mock("../auth-client.ts", () => ({
-  authClient: { organization: { setActive: vi.fn() } },
+  authClient: {
+    organization: { setActive: vi.fn() },
+    $store: { notify: mocks.notifySession },
+  },
 }));
 
 // the sign-in page has no notification area of the app; the PrimeVue toast shows on every page
@@ -70,6 +74,8 @@ describe("useAccountDeletion", () => {
     expect(mocks.deleteAccount).toHaveBeenCalledWith({ password: "secret" });
     expect(userStore.user).toEqual({ role: UserRoleDto.ANONYMOUS, id: null });
     expect(useIndexStore().selectedOrganization).toBeNull();
+    // components that watch better-auth's session learn that it is gone
+    expect(mocks.notifySession).toHaveBeenCalledWith("$sessionSignal");
     expect(mocks.routerPush).toHaveBeenCalledWith("/signin");
     expect(mocks.toastAdd).toHaveBeenCalledWith(
       expect.objectContaining({ severity: "success", summary: "user.deleteAccount.deleted" }),
@@ -90,6 +96,7 @@ describe("useAccountDeletion", () => {
     expect(userStore.user.id).toBe("user-1");
     expect(mocks.routerPush).not.toHaveBeenCalled();
     expect(mocks.toastAdd).not.toHaveBeenCalled();
+    expect(mocks.notifySession).not.toHaveBeenCalled();
   });
 
   it("fails without a response, e.g. when the network is down", async () => {

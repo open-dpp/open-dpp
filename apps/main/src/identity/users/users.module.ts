@@ -6,9 +6,9 @@ import { AccountsModule } from "../accounts/accounts.module";
 import { AuthModule } from "../auth/auth.module";
 import { EmailChangeRequestsModule } from "../email-change-requests/email-change-requests.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
-import { AccountDeletionService } from "./application/services/account-deletion.service";
+import { UserDeletionService } from "./application/services/user-deletion.service";
 import { UsersService } from "./application/services/users.service";
-import { AccountErasureRepository } from "./infrastructure/adapters/account-erasure.repository";
+import { UserErasureRepository } from "./infrastructure/adapters/user-erasure.repository";
 import { UsersRepository } from "./infrastructure/adapters/users.repository";
 import { UserMapper } from "./infrastructure/mappers/user.mapper";
 import { User, UserSchema } from "./infrastructure/schemas/user.schema";
@@ -29,8 +29,8 @@ import { UsersController } from "./presentation/users.controller";
     UsersService,
     UserMapper,
     UsersRepository,
-    AccountDeletionService,
-    AccountErasureRepository,
+    UserDeletionService,
+    UserErasureRepository,
   ],
   exports: [UsersService, UsersRepository],
 })
