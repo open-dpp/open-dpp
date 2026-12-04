@@ -14,6 +14,7 @@ export function usePassportPermalinks(passportId: MaybeRefOrGetter<string>) {
   const {
     state: permalinks,
     isLoading: loading,
+    isReady: loaded,
     execute,
   } = useAsyncState(
     async () => {
@@ -35,5 +36,6 @@ export function usePassportPermalinks(passportId: MaybeRefOrGetter<string>) {
     await execute();
   }
 
-  return { permalinks, loading, loadPermalinks };
+  /** `loaded` is true only while `permalinks` is the result of a successful latest load. */
+  return { permalinks, loading, loaded, loadPermalinks };
 }

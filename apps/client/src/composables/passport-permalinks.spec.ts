@@ -46,6 +46,22 @@ describe("usePassportPermalinks", () => {
     expect(mocks.logErrorWithNotification).toHaveBeenCalledWith("common.errorOccurred", error);
   });
 
+  it("counts as loaded only after a successful latest load", async () => {
+    mocks.getPermalinks.mockRejectedValueOnce(new Error("offline"));
+    const { loaded, loadPermalinks } = usePassportPermalinks("passport");
+    expect(loaded.value).toBe(false);
+
+    await loadPermalinks();
+    expect(loaded.value).toBe(false);
+
+    await loadPermalinks();
+    expect(loaded.value).toBe(true);
+
+    mocks.getPermalinks.mockRejectedValueOnce(new Error("offline"));
+    await loadPermalinks();
+    expect(loaded.value).toBe(false);
+  });
+
   it("lets only the latest of overlapping loads update the list and the loading flag", async () => {
     const older = Promise.withResolvers<unknown>();
     const newer = Promise.withResolvers<unknown>();

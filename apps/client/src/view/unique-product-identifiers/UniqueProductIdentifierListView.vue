@@ -36,6 +36,7 @@ const { upis, loading, loadUniqueProductIdentifiers, createGs1Upi, createInterna
 const {
   permalinks,
   loading: permalinksLoading,
+  loaded: permalinksLoaded,
   loadPermalinks,
 } = usePassportPermalinks(passportId);
 const { isLastPermalinkOfUpi, upiDeleteMessage } = usePermalinkDeleteRules(permalinks);
@@ -121,7 +122,11 @@ const USER_MANAGED_TYPES: UniqueProductIdentifierTypeValue[] = [
 
 function canDelete(upi: UniqueProductIdentifierListItemDto): boolean {
   return (
-    passportIsDraft.value && USER_MANAGED_TYPES.includes(upi.type) && !isLastPermalinkOfUpi(upi)
+    passportIsDraft.value &&
+    USER_MANAGED_TYPES.includes(upi.type) &&
+    // Without the permalinks it is unknown whether the identifier holds the last one.
+    permalinksLoaded.value &&
+    !isLastPermalinkOfUpi(upi)
   );
 }
 
