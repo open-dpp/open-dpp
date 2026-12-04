@@ -727,7 +727,7 @@ describe("aasTableExtension composable", () => {
       idShortPath: "Path.To.List",
       idShortPathIncludingSubmodel: "s1p.Path.To.List",
     };
-    const { rows, rowMenu, buildRowMenu, save } = useAasTableExtension({
+    const { rows, rowsContext, rowMenu, buildRowMenu, save } = useAasTableExtension({
       id: aasId,
       pathToList,
       initialData: submodelElementList,
@@ -743,6 +743,8 @@ describe("aasTableExtension composable", () => {
       data: submodelElementList,
       status: HTTPCode.OK,
     });
+    // Row 1 holds a file with a content type of its own.
+    expect(rowsContext.value[1]!.Column3).toMatchObject({ contentType: "text/plain" });
     buildRowMenu({ position: 1 });
     const clearRowButton = rowMenu.value.find((e) => e.label === "aasEditor.table.clearRowValues")!;
     clearRowButton.command!({} as MenuItemCommandEvent);
@@ -750,6 +752,8 @@ describe("aasTableExtension composable", () => {
 
     await save();
 
+    // Two requests: clearing the row, then the later save.
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledTimes(2);
     const savedRows = mocks.modifyValueOfSubmodelElement.mock.lastCall![3];
     expect(savedRows[1].Column3).toEqual({
       contentType: "application/octet-stream",
