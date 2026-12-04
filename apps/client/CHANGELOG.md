@@ -1,5 +1,17 @@
 # @open-dpp/client
 
+## 7.7.2
+
+### Patch Changes
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primeicons/vue` ^8.0.2 → ^8.1.0
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.5.3 → ^5.6.0
+
 ## 7.7.1
 
 ### Patch Changes

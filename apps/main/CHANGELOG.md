@@ -1,5 +1,13 @@
 # @open-dpp/main
 
+## 7.7.2
+
+### Patch Changes
+
+- [#1356](https://github.com/open-dpp/open-dpp/pull/1356) [`07c20cf`](https://github.com/open-dpp/open-dpp/commit/07c20cf9656b83ebf94a12c080515c17f96e5340) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.1 → ^10.6.2
+
 ## 7.7.1
 
 ### Patch Changes
