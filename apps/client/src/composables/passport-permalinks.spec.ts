@@ -45,4 +45,38 @@ describe("usePassportPermalinks", () => {
     expect(loading.value).toBe(false);
     expect(mocks.logErrorWithNotification).toHaveBeenCalledWith("common.errorOccurred", error);
   });
+
+  it("lets only the latest of overlapping loads update the list and the loading flag", async () => {
+    const older = Promise.withResolvers<unknown>();
+    const newer = Promise.withResolvers<unknown>();
+    mocks.getPermalinks.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+    const { permalinks, loading, loadPermalinks } = usePassportPermalinks("passport");
+
+    const olderLoad = loadPermalinks();
+    const newerLoad = loadPermalinks();
+    older.resolve({ data: { result: [{ id: "outdated" }] } });
+    await olderLoad;
+
+    expect(permalinks.value).toEqual([]);
+    expect(loading.value).toBe(true);
+
+    newer.resolve({ data: { result: [{ id: "current" }] } });
+    await newerLoad;
+
+    expect(permalinks.value).toEqual([{ id: "current" }]);
+    expect(loading.value).toBe(false);
+  });
+
+  it("ignores an older response that arrives last", async () => {
+    const older = Promise.withResolvers<unknown>();
+    mocks.getPermalinks.mockReturnValueOnce(older.promise);
+    const { permalinks, loadPermalinks } = usePassportPermalinks("passport");
+
+    const olderLoad = loadPermalinks();
+    await loadPermalinks();
+    older.resolve({ data: { result: [{ id: "outdated" }] } });
+    await olderLoad;
+
+    expect(permalinks.value).toEqual([{ id: "only" }]);
+  });
 });
