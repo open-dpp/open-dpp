@@ -70,6 +70,7 @@
     "openChat": "Open chat",
     "exportPassport": "Export passport",
     "exportTemplate": "Export template",
+    "copyTemplate": "Copy template",
     "exportFailed": "Failed to export passport.",
     "importFailed": "Failed to import passport.",
     "importSuccess": "Passport imported successfully.",
@@ -802,6 +803,8 @@
   },
   "templates": {
     "label": "Passport templates",
+    "copySuccess": "Template copied.",
+    "copyError": "Failed to copy the template",
     "create": "Create passport template",
     "publishConfirm": "Publish this passport template? Publishing marks it as final, so every passport created from it follows the same fixed structure and stays consistent. The template can then no longer be changed, and passports created from it only allow editing their data values.",
     "errorDelete": "Failed to delete the passport template",

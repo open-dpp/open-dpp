@@ -1,5 +1,39 @@
 # @open-dpp/client
 
+## 7.7.2
+
+### Patch Changes
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primeicons/vue` ^8.0.2 → ^8.1.0
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.5.3 → ^5.6.0
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1342](https://github.com/open-dpp/open-dpp/pull/1342) [`3cda688`](https://github.com/open-dpp/open-dpp/commit/3cda68854ab68702f37ee45c7640005a3a0eb20a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primevue/auto-import-resolver` ^4.5.5 → ^5.0.6 (dev)
+
+- [#1343](https://github.com/open-dpp/open-dpp/pull/1343) [`161b80f`](https://github.com/open-dpp/open-dpp/commit/161b80f003fec5c6280f12134ed093f7cfe8e621) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@testing-library/jest-dom` ^6.9.1 → ^8.0.0 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
 ## 7.6.1
 
 ### Patch Changes

@@ -1,5 +1,54 @@
 # @open-dpp/main
 
+## 7.7.2
+
+### Patch Changes
+
+- [#1356](https://github.com/open-dpp/open-dpp/pull/1356) [`07c20cf`](https://github.com/open-dpp/open-dpp/commit/07c20cf9656b83ebf94a12c080515c17f96e5340) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.1 → ^10.6.2
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1340](https://github.com/open-dpp/open-dpp/pull/1340) [`60e5792`](https://github.com/open-dpp/open-dpp/commit/60e57928590049880da4496789f2a0963b9c98b1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `sharp` ^0.35.5 → ^0.35.6
+
+- [#1344](https://github.com/open-dpp/open-dpp/pull/1344) [`a601aad`](https://github.com/open-dpp/open-dpp/commit/a601aad50f0707c6a52dd0f3495cdbf7057d25df) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/dto: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/env: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/exception: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/permission: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/testing: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+
+- [#1345](https://github.com/open-dpp/open-dpp/pull/1345) [`5f83a1b`](https://github.com/open-dpp/open-dpp/commit/5f83a1be973df8cb0bf0b4acac15591cf1d34c88) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/body-parser` ^1.19.6 → ^2.2.0 (dev)
+
+- [#1346](https://github.com/open-dpp/open-dpp/pull/1346) [`956ecf7`](https://github.com/open-dpp/open-dpp/commit/956ecf7d35b04ff04b255e3ed31748f254959bcb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/jsdom` ^27.0.0 → ^30.0.0 (dev)
+
+- [#1347](https://github.com/open-dpp/open-dpp/pull/1347) [`0c01f57`](https://github.com/open-dpp/open-dpp/commit/0c01f5730fc209b89f8b490c3216f862eb0606c5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/nodemailer` ^6.4.24 → ^8.0.2 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+### Patch Changes
+
+- [#1305](https://github.com/open-dpp/open-dpp/pull/1305) [`1299b65`](https://github.com/open-dpp/open-dpp/commit/1299b650c83f7f08edaf8c07046638d459447e23) Thanks [@Hentra](https://github.com/Hentra)! - Expired sessions, expired organization invitations and revoked guest accesses are now deleted from the database by TTL indexes. Accepted, rejected and canceled organization invitations are deleted at the latest when they would have expired. A one-time migration also adds indexes on the session token and user, so looking up a session no longer scans the whole collection.
+
 ## 7.6.1
 
 ### Patch Changes

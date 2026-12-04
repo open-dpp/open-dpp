@@ -47,6 +47,7 @@
     "openChat": "Chat öffnen",
     "exportPassport": "Produktpass exportieren",
     "exportTemplate": "Vorlage exportieren",
+    "copyTemplate": "Vorlage kopieren",
     "exportFailed": "Produktpass konnte nicht exportiert werden.",
     "importFailed": "Produktpass konnte nicht importiert werden.",
     "importSuccess": "Produktpass erfolgreich importiert.",
@@ -834,6 +835,8 @@
   },
   "templates": {
     "label": "Passvorlage | Passvorlagen",
+    "copySuccess": "Passvorlage kopiert.",
+    "copyError": "Kopieren der Passvorlage fehlgeschlagen",
     "create": "Neue Passvorlage erstellen",
     "delete": "Soll die Passvorlage wirklich gelöscht werden? Damit ist diese nicht mehr verfügbar.",
     "publishConfirm": "Diese Passvorlage veröffentlichen? Mit der Veröffentlichung gilt sie als final, sodass jeder daraus erstellte Produktpass derselben festen Struktur folgt und konsistent bleibt. Die Vorlage kann danach nicht mehr geändert werden, und aus ihr erstellte Produktpässe erlauben nur noch das Bearbeiten ihrer Datenwerte.",

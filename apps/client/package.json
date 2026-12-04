@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/client",
-  "version": "7.6.1",
+  "version": "7.7.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "@open-dpp/api-client": "workspace:*",
     "@open-dpp/dto": "workspace:*",
     "@open-dpp/permission": "workspace:*",
-    "@primeicons/vue": "^8.0.2",
+    "@primeicons/vue": "^8.1.0",
     "@primeuix/themes": "^2.0.3",
     "@tailwindcss/aspect-ratio": "^0.4.2",
     "@tailwindcss/forms": "^0.5.11",
@@ -39,15 +39,15 @@
     "vue": "^3.5.46",
     "vue-chartjs": "^5.3.7",
     "vue-i18n": "^11.4.24",
-    "vue-router": "^5.5.3",
+    "vue-router": "^5.6.0",
     "zod": "^4.6.7",
     "zod-vue-i18n": "^0.0.10"
   },
   "devDependencies": {
     "@open-dpp/testing": "workspace:*",
-    "@primevue/auto-import-resolver": "^4.5.5",
+    "@primevue/auto-import-resolver": "^5.0.6",
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/vue": "^8.1.0",
     "@types/dompurify": "^3.2.0",
     "@types/language-tags": "^1.0.4",

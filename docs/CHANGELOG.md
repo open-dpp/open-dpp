@@ -1,5 +1,23 @@
 # @open-dpp/docs
 
+## 7.7.2
+
+No changes in this release.
+
+## 7.7.1
+
+No changes in this release.
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
 ## 7.6.1
 
 ## 7.6.0
