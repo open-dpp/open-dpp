@@ -308,6 +308,35 @@ describe("PermalinkApplicationService official flag on creation", () => {
     });
   });
 
+  it.each([
+    ["gains", 1],
+    ["loses", 0],
+  ])(
+    "keeps the flag move when it commits while the permalink that %s the flag is edited",
+    async (_, editedIndex) => {
+      const passport = await seedPassport();
+      const first = await createOpenDpp(passport);
+      const second = await createOpenDpp(passport, false);
+      const edited = [first, second][editedIndex];
+      const read = permalinks.findOneOrFail.bind(permalinks);
+      const spy = vi.spyOn(permalinks, "findOneOrFail").mockImplementationOnce(async (...args) => {
+        const stale = await read(...args);
+        await service.makeOfficial(passport, second.id);
+        return stale;
+      });
+      const slug = `edited-${randomUUID()}`;
+
+      try {
+        await service.updatePermalink(edited.id, { slug });
+      } finally {
+        spy.mockRestore();
+      }
+
+      expect(await officialIds(passport)).toEqual([second.id]);
+      expect((await permalinks.findOneOrFail(edited.id)).slug).toBe(slug);
+    },
+  );
+
   describe.each([
     ["deletePermalink", createOpenDpp, (p: Permalink) => service.deletePermalink(p.id)],
     [

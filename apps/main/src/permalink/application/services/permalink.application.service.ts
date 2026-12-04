@@ -381,25 +381,31 @@ export class PermalinkApplicationService {
     return resolvePublicUrl(permalink, branding, envUrl);
   }
 
+  /**
+   * Reads and saves in one transaction, so an edit cannot write back what changed in between, such
+   * as the official flag.
+   */
   async updatePermalink(
     permalinkId: string,
     update: PermalinkUpdate,
     options?: DbSessionOptions,
   ): Promise<Permalink> {
-    let next = await this.permalinkRepository.findOneOrFail(permalinkId);
-    if (update.slug !== undefined) {
-      next = next.withSlug(update.slug);
-    }
-    if (update.baseUrl !== undefined) {
-      next = next.withBaseUrl(update.baseUrl);
-    }
-    if (update.gs1DataAttributes !== undefined) {
-      next = next.withGs1DataAttributes(update.gs1DataAttributes);
-    }
-    if (update.presentationConfigurationId !== undefined) {
-      next = next.withPresentationConfigurationId(update.presentationConfigurationId);
-    }
-    return await this.permalinkRepository.save(next, options);
+    return await this.inTransaction(options, async (tx) => {
+      let next = await this.permalinkRepository.findOneOrFail(permalinkId, tx);
+      if (update.slug !== undefined) {
+        next = next.withSlug(update.slug);
+      }
+      if (update.baseUrl !== undefined) {
+        next = next.withBaseUrl(update.baseUrl);
+      }
+      if (update.gs1DataAttributes !== undefined) {
+        next = next.withGs1DataAttributes(update.gs1DataAttributes);
+      }
+      if (update.presentationConfigurationId !== undefined) {
+        next = next.withPresentationConfigurationId(update.presentationConfigurationId);
+      }
+      return await this.permalinkRepository.save(next, tx);
+    });
   }
 
   /**
