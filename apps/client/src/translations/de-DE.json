@@ -1185,9 +1185,9 @@
     },
     "list": {
       "delete": "Löschen",
-      "deletePublishedTooltip": "Veröffentlichter Permalink kann nicht gelöscht werden",
       "deleteConfirmMessage": "Soll dieser Permalink wirklich gelöscht werden?",
       "deleteConfirmHeader": "Permalink löschen",
+      "deleteOfficialSuccessor": "{url} wird zum offiziellen Permalink.",
       "deleteSuccess": "Permalink gelöscht.",
       "deleteError": "Permalink konnte nicht gelöscht werden.",
       "label": "Permalink | Permalinks",
@@ -1216,12 +1216,10 @@
       "serial": "Seriennummer",
       "createPermalink": "Permalink erstellen",
       "delete": "Löschen",
-      "deleteLockedTooltip": "Produktidentifikatoren sind gesperrt, sobald der Pass veröffentlicht ist.",
       "deleteConfirmHeader": "Entfernen",
       "deleteConfirmMessage": "Möchten Sie diesen Produktidentifikator löschen?",
       "deleteSuccess": "Produktidentifikator gelöscht.",
       "deleteError": "Produktidentifikator konnte nicht gelöscht werden.",
-      "systemReadOnly": "System (schreibgeschützt)",
       "empty": "Keine eindeutigen Produktidentifikatoren gefunden."
     },
     "create": {
