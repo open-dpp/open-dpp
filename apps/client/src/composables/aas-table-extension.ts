@@ -7,7 +7,7 @@ import type {
   SubmodelElementSharedRequestDto,
   TableModificationParamsDto,
 } from "@open-dpp/dto";
-import { AasSubmodelElements, KeyTypes, SubmodelElementListJsonSchema } from "@open-dpp/dto";
+import { KeyTypes, SubmodelElementListJsonSchema } from "@open-dpp/dto";
 import type { ConfirmationOptions } from "primevue/confirmationoptions";
 import type { MenuItem } from "primevue/menuitem";
 import type { Ref } from "vue";
@@ -23,6 +23,7 @@ import { EditorMode } from "./aas-drawer.ts";
 import { formatPropertyValue } from "../lib/property-value.ts";
 import type { Column, FlatColumn, Row, RowContext, Value } from "../lib/table/columns.ts";
 import {
+  clearableFields,
   convertDataToColumns,
   convertDataToRows,
   convertRowToRequestDto,
@@ -31,6 +32,7 @@ import {
   resolveFieldValue,
   setFieldValue,
   withEmptyFileContentType,
+  withEmptyValues,
 } from "../lib/table/columns.ts";
 import type { ColumnMenuOptions, RowMenuOptions, TableMenuDeps } from "../lib/table/menu.ts";
 import {
@@ -371,49 +373,58 @@ export function useAasTableExtension({
    */
   async function onClearRow(rowIndex: number) {
     const errorMessage = translate(`${translateTablePrefix}.errorEditEntries`);
-    const targetIdShort = rows.value[rowIndex]?.idShort;
-    const fieldsToClear = flatColumns.value
-      .map((column) => column.field)
-      .filter(
-        (field) =>
-          rowsContext.value[rowIndex]?.[field]?.modelType !==
-          AasSubmodelElements.SubmodelElementList,
-      );
+    const idShort = rows.value[rowIndex]?.idShort;
+    const fields = clearableFields(
+      flatColumns.value.map((column) => column.field),
+      rowsContext.value[rowIndex] ?? {},
+    );
     try {
-      // A cleared File cell carries the content type of an empty file.
-      const contextsWithClearedRow = rowsContext.value.map((context, index) =>
-        index === rowIndex ? withEmptyFileContentType(context, fieldsToClear) : context,
+      const saved = await tableMutations.saveRows(
+        rowsWithClearedRow(idShort, fields),
+        mutationDeps,
+        errorMessage,
       );
-      const modifications = rows.value.map((row, index) => {
-        if (index !== rowIndex) {
-          return convertRowToRequestDto(row, rowsContext.value);
-        }
-        const cleared = { ...row };
-        fieldsToClear.forEach((field) => setFieldValue(cleared, field, null));
-        return convertRowToRequestDto(cleared, contextsWithClearedRow);
-      });
-      const success = await tableMutations.saveRows(modifications, mutationDeps, errorMessage);
-      if (success) {
-        // Resolve the row by identity: other row actions may have shifted indexes while saving.
-        const target = rows.value.find((row) => row.idShort === targetIdShort);
-        const contextIndex = rowsContext.value.findIndex(
-          (context) => context.idShort === targetIdShort,
-        );
-        if (contextIndex !== -1) {
-          rowsContext.value[contextIndex] = withEmptyFileContentType(
-            rowsContext.value[contextIndex]!,
-            fieldsToClear,
-          );
-        }
-        if (target) {
-          fieldsToClear.forEach((field) => setFieldValue(target, field, null));
-        }
+      if (saved) {
+        clearRowInTable(idShort, fields);
       } else {
         errorHandlingStore.logErrorWithNotification(errorMessage);
       }
     } catch (e) {
       errorHandlingStore.logErrorWithNotification(errorMessage, e);
     }
+  }
+
+  /** The rows to save: the table as it is, with `fields` of the row `idShort` emptied. */
+  function rowsWithClearedRow(idShort: Value | undefined, fields: string[]) {
+    const contexts = contextsWithClearedRow(idShort, fields);
+    return rows.value.map((row) =>
+      convertRowToRequestDto(
+        row.idShort === idShort ? withEmptyValues(row, fields) : row,
+        contexts,
+      ),
+    );
+  }
+
+  /**
+   * Empties `fields` of the row `idShort` in the table. The row is found by its idShort, not by
+   * its index: other row actions may have moved it while the save was running.
+   */
+  function clearRowInTable(idShort: Value | undefined, fields: string[]) {
+    const row = rows.value.find((candidate) => candidate.idShort === idShort);
+    if (row) {
+      fields.forEach((field) => setFieldValue(row, field, null));
+    }
+    rowsContext.value = contextsWithClearedRow(idShort, fields);
+  }
+
+  /**
+   * The row contexts for emptying `fields` of the row `idShort`: the File cells among them get
+   * the content type of an empty file.
+   */
+  function contextsWithClearedRow(idShort: Value | undefined, fields: string[]): RowContext[] {
+    return rowsContext.value.map((context) =>
+      context.idShort === idShort ? withEmptyFileContentType(context, fields) : context,
+    );
   }
 
   const menuDeps: TableMenuDeps = {

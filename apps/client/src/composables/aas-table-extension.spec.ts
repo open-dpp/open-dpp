@@ -860,6 +860,64 @@ describe("aasTableExtension composable", () => {
     expect(rows.value[1]).toEqual(rowBefore);
   });
 
+  it("should clear the same row when another row is removed while the clearing is saved", async () => {
+    const openAutoConfirm = async (data: ConfirmationOptions) => {
+      data.accept!();
+    };
+    const { openDrawer } = useAasDrawer({ onHideDrawer: vi.fn(), can: vi.fn() });
+    const pathToList = {
+      submodelId: "s1",
+      idShortPath: "Path.To.List",
+      idShortPathIncludingSubmodel: "s1p.Path.To.List",
+    };
+    const { rows, rowsContext, rowMenu, buildRowMenu } = useAasTableExtension({
+      id: aasId,
+      pathToList,
+      initialData: submodelElementList,
+      aasNamespace: apiClient.dpp.templates.aas,
+      openConfirm: openAutoConfirm,
+      errorHandlingStore,
+      selectedLanguage: Language.en,
+      translate,
+      openDrawer,
+      callbackOfSubmodelElementListEditor,
+    });
+    let finishSave!: (response: unknown) => void;
+    mocks.modifyValueOfSubmodelElement.mockReturnValue(
+      new Promise((resolve) => {
+        finishSave = resolve;
+      }),
+    );
+    mocks.deleteRowFromSubmodelElementList.mockResolvedValue({
+      status: HTTPCode.OK,
+      data: { ...submodelElementList, value: [submodelElementList.value[1]] },
+    });
+
+    // The clearing of row1 is still being saved ...
+    buildRowMenu({ position: 1 });
+    const clearRowButton = rowMenu.value.find((e) => e.label === "aasEditor.table.clearRowValues")!;
+    clearRowButton.command!({} as MenuItemCommandEvent);
+    await waitFor(() => expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalled());
+
+    // ... when row0 is removed, which moves row1 to index 0.
+    buildRowMenu({ position: 0 });
+    const removeRowButton = rowMenu.value.find((e) => e.label === "common.remove")!;
+    removeRowButton.command!({} as MenuItemCommandEvent);
+    await waitFor(() => expect(rows.value.map((row) => row.idShort)).toEqual(["row1"]));
+
+    finishSave({ data: submodelElementList, status: HTTPCode.OK });
+
+    await waitFor(() =>
+      expect(rows.value).toEqual([
+        { idShort: "row1", Column1: null, Column2: null, Column3: null, Column4: null },
+      ]),
+    );
+    expect(rowsContext.value[0]!.Column3).toEqual({
+      modelType: AasSubmodelElements.File,
+      contentType: "application/octet-stream",
+    });
+  });
+
   it("should modify column", async () => {
     const mockOnHideDrawer = vi.fn();
     const mockOpenConfirmDialog = vi.fn();

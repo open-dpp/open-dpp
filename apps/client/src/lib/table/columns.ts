@@ -98,6 +98,19 @@ export function convertCell(value: Value, context: RowContext) {
 }
 
 /**
+ * The fields of a row that can be emptied: all but the cells that open a nested table. Such a
+ * cell holds a row count, not a value of its own.
+ */
+export function clearableFields(fields: string[], rowContext: RowContext): string[] {
+  return fields.filter((field) => columnKindOf(rowContext[field]?.modelType) !== "table");
+}
+
+/** Returns the row with `fields` emptied. */
+export function withEmptyValues(row: Row, fields: string[]): Row {
+  return { ...row, ...Object.fromEntries(fields.map((field) => [field, null])) };
+}
+
+/**
  * Returns the row context for emptying `fields`: every File cell among them gets the content
  * type of an empty file, whether it holds a file or not.
  */

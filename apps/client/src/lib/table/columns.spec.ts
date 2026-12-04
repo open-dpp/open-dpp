@@ -1,6 +1,7 @@
 import { AasSubmodelElements, DataTypeDef, Language } from "@open-dpp/dto";
 import { describe, expect, it } from "vitest";
 import {
+  clearableFields,
   convertCell,
   convertDataToColumns,
   convertDataToRows,
@@ -10,6 +11,7 @@ import {
   resolveFieldValue,
   setFieldValue,
   withEmptyFileContentType,
+  withEmptyValues,
   type Column,
   type Row,
   type RowContext,
@@ -35,6 +37,47 @@ describe("resolveFieldValue / setFieldValue", () => {
     expect(resolveFieldValue(row, "Group1.Sub1")).toBeNull();
     setFieldValue(row, "Group1.Sub1", "Wood");
     expect(row["Group1.Sub1"]).toBe("Wood");
+  });
+});
+
+describe("clearableFields", () => {
+  const rowContext: RowContext = {
+    idShort: "row0",
+    Name: { modelType: AasSubmodelElements.Property },
+    Photo: { modelType: AasSubmodelElements.File, contentType: "image/png" },
+    "Docs.Manual": { modelType: AasSubmodelElements.File, contentType: "application/pdf" },
+    Parts: { modelType: AasSubmodelElements.SubmodelElementList, plain: {} },
+  };
+
+  it("keeps value cells and leaves out cells that open a nested table", () => {
+    expect(clearableFields(["Name", "Photo", "Docs.Manual", "Parts"], rowContext)).toEqual([
+      "Name",
+      "Photo",
+      "Docs.Manual",
+    ]);
+  });
+
+  it("keeps a field the row context does not know", () => {
+    expect(clearableFields(["Name", "Unknown"], rowContext)).toEqual(["Name", "Unknown"]);
+  });
+});
+
+describe("withEmptyValues", () => {
+  const row: Row = { idShort: "row0", Name: "Wood", "Docs.Manual": "media-1", Parts: "2" };
+
+  it("empties the given fields and keeps the rest of the row", () => {
+    expect(withEmptyValues(row, ["Name", "Docs.Manual"])).toEqual({
+      idShort: "row0",
+      Name: null,
+      "Docs.Manual": null,
+      Parts: "2",
+    });
+  });
+
+  it("leaves the given row untouched", () => {
+    withEmptyValues(row, ["Name"]);
+
+    expect(row.Name).toBe("Wood");
   });
 });
 
