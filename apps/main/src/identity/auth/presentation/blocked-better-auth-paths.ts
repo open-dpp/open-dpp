@@ -17,12 +17,28 @@ export const BLOCKED_BETTER_AUTH_POST_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 const AUTH_BASE_SEGMENT = "/auth";
+// only the path is read, so any origin will do
+const PARSE_ORIGIN = "http://localhost";
 
-/** Path of a request relative to the better-auth base path, without the query string. */
+/**
+ * Path of a request relative to the better-auth base path, without the query string and
+ * trailing slashes. It is parsed the way better-auth parses the request before it routes it
+ * (origin + `req.url` through the WHATWG URL parser), which resolves dot segments, `%2e%2e`
+ * too, and reads `\` as `/`. The raw string would let `/admin/x/../remove-user` past a block.
+ */
 export function betterAuthPath(url: string): string | undefined {
-  const pathname = url.split("?")[0];
+  let pathname: string;
+  try {
+    pathname = new URL(`${PARSE_ORIGIN}${url}`).pathname;
+  } catch {
+    // better-auth cannot build a request from it either
+    return undefined;
+  }
   const index = pathname.indexOf(`${AUTH_BASE_SEGMENT}/`);
-  return index === -1 ? undefined : pathname.slice(index + AUTH_BASE_SEGMENT.length);
+  if (index === -1) {
+    return undefined;
+  }
+  return pathname.slice(index + AUTH_BASE_SEGMENT.length).replace(/\/+$/, "") || "/";
 }
 
 export function isBlockedBetterAuthPostPath(url: string): boolean {
