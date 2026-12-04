@@ -3,6 +3,9 @@ import type { PagingParamsDto } from "@open-dpp/dto";
 import type { ComputedRef, Ref } from "vue";
 import { computed, ref } from "vue";
 
+/** For lists that are short enough to be loaded in one go. */
+export const LOAD_ALL_LIMIT = 1000;
+
 export type Cursor = string | null;
 
 export interface Page {

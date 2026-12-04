@@ -51,6 +51,13 @@ _Not to be confused with_: leaving an Organization (self-initiated, a separate c
 **Organization Slug**:
 better-auth's internal alias of an Organization. It always equals the Organization's id — set at creation and backfilled for older Organizations — is never chosen by a User and never exposed by the API. Organization names therefore need not be unique.
 
+## Permalink
+
+**Official Permalink**:
+The one Permalink of a passport whose public URL is published to the EU registry as the passport's unique product identifier. A passport with Permalinks always has exactly one. While the passport is a draft the choice can be moved to another Permalink, and deleting the Official Permalink hands the role to the newest remaining one. From publication on the choice is fixed.
+_Avoid_: primary Permalink; default Permalink (the one created automatically, which need not stay official).
+_Not to be confused with_: a Unique Product Identifier recorded on the passport, which identifies the product but is not itself what the registry receives.
+
 ## Data Carrier
 
 **Data Carrier**:

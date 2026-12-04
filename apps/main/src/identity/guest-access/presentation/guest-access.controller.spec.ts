@@ -9,7 +9,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { GuestAccessInvitationDtoSchema, GuestAccessResponseDtoSchema } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
-  ConcurrentModificationErrorFilter,
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -71,7 +71,7 @@ describe("GuestAccessController", () => {
       new NotFoundExceptionFilter(),
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
-      new ConcurrentModificationErrorFilter(),
+      new ConflictErrorFilter(),
     );
     await app.init();
   });

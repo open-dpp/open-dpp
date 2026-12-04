@@ -16,7 +16,7 @@ const props = defineProps<{
     batch?: string;
     serial?: string;
   }) => Promise<UniqueProductIdentifierListItemDto>;
-  createInternalUpi: (passportId: string) => Promise<UniqueProductIdentifierListItemDto>;
+  createInternalUpi: () => Promise<UniqueProductIdentifierListItemDto>;
 }>();
 
 const emit = defineEmits<{
@@ -71,7 +71,7 @@ async function submit() {
           ...(batch.value.trim() ? { batch: batch.value.trim() } : {}),
           ...(serial.value.trim() ? { serial: serial.value.trim() } : {}),
         })
-      : await props.createInternalUpi(props.passportId);
+      : await props.createInternalUpi();
 
     emit("created", upi);
     model.value = false;
