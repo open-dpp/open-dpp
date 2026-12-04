@@ -1,4 +1,5 @@
 import type { PermalinkPublicDto } from "@open-dpp/dto";
+import { flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { useOfficialPermalink } from "./official-permalink.ts";
@@ -74,5 +75,32 @@ describe("useOfficialPermalink", () => {
     );
     expect(mocks.addSuccessNotification).not.toHaveBeenCalled();
     expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("accepts no further selection until the reload of the pending one is done", async () => {
+    const reload = Promise.withResolvers<void>();
+    const { canMakeOfficial, makeOfficial, onChanged } = setup();
+    onChanged.mockReturnValue(reload.promise);
+
+    const selection = makeOfficial(other);
+    await flushPromises();
+
+    expect(canMakeOfficial(other)).toBe(false);
+    await makeOfficial(other);
+    expect(mocks.makeOfficial).toHaveBeenCalledOnce();
+
+    reload.resolve();
+    await selection;
+
+    expect(canMakeOfficial(other)).toBe(true);
+  });
+
+  it("accepts selections again after a failed one", async () => {
+    mocks.makeOfficial.mockRejectedValue(new Error("conflict"));
+    const { canMakeOfficial, makeOfficial } = setup();
+
+    await makeOfficial(other);
+
+    expect(canMakeOfficial(other)).toBe(true);
   });
 });
