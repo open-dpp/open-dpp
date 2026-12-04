@@ -33,6 +33,16 @@ const i18n = createI18n({
 });
 
 const picture = { id: "media-1", mimeType: "image/png", size: 10, title: "picture.png" };
+const report = { id: "media-2", mimeType: "application/pdf", size: 20, title: "report.pdf" };
+
+/** Keeps every download open until the test finishes it with the media info of its file. */
+function holdDownloads() {
+  const pending = new Map<string, (result: unknown) => void>();
+  fetchMedia.mockImplementation(
+    (mediaId: string) => new Promise((resolve) => pending.set(mediaId, resolve)),
+  );
+  return (media: { id: string }) => pending.get(media.id)!({ blob: null, mediaInfo: media });
+}
 
 async function mountFileField(props: {
   modelValue?: string | null;
@@ -100,6 +110,35 @@ describe("FileField", () => {
     expect(wrapper.text()).toContain("No file selected");
     expect(wrapper.text()).not.toContain("picture.png");
     expect(wrapper.find(removeButtonSelector).exists()).toBe(false);
+  });
+
+  it("shows the newly chosen file when the previous one finishes loading later", async () => {
+    const finishDownload = holdDownloads();
+    const wrapper = await mountFileField({ modelValue: "media-1", contentType: "image/png" });
+
+    await wrapper.setProps({ modelValue: "media-2", contentType: "application/pdf" });
+    finishDownload(report);
+    await flushPromises();
+    finishDownload(picture);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("report.pdf");
+    expect(wrapper.text()).not.toContain("picture.png");
+  });
+
+  it("loads the files of two fields independently", async () => {
+    const finishDownload = holdDownloads();
+    // E.g. two file cells of a table: the first is still loading when the second starts.
+    const first = await mountFileField({ modelValue: "media-1", contentType: "image/png" });
+    const second = await mountFileField({ modelValue: "media-2", contentType: "application/pdf" });
+
+    finishDownload(report);
+    await flushPromises();
+    finishDownload(picture);
+    await flushPromises();
+
+    expect(first.text()).toContain("picture.png");
+    expect(second.text()).toContain("report.pdf");
   });
 
   it("offers no removal while no file is selected", async () => {

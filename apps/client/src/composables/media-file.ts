@@ -8,8 +8,9 @@ export function useMediaFile() {
   const fileUrl = ref<string | null>(null);
   const mediaStore = useMediaStore();
   const notFound = ref(false);
-  // Counts downloads and clears. A download that ends after a newer one started, or after
-  // the file was cleared, must not put its result back.
+  // Belongs to this instance, which shows one file. Counts its downloads and clears: a
+  // download that ends after a newer one started, or after the file was cleared, must not
+  // put its result back.
   let latestLoad = 0;
 
   async function download(mediaId: string) {
