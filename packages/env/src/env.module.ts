@@ -1,7 +1,7 @@
 import type { DynamicModule } from "@nestjs/common";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { validateEnv } from "./env";
+import { envSchema } from "./env";
 import { EnvService } from "./env.service";
 
 @Module({})
@@ -12,7 +12,7 @@ export class EnvModule {
       global: true,
       imports: [
         ConfigModule.forRoot({
-          validate: (env) => validateEnv(env),
+          validationSchema: envSchema,
           expandVariables: true,
         }),
       ],
