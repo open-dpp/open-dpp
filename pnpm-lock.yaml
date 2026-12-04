@@ -82,8 +82,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/permission
       '@primeicons/vue':
-        specifier: ^8.0.2
-        version: 8.0.2(vue@3.5.46(typescript@6.0.3))
+        specifier: ^8.1.0
+        version: 8.1.0(vue@3.5.46(typescript@6.0.3))
       '@primeuix/themes':
         specifier: ^2.0.3
         version: 2.0.3
@@ -2561,11 +2561,11 @@ packages:
     resolution: {integrity: sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A==}
     engines: {node: '>=22.13'}
 
-  '@primeicons/core@8.0.2':
-    resolution: {integrity: sha512-VySryvfIQH2xzNVXISIQg357gAt4oFYX2vKy27tWMB7UvEHu/gjRpeilBty3LBln7oVuAdFLPYOWr/FtTH8eJw==}
+  '@primeicons/core@8.1.0':
+    resolution: {integrity: sha512-1R+ZHF8gBiF6MR2Bro/RQd+fv7BhUywot74t7wZ77YaNk9K8UbgqlqRerur9oWRHTlnmMq8guJ3iQBGxy4Q4zA==}
 
-  '@primeicons/vue@8.0.2':
-    resolution: {integrity: sha512-HRb3kgnj0XbqZvYCkgnF5LSAKNoRAgU8hwXcVqeCSKQKO3uJoI4oYDtEwULM8Rxy2avhiJuozlVHugskDF4HdQ==}
+  '@primeicons/vue@8.1.0':
+    resolution: {integrity: sha512-lkV4AncOmYsAhRGqa4uSmxrWuaejWHT5z0ZjZdd9bZKgPTevGR96WjJDj4g/pdhkKwUt7IRA9UxXYI3zZ8/X6A==}
     peerDependencies:
       vue: ^3
 
@@ -10342,13 +10342,13 @@ snapshots:
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
-  '@primeicons/core@8.0.2':
+  '@primeicons/core@8.1.0':
     dependencies:
       '@primeuix/utils': 0.8.1
 
-  '@primeicons/vue@8.0.2(vue@3.5.46(typescript@6.0.3))':
+  '@primeicons/vue@8.1.0(vue@3.5.46(typescript@6.0.3))':
     dependencies:
-      '@primeicons/core': 8.0.2
+      '@primeicons/core': 8.1.0
       '@primeuix/utils': 0.8.1
       vue: 3.5.46(typescript@6.0.3)
 
