@@ -11,3 +11,14 @@ describe("userPaths", () => {
     },
   );
 });
+
+describe("deleting the own account", () => {
+  const document = buildOpenApiDocumentation();
+
+  it("documents DELETE /users/me as session only", () => {
+    const operation = document.paths?.["/users/me"]?.delete;
+
+    expect(operation?.responses).toHaveProperty("204");
+    expect(operation?.security).toEqual([{ sessionAuth: [] }]);
+  });
+});

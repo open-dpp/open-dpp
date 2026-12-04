@@ -898,6 +898,26 @@
     "emailChangeCurrentPasswordRequired": "Required to confirm this change.",
     "emailChangeCurrentPasswordIncorrect": "The password you entered is incorrect.",
     "emailChangeRateLimited": "Too many email-change attempts. Please try again in an hour.",
+    "deleteAccount": {
+      "title": "Danger zone",
+      "description": "Delete your account and everything that belongs only to you. Organizations and passports stay.",
+      "action": "Delete account",
+      "dialogTitle": "Delete your account?",
+      "consequences": {
+        "memberships": "Your memberships in organizations are removed.",
+        "apiKeys": "Your API keys are revoked.",
+        "dataStays": "Organizations and passports stay.",
+        "irreversible": "This cannot be undone."
+      },
+      "soleOwner": "Organizations where you are the only owner will be left without an owner.",
+      "lastAdmin": "If you are the last instance admin, nobody can open the admin pages until another admin exists.",
+      "password": "Your password",
+      "confirm": "Delete account",
+      "wrongPassword": "The password you entered is incorrect.",
+      "rateLimited": "Too many attempts. Please try again in an hour.",
+      "failed": "Your account could not be deleted. Please try again.",
+      "deleted": "Your account was deleted"
+    },
     "tabs": {
       "profile": "Profile",
       "invitations": "Invitations",

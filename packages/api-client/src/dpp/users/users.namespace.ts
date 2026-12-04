@@ -4,6 +4,7 @@ import type {
   CreateApiKeyDto,
   CreatedApiKeyDto,
   CreateUserDto,
+  DeleteAccountDto,
   InvitationResponseDto,
   InvitationStatusDtoType,
   MeDto,
@@ -30,6 +31,11 @@ export class UsersNamespace {
 
   public async updateProfile(data: UpdateProfileDto) {
     return this.axiosInstance.patch<MeDto>("/users/me", data);
+  }
+
+  /** Deletes the signed-in user's own account, immediately and irreversibly. */
+  public async deleteAccount(data: DeleteAccountDto) {
+    return this.axiosInstance.delete<void>("/users/me", { data });
   }
 
   public async requestEmailChange(data: RequestEmailChangeDto) {

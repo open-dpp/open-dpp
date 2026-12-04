@@ -1,0 +1,391 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { INestApplication } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
+import { Test, TestingModule } from "@nestjs/testing";
+import { EnvModule, EnvService } from "@open-dpp/env";
+import {
+  ForbiddenExceptionFilter,
+  NotFoundExceptionFilter,
+  NotFoundInDatabaseExceptionFilter,
+  ValueErrorFilter,
+} from "@open-dpp/exception";
+import type { Auth } from "better-auth";
+import { ObjectId } from "mongodb";
+import type { Connection } from "mongoose";
+import request from "supertest";
+import { BetterAuthHelper } from "../../../../test/better-auth-helper";
+import { generateMongoConfig } from "../../../database/config";
+import { EmailService } from "../../../email/email.service";
+import { AuthModule } from "../../auth/auth.module";
+import { AUTH_BASE_PATH } from "../../auth/auth-base-path";
+import { AUTH } from "../../auth/auth.provider";
+import { AuthGuard } from "../../auth/infrastructure/guards/auth.guard";
+import { EMAIL_CHANGE_REQUEST_COLLECTION } from "../../email-change-requests/infrastructure/schemas/email-change-request.schema";
+import { idFilter } from "../../lib/better-auth-id";
+import { InvitationStatus } from "../../organizations/domain/invitation-status.enum";
+import { MemberRole } from "../../organizations/domain/member-role.enum";
+import { GuestAccessKind } from "../../guest-access/domain/guest-access-kind.enum";
+import { GuestRole } from "../../guest-access/domain/guest-role.enum";
+import { GUEST_ACCESS_COLLECTION } from "../../guest-access/infrastructure/schemas/guest-access.schema";
+import { OrganizationsModule } from "../../organizations/organizations.module";
+import { UsersService } from "../application/services/users.service";
+import { UserRole } from "../domain/user-role.enum";
+import { UsersModule } from "../users.module";
+
+const PASSWORD = "password1234";
+
+describe("DELETE /users/me", () => {
+  let app: INestApplication;
+  let moduleRef: TestingModule;
+  let auth: Auth;
+  let connection: Connection;
+  const betterAuthHelper = new BetterAuthHelper();
+
+  beforeAll(async () => {
+    moduleRef = await Test.createTestingModule({
+      imports: [
+        EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
+        MongooseModule.forRootAsync({
+          imports: [EnvModule],
+          useFactory: (configService: EnvService) => ({
+            ...generateMongoConfig(configService),
+          }),
+          inject: [EnvService],
+        }),
+        AuthModule,
+        UsersModule,
+        OrganizationsModule,
+      ],
+      providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
+    })
+      .overrideProvider(EmailService)
+      .useValue({ send: vi.fn() })
+      .compile();
+
+    auth = moduleRef.get<Auth>(AUTH);
+    connection = moduleRef.get<Connection>(getConnectionToken());
+    betterAuthHelper.init(moduleRef.get(UsersService), auth);
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(
+      new NotFoundInDatabaseExceptionFilter(),
+      new NotFoundExceptionFilter(),
+      new ValueErrorFilter(),
+      new ForbiddenExceptionFilter(),
+    );
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  // ids of better-auth and of the app's own collections are strings or ObjectIds
+  function collection(name: string) {
+    return connection.db!.collection<{ _id: string | ObjectId; [field: string]: unknown }>(name);
+  }
+
+  async function insertGuestAccess(fields: {
+    email: string;
+    grantedBy: string;
+    acceptedByUserId?: string;
+  }): Promise<string> {
+    const id = randomUUID();
+    await collection(GUEST_ACCESS_COLLECTION).insertOne({
+      _id: id,
+      kind: GuestAccessKind.DIRECT,
+      organizationId: randomUUID(),
+      guestRole: GuestRole.REPAIRER,
+      createdAt: new Date(),
+      revision: 0,
+      _schemaVersion: "1.0.0",
+      ...fields,
+      ...(fields.acceptedByUserId ? { acceptedAt: new Date() } : {}),
+    });
+    return id;
+  }
+
+  async function remainingGuestAccessIds(ids: string[]): Promise<string[]> {
+    const remaining = await collection(GUEST_ACCESS_COLLECTION)
+      .find({ _id: { $in: ids } })
+      .toArray();
+    return remaining.map((access) => String(access._id));
+  }
+
+  function deleteMe(cookie: string, password: string = PASSWORD) {
+    return request(app.getHttpServer())
+      .delete("/users/me")
+      .set("Cookie", cookie)
+      .send({ password });
+  }
+
+  it("deletes the account and the session it was signed in with", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+
+    const response = await deleteMe(cookie);
+
+    expect(response.status).toBe(204);
+    const me = await request(app.getHttpServer()).get("/users/me").set("Cookie", cookie);
+    expect(me.status).toBe(403);
+  });
+
+  it("clears the session cookie in its response", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+
+    const response = await deleteMe(cookie);
+
+    expect(response.status).toBe(204);
+    expect(response.headers["set-cookie"]).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^better-auth\.session_token=;.*Max-Age=0/)]),
+    );
+  });
+
+  it("revokes the api keys of the user", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const apiKey = await betterAuthHelper.createApiKey(user.id);
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    const withKey = await request(app.getHttpServer())
+      .get("/organizations/member")
+      .set("x-api-key", apiKey);
+    expect(withKey.status).toBe(403);
+  });
+
+  it("removes the memberships and keeps the organizations, even those the user owned alone", async () => {
+    const { user: owner } = await betterAuthHelper.createUser();
+    const ownerCookie = await betterAuthHelper.signAsUser(owner.id);
+    const shared = await betterAuthHelper.createOrganization(owner.id);
+    const ownedAlone = await betterAuthHelper.createOrganization(owner.id);
+    const { user: colleague } = await betterAuthHelper.createUser();
+    await (auth.api as any).addMember({
+      body: { userId: colleague.id, organizationId: shared.id, role: MemberRole.MEMBER },
+    });
+    const colleagueCookie = await betterAuthHelper.signAsUser(colleague.id);
+
+    expect((await deleteMe(ownerCookie)).status).toBe(204);
+
+    const members = await request(app.getHttpServer())
+      .get(`/organizations/${shared.id}/members`)
+      .set("Cookie", colleagueCookie);
+    expect(members.status).toBe(200);
+    expect(members.body.map((member: { userId: string }) => member.userId)).toEqual([colleague.id]);
+    expect(await collection("member").countDocuments({ userId: idFilter(owner.id) })).toBe(0);
+    expect(await collection("organization").countDocuments({ _id: idFilter(ownedAlone.id) })).toBe(
+      1,
+    );
+  });
+
+  it("deletes the invitations the user sent and those addressed to them, whatever their status", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const ownOrganization = await betterAuthHelper.createOrganization(user.id);
+    const { user: otherOwner } = await betterAuthHelper.createUser();
+    const otherOrganization = await betterAuthHelper.createOrganization(otherOwner.id);
+    const otherOwnerCookie = await betterAuthHelper.signAsUser(otherOwner.id);
+    const inviteeEmail = `invitee.${randomUUID()}@test.test`;
+    const invite = (organizationId: string, inviterCookie: string, email: string) =>
+      request(app.getHttpServer())
+        .post(`/organizations/${organizationId}/invite`)
+        .set("Cookie", inviterCookie)
+        .send({ email });
+    expect((await invite(ownOrganization.id, cookie, inviteeEmail)).status).toBe(201);
+    expect((await invite(otherOrganization.id, otherOwnerCookie, userEmail)).status).toBe(201);
+    await collection("invitation").updateMany(
+      { email: userEmail },
+      { $set: { status: InvitationStatus.DECLINED } },
+    );
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    const invitationsOf = async (email: string) => {
+      const { user: signedUp } = await betterAuthHelper.createUser({ email });
+      const signedUpCookie = await betterAuthHelper.signAsUser(signedUp.id);
+      const response = await request(app.getHttpServer())
+        .get("/users/me/invitations")
+        .set("Cookie", signedUpCookie);
+      expect(response.status).toBe(200);
+      return { signedUp, invitations: response.body };
+    };
+    expect((await invitationsOf(inviteeEmail)).invitations).toEqual([]);
+    const { signedUp, invitations } = await invitationsOf(userEmail);
+    expect(invitations).toEqual([]);
+    expect(signedUp.id).not.toBe(user.id);
+  });
+
+  it("deletes the guest access addressed to the user and keeps the access they gave to others", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const ownerId = randomUUID();
+    const pending = await insertGuestAccess({ email: userEmail, grantedBy: ownerId });
+    const accepted = await insertGuestAccess({
+      email: userEmail,
+      grantedBy: ownerId,
+      acceptedByUserId: user.id,
+    });
+    const acceptedUnderAnEarlierEmail = await insertGuestAccess({
+      email: `earlier.${randomUUID()}@test.test`,
+      grantedBy: ownerId,
+      acceptedByUserId: user.id,
+    });
+    const givenToSomeoneElse = await insertGuestAccess({
+      email: `guest.${randomUUID()}@test.test`,
+      grantedBy: user.id,
+      acceptedByUserId: randomUUID(),
+    });
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    expect(
+      await remainingGuestAccessIds([
+        pending,
+        accepted,
+        acceptedUnderAnEarlierEmail,
+        givenToSomeoneElse,
+      ]),
+    ).toEqual([givenToSomeoneElse]);
+  });
+
+  it("deletes the credentials, the pending email change, password-reset links and Trusted Client tokens", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const { user: otherUser } = await betterAuthHelper.createUser();
+    const emailChange = await request(app.getHttpServer())
+      .post("/users/me/email-change")
+      .set("Cookie", cookie)
+      .send({ newEmail: `new.${randomUUID()}@test.test`, currentPassword: PASSWORD });
+    expect(emailChange.status).toBe(202);
+    await auth.api.requestPasswordReset({ body: { email: userEmail, redirectTo: "/" } });
+    const oauthCollections = ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"];
+    for (const name of oauthCollections) {
+      await collection(name).insertMany([
+        { _id: new ObjectId(), userId: new ObjectId(user.id), clientId: "trusted-client" },
+        { _id: new ObjectId(), userId: new ObjectId(otherUser.id), clientId: "trusted-client" },
+      ]);
+    }
+    const rowsOf = (name: string, filter: object) => collection(name).countDocuments(filter);
+    expect(await rowsOf("account", { userId: idFilter(user.id) })).toBe(1);
+    expect(await rowsOf("verification", { value: user.id })).toBe(1);
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    expect(await rowsOf("account", { userId: idFilter(user.id) })).toBe(0);
+    expect(await rowsOf("account", { userId: idFilter(otherUser.id) })).toBe(1);
+    expect(await rowsOf(EMAIL_CHANGE_REQUEST_COLLECTION, { userId: user.id })).toBe(0);
+    expect(await rowsOf("verification", { value: user.id })).toBe(0);
+    for (const name of oauthCollections) {
+      expect(await rowsOf(name, { userId: idFilter(user.id) })).toBe(0);
+      expect(await rowsOf(name, { userId: idFilter(otherUser.id) })).toBe(1);
+    }
+  });
+
+  it("clears the ip of the user's traceability events and keeps the user id in the history", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const ownEvent = randomUUID();
+    const otherEvent = randomUUID();
+    const activity = randomUUID();
+    await collection("traceability_events").insertMany([
+      { _id: ownEvent, userId: user.id, ip: "203.0.113.7", data: {} },
+      { _id: otherEvent, userId: randomUUID(), ip: "203.0.113.8", data: {} },
+    ]);
+    await collection("activities").insertOne({ _id: activity, userId: user.id });
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    const event = (id: string) => collection("traceability_events").findOne({ _id: id });
+    expect(await event(ownEvent)).toEqual(expect.objectContaining({ userId: user.id, ip: null }));
+    expect(await event(otherEvent)).toEqual(expect.objectContaining({ ip: "203.0.113.8" }));
+    expect(await collection("activities").findOne({ _id: activity })).toEqual(
+      expect.objectContaining({ userId: user.id }),
+    );
+  });
+
+  it("lets the last instance admin delete their account", async () => {
+    await collection("user").updateMany(
+      { role: UserRole.ADMIN },
+      { $set: { role: UserRole.USER } },
+    );
+    const { user } = await betterAuthHelper.createUser({ role: UserRole.ADMIN });
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    expect(await collection("user").countDocuments({ role: UserRole.ADMIN })).toBe(0);
+  });
+
+  it("keeps better-auth's own delete-user endpoint switched off", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const origin = moduleRef.get(EnvService).get("OPEN_DPP_URL");
+
+    const response = await auth.handler(
+      new Request(`${origin}${AUTH_BASE_PATH}/delete-user`, {
+        method: "POST",
+        headers: { cookie, origin, "content-type": "application/json" },
+        body: JSON.stringify({ password: PASSWORD }),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+    const me = await request(app.getHttpServer()).get("/users/me").set("Cookie", cookie);
+    expect(me.status).toBe(200);
+  });
+
+  it("refuses a wrong password with the error of the email change and keeps the account", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+
+    const response = await deleteMe(cookie, "wrong-password");
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Current password is incorrect");
+    const me = await request(app.getHttpServer()).get("/users/me").set("Cookie", cookie);
+    expect(me.status).toBe(200);
+    expect(me.body.user.id).toBe(user.id);
+  });
+
+  it("refuses an api key, which cannot delete the account it belongs to", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const apiKey = await betterAuthHelper.createApiKey(user.id);
+
+    const response = await request(app.getHttpServer())
+      .delete("/users/me")
+      .set("x-api-key", apiKey)
+      .send({ password: PASSWORD });
+
+    expect(response.status).toBe(403);
+    const me = await request(app.getHttpServer()).get("/users/me").set("x-api-key", apiKey);
+    expect(me.status).toBe(200);
+  });
+
+  it("allows three tries per hour and refuses the fourth with 429", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      expect((await deleteMe(cookie, "wrong-password")).status).toBe(400);
+    }
+    const fourth = await deleteMe(cookie);
+
+    expect(fourth.status).toBe(429);
+    const me = await request(app.getHttpServer()).get("/users/me").set("Cookie", cookie);
+    expect(me.status).toBe(200);
+  });
+
+  it("refuses a request without a password", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+
+    const response = await deleteMe(cookie, "");
+
+    expect(response.status).toBe(400);
+  });
+});

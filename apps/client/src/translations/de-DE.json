@@ -930,6 +930,26 @@
     "emailChangeCurrentPasswordRequired": "Erforderlich, um diese Änderung zu bestätigen.",
     "emailChangeCurrentPasswordIncorrect": "Das eingegebene Passwort ist falsch.",
     "emailChangeRateLimited": "Zu viele Versuche zur E-Mail-Änderung. Bitte versuche es in einer Stunde erneut.",
+    "deleteAccount": {
+      "title": "Gefahrenbereich",
+      "description": "Lösche dein Konto und alles, was nur dir gehört. Organisationen und Pässe bleiben bestehen.",
+      "action": "Konto löschen",
+      "dialogTitle": "Konto löschen?",
+      "consequences": {
+        "memberships": "Deine Mitgliedschaften in Organisationen werden entfernt.",
+        "apiKeys": "Deine API-Schlüssel werden widerrufen.",
+        "dataStays": "Organisationen und Pässe bleiben bestehen.",
+        "irreversible": "Das kann nicht rückgängig gemacht werden."
+      },
+      "soleOwner": "Organisationen, deren einzige*r Inhaber*in du bist, bleiben ohne Inhaber*in zurück.",
+      "lastAdmin": "Wenn du die letzte Administrator*in der Instanz bist, kann niemand die Admin-Seiten öffnen, bis es wieder eine Administrator*in gibt.",
+      "password": "Dein Passwort",
+      "confirm": "Konto löschen",
+      "wrongPassword": "Das eingegebene Passwort ist falsch.",
+      "rateLimited": "Zu viele Versuche. Bitte versuche es in einer Stunde erneut.",
+      "failed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+      "deleted": "Dein Konto wurde gelöscht"
+    },
     "tabs": {
       "profile": "Profil",
       "invitations": "Einladungen",

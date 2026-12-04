@@ -95,6 +95,7 @@ export * from "./templates/official-template-import-result.dto";
 export * from "./api-keys/api-key.dto";
 export * from "./oauth-provider/continue-authorization.dto";
 export * from "./users/create-user.dto";
+export * from "./users/delete-account.dto";
 export * from "./users/me.dto";
 export * from "./users/pending-email-change.dto";
 export * from "./users/request-email-change.dto";
