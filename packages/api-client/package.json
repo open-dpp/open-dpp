@@ -50,7 +50,7 @@
     "@open-dpp/testing": "workspace:*",
     "@rollup/plugin-typescript": "^12.3.1",
     "@types/node": "^26.6.11",
-    "msw": "^2.15.0",
+    "msw": "^3.0.8",
     "rollup": "^4.69.1",
     "rollup-plugin-dts": "^6.5.1",
     "tslib": "^2.9.1",
