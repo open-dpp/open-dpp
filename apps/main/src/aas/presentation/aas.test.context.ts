@@ -1,4 +1,4 @@
-import { INestApplication, VersioningType } from "@nestjs/common";
+import { INestApplication, StandardSchemaValidationPipe, VersioningType } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, vi } from "vitest";
@@ -178,6 +178,7 @@ export function createAasTestContext<T>(
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     app.enableVersioning({
       type: VersioningType.URI,
       defaultVersion: AllApiVersions,

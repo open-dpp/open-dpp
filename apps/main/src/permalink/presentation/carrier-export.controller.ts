@@ -1,7 +1,6 @@
 import { Controller, Get, Param, Query, StreamableFile, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import { AllApiVersions, type CarrierExportQuery, CarrierExportQuerySchema } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.throttler-guard";
 import { UserIdDecorator } from "../../identity/auth/presentation/decorators/user-id.decorator";
 import { CarrierExportService } from "../application/services/carrier-export.service";
@@ -19,7 +18,7 @@ export class CarrierExportController {
   @Throttle({ default: CARRIER_EXPORT_RATE_LIMIT })
   async getCarrierExport(
     @Param("id") id: string,
-    @Query(new ZodValidationPipe(CarrierExportQuerySchema)) settings: CarrierExportQuery,
+    @Query({ schema: CarrierExportQuerySchema }) settings: CarrierExportQuery,
     @UserIdDecorator() userId: string,
   ): Promise<StreamableFile> {
     const carrierExport = await this.carrierExportService.exportForMember(id, userId, settings);

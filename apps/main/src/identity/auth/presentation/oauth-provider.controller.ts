@@ -1,7 +1,6 @@
 import type { ContinueAuthorizationDto, ContinueAuthorizationResponseDto } from "@open-dpp/dto";
 import { Body, Controller, Headers, HttpCode, HttpStatus, Post } from "@nestjs/common";
 import { ContinueAuthorizationDtoSchema } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { OAuthProviderService } from "../application/services/oauth-provider.service";
 import { extractBetterAuthHeaders } from "../domain/better-auth-headers";
 import { SessionOnly } from "./decorators/session-only.decorator";
@@ -20,7 +19,7 @@ export class OAuthProviderController {
   @SessionOnly()
   async continueAuthorization(
     @Headers() headers: Record<string, string>,
-    @Body(new ZodValidationPipe(ContinueAuthorizationDtoSchema)) body: ContinueAuthorizationDto,
+    @Body({ schema: ContinueAuthorizationDtoSchema }) body: ContinueAuthorizationDto,
   ): Promise<ContinueAuthorizationResponseDto> {
     const url = await this.oauthProviderService.continueAfterSignup(
       body.oauthQuery,

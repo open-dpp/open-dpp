@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { INestApplication } from "@nestjs/common";
+import { INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -9,7 +9,7 @@ import { NotFoundInDatabaseExceptionFilter } from "@open-dpp/exception";
 import { Auth } from "better-auth";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
-import { getApp } from "../../../../test/utils.for.test";
+import { getApp, schemaValidationError } from "../../../../test/utils.for.test";
 import { generateMongoConfig } from "../../../database/config";
 import { EmailService } from "../../../email/email.service";
 import { AuthModule } from "../../../identity/auth/auth.module";
@@ -79,6 +79,7 @@ describe("aiConfigurationController", () => {
 
     app = module.createNestApplication();
     app.useGlobalFilters(new NotFoundInDatabaseExceptionFilter());
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
 
     await app.init();
     const user1data = await betterAuthHelper.createUser();
@@ -109,6 +110,17 @@ describe("aiConfigurationController", () => {
     expect(found.isEnabled).toEqual(body.isEnabled);
     expect(found.provider).toEqual(body.provider);
     expect(found.model).toEqual(body.model);
+  });
+
+  it(`/PUT rejects an unknown provider with 400`, async () => {
+    const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+    const response = await request(getApp(app))
+      .put(`/configurations`)
+      .set("X-OPEN-DPP-ORGANIZATION-ID", org.id)
+      .set("Cookie", userCookie)
+      .send({ isEnabled: true, provider: "unknown-provider", model: "codestral-latest" });
+    expect(response.status).toEqual(400);
+    expect(response.body).toEqual(schemaValidationError([expect.stringMatching(/^provider: /)]));
   });
 
   it(`/PUT create configuration fails if user is no member of organization`, async () => {

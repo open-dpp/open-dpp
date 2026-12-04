@@ -40,7 +40,7 @@ import {
   DigitalProductDocumentTypes,
   UniqueProductIdentifierType,
 } from "@open-dpp/dto";
-import { ValueError, ZodValidationPipe } from "@open-dpp/exception";
+import { ValueError } from "@open-dpp/exception";
 import { Branding } from "../../branding/domain/branding";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
 import {
@@ -165,7 +165,7 @@ export class PermalinkController {
   @Patch("/p/:id")
   async update(
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(PermalinkUpdateRequestSchema))
+    @Body({ schema: PermalinkUpdateRequestSchema })
     body: PermalinkUpdateRequest,
     @OrganizationId() organizationId: string,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -288,7 +288,7 @@ export class PermalinkController {
   async createPermalink(
     @OrganizationId() organizationId: string,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
-    @Body(new ZodValidationPipe(PermalinkCreateRequestSchema))
+    @Body({ schema: PermalinkCreateRequestSchema })
     body: PermalinkCreateRequest,
   ) {
     if (memberRole === undefined) {
@@ -396,7 +396,7 @@ export class PermalinkController {
   @Patch("/permalinks/:id")
   async updatePermalink(
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(PermalinkUpdateRequestSchema))
+    @Body({ schema: PermalinkUpdateRequestSchema })
     body: PermalinkUpdateRequest,
     @OrganizationId() organizationId: string,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,

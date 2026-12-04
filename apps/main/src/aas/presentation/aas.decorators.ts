@@ -24,7 +24,6 @@ import {
   SubmodelRequestDtoSchema,
   ValueSchema,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { z } from "zod";
 
 import { IdShortPath } from "../domain/common/id-short-path";
@@ -181,8 +180,7 @@ export const GroupIdShortParamSchema = z.string().meta({
   param: { in: "path", name: "groupIdShort" },
 });
 
-export const GroupIdShortParam = () =>
-  Param("groupIdShort", new ZodValidationPipe(GroupIdShortParamSchema));
+export const GroupIdShortParam = () => Param("groupIdShort", { schema: GroupIdShortParamSchema });
 
 export const GroupIdShortQueryParamSchema = z
   .string()
@@ -194,7 +192,7 @@ export const GroupIdShortQueryParamSchema = z
   });
 
 export const GroupIdShortQueryParam = () =>
-  Query("groupIdShort", new ZodValidationPipe(GroupIdShortQueryParamSchema));
+  Query("groupIdShort", { schema: GroupIdShortQueryParamSchema });
 
 export const ApiPostRowPath = `${ApiGetSubmodelElementByIdPath}/rows`;
 
@@ -236,7 +234,7 @@ export const IdParamSchema = IdBaseSchema.meta({
   param: { in: "path", name: "id" },
 });
 
-export const IdParam = () => Param("id", new ZodValidationPipe(IdParamSchema));
+export const IdParam = () => Param("id", { schema: IdParamSchema });
 
 const SlugShape = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
@@ -258,15 +256,14 @@ export const IdOrSlugParamSchema = z
     param: { in: "path", name: "id" },
   });
 
-export const IdOrSlugParam = () => Param("id", new ZodValidationPipe(IdOrSlugParamSchema));
+export const IdOrSlugParam = () => Param("id", { schema: IdOrSlugParamSchema });
 
 export const SubmodelIdParamSchema = IdBaseSchema.meta({
   description: "The submodel id",
   example: "032a7e62-29e2-4530-8f4b-765e32514a56",
   param: { in: "path", name: "submodelId" },
 });
-export const SubmodelIdParam = () =>
-  Param("submodelId", new ZodValidationPipe(SubmodelIdParamSchema));
+export const SubmodelIdParam = () => Param("submodelId", { schema: SubmodelIdParamSchema });
 
 export const AssetAdministrationShellIdParamSchema = IdBaseSchema.meta({
   description: "The asset administration shell id",
@@ -275,7 +272,7 @@ export const AssetAdministrationShellIdParamSchema = IdBaseSchema.meta({
 });
 
 export const AssetAdministrationShellIdParam = () =>
-  Param("aasId", new ZodValidationPipe(AssetAdministrationShellIdParamSchema));
+  Param("aasId", { schema: AssetAdministrationShellIdParamSchema });
 
 export const IdShortPathParamSchema = z
   .string()
@@ -286,8 +283,7 @@ export const IdShortPathParamSchema = z
     example: "path1.path2.path3",
     param: { in: "path", name: "idShortPath" },
   });
-export const IdShortPathParam = () =>
-  Param("idShortPath", new ZodValidationPipe(IdShortPathParamSchema));
+export const IdShortPathParam = () => Param("idShortPath", { schema: IdShortPathParamSchema });
 
 export const ColumnParamSchema = z.string().meta({
   description: "IdShort of the column.",
@@ -295,7 +291,7 @@ export const ColumnParamSchema = z.string().meta({
   param: { in: "path", name: "idShortOfColumn" },
 });
 
-export const ColumnParam = () => Param("idShortOfColumn", new ZodValidationPipe(ColumnParamSchema));
+export const ColumnParam = () => Param("idShortOfColumn", { schema: ColumnParamSchema });
 
 export const RowParamSchema = z.string().meta({
   description: "IdShort of the row.",
@@ -303,7 +299,7 @@ export const RowParamSchema = z.string().meta({
   param: { in: "path", name: "idShortOfRow" },
 });
 
-export const RowParam = () => Param("idShortOfRow", new ZodValidationPipe(RowParamSchema));
+export const RowParam = () => Param("idShortOfRow", { schema: RowParamSchema });
 
 export const RequestParam = () => Req();
 
@@ -326,8 +322,7 @@ export const PositionQueryParamSchema = z.coerce
     param: { in: "query", name: "position" },
   });
 
-export const PositionQueryParam = () =>
-  Query("position", new ZodValidationPipe(PositionQueryParamSchema));
+export const PositionQueryParam = () => Query("position", { schema: PositionQueryParamSchema });
 
 export const PassportIdQueryParamSchema = z.uuid().meta({
   description: "The passport id (UUID)",
@@ -336,27 +331,23 @@ export const PassportIdQueryParamSchema = z.uuid().meta({
 });
 
 export const PassportIdQueryParam = () =>
-  Query("passportId", new ZodValidationPipe(PassportIdQueryParamSchema));
+  Query("passportId", { schema: PassportIdQueryParamSchema });
 
-export const CursorQueryParam = () =>
-  Query("cursor", new ZodValidationPipe(CursorQueryParamSchema));
+export const CursorQueryParam = () => Query("cursor", { schema: CursorQueryParamSchema });
 
 export const AssetAdministrationShellModificationRequestBody = () =>
-  Body(new ZodValidationPipe(AssetAdministrationShellModificationSchema));
+  Body({ schema: AssetAdministrationShellModificationSchema });
 
-export const SubmodelRequestBody = () => Body(new ZodValidationPipe(SubmodelRequestDtoSchema));
-export const SubmodelModificationRequestBody = () =>
-  Body(new ZodValidationPipe(SubmodelModificationSchema));
+export const SubmodelRequestBody = () => Body({ schema: SubmodelRequestDtoSchema });
+export const SubmodelModificationRequestBody = () => Body({ schema: SubmodelModificationSchema });
 
-export const SubmodelElementRequestBody = () => Body(new ZodValidationPipe(SubmodelElementSchema));
+export const SubmodelElementRequestBody = () => Body({ schema: SubmodelElementSchema });
 export const SubmodelElementModificationRequestBody = () =>
-  Body(new ZodValidationPipe(SubmodelElementModificationSchema));
-export const CreateGroupFromColumnRequestBody = () =>
-  Body(new ZodValidationPipe(CreateGroupFromColumnSchema));
-export const MoveSubmodelElementRequestBody = () =>
-  Body(new ZodValidationPipe(MoveSubmodelElementSchema));
-export const ReorderColumnRequestBody = () => Body(new ZodValidationPipe(ReorderColumnSchema));
-export const MoveSubmodelRequestBody = () => Body(new ZodValidationPipe(MoveSubmodelSchema));
-export const ValueModificationRequestBody = () => Body(new ZodValidationPipe(ValueSchema));
+  Body({ schema: SubmodelElementModificationSchema });
+export const CreateGroupFromColumnRequestBody = () => Body({ schema: CreateGroupFromColumnSchema });
+export const MoveSubmodelElementRequestBody = () => Body({ schema: MoveSubmodelElementSchema });
+export const ReorderColumnRequestBody = () => Body({ schema: ReorderColumnSchema });
+export const MoveSubmodelRequestBody = () => Body({ schema: MoveSubmodelSchema });
+export const ValueModificationRequestBody = () => Body({ schema: ValueSchema });
 
-export const DeletePolicyRequestBody = () => Body(new ZodValidationPipe(DeletePolicyDtoSchema));
+export const DeletePolicyRequestBody = () => Body({ schema: DeletePolicyDtoSchema });

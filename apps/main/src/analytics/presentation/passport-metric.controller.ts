@@ -1,7 +1,6 @@
 import type { PassportPageViewDto } from "@open-dpp/dto";
 import { Body, Controller, Get, Logger, Post, Query } from "@nestjs/common";
 import { PassportPageViewSchema } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import type { Session } from "../../identity/auth/domain/session";
 import { AuthSession } from "../../identity/auth/presentation/decorators/auth-session.decorator";
 import { OptionalAuth } from "../../identity/auth/presentation/decorators/optional-auth.decorator";
@@ -23,7 +22,7 @@ export class PassportMetricController {
   @OptionalAuth()
   @Post("/passport-metrics/page-views")
   async handlePassportPageViewed(
-    @Body(new ZodValidationPipe(PassportPageViewSchema))
+    @Body({ schema: PassportPageViewSchema })
     passportPageViewDto: PassportPageViewDto,
     @AuthSession() session: Session | undefined,
   ) {

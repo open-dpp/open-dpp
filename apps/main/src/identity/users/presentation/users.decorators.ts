@@ -1,5 +1,4 @@
 import { Query } from "@nestjs/common";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { InvitationStatusDtoEnum } from "@open-dpp/dto";
 
 export const InvitationStatusQueryParamSchema = InvitationStatusDtoEnum.optional().meta({
@@ -9,4 +8,4 @@ export const InvitationStatusQueryParamSchema = InvitationStatusDtoEnum.optional
 });
 
 export const InvitationStatusQueryParam = () =>
-  Query("status", new ZodValidationPipe(InvitationStatusQueryParamSchema));
+  Query("status", { schema: InvitationStatusQueryParamSchema });
