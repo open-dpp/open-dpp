@@ -19,14 +19,16 @@ test("a table with only a file column offers to choose a file without scrolling 
     orgId,
     batteryTemplateWithOnlyTheFileColumn(),
   );
-  const fileCells = new TemplateTableFileCells(page, {
-    orgId,
-    templateId: template.id,
-    path: BATTERY_LABELS_TABLE,
-  });
-  await fileCells.goto();
+  try {
+    const fileCells = new TemplateTableFileCells(page, {
+      orgId,
+      templateId: template.id,
+      path: BATTERY_LABELS_TABLE,
+    });
+    await fileCells.goto();
 
-  await fileCells.expectEditButtonInView(1);
-
-  await deleteTemplate(page.request, orgId, template.id);
+    await fileCells.expectEditButtonInView(1);
+  } finally {
+    await deleteTemplate(page.request, orgId, template.id);
+  }
 });
