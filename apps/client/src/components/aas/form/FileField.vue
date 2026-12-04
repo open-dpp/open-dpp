@@ -64,7 +64,10 @@ async function updateFileFromModal(items: Array<MediaInfo>) {
         >
           <div v-if="mediaInfo" class="flex max-w-full flex-col gap-4">
             <div class="flex w-full flex-row justify-between gap-4">
-              <MediaPreview :media="mediaInfo" class="h-48 grow" />
+              <!-- A square that widens under a long file name and narrows in a tight column -->
+              <div class="h-48 w-48 min-w-0 grow">
+                <MediaPreview :media="mediaInfo" class="h-full" />
+              </div>
               <FileFieldActions
                 stacked
                 removable

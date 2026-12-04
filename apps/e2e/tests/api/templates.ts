@@ -3,6 +3,9 @@ import { expect } from "../fixtures";
 import { ApiBase } from "../config";
 import { ORGANIZATION_ID_HEADER } from "./organizations";
 
+/** The table of the battery template whose first column holds files: section and table. */
+export const BATTERY_LABELS_TABLE = "symbolsAndLabels.labels";
+
 export async function createBatteryTemplate(request: any, orgaId: string) {
   const templateData = Battery_Passport;
   const headers = { [ORGANIZATION_ID_HEADER]: orgaId, "Content-Type": "application/json" };
