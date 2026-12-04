@@ -1,5 +1,21 @@
 # @open-dpp/client
 
+## 7.8.0
+
+### Minor Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`f43f9df`](https://github.com/open-dpp/open-dpp/commit/f43f9df6651959d707aba6d114027a1620cb5c92) Thanks [@florianBieck](https://github.com/florianBieck)! - A file field can be left empty. The create form no longer asks for a file, so a template can define a file field that each passport fills in later.
+  
+  A chosen file can be removed again with the new trash button, in the form and in table cells. The file itself stays in the media library. An emptied file field gets the content type `application/octet-stream`; "Clear row values" now does the same for every file cell of the row.
+
+### Patch Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`01e0659`](https://github.com/open-dpp/open-dpp/commit/01e0659df73198c6181bc302849723cb58d13902) Thanks [@florianBieck](https://github.com/florianBieck)! - The preview of a file keeps the size of the place that shows it. A large image used to stretch its preview, so one tall photo could make a table row or a form field several times as high as the others.
+  
+  This applies wherever a file is previewed: file fields and table cells in the editor, the media details, the organization image, the activity history and the passport view. In the passport view a file field now shows a preview 160 pixels high, with the full image one click away.
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`1b54587`](https://github.com/open-dpp/open-dpp/commit/1b545875ef92e94faa67a611d20e68084775c9e9) Thanks [@florianBieck](https://github.com/florianBieck)! - A table in the editor fits its drawer when its columns do not need more room. The table had a fixed minimum width of 800 pixels, so in the drawer it scrolled to the side whatever it held, and the edit button of a table with a single file column was out of view.
+
 ## 7.7.2
 
 ### Patch Changes
