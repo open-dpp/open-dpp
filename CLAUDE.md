@@ -63,6 +63,7 @@ packages/testing/    # Fishery factories for test data
 - **Testing**: Vitest everywhere (backend and packages via `unplugin-swc` for decorator metadata, shared config in `vitest.shared.ts`), Cypress (component), Playwright (E2E)
 - **Validation**: Zod everywhere (DTOs, env vars, route params)
 - **Backend build**: one ESM bundle, `apps/main/dist/main.js` (Nest CLI Rspack builder, `apps/main/rspack.config.js`), with the `@open-dpp/*` packages bundled from their `src/`. Runtime file paths derive from `APP_ROOT` (`apps/main/src/app-root.ts`): `__dirname` still passes under Vitest, which injects it, but is undefined in the bundle. A third-party package imported by a bundled workspace package must also be a `dependency` of `apps/main`, or the Docker image fails at startup.
+- **Backend bootstrap** (`apps/main/src/main.ts`): a route registered twice stops the start with a `RouteConflictException`, most often one controller listed in two modules. Give the route one owner: import the module that declares the controller. `… is shadowed by …` warnings describe overlapping patterns and are only logged.
 
 ### Domain-Driven Design Module Structure
 
