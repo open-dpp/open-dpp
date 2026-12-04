@@ -43,19 +43,11 @@ describe("withEmptyFileContentType", () => {
     idShort: "row0",
     Photo: { modelType: AasSubmodelElements.File, contentType: "image/png" },
     "Docs.Manual": { modelType: AasSubmodelElements.File, contentType: "application/pdf" },
-    Certificate: { modelType: AasSubmodelElements.File, contentType: "application/pdf" },
     Name: { modelType: AasSubmodelElements.Property },
   };
-  const row: Row = {
-    idShort: "row0",
-    Photo: "media-1",
-    "Docs.Manual": "media-2",
-    Certificate: null,
-    Name: "Wood",
-  };
 
-  it("gives File cells that hold a file the content type of an empty file", () => {
-    const result = withEmptyFileContentType(rowContext, row, ["Photo", "Docs.Manual", "Name"]);
+  it("gives the File cells among the fields the content type of an empty file", () => {
+    const result = withEmptyFileContentType(rowContext, ["Photo", "Docs.Manual", "Name"]);
 
     expect(result.Photo).toEqual({
       modelType: AasSubmodelElements.File,
@@ -68,17 +60,8 @@ describe("withEmptyFileContentType", () => {
     expect(result.Name).toEqual({ modelType: AasSubmodelElements.Property });
   });
 
-  it("leaves a File cell that is already empty with the content type it has", () => {
-    const result = withEmptyFileContentType(rowContext, row, ["Certificate"]);
-
-    expect(result.Certificate).toEqual({
-      modelType: AasSubmodelElements.File,
-      contentType: "application/pdf",
-    });
-  });
-
   it("leaves File cells outside the given fields and the given context untouched", () => {
-    const result = withEmptyFileContentType(rowContext, row, ["Photo"]);
+    const result = withEmptyFileContentType(rowContext, ["Photo"]);
 
     expect(result["Docs.Manual"]).toEqual({
       modelType: AasSubmodelElements.File,

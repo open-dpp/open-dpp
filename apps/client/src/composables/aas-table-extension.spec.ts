@@ -757,7 +757,7 @@ describe("aasTableExtension composable", () => {
     });
   });
 
-  it("should keep the content type of a file cell that was already empty when clearing its row", async () => {
+  it("should reset the content type of a file cell that was already empty when clearing its row", async () => {
     const { openDrawer } = useAasDrawer({ onHideDrawer: vi.fn(), can: vi.fn() });
     const pathToList = {
       submodelId: "s1",
@@ -800,7 +800,10 @@ describe("aasTableExtension composable", () => {
 
     await waitFor(() => expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalled());
     const savedRows = mocks.modifyValueOfSubmodelElement.mock.lastCall![3];
-    expect(savedRows[0].Column3).toEqual({ contentType: "application/pdf", value: null });
+    expect(savedRows[0].Column3).toEqual({
+      contentType: "application/octet-stream",
+      value: null,
+    });
   });
 
   it("should keep the values of the other rows when clearing a row", async () => {

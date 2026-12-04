@@ -380,12 +380,9 @@ export function useAasTableExtension({
           AasSubmodelElements.SubmodelElementList,
       );
     try {
-      // An emptied File cell also gives up the content type of the file it held.
-      const rowToClear = rows.value[rowIndex];
+      // A cleared File cell carries the content type of an empty file.
       const contextsWithClearedRow = rowsContext.value.map((context, index) =>
-        index === rowIndex && rowToClear
-          ? withEmptyFileContentType(context, rowToClear, fieldsToClear)
-          : context,
+        index === rowIndex ? withEmptyFileContentType(context, fieldsToClear) : context,
       );
       const modifications = rows.value.map((row, index) => {
         if (index !== rowIndex) {
@@ -402,11 +399,9 @@ export function useAasTableExtension({
         const contextIndex = rowsContext.value.findIndex(
           (context) => context.idShort === targetIdShort,
         );
-        if (target && contextIndex !== -1) {
-          // Before the values go: which File cells held a file is read from them.
+        if (contextIndex !== -1) {
           rowsContext.value[contextIndex] = withEmptyFileContentType(
             rowsContext.value[contextIndex]!,
-            target,
             fieldsToClear,
           );
         }

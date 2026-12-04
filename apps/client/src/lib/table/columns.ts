@@ -98,22 +98,13 @@ export function convertCell(value: Value, context: RowContext) {
 }
 
 /**
- * Returns the row context for emptying `fields` of `row`: every File cell among them that
- * holds a file gets the content type of an empty file, so the type of the removed file does
- * not stay behind. A File cell that is already empty keeps the content type it declares.
+ * Returns the row context for emptying `fields`: every File cell among them gets the content
+ * type of an empty file, whether it holds a file or not.
  */
-export function withEmptyFileContentType(
-  rowContext: RowContext,
-  row: Row,
-  fields: string[],
-): RowContext {
+export function withEmptyFileContentType(rowContext: RowContext, fields: string[]): RowContext {
   const emptiedFileCells = Object.fromEntries(
     fields
-      .filter(
-        (field) =>
-          rowContext[field]?.modelType === AasSubmodelElements.File &&
-          resolveFieldValue(row, field) !== null,
-      )
+      .filter((field) => rowContext[field]?.modelType === AasSubmodelElements.File)
       .map((field) => [field, { ...rowContext[field], contentType: EMPTY_FILE_CONTENT_TYPE }]),
   );
   return { ...rowContext, ...emptiedFileCells };
