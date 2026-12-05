@@ -359,8 +359,8 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
       langchain:
-        specifier: ^1.6.8
-        version: 1.6.8(@langchain/core@1.5.1(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0)
+        specifier: ^1.6.9
+        version: 1.6.10(@langchain/core@1.5.1(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0)
       load-esm:
         specifier: ^1.0.3
         version: 1.0.3
@@ -6079,11 +6079,11 @@ packages:
     resolution: {integrity: sha512-s6WVJyEZrbm6jhBpiKHsGHyePMrVQKJ85wZCFCr9W4QHv6WTjWIrdvTmO9hDEA3bNK0xkrE2DqrHsXMLWuZpQg==}
     engines: {node: '>=22.0.0'}
 
-  langchain@1.6.8:
-    resolution: {integrity: sha512-sLyuJ69OI39O+8Mtw0PZbc6nN70oJKq1GuM513lJiloa2I/tFU2HDjMh870nA2Qu13Zy7kfVYjswxEFoBSwycA==}
+  langchain@1.6.10:
+    resolution: {integrity: sha512-RvbvH872Xs7/QEZ8PVBC6PGhUKVxHwNhD//Ry0tGxKT4TfQMImlxnOnQu5A+qDhLMbfBY5R8ON4oCyRSmBqaAQ==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@langchain/core': ^1.5.1
+      '@langchain/core': ^1.5.2
 
   langsmith@0.14.0:
     resolution: {integrity: sha512-GpOpjx2rfsfKD6A4nnWfG9kxYbLlx9//catR1eCUwW/nMQxj4Mq2OQL7NJO9MQ5ZcGnvgsnUZdxBZLd2JJC1qA==}
@@ -14123,7 +14123,7 @@ snapshots:
 
   kysely@0.29.2: {}
 
-  langchain@1.6.8(@langchain/core@1.5.1(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0):
+  langchain@1.6.10(@langchain/core@1.5.1(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0):
     dependencies:
       '@langchain/core': 1.5.1(@opentelemetry/api@1.9.1)(ws@8.21.0)
       '@langchain/langgraph': 1.7.5(@langchain/core@1.5.1(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod@4.6.7)
