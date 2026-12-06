@@ -1,5 +1,9 @@
 # @open-dpp/exception
 
+## 7.8.1
+
+No changes in this release.
+
 ## 7.8.0
 
 No changes in this release.
