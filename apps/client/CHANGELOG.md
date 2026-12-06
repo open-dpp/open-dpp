@@ -1,5 +1,17 @@
 # @open-dpp/client
 
+## 7.8.1
+
+### Patch Changes
+
+- [#1368](https://github.com/open-dpp/open-dpp/pull/1368) [`1467e2b`](https://github.com/open-dpp/open-dpp/commit/1467e2be57f4422c0424f59b469901a83d424d3b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue-jsx` ^5.1.6 → ^5.1.7 (dev)
+
+- [#1372](https://github.com/open-dpp/open-dpp/pull/1372) [`aa1f18e`](https://github.com/open-dpp/open-dpp/commit/aa1f18ed39bff667046c5c4d6ebf3202c8da787b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue` ^6.0.11 → ^6.1.1 (dev)
+
 ## 7.8.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # @open-dpp/api-client
 
+## 7.8.1
+
+### Patch Changes
+
+- [#1370](https://github.com/open-dpp/open-dpp/pull/1370) [`25dfc9c`](https://github.com/open-dpp/open-dpp/commit/25dfc9c080d1d07b2a8d7430004a0fbf066aff11) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.69.1 → ^4.69.3 (dev)
+
 ## 7.8.0
 
 No changes in this release.
