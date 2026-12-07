@@ -386,7 +386,7 @@ importers:
         specifier: ^2.5.0
         version: 2.5.0
       nodemailer:
-        specifier: ^10.6.2
+        specifier: ^10.6.3
         version: 10.6.3
       qrcode:
         specifier: ^1.5.4
