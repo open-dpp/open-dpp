@@ -98,7 +98,11 @@ export class OrganizationsService {
       return;
     }
     const user = await this.usersRepository.findOneById(session.userId);
-    if (!user?.emailVerified) {
+    if (!user) {
+      // a session that outlived its user: nobody is left to verify an address
+      throw new ForbiddenException();
+    }
+    if (!user.emailVerified) {
       throw new ForbiddenException(
         "You must verify your email address before you can create an organization.",
       );

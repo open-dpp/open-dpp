@@ -3,7 +3,7 @@
 "@open-dpp/client": minor
 ---
 
-An instance can require a verified email address before a user creates an organization. Sign-up sends the verification email but does not wait for it, so until now an account with an unconfirmed or made-up address could set up organizations straight away.
+An instance can require a verified email address before a user creates an organization. Sign-up sends the verification email but does not wait for it, so until now a user with an unconfirmed or made-up address could set up organizations straight away.
 
 The new instance setting "Verified email required to create organizations" is off by default, so existing instances behave as before. An admin turns it on on the instance settings page, or the operator sets `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` to `"true"` or `"false"`, which locks the setting on that page.
 

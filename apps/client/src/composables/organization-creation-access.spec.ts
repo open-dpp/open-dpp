@@ -1,5 +1,5 @@
-import type { UserDto } from "@open-dpp/dto";
 import { UserRoleDto } from "@open-dpp/dto";
+import { usersPlainFactory } from "@open-dpp/testing";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,25 +35,12 @@ vi.mock("vue-i18n", () => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
 
-function userDto(emailVerified: boolean): UserDto {
-  return {
-    id: "user-1",
-    email: "jane@example.com",
-    firstName: "Jane",
-    lastName: "Doe",
-    name: "Jane Doe",
-    image: null,
-    emailVerified,
-    preferredLanguage: "en",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-}
+const EMAIL = "jane@example.com";
 
 function signIn({ emailVerified }: { emailVerified: boolean }) {
   const userStore = useUserStore();
   userStore.user.role = UserRoleDto.USER;
-  userStore.setMe(userDto(emailVerified));
+  userStore.setMe(usersPlainFactory.build({ email: EMAIL, emailVerified }));
 }
 
 function instanceRequiresVerifiedEmail(required: boolean) {
@@ -69,7 +56,10 @@ function instanceRequiresVerifiedEmail(required: boolean) {
 
 function serverSaysEmailVerified(emailVerified: boolean) {
   mocks.getMe.mockResolvedValue({
-    data: { user: userDto(emailVerified), pendingEmailChange: null },
+    data: {
+      user: usersPlainFactory.build({ email: EMAIL, emailVerified }),
+      pendingEmailChange: null,
+    },
   });
 }
 
@@ -125,7 +115,7 @@ describe("useOrganizationCreationAccess", () => {
       await api.load();
 
       expect(api.access.value).toBe(OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL);
-      expect(api.email.value).toBe("jane@example.com");
+      expect(api.email.value).toBe(EMAIL);
       expect(api.loading.value).toBe(false);
     });
 
@@ -191,6 +181,39 @@ describe("useOrganizationCreationAccess", () => {
 
       expect(api.checking.value).toBe(false);
       expect(api.access.value).toBe(OrganizationCreationAccess.ALLOWED);
+      expect(api.notVerifiedYet.value).toBe(false);
+    });
+
+    it("tells the user that their email is not verified yet when they say it is and the server disagrees", async () => {
+      const api = await loadedWhileUnverified();
+      expect(api.notVerifiedYet.value).toBe(false);
+
+      await api.recheck();
+
+      expect(api.notVerifiedYet.value).toBe(true);
+      expect(api.access.value).toBe(OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL);
+    });
+
+    it("does not claim the email is unverified when the check itself failed", async () => {
+      const api = await loadedWhileUnverified();
+      mocks.getMe.mockRejectedValue(new Error("network down"));
+
+      await api.recheck();
+
+      expect(api.notVerifiedYet.value).toBe(false);
+      expect(useNotificationStore().notifications).toEqual([
+        expect.objectContaining({ message: "organizations.verifyEmailFirst.errorChecking" }),
+      ]);
+    });
+
+    it("stays quiet when a return to the window finds the email still unverified", async () => {
+      const api = await loadedWhileUnverified();
+
+      window.dispatchEvent(new Event("focus"));
+      await flushPromises();
+
+      expect(mocks.getMe).toHaveBeenCalledOnce();
+      expect(api.notVerifiedYet.value).toBe(false);
     });
 
     it("checks the verification again when the user comes back to the window", async () => {

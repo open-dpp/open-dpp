@@ -1,5 +1,6 @@
-import type { UserDto, UserRoleDtoType } from "@open-dpp/dto";
+import type { UserRoleDtoType } from "@open-dpp/dto";
 import { UserRoleDto } from "@open-dpp/dto";
+import { usersPlainFactory } from "@open-dpp/testing";
 import type { VueWrapper } from "@vue/test-utils";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -60,25 +61,12 @@ const i18n = createI18n({
 const VERIFY_EMAIL_FIRST = '[data-testid="verify-email-first"]';
 const CREATE_FORM = '[data-testid="create-organization-form"]';
 
-function userDto(emailVerified: boolean): UserDto {
-  return {
-    id: "user-1",
-    email: "jane@example.com",
-    firstName: "Jane",
-    lastName: "Doe",
-    name: "Jane Doe",
-    image: null,
-    emailVerified,
-    preferredLanguage: "en",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-}
+const EMAIL = "jane@example.com";
 
 function signIn(options: { emailVerified: boolean; role?: UserRoleDtoType }) {
   const userStore = useUserStore();
   userStore.user.role = options.role ?? UserRoleDto.USER;
-  userStore.setMe(userDto(options.emailVerified));
+  userStore.setMe(usersPlainFactory.build({ email: EMAIL, emailVerified: options.emailVerified }));
 }
 
 function instanceSettings(settings: {
@@ -92,7 +80,10 @@ function instanceSettings(settings: {
 
 function serverSaysEmailVerified(emailVerified: boolean) {
   mocks.getMe.mockResolvedValue({
-    data: { user: userDto(emailVerified), pendingEmailChange: null },
+    data: {
+      user: usersPlainFactory.build({ email: EMAIL, emailVerified }),
+      pendingEmailChange: null,
+    },
   });
 }
 
@@ -145,7 +136,7 @@ describe("CreateOrganizationView", () => {
       expect(view.find(CREATE_FORM).exists()).toBe(false);
       const hint = view.get(VERIFY_EMAIL_FIRST);
       expect(hint.text()).toContain("Verify your email address first");
-      expect(hint.text()).toContain("jane@example.com");
+      expect(hint.text()).toContain(EMAIL);
       expect(hint.text()).not.toContain("Creating organizations is disabled");
     });
 
@@ -172,6 +163,21 @@ describe("CreateOrganizationView", () => {
 
       expect(view.find(VERIFY_EMAIL_FIRST).exists()).toBe(false);
       expect(view.find(CREATE_FORM).exists()).toBe(true);
+    });
+
+    it("says that the email is not verified yet when the user says it is and the server disagrees", async () => {
+      signIn({ emailVerified: false });
+      serverSaysEmailVerified(false);
+      const view = await openView();
+      expect(view.get(VERIFY_EMAIL_FIRST).text()).not.toContain("not verified yet");
+
+      await buttonLabelled(view, "I have verified my address").trigger("click");
+      await flushPromises();
+
+      expect(view.get(VERIFY_EMAIL_FIRST).get('[role="status"]').text()).toContain(
+        "Your email address is not verified yet",
+      );
+      expect(view.find(CREATE_FORM).exists()).toBe(false);
     });
 
     it("shows the form right away to a user who verified their email while the app was open", async () => {

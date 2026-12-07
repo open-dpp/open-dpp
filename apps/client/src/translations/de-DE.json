@@ -520,6 +520,7 @@
       "description": "Um eine Organisation zu erstellen, benötigen Sie eine verifizierte E-Mail-Adresse. Öffnen Sie den Link in der Verifizierungs-E-Mail, die wir Ihnen gesendet haben, oder fordern Sie unten eine neue an.",
       "sentTo": "Wir haben die Verifizierungs-E-Mail an {email} gesendet.",
       "checkAgain": "Ich habe meine Adresse verifiziert",
+      "notVerifiedYet": "Ihre E-Mail-Adresse ist noch nicht verifiziert. Öffnen Sie den Link in der Verifizierungs-E-Mail und versuchen Sie es dann erneut.",
       "errorChecking": "Es konnte nicht geprüft werden, ob Ihre E-Mail-Adresse verifiziert ist. Bitte versuchen Sie es erneut."
     },
     "fetchError": "Fehler beim Laden der Organisationen.",

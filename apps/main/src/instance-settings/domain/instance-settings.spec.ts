@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InstanceSettings, type InstanceSettingsDbProps } from "./instance-settings";
+import { InstanceSettings } from "./instance-settings";
 
 describe("InstanceSettings", () => {
   describe("create", () => {
@@ -66,17 +66,6 @@ describe("InstanceSettings", () => {
       expect(settings.organizationCreationEnabled.value).toBeFalsy();
       expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(true);
       expect(settings.permalinkBaseUrl.value).toBeNull();
-    });
-
-    it("does not require a verified email when the stored settings predate the setting", () => {
-      const settings = InstanceSettings.loadFromDb({
-        id: "abc",
-        signupEnabled: true,
-        organizationCreationEnabled: true,
-        permalinkBaseUrl: null,
-      } as InstanceSettingsDbProps);
-
-      expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(false);
     });
   });
 

@@ -217,13 +217,16 @@ describe("OrganizationsService", () => {
       );
     });
 
-    it("refuses when the user of the session no longer exists", async () => {
+    it("refuses a session whose user no longer exists, without asking for a verification", async () => {
       requireVerifiedEmail(true);
       mockUsersRepository.findOneById.mockResolvedValue(null);
 
-      await expect(
-        service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER),
-      ).rejects.toThrow(new ForbiddenException(VERIFY_EMAIL_FIRST));
+      const refusal = await service
+        .createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER)
+        .catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(ForbiddenException);
+      expect((refusal as ForbiddenException).message).not.toBe(VERIFY_EMAIL_FIRST);
       expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
     });
 

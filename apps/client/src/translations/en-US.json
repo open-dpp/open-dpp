@@ -520,6 +520,7 @@
       "description": "You need a verified email address to create an organization. Open the link in the verification email we sent you, or request a new one below.",
       "sentTo": "We sent the verification email to {email}.",
       "checkAgain": "I have verified my address",
+      "notVerifiedYet": "Your email address is not verified yet. Open the link in the verification email, then try again.",
       "errorChecking": "Could not check whether your email address is verified. Please try again."
     },
     "fetchError": "Error fetching organizations.",

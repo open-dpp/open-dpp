@@ -23,31 +23,42 @@ export function useOrganizationCreationAccess() {
   const loading = ref(true);
   const checking = ref(false);
   const resending = ref(false);
+  /** The user said that their address is verified, and the server says it is not. */
+  const notVerifiedYet = ref(false);
   /** The address the verification mail goes to; null while the user could not be loaded. */
   const email = computed(() => userStore.me?.email ?? null);
 
   // The address may have been verified since the app loaded, e.g. through the mail's link in
-  // another tab: read the user from the server
-  async function recheck() {
+  // another tab: read the user from the server. Answers whether the server was asked and replied.
+  async function refreshVerification(): Promise<boolean> {
     if (access.value !== OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL || checking.value) {
-      return;
+      return false;
     }
     checking.value = true;
     try {
       const response = await apiClient.dpp.users.getMe();
       userStore.setMe(response.data.user);
+      return true;
     } catch (error) {
       errorHandlingStore.logErrorWithNotification(
         t("organizations.verifyEmailFirst.errorChecking"),
         error,
       );
+      return false;
     } finally {
       checking.value = false;
     }
   }
 
+  // The user says the address is verified: when the server disagrees, they are told so
+  async function recheck() {
+    const answered = await refreshVerification();
+    notVerifiedYet.value =
+      answered && access.value === OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL;
+  }
+
   // Coming back from the mail client or from the tab the mail's link opened
-  useEventListener(window, "focus", recheck);
+  useEventListener(window, "focus", refreshVerification);
 
   // The mail's link brings the user back to this view
   async function resendVerificationEmail() {
@@ -68,11 +79,21 @@ export function useOrganizationCreationAccess() {
       await instanceSettingsStore.fetchPublicSettings({
         errorMessage: t("organizations.admin.instanceSettings.errorLoading"),
       });
-      await recheck();
+      await refreshVerification();
     } finally {
       loading.value = false;
     }
   }
 
-  return { access, loading, checking, resending, email, load, recheck, resendVerificationEmail };
+  return {
+    access,
+    loading,
+    checking,
+    resending,
+    notVerifiedYet,
+    email,
+    load,
+    recheck,
+    resendVerificationEmail,
+  };
 }

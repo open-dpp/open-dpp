@@ -1,5 +1,5 @@
-import type { UserDto } from "@open-dpp/dto";
 import { UserRoleDto } from "@open-dpp/dto";
+import { usersPlainFactory } from "@open-dpp/testing";
 import type { VueWrapper } from "@vue/test-utils";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -45,21 +45,6 @@ const i18n = createI18n({
 
 const CREATE_LINK = 'a[href="/organizations/create?hideInvitations=true"]';
 
-function userDto(emailVerified: boolean): UserDto {
-  return {
-    id: "user-1",
-    email: "jane@example.com",
-    firstName: "Jane",
-    lastName: "Doe",
-    name: "Jane Doe",
-    image: null,
-    emailVerified,
-    preferredLanguage: "en",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-}
-
 function instanceSettings(settings: {
   organizationCreationEnabled: boolean;
   organizationCreationRequiresVerifiedEmail: boolean;
@@ -75,7 +60,7 @@ describe("SelectOrganization — link to create an organization", () => {
   async function mountSelector(options: { emailVerified: boolean }) {
     const userStore = useUserStore();
     userStore.user.role = UserRoleDto.USER;
-    userStore.setMe(userDto(options.emailVerified));
+    userStore.setMe(usersPlainFactory.build({ emailVerified: options.emailVerified }));
     wrapper = mount(SelectOrganization, {
       global: {
         plugins: [i18n],

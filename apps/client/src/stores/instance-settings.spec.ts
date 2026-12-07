@@ -1,5 +1,5 @@
-import type { UserDto } from "@open-dpp/dto";
 import { UserRoleDto } from "@open-dpp/dto";
+import { usersPlainFactory } from "@open-dpp/testing";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OrganizationCreationAccess, useInstanceSettingsStore } from "./instance-settings";
@@ -24,21 +24,6 @@ vi.mock("./error.handling", () => ({
 
 function respondWith(data: Record<string, unknown>) {
   mocks.getPublic.mockResolvedValueOnce({ data: { signupEnabled: true, legalLinks: {}, ...data } });
-}
-
-function userDto(emailVerified: boolean): UserDto {
-  return {
-    id: "user-1",
-    email: "jane@example.com",
-    firstName: "Jane",
-    lastName: "Doe",
-    name: "Jane Doe",
-    image: null,
-    emailVerified,
-    preferredLanguage: "en",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
 }
 
 describe("instanceSettingsStore", () => {
@@ -117,7 +102,11 @@ describe("instanceSettingsStore", () => {
     async function signedInStore(options: { emailVerified: boolean | null }) {
       const userStore = useUserStore();
       userStore.user.role = UserRoleDto.USER;
-      userStore.setMe(options.emailVerified === null ? null : userDto(options.emailVerified));
+      userStore.setMe(
+        options.emailVerified === null
+          ? null
+          : usersPlainFactory.build({ emailVerified: options.emailVerified }),
+      );
       const store = useInstanceSettingsStore();
       respondWith({
         organizationCreationEnabled: true,
@@ -152,7 +141,7 @@ describe("instanceSettingsStore", () => {
     it("lets the user create organizations as soon as their email is verified", async () => {
       const store = await signedInStore({ emailVerified: false });
 
-      useUserStore().setMe(userDto(true));
+      useUserStore().setMe(usersPlainFactory.build({ emailVerified: true }));
 
       expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.ALLOWED);
       expect(mocks.getPublic).toHaveBeenCalledOnce();
@@ -184,7 +173,7 @@ describe("instanceSettingsStore", () => {
     async (requirement) => {
       const userStore = useUserStore();
       userStore.user.role = UserRoleDto.USER;
-      userStore.setMe(userDto(false));
+      userStore.setMe(usersPlainFactory.build({ emailVerified: false }));
       const store = useInstanceSettingsStore();
 
       respondWith({ organizationCreationEnabled: true, ...requirement });

@@ -10,8 +10,17 @@ import ContentViewWrapper from "../ContentViewWrapper.vue";
 const BUSY_ICON = "pi pi-spinner pi-spin";
 
 const { t } = useI18n();
-const { access, loading, checking, resending, email, load, recheck, resendVerificationEmail } =
-  useOrganizationCreationAccess();
+const {
+  access,
+  loading,
+  checking,
+  resending,
+  notVerifiedYet,
+  email,
+  load,
+  recheck,
+  resendVerificationEmail,
+} = useOrganizationCreationAccess();
 
 onMounted(load);
 </script>
@@ -26,7 +35,7 @@ onMounted(load);
             v-else-if="access === OrganizationCreationAccess.ALLOWED"
             class="flex flex-col gap-2"
           >
-            <h1 class="text-xl font-bold text-gray-900">
+            <h1 class="text-ink m-0 text-xl leading-snug font-semibold tracking-tight">
               {{ t("organizations.create") }}
             </h1>
             <CreateOrganizationForm />
@@ -37,13 +46,13 @@ onMounted(load);
             data-testid="verify-email-first"
           >
             <div class="flex flex-col gap-2">
-              <h1 class="text-xl font-bold text-gray-900">
+              <h1 class="text-ink m-0 text-xl leading-snug font-semibold tracking-tight">
                 {{ t("organizations.verifyEmailFirst.title") }}
               </h1>
-              <p class="text-pretty text-gray-500">
+              <p class="text-ink-muted m-0 text-sm/6 text-pretty">
                 {{ t("organizations.verifyEmailFirst.description") }}
               </p>
-              <p v-if="email" class="text-pretty text-gray-500">
+              <p v-if="email" class="text-ink-muted m-0 text-sm/6 text-pretty">
                 {{ t("organizations.verifyEmailFirst.sentTo", { email }) }}
               </p>
             </div>
@@ -63,12 +72,18 @@ onMounted(load);
                 @click="resendVerificationEmail"
               />
             </div>
+            <!-- Always in the page, so that a screen reader announces the text when it appears. -->
+            <p role="status" class="text-ink m-0 text-sm/6 text-pretty">
+              <template v-if="notVerifiedYet">
+                {{ t("organizations.verifyEmailFirst.notVerifiedYet") }}
+              </template>
+            </p>
           </div>
           <div v-else class="flex flex-col gap-2">
-            <h1 class="text-xl font-bold text-gray-900">
+            <h1 class="text-ink m-0 text-xl leading-snug font-semibold tracking-tight">
               {{ t("organizations.organizationCreationDisabled.title") }}
             </h1>
-            <p class="text-pretty text-gray-500">
+            <p class="text-ink-muted m-0 text-sm/6 text-pretty">
               {{ t("organizations.organizationCreationDisabled.description") }}
             </p>
           </div>
