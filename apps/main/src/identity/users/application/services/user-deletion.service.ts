@@ -1,10 +1,21 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ValueError } from "@open-dpp/exception";
+import { TransactionService } from "../../../../database/transaction.service";
+import { TraceabilityEventsService } from "../../../../traceability-events/infrastructure/traceability-events.service";
 import {
   AccountsService,
   INCORRECT_PASSWORD_MESSAGE,
 } from "../../../accounts/application/services/accounts.service";
-import { UserErasureRepository } from "../../infrastructure/adapters/user-erasure.repository";
+import { AccountsRepository } from "../../../accounts/infrastructure/adapters/accounts.repository";
+import { ApiKeysRepository } from "../../../api-keys/infrastructure/api-keys.repository";
+import { SessionsRepository } from "../../../auth/infrastructure/adapters/sessions.repository";
+import { TrustedClientGrantsRepository } from "../../../auth/infrastructure/adapters/trusted-client-grants.repository";
+import { VerificationsRepository } from "../../../auth/infrastructure/adapters/verifications.repository";
+import { EmailChangeRequestsRepository } from "../../../email-change-requests/infrastructure/adapters/email-change-requests.repository";
+import { GuestAccessRepository } from "../../../guest-access/infrastructure/adapters/guest-access.repository";
+import { InvitationsRepository } from "../../../organizations/infrastructure/adapters/invitations.repository";
+import { MembersRepository } from "../../../organizations/infrastructure/adapters/members.repository";
+import { UsersRepository } from "../../infrastructure/adapters/users.repository";
 
 @Injectable()
 export class UserDeletionService {
@@ -12,7 +23,18 @@ export class UserDeletionService {
 
   constructor(
     private readonly accountsService: AccountsService,
-    private readonly userErasureRepository: UserErasureRepository,
+    private readonly transactionService: TransactionService,
+    private readonly usersRepository: UsersRepository,
+    private readonly sessionsRepository: SessionsRepository,
+    private readonly accountsRepository: AccountsRepository,
+    private readonly trustedClientGrantsRepository: TrustedClientGrantsRepository,
+    private readonly emailChangeRequestsRepository: EmailChangeRequestsRepository,
+    private readonly verificationsRepository: VerificationsRepository,
+    private readonly membersRepository: MembersRepository,
+    private readonly invitationsRepository: InvitationsRepository,
+    private readonly guestAccessRepository: GuestAccessRepository,
+    private readonly apiKeysRepository: ApiKeysRepository,
+    private readonly traceabilityEventsService: TraceabilityEventsService,
   ) {}
 
   /** A User deletes themselves and confirms it with their password. */
@@ -23,9 +45,34 @@ export class UserDeletionService {
     await this.delete(userId);
   }
 
-  /** Deletes the User immediately and irreversibly. Nothing refuses it. */
+  /**
+   * Deletes the User immediately and irreversibly: the User, their Accounts and everything else
+   * that only exists for them, in one MongoDB transaction. Nothing refuses it. Every module
+   * deletes its own data; a new place that stores something about a User gets a step here.
+   */
   async delete(userId: string): Promise<void> {
-    await this.userErasureRepository.erase(userId);
+    await this.transactionService.withTransaction(async (options) => {
+      const user = await this.usersRepository.findOneOrFail(userId, options);
+      await this.sessionsRepository.deleteAllByUserId(userId, options);
+      await this.accountsRepository.deleteAllByUserId(userId, options);
+      await this.trustedClientGrantsRepository.deleteAllByUserId(userId, options);
+      await this.emailChangeRequestsRepository.deleteByUserId(userId, options);
+      await this.verificationsRepository.deleteAllByUserId(userId, options);
+      // the organizations stay, even without an owner or any member
+      await this.membersRepository.deleteAllByUserId(userId, options);
+      await this.invitationsRepository.deleteAllByInviterIdOrEmail(userId, user.email, options);
+      // the access the user gave to other people stays theirs
+      await this.guestAccessRepository.deleteAllByEmailOrAcceptedUserId(
+        user.email,
+        userId,
+        options,
+      );
+      // otherwise the keys keep authenticating as the deleted user id
+      await this.apiKeysRepository.deleteAllByUserId(userId, options);
+      // the events stay with the user id, which nothing links to a person any more
+      await this.traceabilityEventsService.eraseIpOfUser(userId, options);
+      await this.usersRepository.deleteById(userId, options);
+    });
     this.logger.log(`Deleted user ${userId}`);
   }
 }

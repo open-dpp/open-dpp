@@ -1,4 +1,5 @@
 import type { Auth } from "better-auth";
+import type { DbSessionOptions } from "../../../../database/query-options";
 import { randomBytes } from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
@@ -46,27 +47,38 @@ export class UsersRepository {
     }
   }
 
-  async findOneOrFail(id: string) {
-    const userEntity = await this.findOneById(id);
+  async findOneOrFail(id: string, options?: DbSessionOptions) {
+    const userEntity = await this.findOneById(id, options);
     if (!userEntity) {
       throw new NotFoundInDatabaseException(User.name);
     }
     return userEntity;
   }
 
-  async findOneById(id: string): Promise<User | null> {
+  async findOneById(id: string, options?: DbSessionOptions): Promise<User | null> {
     if (!ObjectId.isValid(id)) {
       return null;
     }
     // Double check with try/catch in case isValid allows something that new ObjectId throws on,
     // though isValid handles most cases.
     try {
-      const document = await this.userModel.findOne({ _id: new ObjectId(id) });
+      const document = await this.userModel.findOne({ _id: new ObjectId(id) }, null, options);
       if (!document) return null;
       return UserMapper.toDomain(document);
-    } catch {
+    } catch (error) {
+      // inside a transaction the error may be one the transaction retries on: pass it on
+      if (options?.session) {
+        throw error;
+      }
       return null;
     }
+  }
+
+  async deleteById(id: string, options?: DbSessionOptions): Promise<void> {
+    if (!ObjectId.isValid(id)) {
+      return;
+    }
+    await this.userModel.deleteOne({ _id: new ObjectId(id) }, options);
   }
 
   async findOneByEmail(email: string): Promise<User | null> {

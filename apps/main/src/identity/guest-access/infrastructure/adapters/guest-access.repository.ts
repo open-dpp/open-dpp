@@ -1,3 +1,4 @@
+import type { DbSessionOptions } from "../../../../database/query-options";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import {
@@ -137,5 +138,28 @@ export class GuestAccessRepository {
       .lean<GuestAccessPersistence[]>()
       .exec();
     return documents.map((d) => GuestAccessMapper.toDomain(d));
+  }
+
+  /**
+   * Deletes the accesses a person received: those invited with the email (compared
+   * case-insensitively) and those the user accepted, also under an earlier email. The accesses
+   * the person gave to others are not touched.
+   */
+  async deleteAllByEmailOrAcceptedUserId(
+    email: string,
+    acceptedByUserId: string,
+    options?: DbSessionOptions,
+  ): Promise<void> {
+    await this.model
+      .deleteMany(
+        {
+          $or: [
+            { email: { $eq: email.trim().toLowerCase() } },
+            { acceptedByUserId: { $eq: acceptedByUserId } },
+          ],
+        },
+        options,
+      )
+      .exec();
   }
 }

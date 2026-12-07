@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { INestApplication } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
-import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
+import { getConnectionToken, getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
@@ -14,21 +14,32 @@ import {
 } from "@open-dpp/exception";
 import type { Auth } from "better-auth";
 import { ObjectId } from "mongodb";
-import type { Connection } from "mongoose";
+import type { Connection, Model } from "mongoose";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
 import { generateMongoConfig } from "../../../database/config";
+import { TransactionService } from "../../../database/transaction.service";
 import { EmailService } from "../../../email/email.service";
+import { TraceabilityEventDocument } from "../../../traceability-events/infrastructure/traceability-event.document";
+import { TraceabilityEventsService } from "../../../traceability-events/infrastructure/traceability-events.service";
+import { OpenDppEvent } from "../../../traceability-events/modules/open-dpp/domain/open-dpp-event";
+import { OpenDppEventType } from "../../../traceability-events/modules/open-dpp/domain/open-dpp-event-type.enum";
 import { AuthModule } from "../../auth/auth.module";
 import { AUTH_BASE_PATH } from "../../auth/auth-base-path";
 import { AUTH } from "../../auth/auth.provider";
+import { TRUSTED_CLIENT_GRANT_COLLECTIONS } from "../../auth/infrastructure/adapters/trusted-client-grants.repository";
+import { VERIFICATION_COLLECTION } from "../../auth/infrastructure/adapters/verifications.repository";
 import { AuthGuard } from "../../auth/infrastructure/guards/auth.guard";
+import { SESSION_COLLECTION } from "../../auth/infrastructure/schemas/session.schema";
+import { EmailChangeRequestsRepository } from "../../email-change-requests/infrastructure/adapters/email-change-requests.repository";
 import { EMAIL_CHANGE_REQUEST_COLLECTION } from "../../email-change-requests/infrastructure/schemas/email-change-request.schema";
 import { idFilter } from "../../lib/better-auth-id";
 import { InvitationStatus } from "../../organizations/domain/invitation-status.enum";
 import { MemberRole } from "../../organizations/domain/member-role.enum";
+import { DirectGuestAccess } from "../../guest-access/domain/direct-guest-access";
 import { GuestAccessKind } from "../../guest-access/domain/guest-access-kind.enum";
 import { GuestRole } from "../../guest-access/domain/guest-role.enum";
+import { GuestAccessRepository } from "../../guest-access/infrastructure/adapters/guest-access.repository";
 import { GUEST_ACCESS_COLLECTION } from "../../guest-access/infrastructure/schemas/guest-access.schema";
 import { OrganizationsModule } from "../../organizations/organizations.module";
 import { UsersService } from "../application/services/users.service";
@@ -42,6 +53,10 @@ describe("DELETE /users/me", () => {
   let moduleRef: TestingModule;
   let auth: Auth;
   let connection: Connection;
+  let guestAccessRepository: GuestAccessRepository;
+  let emailChangeRequestsRepository: EmailChangeRequestsRepository;
+  let traceabilityEventsService: TraceabilityEventsService;
+  let traceabilityEventModel: Model<TraceabilityEventDocument>;
   const betterAuthHelper = new BetterAuthHelper();
 
   beforeAll(async () => {
@@ -68,6 +83,13 @@ describe("DELETE /users/me", () => {
 
     auth = moduleRef.get<Auth>(AUTH);
     connection = moduleRef.get<Connection>(getConnectionToken());
+    // the modules that own the data, to seed and read it the way the app does
+    guestAccessRepository = moduleRef.get(GuestAccessRepository, { strict: false });
+    emailChangeRequestsRepository = moduleRef.get(EmailChangeRequestsRepository, { strict: false });
+    traceabilityEventsService = moduleRef.get(TraceabilityEventsService, { strict: false });
+    traceabilityEventModel = moduleRef.get(getModelToken(TraceabilityEventDocument.name), {
+      strict: false,
+    });
     betterAuthHelper.init(moduleRef.get(UsersService), auth);
 
     app = moduleRef.createNestApplication();
@@ -89,31 +111,91 @@ describe("DELETE /users/me", () => {
     return connection.db!.collection<{ _id: string | ObjectId; [field: string]: unknown }>(name);
   }
 
-  async function insertGuestAccess(fields: {
+  async function saveGuestAccess(fields: {
     email: string;
     grantedBy: string;
     acceptedByUserId?: string;
   }): Promise<string> {
-    const id = randomUUID();
-    await collection(GUEST_ACCESS_COLLECTION).insertOne({
-      _id: id,
-      kind: GuestAccessKind.DIRECT,
-      organizationId: randomUUID(),
-      guestRole: GuestRole.REPAIRER,
-      createdAt: new Date(),
-      revision: 0,
-      _schemaVersion: "1.0.0",
-      ...fields,
-      ...(fields.acceptedByUserId ? { acceptedAt: new Date() } : {}),
-    });
-    return id;
+    const saved = await guestAccessRepository.save(
+      DirectGuestAccess.fromPlain({
+        id: randomUUID(),
+        kind: GuestAccessKind.DIRECT,
+        organizationId: randomUUID(),
+        guestRole: GuestRole.REPAIRER,
+        createdAt: new Date(),
+        ...fields,
+        ...(fields.acceptedByUserId ? { acceptedAt: new Date() } : {}),
+      }),
+    );
+    return saved.id;
   }
 
   async function remainingGuestAccessIds(ids: string[]): Promise<string[]> {
-    const remaining = await collection(GUEST_ACCESS_COLLECTION)
-      .find({ _id: { $in: ids } })
-      .toArray();
-    return remaining.map((access) => String(access._id));
+    const remaining = await Promise.all(ids.map((id) => guestAccessRepository.findOneById(id)));
+    return remaining.flatMap((access) => (access ? [access.id] : []));
+  }
+
+  async function recordTraceabilityEvent(userId: string, ip: string): Promise<string> {
+    const event = await traceabilityEventsService.create(
+      OpenDppEvent.createWithWrapper({
+        userId,
+        ip,
+        itemId: randomUUID(),
+        organizationId: randomUUID(),
+        childData: { type: OpenDppEventType.ITEM_CREATED },
+      }),
+    );
+    return event.id;
+  }
+
+  function invite(organizationId: string, inviterCookie: string, email: string) {
+    return request(app.getHttpServer())
+      .post(`/organizations/${organizationId}/invite`)
+      .set("Cookie", inviterCookie)
+      .send({ email });
+  }
+
+  function requestEmailChange(cookie: string) {
+    return request(app.getHttpServer())
+      .post("/users/me/email-change")
+      .set("Cookie", cookie)
+      .send({ newEmail: `new.${randomUUID()}@test.test`, currentPassword: PASSWORD });
+  }
+
+  async function insertTrustedClientGrants(userId: string | ObjectId): Promise<void> {
+    for (const name of TRUSTED_CLIENT_GRANT_COLLECTIONS) {
+      await collection(name).insertOne({ _id: new ObjectId(), userId, clientId: "trusted-client" });
+    }
+  }
+
+  /** How many rows every collection holds about the user. */
+  async function rowsAbout(userId: string, email: string) {
+    const byUserId = { userId: idFilter(userId) };
+    const grants = await Promise.all(
+      TRUSTED_CLIENT_GRANT_COLLECTIONS.map((name) => collection(name).countDocuments(byUserId)),
+    );
+    return {
+      user: await collection("user").countDocuments({ _id: idFilter(userId) }),
+      session: await collection(SESSION_COLLECTION).countDocuments(byUserId),
+      account: await collection("account").countDocuments(byUserId),
+      trustedClientGrant: grants.reduce((sum, count) => sum + count, 0),
+      emailChangeRequest: await collection(EMAIL_CHANGE_REQUEST_COLLECTION).countDocuments({
+        userId,
+      }),
+      verification: await collection(VERIFICATION_COLLECTION).countDocuments({ value: userId }),
+      member: await collection("member").countDocuments(byUserId),
+      invitation: await collection("invitation").countDocuments({
+        $or: [{ inviterId: idFilter(userId) }, { email }],
+      }),
+      guestAccess: await collection(GUEST_ACCESS_COLLECTION).countDocuments({
+        $or: [{ email }, { acceptedByUserId: userId }],
+      }),
+      apiKey: await collection("apikey").countDocuments({ referenceId: idFilter(userId) }),
+      traceabilityEventWithIp: await traceabilityEventModel.countDocuments({
+        userId,
+        ip: { $ne: null },
+      }),
+    };
   }
 
   function deleteMe(cookie: string, password: string = PASSWORD) {
@@ -191,11 +273,6 @@ describe("DELETE /users/me", () => {
     const otherOrganization = await betterAuthHelper.createOrganization(otherOwner.id);
     const otherOwnerCookie = await betterAuthHelper.signAsUser(otherOwner.id);
     const inviteeEmail = `invitee.${randomUUID()}@test.test`;
-    const invite = (organizationId: string, inviterCookie: string, email: string) =>
-      request(app.getHttpServer())
-        .post(`/organizations/${organizationId}/invite`)
-        .set("Cookie", inviterCookie)
-        .send({ email });
     expect((await invite(ownOrganization.id, cookie, inviteeEmail)).status).toBe(201);
     expect((await invite(otherOrganization.id, otherOwnerCookie, userEmail)).status).toBe(201);
     await collection("invitation").updateMany(
@@ -224,18 +301,18 @@ describe("DELETE /users/me", () => {
     const { user, userEmail } = await betterAuthHelper.createUser();
     const cookie = await betterAuthHelper.signAsUser(user.id);
     const ownerId = randomUUID();
-    const pending = await insertGuestAccess({ email: userEmail, grantedBy: ownerId });
-    const accepted = await insertGuestAccess({
+    const pending = await saveGuestAccess({ email: userEmail, grantedBy: ownerId });
+    const accepted = await saveGuestAccess({
       email: userEmail,
       grantedBy: ownerId,
       acceptedByUserId: user.id,
     });
-    const acceptedUnderAnEarlierEmail = await insertGuestAccess({
+    const acceptedUnderAnEarlierEmail = await saveGuestAccess({
       email: `earlier.${randomUUID()}@test.test`,
       grantedBy: ownerId,
       acceptedByUserId: user.id,
     });
-    const givenToSomeoneElse = await insertGuestAccess({
+    const givenToSomeoneElse = await saveGuestAccess({
       email: `guest.${randomUUID()}@test.test`,
       grantedBy: user.id,
       acceptedByUserId: randomUUID(),
@@ -257,30 +334,22 @@ describe("DELETE /users/me", () => {
     const { user, userEmail } = await betterAuthHelper.createUser();
     const cookie = await betterAuthHelper.signAsUser(user.id);
     const { user: otherUser } = await betterAuthHelper.createUser();
-    const emailChange = await request(app.getHttpServer())
-      .post("/users/me/email-change")
-      .set("Cookie", cookie)
-      .send({ newEmail: `new.${randomUUID()}@test.test`, currentPassword: PASSWORD });
-    expect(emailChange.status).toBe(202);
+    expect((await requestEmailChange(cookie)).status).toBe(202);
     await auth.api.requestPasswordReset({ body: { email: userEmail, redirectTo: "/" } });
-    const oauthCollections = ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"];
-    for (const name of oauthCollections) {
-      await collection(name).insertMany([
-        { _id: new ObjectId(), userId: new ObjectId(user.id), clientId: "trusted-client" },
-        { _id: new ObjectId(), userId: new ObjectId(otherUser.id), clientId: "trusted-client" },
-      ]);
-    }
+    await insertTrustedClientGrants(new ObjectId(user.id));
+    await insertTrustedClientGrants(new ObjectId(otherUser.id));
     const rowsOf = (name: string, filter: object) => collection(name).countDocuments(filter);
     expect(await rowsOf("account", { userId: idFilter(user.id) })).toBe(1);
-    expect(await rowsOf("verification", { value: user.id })).toBe(1);
+    expect(await emailChangeRequestsRepository.findByUserId(user.id)).not.toBeNull();
+    expect(await rowsOf(VERIFICATION_COLLECTION, { value: user.id })).toBe(1);
 
     expect((await deleteMe(cookie)).status).toBe(204);
 
     expect(await rowsOf("account", { userId: idFilter(user.id) })).toBe(0);
     expect(await rowsOf("account", { userId: idFilter(otherUser.id) })).toBe(1);
-    expect(await rowsOf(EMAIL_CHANGE_REQUEST_COLLECTION, { userId: user.id })).toBe(0);
-    expect(await rowsOf("verification", { value: user.id })).toBe(0);
-    for (const name of oauthCollections) {
+    expect(await emailChangeRequestsRepository.findByUserId(user.id)).toBeNull();
+    expect(await rowsOf(VERIFICATION_COLLECTION, { value: user.id })).toBe(0);
+    for (const name of TRUSTED_CLIENT_GRANT_COLLECTIONS) {
       expect(await rowsOf(name, { userId: idFilter(user.id) })).toBe(0);
       expect(await rowsOf(name, { userId: idFilter(otherUser.id) })).toBe(1);
     }
@@ -289,23 +358,151 @@ describe("DELETE /users/me", () => {
   it("clears the ip of the user's traceability events and keeps the user id in the history", async () => {
     const { user } = await betterAuthHelper.createUser();
     const cookie = await betterAuthHelper.signAsUser(user.id);
-    const ownEvent = randomUUID();
-    const otherEvent = randomUUID();
+    const ownEvent = await recordTraceabilityEvent(user.id, "203.0.113.7");
+    const otherEvent = await recordTraceabilityEvent(randomUUID(), "203.0.113.8");
     const activity = randomUUID();
-    await collection("traceability_events").insertMany([
-      { _id: ownEvent, userId: user.id, ip: "203.0.113.7", data: {} },
-      { _id: otherEvent, userId: randomUUID(), ip: "203.0.113.8", data: {} },
-    ]);
     await collection("activities").insertOne({ _id: activity, userId: user.id });
+    const event = (id: string) => traceabilityEventModel.findById(id).lean();
+    const recorded = await event(ownEvent);
+    expect(recorded).toEqual(expect.objectContaining({ userId: user.id, ip: "203.0.113.7" }));
 
     expect((await deleteMe(cookie)).status).toBe(204);
 
-    const event = (id: string) => collection("traceability_events").findOne({ _id: id });
-    expect(await event(ownEvent)).toEqual(expect.objectContaining({ userId: user.id, ip: null }));
+    expect(await event(ownEvent)).toEqual({ ...recorded, ip: null });
     expect(await event(otherEvent)).toEqual(expect.objectContaining({ ip: "203.0.113.8" }));
     expect(await collection("activities").findOne({ _id: activity })).toEqual(
       expect.objectContaining({ userId: user.id }),
     );
+  });
+
+  it("deletes the rows that store the user id as a string as well as those that store an ObjectId", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const now = new Date();
+    const later = new Date(now.getTime() + 3600_000);
+    // better-auth's adapter writes one form or the other, depending on the collection
+    for (const userId of [user.id, new ObjectId(user.id)]) {
+      await collection(SESSION_COLLECTION).insertOne({
+        _id: randomUUID(),
+        userId,
+        token: randomUUID(),
+        expiresAt: later,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await collection("account").insertOne({
+        _id: new ObjectId(),
+        userId,
+        accountId: randomUUID(),
+        providerId: "another-provider",
+        createdAt: now,
+        updatedAt: now,
+      });
+      await insertTrustedClientGrants(userId);
+      await collection("member").insertOne({
+        _id: new ObjectId(),
+        userId,
+        organizationId: new ObjectId(),
+        role: MemberRole.MEMBER,
+        createdAt: now,
+      });
+      await collection("invitation").insertOne({
+        _id: new ObjectId(),
+        inviterId: userId,
+        email: `invitee.${randomUUID()}@test.test`,
+        organizationId: randomUUID(),
+        role: MemberRole.MEMBER,
+        status: InvitationStatus.PENDING,
+        createdAt: now,
+        expiresAt: later,
+      });
+      await collection("apikey").insertOne({ _id: new ObjectId(), referenceId: userId });
+    }
+    expect(await rowsAbout(user.id, userEmail)).toEqual({
+      user: 1,
+      // the sign-up, the sign-in and the two above
+      session: 4,
+      // the password and the two above
+      account: 3,
+      trustedClientGrant: 6,
+      emailChangeRequest: 0,
+      verification: 0,
+      member: 2,
+      invitation: 2,
+      guestAccess: 0,
+      apiKey: 2,
+      traceabilityEventWithIp: 0,
+    });
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    expect(await rowsAbout(user.id, userEmail)).toEqual({
+      user: 0,
+      session: 0,
+      account: 0,
+      trustedClientGrant: 0,
+      emailChangeRequest: 0,
+      verification: 0,
+      member: 0,
+      invitation: 0,
+      guestAccess: 0,
+      apiKey: 0,
+      traceabilityEventWithIp: 0,
+    });
+  });
+
+  it("deletes nothing when the deletion fails, even after its last step", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    await betterAuthHelper.createApiKey(user.id);
+    const ownOrganization = await betterAuthHelper.createOrganization(user.id);
+    const { user: otherOwner } = await betterAuthHelper.createUser();
+    const otherOrganization = await betterAuthHelper.createOrganization(otherOwner.id);
+    const otherOwnerCookie = await betterAuthHelper.signAsUser(otherOwner.id);
+    const sent = await invite(ownOrganization.id, cookie, `invitee.${randomUUID()}@test.test`);
+    expect(sent.status).toBe(201);
+    expect((await invite(otherOrganization.id, otherOwnerCookie, userEmail)).status).toBe(201);
+    await saveGuestAccess({ email: userEmail, grantedBy: otherOwner.id });
+    await saveGuestAccess({
+      email: `earlier.${randomUUID()}@test.test`,
+      grantedBy: otherOwner.id,
+      acceptedByUserId: user.id,
+    });
+    expect((await requestEmailChange(cookie)).status).toBe(202);
+    await auth.api.requestPasswordReset({ body: { email: userEmail, redirectTo: "/" } });
+    await insertTrustedClientGrants(new ObjectId(user.id));
+    await recordTraceabilityEvent(user.id, "203.0.113.7");
+    const everything = {
+      user: 1,
+      // the sign-up and the sign-in
+      session: 2,
+      account: 1,
+      trustedClientGrant: 3,
+      emailChangeRequest: 1,
+      verification: 1,
+      member: 1,
+      invitation: 2,
+      guestAccess: 2,
+      apiKey: 1,
+      traceabilityEventWithIp: 1,
+    };
+    expect(await rowsAbout(user.id, userEmail)).toEqual(everything);
+    // Every step ran in the transaction that fails here. A step that left the transaction's
+    // session out would have written for good.
+    const transactionService = moduleRef.get(TransactionService, { strict: false });
+    const withTransaction = transactionService.withTransaction.bind(transactionService);
+    vi.spyOn(transactionService, "withTransaction").mockImplementationOnce((work) =>
+      withTransaction(async (options) => {
+        await work(options);
+        throw new Error("The deletion failed after its last step");
+      }),
+    );
+
+    expect((await deleteMe(cookie)).status).toBe(500);
+
+    expect(await rowsAbout(user.id, userEmail)).toEqual(everything);
+    const me = await request(app.getHttpServer()).get("/users/me").set("Cookie", cookie);
+    expect(me.status).toBe(200);
   });
 
   it("lets the last instance admin delete their account", async () => {

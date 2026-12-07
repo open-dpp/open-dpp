@@ -1,4 +1,5 @@
 import type { Model } from "mongoose";
+import type { DbSessionOptions } from "../../database/query-options";
 import type { TraceabilityEvent } from "../domain/traceability-event";
 import type { TraceabilityEventType_TYPE } from "../domain/traceability-event-type.enum";
 import { Injectable } from "@nestjs/common";
@@ -68,5 +69,18 @@ export class TraceabilityEventsService {
       })
       .exec();
     return foundData.map((dm) => TraceabilityEventWrapper.loadFromDb(dm));
+  }
+
+  /**
+   * Clears the ip of every event of a user, for the erasure of that user. The events stay, with
+   * their user id.
+   */
+  async eraseIpOfUser(userId: string, options?: DbSessionOptions): Promise<void> {
+    await this.traceabilityEventDocument.updateMany(
+      { userId: { $eq: userId } },
+      { $set: { ip: null } },
+      // the event itself did not change: its updatedAt stays
+      { session: options?.session, timestamps: false },
+    );
   }
 }
