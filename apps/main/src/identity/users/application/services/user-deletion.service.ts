@@ -49,8 +49,11 @@ export class UserDeletionService {
    * Deletes the User immediately and irreversibly: the User, their Accounts and everything else
    * that only exists for them, in one MongoDB transaction. Nothing refuses it. Every module
    * deletes its own data; a new place that stores something about a User gets a step here.
+   *
+   * Private, so that no caller can skip the confirmation: every way in is a public method that
+   * confirms or authorizes the deletion first.
    */
-  async delete(userId: string): Promise<void> {
+  private async delete(userId: string): Promise<void> {
     await this.transactionService.withTransaction(async (options) => {
       const user = await this.usersRepository.findOneOrFail(userId, options);
       await this.sessionsRepository.deleteAllByUserId(userId, options);
