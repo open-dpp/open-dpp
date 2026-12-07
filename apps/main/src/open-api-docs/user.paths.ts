@@ -34,6 +34,7 @@ export const userPaths = {
       summary: "Creates a new user",
       description: "Admin only.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: CreateUserDtoSchema },
         },
@@ -63,6 +64,7 @@ export const userPaths = {
       tags: [tag],
       summary: "Updates the current user's profile",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: UpdateProfileDtoSchema },
         },
@@ -81,6 +83,7 @@ export const userPaths = {
       description:
         "Immediate and irreversible. Removes the user, their sessions, memberships, api keys and invitations; organizations and passports stay. Requires a browser session and is rate limited to 3 requests per hour per user/IP.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: DeleteAccountDtoSchema },
         },
@@ -105,6 +108,7 @@ export const userPaths = {
       summary: "Requests a change of the current user's email address",
       description: "Rate limited to 3 requests per hour per user/IP.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: RequestEmailChangeDtoSchema },
         },
@@ -136,6 +140,7 @@ export const userPaths = {
       description:
         "Anonymous. POST (not GET) so mail link-scanners cannot auto-cancel a pending change by prefetching the link.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: RevokeEmailChangeBodySchema },
         },
@@ -210,6 +215,7 @@ export const userPaths = {
       summary: "Sets the role of a user",
       description: "Admin only.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: SetUserRoleDtoSchema },
         },
