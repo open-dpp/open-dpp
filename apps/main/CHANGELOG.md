@@ -1,5 +1,21 @@
 # @open-dpp/main
 
+## 7.8.2
+
+### Patch Changes
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.1 → ^1.5.2
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.0 → ^2.3.1
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.2 → ^10.6.3
+
 ## 7.8.1
 
 ### Patch Changes
