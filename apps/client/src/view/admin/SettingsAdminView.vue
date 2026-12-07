@@ -12,7 +12,10 @@ const { t } = useI18n();
 const errorHandlingStore = useErrorHandlingStore();
 const toast = useToast();
 type BooleanInstanceSetting = {
-  key: "signupEnabled" | "organizationCreationEnabled";
+  key:
+    | "signupEnabled"
+    | "organizationCreationEnabled"
+    | "organizationCreationRequiresVerifiedEmail";
   setting: BooleanSettingsResponseDto;
 };
 
@@ -24,6 +27,10 @@ const instanceSettings = ref<BooleanInstanceSetting[]>([
   {
     key: "organizationCreationEnabled",
     setting: { value: true },
+  },
+  {
+    key: "organizationCreationRequiresVerifiedEmail",
+    setting: { value: false },
   },
 ]);
 

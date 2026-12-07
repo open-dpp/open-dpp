@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InstanceSettings } from "./instance-settings";
+import { InstanceSettings, type InstanceSettingsDbProps } from "./instance-settings";
 
 describe("InstanceSettings", () => {
   describe("create", () => {
@@ -32,6 +32,19 @@ describe("InstanceSettings", () => {
       expect(settings.organizationCreationEnabled.value).toBeTruthy();
     });
 
+    it("does not require a verified email for organization creation by default", () => {
+      const settings = InstanceSettings.create();
+      expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(false);
+      expect(settings.organizationCreationRequiresVerifiedEmail.locked).toBeUndefined();
+    });
+
+    it("requires a verified email for organization creation when created with it", () => {
+      const settings = InstanceSettings.create({
+        organizationCreationRequiresVerifiedEmail: { value: true },
+      });
+      expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+    });
+
     it("should expose permalinkBaseUrl defaulting to null", () => {
       const settings = InstanceSettings.create();
       expect(settings.permalinkBaseUrl.value).toBeNull();
@@ -45,12 +58,25 @@ describe("InstanceSettings", () => {
         id: "abc",
         signupEnabled: false,
         organizationCreationEnabled: false,
+        organizationCreationRequiresVerifiedEmail: true,
         permalinkBaseUrl: null,
       });
       expect(settings.id).toBe("abc");
       expect(settings.signupEnabled.value).toBeFalsy();
       expect(settings.organizationCreationEnabled.value).toBeFalsy();
+      expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(true);
       expect(settings.permalinkBaseUrl.value).toBeNull();
+    });
+
+    it("does not require a verified email when the stored settings predate the setting", () => {
+      const settings = InstanceSettings.loadFromDb({
+        id: "abc",
+        signupEnabled: true,
+        organizationCreationEnabled: true,
+        permalinkBaseUrl: null,
+      } as InstanceSettingsDbProps);
+
+      expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(false);
     });
   });
 
@@ -124,6 +150,34 @@ describe("InstanceSettings", () => {
       expect(overridden.permalinkBaseUrl.locked).toBe(true);
     });
 
+    it("locks the verified email requirement to the value of its env variable", () => {
+      const overridden = InstanceSettings.create().withEnvOverrides({
+        organizationCreationRequiresVerifiedEmail: true,
+      });
+
+      expect(overridden.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+      expect(overridden.organizationCreationRequiresVerifiedEmail.locked).toBe(true);
+    });
+
+    it("keeps the stored verified email requirement unlocked without its env variable", () => {
+      const overridden = InstanceSettings.create({
+        organizationCreationRequiresVerifiedEmail: { value: true },
+      }).withEnvOverrides({});
+
+      expect(overridden.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+      expect(overridden.organizationCreationRequiresVerifiedEmail.locked).toBeUndefined();
+    });
+
+    it("rejects changing the verified email requirement while its env variable is set", () => {
+      const settings = InstanceSettings.create().withEnvOverrides({
+        organizationCreationRequiresVerifiedEmail: false,
+      });
+
+      expect(() => settings.update({ organizationCreationRequiresVerifiedEmail: true })).toThrow(
+        "Cannot override organizationCreationRequiresVerifiedEmail when OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL is set",
+      );
+    });
+
     it("should reject update when permalinkBaseUrl is locked", () => {
       const settings = InstanceSettings.create().withEnvOverrides({
         permalinkBaseUrl: "https://env.example.com/p",
@@ -163,6 +217,25 @@ describe("InstanceSettings", () => {
       expect(updated.organizationCreationEnabled.value).toBeFalsy();
     });
 
+    it("turns the verified email requirement on and leaves the other settings alone", () => {
+      const original = InstanceSettings.create({ signupEnabled: { value: false } });
+      const updated = original.update({ organizationCreationRequiresVerifiedEmail: true });
+
+      expect(updated.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+      expect(updated.signupEnabled.value).toBe(false);
+      expect(updated.organizationCreationEnabled.value).toBe(true);
+      expect(original.organizationCreationRequiresVerifiedEmail.value).toBe(false);
+    });
+
+    it("keeps the verified email requirement when an update does not mention it", () => {
+      const original = InstanceSettings.create({
+        organizationCreationRequiresVerifiedEmail: { value: true },
+      });
+      const updated = original.update({ signupEnabled: false });
+
+      expect(updated.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+    });
+
     it("should update permalinkBaseUrl from null to a string", () => {
       const original = InstanceSettings.create();
       const updated = original.update({ permalinkBaseUrl: "https://acme.com/p" });
@@ -193,8 +266,17 @@ describe("InstanceSettings", () => {
         id: settings.id,
         signupEnabled: settings.signupEnabled.value,
         organizationCreationEnabled: settings.organizationCreationEnabled.value,
+        organizationCreationRequiresVerifiedEmail: false,
         permalinkBaseUrl: settings.permalinkBaseUrl.value,
       });
+    });
+
+    it("stores the verified email requirement as a plain boolean", () => {
+      const settings = InstanceSettings.create({
+        organizationCreationRequiresVerifiedEmail: { value: true },
+      });
+
+      expect(settings.toPlain().organizationCreationRequiresVerifiedEmail).toBe(true);
     });
   });
 
@@ -210,7 +292,19 @@ describe("InstanceSettings", () => {
         id: settings.id,
         signupEnabled: settings.signupEnabled.toResponse(),
         organizationCreationEnabled: settings.organizationCreationEnabled.toResponse(),
+        organizationCreationRequiresVerifiedEmail: { value: false, locked: undefined },
         permalinkBaseUrl: settings.permalinkBaseUrl.toResponse(),
+      });
+    });
+
+    it("reports the verified email requirement with its lock", () => {
+      const settings = InstanceSettings.create().withEnvOverrides({
+        organizationCreationRequiresVerifiedEmail: true,
+      });
+
+      expect(settings.toResponse().organizationCreationRequiresVerifiedEmail).toEqual({
+        value: true,
+        locked: true,
       });
     });
   });

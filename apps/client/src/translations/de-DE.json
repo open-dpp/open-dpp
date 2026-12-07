@@ -515,6 +515,13 @@
       "title": "Erstellung von Organisationen deaktiviert",
       "description": "Die Erstellung von Organisationen ist von Ihrer Administrator*in deaktiviert worden. Bitte lassen Sie sich von Ihrer Adminstrator*in oder Kolleg*in zu einer Organisation einladen."
     },
+    "verifyEmailFirst": {
+      "title": "Bitte verifizieren Sie zuerst Ihre E-Mail-Adresse",
+      "description": "Um eine Organisation zu erstellen, benötigen Sie eine verifizierte E-Mail-Adresse. Öffnen Sie den Link in der Verifizierungs-E-Mail, die wir Ihnen gesendet haben, oder fordern Sie unten eine neue an.",
+      "sentTo": "Wir haben die Verifizierungs-E-Mail an {email} gesendet.",
+      "checkAgain": "Ich habe meine Adresse verifiziert",
+      "errorChecking": "Es konnte nicht geprüft werden, ob Ihre E-Mail-Adresse verifiziert ist. Bitte versuchen Sie es erneut."
+    },
     "fetchError": "Fehler beim Laden der Organisationen.",
     "fetchCurrentError": "Fehler beim Laden der aktuellen Organisation.",
     "assignedOrganizations": "Alle zugewiesenen Organisationen",
@@ -666,6 +673,10 @@
         "organizationCreationEnabled": {
           "title": "Öffentliche Erstellung von Organisationen aktiviert",
           "description": "Wenn deaktiviert, können nur Administrator*innen neue Organisationen hinzufügen."
+        },
+        "organizationCreationRequiresVerifiedEmail": {
+          "title": "Verifizierte E-Mail-Adresse für die Erstellung von Organisationen erforderlich",
+          "description": "Wenn aktiviert, müssen Benutzer*innen ihre E-Mail-Adresse verifizieren, bevor sie eine Organisation erstellen können. Administrator*innen sind ausgenommen."
         },
         "permalinkBaseUrl": {
           "title": "Produktpass URL",

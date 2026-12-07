@@ -1,7 +1,8 @@
+import type { UserDto } from "@open-dpp/dto";
 import { UserRoleDto } from "@open-dpp/dto";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useInstanceSettingsStore } from "./instance-settings";
+import { OrganizationCreationAccess, useInstanceSettingsStore } from "./instance-settings";
 import { useUserStore } from "./user";
 
 const mocks = await vi.hoisted(async () => {
@@ -23,6 +24,21 @@ vi.mock("./error.handling", () => ({
 
 function respondWith(data: Record<string, unknown>) {
   mocks.getPublic.mockResolvedValueOnce({ data: { signupEnabled: true, legalLinks: {}, ...data } });
+}
+
+function userDto(emailVerified: boolean): UserDto {
+  return {
+    id: "user-1",
+    email: "jane@example.com",
+    firstName: "Jane",
+    lastName: "Doe",
+    name: "Jane Doe",
+    image: null,
+    emailVerified,
+    preferredLanguage: "en",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
 }
 
 describe("instanceSettingsStore", () => {
@@ -72,7 +88,7 @@ describe("instanceSettingsStore", () => {
     mocks.getPublic.mockRejectedValueOnce(new Error("Network error"));
     await store.fetchPublicSettings();
     expect(store.settings).toBeNull();
-    expect(store.canCreateOrganization).toBe(false);
+    expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.DISABLED);
     expect(mocks.logErrorWithNotification).not.toHaveBeenCalled();
 
     mocks.getPublic.mockRejectedValueOnce(new Error("Network error"));
@@ -87,15 +103,96 @@ describe("instanceSettingsStore", () => {
 
     respondWith({ organizationCreationEnabled: true });
     await store.fetchPublicSettings();
-    expect(store.canCreateOrganization).toBe(true);
+    expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.ALLOWED);
 
     respondWith({ organizationCreationEnabled: false });
     await store.fetchPublicSettings();
-    expect(store.canCreateOrganization).toBe(false);
+    expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.DISABLED);
 
     userStore.user.role = UserRoleDto.ADMIN;
-    expect(store.canCreateOrganization).toBe(true);
+    expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.ALLOWED);
   });
+
+  describe("while organization creation requires a verified email", () => {
+    async function signedInStore(options: { emailVerified: boolean | null }) {
+      const userStore = useUserStore();
+      userStore.user.role = UserRoleDto.USER;
+      userStore.setMe(options.emailVerified === null ? null : userDto(options.emailVerified));
+      const store = useInstanceSettingsStore();
+      respondWith({
+        organizationCreationEnabled: true,
+        organizationCreationRequiresVerifiedEmail: true,
+      });
+      await store.fetchPublicSettings();
+      return store;
+    }
+
+    it("asks a user with an unverified email to verify it first", async () => {
+      const store = await signedInStore({ emailVerified: false });
+
+      expect(store.organizationCreationAccess).toBe(
+        OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL,
+      );
+    });
+
+    it("asks a user whose profile is not loaded to verify their email first", async () => {
+      const store = await signedInStore({ emailVerified: null });
+
+      expect(store.organizationCreationAccess).toBe(
+        OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL,
+      );
+    });
+
+    it("lets a user with a verified email create organizations", async () => {
+      const store = await signedInStore({ emailVerified: true });
+
+      expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.ALLOWED);
+    });
+
+    it("lets the user create organizations as soon as their email is verified", async () => {
+      const store = await signedInStore({ emailVerified: false });
+
+      useUserStore().setMe(userDto(true));
+
+      expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.ALLOWED);
+      expect(mocks.getPublic).toHaveBeenCalledOnce();
+    });
+
+    it("lets an admin with an unverified email create organizations", async () => {
+      const store = await signedInStore({ emailVerified: false });
+
+      useUserStore().user.role = UserRoleDto.ADMIN;
+
+      expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.ALLOWED);
+    });
+
+    it("reports creation as disabled, not as waiting for a verification, when the instance has it turned off", async () => {
+      const store = await signedInStore({ emailVerified: false });
+
+      respondWith({
+        organizationCreationEnabled: false,
+        organizationCreationRequiresVerifiedEmail: true,
+      });
+      await store.fetchPublicSettings();
+
+      expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.DISABLED);
+    });
+  });
+
+  it.each([{ organizationCreationRequiresVerifiedEmail: false }, {}])(
+    "lets a user with an unverified email create organizations when the settings say %o",
+    async (requirement) => {
+      const userStore = useUserStore();
+      userStore.user.role = UserRoleDto.USER;
+      userStore.setMe(userDto(false));
+      const store = useInstanceSettingsStore();
+
+      respondWith({ organizationCreationEnabled: true, ...requirement });
+      await store.fetchPublicSettings();
+
+      expect(store.organizationCreationAccess).toBe(OrganizationCreationAccess.ALLOWED);
+    },
+  );
 
   it("exposes the usage management URL", async () => {
     const store = useInstanceSettingsStore();

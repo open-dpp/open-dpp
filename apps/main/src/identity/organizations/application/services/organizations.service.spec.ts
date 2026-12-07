@@ -3,6 +3,7 @@ import { ForbiddenException } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Test, TestingModule } from "@nestjs/testing";
 import { Session } from "../../../auth/domain/session";
+import { User } from "../../../users/domain/user";
 import { UsersRepository } from "../../../users/infrastructure/adapters/users.repository";
 import { Member } from "../../domain/member";
 import { MemberRole } from "../../domain/member-role.enum";
@@ -33,7 +34,7 @@ describe("OrganizationsService", () => {
   };
 
   const mockUsersRepository = {
-    findOneById: vi.fn(),
+    findOneById: vi.fn<(id: string) => Promise<User | null>>(),
   };
 
   const mockInstanceSettingsService = {
@@ -151,6 +152,109 @@ describe("OrganizationsService", () => {
     await service.createOrganization(organization, session, userRole);
 
     expect(mockOrganizationsRepository.create).toHaveBeenCalledTimes(2);
+  });
+
+  describe("createOrganization while a verified email is required", () => {
+    const VERIFY_EMAIL_FIRST =
+      "You must verify your email address before you can create an organization.";
+    const session = { userId: "user1" } as Session;
+
+    function signedUpUser(emailVerified: boolean): User {
+      return User.create({
+        email: "jane@example.com",
+        firstName: "Jane",
+        lastName: "Doe",
+        emailVerified,
+      });
+    }
+
+    function requireVerifiedEmail(required: boolean) {
+      mockInstanceSettingsService.getSettings.mockResolvedValue(
+        InstanceSettings.create({ organizationCreationRequiresVerifiedEmail: { value: required } }),
+      );
+    }
+
+    beforeEach(() => {
+      mockOrganizationsRepository.create.mockResolvedValue(
+        Organization.create({ name: "Test Organization", metadata: {} }),
+      );
+    });
+
+    it("refuses a user whose email is not verified, and creates nothing", async () => {
+      requireVerifiedEmail(true);
+      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(false));
+
+      await expect(
+        service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER),
+      ).rejects.toThrow(new ForbiddenException(VERIFY_EMAIL_FIRST));
+
+      expect(mockUsersRepository.findOneById).toHaveBeenCalledWith("user1");
+      expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+    });
+
+    it("lets a user with a verified email create an organization", async () => {
+      requireVerifiedEmail(true);
+      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(true));
+
+      await service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER);
+
+      expect(mockOrganizationsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Acme" }),
+        "user1",
+      );
+    });
+
+    it("lets a user with an unverified email create an organization while it is not required", async () => {
+      requireVerifiedEmail(false);
+      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(false));
+
+      await service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER);
+
+      expect(mockOrganizationsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Acme" }),
+        "user1",
+      );
+    });
+
+    it("refuses when the user of the session no longer exists", async () => {
+      requireVerifiedEmail(true);
+      mockUsersRepository.findOneById.mockResolvedValue(null);
+
+      await expect(
+        service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER),
+      ).rejects.toThrow(new ForbiddenException(VERIFY_EMAIL_FIRST));
+      expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it("refuses a verified user while organization creation is disabled", async () => {
+      mockInstanceSettingsService.getSettings.mockResolvedValue(
+        InstanceSettings.create({
+          organizationCreationEnabled: { value: false },
+          organizationCreationRequiresVerifiedEmail: { value: true },
+        }),
+      );
+      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(true));
+
+      await expect(
+        service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER),
+      ).rejects.toThrow(
+        new ForbiddenException("Organization creation is not enabled for this instance."),
+      );
+      expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it("lets an admin create an organization with an unverified email", async () => {
+      requireVerifiedEmail(true);
+      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(false));
+
+      await service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.ADMIN);
+
+      expect(mockOrganizationsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Acme" }),
+        "user1",
+      );
+    });
   });
 
   it("should seed the default policies for a newly created organization", async () => {

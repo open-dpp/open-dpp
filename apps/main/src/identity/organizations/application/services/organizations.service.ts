@@ -47,10 +47,7 @@ export class OrganizationsService {
     session: Session,
     userRole: UserRoleType,
   ): Promise<Organization> {
-    const settings = await this.instanceSettingsService.getSettings();
-    if (!settings.organizationCreationEnabled.value && userRole !== UserRole.ADMIN) {
-      throw new ForbiddenException("Organization creation is not enabled for this instance.");
-    }
+    await this.assertMayCreateOrganization(session, userRole);
 
     const organization = Organization.create(data);
     const createdOrganization = await this.organizationsRepository.create(
@@ -79,6 +76,33 @@ export class OrganizationsService {
 
     // BetterAuth's createOrganization already adds the session's user as owner; do not add again.
     return createdOrganization;
+  }
+
+  /**
+   * The instance settings decide who may create organizations; admins always may. The
+   * email verification is read from the database, so a user who has just verified their
+   * address is let through without signing in again.
+   */
+  private async assertMayCreateOrganization(
+    session: Session,
+    userRole: UserRoleType,
+  ): Promise<void> {
+    if (userRole === UserRole.ADMIN) {
+      return;
+    }
+    const settings = await this.instanceSettingsService.getSettings();
+    if (!settings.organizationCreationEnabled.value) {
+      throw new ForbiddenException("Organization creation is not enabled for this instance.");
+    }
+    if (!settings.organizationCreationRequiresVerifiedEmail.value) {
+      return;
+    }
+    const user = await this.usersRepository.findOneById(session.userId);
+    if (!user?.emailVerified) {
+      throw new ForbiddenException(
+        "You must verify your email address before you can create an organization.",
+      );
+    }
   }
 
   async updateOrganization(
