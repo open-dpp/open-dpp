@@ -1,7 +1,7 @@
 import { ValueError } from "@open-dpp/exception";
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
-import { EuSemantic } from "./eu-semantic";
+import { EuSemantic, EuSemanticSchema } from "./eu-semantic";
 
 const electricVehicle = {
   core: { version: "1.0.0" },
@@ -79,5 +79,17 @@ describe("EuSemantic closed lists", () => {
     ["inside a level", { core: { version: "1.0.0", versoin: "1.0.0" } }],
   ])("rejects a misspelled key %s instead of dropping it", (_, override) => {
     expect(() => EuSemantic.fromPlain({ ...textile, ...override })).toThrow(ZodError);
+  });
+});
+
+describe("EuSemantic.createIfPresent", () => {
+  it("creates the marking when there is data", () => {
+    const data = EuSemanticSchema.parse(electricVehicle);
+
+    expect(EuSemantic.createIfPresent(data)?.toPlain()).toStrictEqual(electricVehicle);
+  });
+
+  it("returns null when there is none", () => {
+    expect(EuSemantic.createIfPresent(undefined)).toBeNull();
   });
 });

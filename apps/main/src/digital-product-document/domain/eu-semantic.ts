@@ -67,6 +67,11 @@ export class EuSemantic {
     );
   }
 
+  /** For documents and files, where the marking is optional. */
+  static createIfPresent(data: EuSemanticPlain | undefined): EuSemantic | null {
+    return data ? EuSemantic.create(data) : null;
+  }
+
   static fromPlain(data: unknown): EuSemantic {
     return EuSemantic.create(EuSemanticSchema.parse(data));
   }

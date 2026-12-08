@@ -78,7 +78,7 @@ export class Template
       new Date(parsed.createdAt),
       new Date(parsed.updatedAt),
       DigitalProductDocumentStatusChange.fromPlain(parsed.lastStatusChange),
-      parsed.euSemantic ? EuSemantic.create(parsed.euSemantic) : null,
+      EuSemantic.createIfPresent(parsed.euSemantic),
     );
   }
 

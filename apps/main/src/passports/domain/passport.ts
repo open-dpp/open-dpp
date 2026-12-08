@@ -92,7 +92,7 @@ export class Passport
       new Date(parsed.updatedAt),
       DigitalProductDocumentStatusChange.fromPlain(parsed.lastStatusChange),
       parsed.editingMode,
-      parsed.euSemantic ? EuSemantic.create(parsed.euSemantic) : null,
+      EuSemantic.createIfPresent(parsed.euSemantic),
     );
   }
 
