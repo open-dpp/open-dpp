@@ -164,10 +164,7 @@ describe("templates", () => {
     await copyTemplate("source-id");
 
     expect(mocks.copy).toHaveBeenCalledWith("source-id");
-    const notificationStore = useNotificationStore();
-    expect(notificationStore.notifications[0]).toEqual(
-      expect.objectContaining({ message: "templates.copySuccess" }),
-    );
+    expect(mocks.addSuccessNotification).toHaveBeenCalledWith("templates.copySuccess");
     expect(mocks.routerPush).toHaveBeenCalledWith(`/templates/${copy.id}`);
   });
 
@@ -177,11 +174,7 @@ describe("templates", () => {
 
     await copyTemplate("source-id");
 
-    const notificationStore = useNotificationStore();
-    expect(notificationStore.notifications).toHaveLength(1);
-    expect(notificationStore.notifications[0]).toEqual(
-      expect.objectContaining({ message: "templates.copyError" }),
-    );
+    expect(mocks.addErrorNotification).toHaveBeenCalledWith("templates.copyError");
     expect(mocks.routerPush).not.toHaveBeenCalled();
   });
 });
