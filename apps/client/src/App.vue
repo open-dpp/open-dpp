@@ -25,6 +25,7 @@ const layout = computed(() => {
 <template>
   <SafelistTailwindCss key="safelist" />
   <component :is="layout" key="layout" />
-  <Toast />
+  <!-- below 440px the default 25rem no longer fits between the 20px margins -->
+  <Toast :breakpoints="{ '440px': { width: 'calc(100% - 40px)' } }" />
   <ConfirmDialog class="w-11/12 md:w-1/2" />
 </template>
