@@ -72,13 +72,23 @@ export class UserDeletionService {
       );
       // a key that is created while this runs stays, and the AuthGuard refuses it without its User
       await this.apiKeysRepository.deleteAllByUserId(userId, options);
-      // the events stay with the user id, which nothing links to a person any more
+      // the events stay with the user id, which nothing links to a person any more; this also
+      // stores the pass after the commit as pending, so that it survives this process
       await this.traceabilityEventsService.eraseIpOfUser(userId, options);
       await this.usersRepository.deleteById(userId, options);
     });
     this.logger.log(`Deleted user ${userId}`);
     // An event that was stored while the transaction ran still has its ip: the transaction did
     // not see it, and its request still found the User. Every later event finds none.
-    await this.traceabilityEventsService.eraseIpOfUser(userId);
+    try {
+      await this.traceabilityEventsService.finishIpErasures();
+    } catch (error) {
+      // The User is deleted, so the request succeeds. The pass stays pending and
+      // TraceabilityEventsService runs it again, without this request.
+      this.logger.warn(
+        `Could not finish the ip erasure of user ${userId} yet, it is retried`,
+        error,
+      );
+    }
   }
 }

@@ -2,6 +2,7 @@ import type { TestingModule } from "@nestjs/testing";
 import type { Model } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Logger } from "@nestjs/common";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
@@ -11,12 +12,17 @@ import { TraceabilityEventType } from "../domain/traceability-event-type.enum";
 import { TraceabilityEventWrapper } from "../domain/traceability-event-wrapper";
 import { OpenEpcisEvent } from "../modules/openepcis-events/domain/openepcis-event";
 import { UntpEvent } from "../modules/untp-events/domain/untp-event";
+import { PendingIpErasureDocument, PendingIpErasureSchema } from "./pending-ip-erasure.document";
 import { DppEventSchema, TraceabilityEventDocument } from "./traceability-event.document";
-import { TraceabilityEventsService } from "./traceability-events.service";
+import {
+  IP_ERASURE_RETRY_INTERVAL_MS,
+  TraceabilityEventsService,
+} from "./traceability-events.service";
 
 describe("traceabilityEventsService", () => {
   let service: TraceabilityEventsService;
   let dppEventModel: Model<TraceabilityEventDocument>;
+  let pendingIpErasureModel: Model<PendingIpErasureDocument>;
   // the users are another module's: every user exists, unless a test deletes theirs
   const usersRepository = { existsById: vi.fn<UsersRepository["existsById"]>() };
 
@@ -36,6 +42,10 @@ describe("traceabilityEventsService", () => {
             name: TraceabilityEventDocument.name,
             schema: DppEventSchema,
           },
+          {
+            name: PendingIpErasureDocument.name,
+            schema: PendingIpErasureSchema,
+          },
         ]),
       ],
       providers: [
@@ -48,6 +58,9 @@ describe("traceabilityEventsService", () => {
     dppEventModel = module.get<Model<TraceabilityEventDocument>>(
       getModelToken(TraceabilityEventDocument.name),
     );
+    pendingIpErasureModel = module.get<Model<PendingIpErasureDocument>>(
+      getModelToken(PendingIpErasureDocument.name),
+    );
   });
 
   beforeEach(() => {
@@ -57,7 +70,19 @@ describe("traceabilityEventsService", () => {
   afterEach(async () => {
     // Clean up the database after each test
     await dppEventModel.deleteMany({});
+    await pendingIpErasureModel.deleteMany({});
   });
+
+  function eventOf(userId: string, ip: string | null) {
+    return TraceabilityEventWrapper.create({
+      userId,
+      ip,
+      itemId: randomUUID(),
+      organizationId: randomUUID(),
+      type: TraceabilityEventType.OPENEPCIS,
+      data: { type: TraceabilityEventType.OPENEPCIS },
+    });
+  }
 
   it("should be defined", () => {
     expect(service).toBeDefined();
@@ -273,17 +298,6 @@ describe("traceabilityEventsService", () => {
   });
 
   describe("create for a user who was deleted meanwhile", () => {
-    function eventOf(userId: string, ip: string | null) {
-      return TraceabilityEventWrapper.create({
-        userId,
-        ip,
-        itemId: randomUUID(),
-        organizationId: randomUUID(),
-        type: TraceabilityEventType.OPENEPCIS,
-        data: { type: TraceabilityEventType.OPENEPCIS },
-      });
-    }
-
     it("stores the event without its ip and keeps the user id", async () => {
       const userId = randomUUID();
       usersRepository.existsById.mockResolvedValue(false);
@@ -338,6 +352,114 @@ describe("traceabilityEventsService", () => {
 
       // the user may well exist: both events keep their ip
       expect(await dppEventModel.countDocuments({ userId, ip: { $ne: null } })).toBe(2);
+    });
+  });
+
+  describe("the ip erasure of a deleted user", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function ipOf(eventId: string) {
+      return dppEventModel
+        .findById(eventId)
+        .lean()
+        .then((event) => event?.ip);
+    }
+
+    /**
+     * The state right after the commit of a deletion: the erasure is stored, and one event still
+     * has its ip, because it was stored while the deletion's transaction ran.
+     */
+    async function erasureWithAnEventItDidNotSee() {
+      const userId = randomUUID();
+      await service.eraseIpOfUser(userId, {});
+      const missed = await service.create(eventOf(userId, "203.0.113.7"));
+      return { userId, missedEventId: missed.id };
+    }
+
+    it("clears the ips of the user's events and stores the erasure that is left to finish", async () => {
+      const userId = randomUUID();
+      const own = await service.create(eventOf(userId, "203.0.113.7"));
+      const other = await service.create(eventOf(randomUUID(), "203.0.113.8"));
+
+      await service.eraseIpOfUser(userId, {});
+
+      expect(await ipOf(own.id)).toBeNull();
+      expect(await ipOf(other.id)).toBe("203.0.113.8");
+      expect(await pendingIpErasureModel.find().lean()).toEqual([
+        expect.objectContaining({ _id: userId, createdAt: expect.any(Date) }),
+      ]);
+    });
+
+    it("finishes the erasure: clears the ip of an event the first pass did not see, and forgets the erasure", async () => {
+      const { missedEventId } = await erasureWithAnEventItDidNotSee();
+      const other = await service.create(eventOf(randomUUID(), "203.0.113.8"));
+
+      await service.finishIpErasures();
+
+      expect(await ipOf(missedEventId)).toBeNull();
+      expect(await ipOf(other.id)).toBe("203.0.113.8");
+      expect(await pendingIpErasureModel.countDocuments()).toBe(0);
+    });
+
+    it("keeps an erasure that could not be finished, and finishes it with the next run", async () => {
+      const { userId, missedEventId } = await erasureWithAnEventItDidNotSee();
+      vi.spyOn(dppEventModel, "updateMany").mockRejectedValueOnce(new Error("The write failed"));
+
+      await expect(service.finishIpErasures()).rejects.toThrow("The write failed");
+
+      expect(await ipOf(missedEventId)).toBe("203.0.113.7");
+      expect(await pendingIpErasureModel.countDocuments({ _id: userId })).toBe(1);
+      await service.finishIpErasures();
+      expect(await ipOf(missedEventId)).toBeNull();
+      expect(await pendingIpErasureModel.countDocuments()).toBe(0);
+    });
+
+    describe("without the request that deleted the user", () => {
+      afterEach(() => {
+        service.onModuleDestroy();
+        vi.useRealTimers();
+      });
+
+      it("finishes on startup the erasure of a process that died after the commit", async () => {
+        const { missedEventId } = await erasureWithAnEventItDidNotSee();
+
+        await service.onApplicationBootstrap();
+
+        expect(await ipOf(missedEventId)).toBeNull();
+        expect(await pendingIpErasureModel.countDocuments()).toBe(0);
+      });
+
+      it("starts up although an erasure cannot be finished, logs it and tries again while the process runs", async () => {
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+        const logged = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
+        const { userId, missedEventId } = await erasureWithAnEventItDidNotSee();
+        vi.spyOn(dppEventModel, "updateMany").mockRejectedValueOnce(new Error("The write failed"));
+
+        await service.onApplicationBootstrap();
+
+        expect(logged).toHaveBeenCalledTimes(1);
+        expect(await pendingIpErasureModel.countDocuments({ _id: userId })).toBe(1);
+        vi.advanceTimersByTime(IP_ERASURE_RETRY_INTERVAL_MS);
+        // the run the timer started is not awaited by anyone
+        await vi.waitFor(
+          async () => {
+            expect(await pendingIpErasureModel.countDocuments()).toBe(0);
+          },
+          { timeout: 10_000 },
+        );
+        expect(await ipOf(missedEventId)).toBeNull();
+      });
+
+      it("stops trying when the module is closed", async () => {
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+        await service.onApplicationBootstrap();
+
+        service.onModuleDestroy();
+
+        expect(vi.getTimerCount()).toBe(0);
+      });
     });
   });
 

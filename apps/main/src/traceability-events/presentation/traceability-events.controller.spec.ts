@@ -12,6 +12,10 @@ import { AuthGuard } from "../../identity/auth/infrastructure/guards/auth.guard"
 import { OrganizationsModule } from "../../identity/organizations/organizations.module";
 import { UsersModule } from "../../identity/users/users.module";
 import {
+  PendingIpErasureDocument,
+  PendingIpErasureSchema,
+} from "../infrastructure/pending-ip-erasure.document";
+import {
   DppEventSchema,
   TraceabilityEventDocument,
 } from "../infrastructure/traceability-event.document";
@@ -37,6 +41,10 @@ describe("dppEventsController", () => {
           {
             name: TraceabilityEventDocument.name,
             schema: DppEventSchema,
+          },
+          {
+            name: PendingIpErasureDocument.name,
+            schema: PendingIpErasureSchema,
           },
         ]),
         AuthModule,

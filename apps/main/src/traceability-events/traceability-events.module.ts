@@ -2,6 +2,10 @@ import { forwardRef, Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { UsersModule } from "../identity/users/users.module";
 import {
+  PendingIpErasureDocument,
+  PendingIpErasureSchema,
+} from "./infrastructure/pending-ip-erasure.document";
+import {
   DppEventSchema,
   TraceabilityEventDocument,
 } from "./infrastructure/traceability-event.document";
@@ -14,6 +18,10 @@ import { TraceabilityEventsController } from "./presentation/traceability-events
       {
         name: TraceabilityEventDocument.name,
         schema: DppEventSchema,
+      },
+      {
+        name: PendingIpErasureDocument.name,
+        schema: PendingIpErasureSchema,
       },
     ]),
     // UsersModule imports this module to clear the ips of the events of a deleted User

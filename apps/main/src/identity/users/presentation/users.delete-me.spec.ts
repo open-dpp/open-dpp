@@ -20,6 +20,7 @@ import { BetterAuthHelper } from "../../../../test/better-auth-helper";
 import { generateMongoConfig } from "../../../database/config";
 import { TransactionService } from "../../../database/transaction.service";
 import { EmailService } from "../../../email/email.service";
+import { PENDING_IP_ERASURE_COLLECTION } from "../../../traceability-events/infrastructure/pending-ip-erasure.document";
 import { TraceabilityEventDocument } from "../../../traceability-events/infrastructure/traceability-event.document";
 import { TraceabilityEventsService } from "../../../traceability-events/infrastructure/traceability-events.service";
 import { OpenDppEvent } from "../../../traceability-events/modules/open-dpp/domain/open-dpp-event";
@@ -195,6 +196,10 @@ describe("DELETE /users/me", () => {
       traceabilityEventWithIp: await traceabilityEventModel.countDocuments({
         userId,
         ip: { $ne: null },
+      }),
+      // what is left to do for the user after the commit of their deletion
+      pendingIpErasure: await collection(PENDING_IP_ERASURE_COLLECTION).countDocuments({
+        _id: userId,
       }),
     };
   }
@@ -426,6 +431,38 @@ describe("DELETE /users/me", () => {
     expect((await rowsAbout(user.id, userEmail)).traceabilityEventWithIp).toBe(0);
   });
 
+  it("deletes the account although the ips cannot be cleared again after the commit, and clears them later", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    // as above: an event that the deletion's transaction does not see
+    const eraseIpOfUser = traceabilityEventsService.eraseIpOfUser.bind(traceabilityEventsService);
+    vi.spyOn(traceabilityEventsService, "eraseIpOfUser").mockImplementationOnce(
+      async (userId, options) => {
+        await eraseIpOfUser(userId, options);
+        await recordTraceabilityEvent(userId, "203.0.113.7");
+      },
+    );
+    // the pass after the commit fails; a process that dies before it leaves the same behind
+    vi.spyOn(traceabilityEventsService, "finishIpErasures").mockRejectedValueOnce(
+      new Error("The write failed"),
+    );
+
+    const response = await deleteMe(cookie);
+
+    expect(response.status).toBe(204);
+    expect(response.headers["set-cookie"]).toBeDefined();
+    expect(await rowsAbout(user.id, userEmail)).toEqual(
+      expect.objectContaining({ user: 0, traceabilityEventWithIp: 1, pendingIpErasure: 1 }),
+    );
+
+    // what the startup and the timer do, without the request of the deleted User
+    await traceabilityEventsService.finishIpErasures();
+
+    expect(await rowsAbout(user.id, userEmail)).toEqual(
+      expect.objectContaining({ traceabilityEventWithIp: 0, pendingIpErasure: 0 }),
+    );
+  });
+
   it("stores no ip with an event that a request already in flight records after the deletion", async () => {
     const { user, userEmail } = await betterAuthHelper.createUser();
     const cookie = await betterAuthHelper.signAsUser(user.id);
@@ -497,6 +534,7 @@ describe("DELETE /users/me", () => {
       guestAccess: 0,
       apiKey: 2,
       traceabilityEventWithIp: 0,
+      pendingIpErasure: 0,
     });
 
     expect((await deleteMe(cookie)).status).toBe(204);
@@ -513,6 +551,7 @@ describe("DELETE /users/me", () => {
       guestAccess: 0,
       apiKey: 0,
       traceabilityEventWithIp: 0,
+      pendingIpErasure: 0,
     });
   });
 
@@ -550,6 +589,8 @@ describe("DELETE /users/me", () => {
       guestAccess: 2,
       apiKey: 1,
       traceabilityEventWithIp: 1,
+      // stored in the transaction as well: a deletion that fails leaves none
+      pendingIpErasure: 0,
     };
     expect(await rowsAbout(user.id, userEmail)).toEqual(everything);
     // Every step ran in the transaction that fails here. A step that left the transaction's
