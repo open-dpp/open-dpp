@@ -1,13 +1,10 @@
 <script lang="ts" setup>
-import { EnvelopeIcon, XMarkIcon } from "@heroicons/vue/24/outline";
+import { EnvelopeIcon } from "@heroicons/vue/24/outline";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Message from "primevue/message";
-import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { z } from "zod";
-import { useLimitNotification } from "../../composables/limit-notification.ts";
-import apiClient from "../../lib/api-client.ts";
+import { useMemberInvitation } from "../../composables/member-invitation.ts";
 import RingLoader from "../navigation/RingLoader.vue";
 
 const emit = defineEmits<{
@@ -15,60 +12,16 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { notifyIfLimitReached } = useLimitNotification();
-const visible = ref(false);
-const loading = ref(false);
-const errors = ref<Array<string>>([]);
-const success = ref(false);
-const organizationId = ref<string | null>(null);
-const email = ref("");
-const emailError = ref("");
-
-async function inviteUser() {
-  if (!organizationId.value) {
-    return;
-  }
-
-  errors.value = [];
-
-  const emailSchema = z.email();
-  const result = emailSchema.safeParse(email.value);
-
-  if (!result.success) {
-    emailError.value = t("common.form.email.invalid");
-    return;
-  }
-
-  try {
-    loading.value = true;
-    const response = await apiClient.dpp.organizations.inviteUser(
-      email.value,
-      organizationId.value,
-    );
-    loading.value = false;
-    if (response.status === 201) {
-      success.value = true;
-      emit("success");
-      visible.value = false;
-    } else {
-      errors.value.push(t("common.errorOccurred"));
-    }
-  } catch (error) {
-    if (!notifyIfLimitReached(error)) {
-      errors.value.push(t("common.errorOccurred"));
-    }
-    loading.value = false;
-  }
-}
-
-async function openDialog(orgaId: string) {
-  organizationId.value = orgaId;
-  email.value = "";
-  success.value = false;
-  visible.value = true;
-  errors.value = [];
-  emailError.value = "";
-}
+const {
+  visible,
+  loading,
+  errors,
+  success,
+  email,
+  emailError,
+  open: openDialog,
+  invite: inviteUser,
+} = useMemberInvitation(() => emit("success"));
 
 defineExpose({
   openDialog,
