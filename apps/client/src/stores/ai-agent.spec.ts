@@ -65,14 +65,17 @@ describe("useAiAgentStore", () => {
     expect(store.isLastMessagePendingFromBot).toBe(false);
   });
 
-  it("shows the server's message for any other error", () => {
+  it("answers the same when the AI provider rejects the request", () => {
     const store = askQuestion();
 
-    serverSends("limitError", { code: "ERROR", msg: "An error occurred" });
+    serverSends("limitError", {
+      code: "ERROR",
+      msg: 'API error occurred: Status 429\nBody: {"message":"Rate limit exceeded"}',
+    });
 
     expect(lastReply(store)).toEqual({
       sender: Sender.Bot,
-      text: "An error occurred",
+      text: "presentation.chatUnavailable",
       status: MsgStatus.Error,
     });
     expect(store.messages).toHaveLength(2);
