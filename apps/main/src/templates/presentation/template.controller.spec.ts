@@ -18,6 +18,7 @@ import {
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
 import {
@@ -734,6 +735,20 @@ describe("templateController", () => {
         getSpy.mockRestore();
       }
     });
+  });
+
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const template = Template.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(template);
+      return template.id;
+    },
   });
 
   it("/PUT template status", async () => {

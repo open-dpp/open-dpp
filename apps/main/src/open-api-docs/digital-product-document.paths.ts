@@ -62,6 +62,11 @@ import {
   StartDateQueryParamSchema,
   StatusQueryParamSchema,
   TemplateIdQueryParamSchema,
+  CoreVersionQueryParamSchema,
+  ProductGroupQueryParamSchema,
+  ProductGroupVersionQueryParamSchema,
+  ProductSubGroupQueryParamSchema,
+  ProductSubGroupVersionQueryParamSchema,
 } from "../digital-product-document/presentation/digital-product-document-decorators";
 import { HTTPCode } from "./http.codes";
 import { ContentType } from "./content.types";
@@ -653,6 +658,11 @@ function createTemplatePaths() {
           StatusQueryParamSchema,
           StartDateQueryParamSchema,
           EndDateQueryParamSchema,
+          CoreVersionQueryParamSchema,
+          ProductGroupQueryParamSchema,
+          ProductGroupVersionQueryParamSchema,
+          ProductSubGroupQueryParamSchema,
+          ProductSubGroupVersionQueryParamSchema,
           orgaIdHeader,
         ],
         responses: {
@@ -800,6 +810,11 @@ function createPassportPaths() {
           TemplateIdQueryParamSchema,
           StartDateQueryParamSchema,
           EndDateQueryParamSchema,
+          CoreVersionQueryParamSchema,
+          ProductGroupQueryParamSchema,
+          ProductGroupVersionQueryParamSchema,
+          ProductSubGroupQueryParamSchema,
+          ProductSubGroupVersionQueryParamSchema,
           orgaIdHeader,
         ],
         responses: {

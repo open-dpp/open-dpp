@@ -72,3 +72,21 @@ describe("parseGetAllPassportsParams", () => {
     expect(parseGetAllPassportsParams({ pagination: { limit: 5 } })).toEqual({ limit: 5 });
   });
 });
+
+describe("EU semantic marking filter", () => {
+  const filter = {
+    coreVersion: ["1.0.0" as const],
+    productGroup: ["battery" as const],
+    productGroupVersion: ["1.0.0-feb-27" as const],
+    productSubGroup: ["evb" as const, "lmt" as const],
+    productSubGroupVersion: ["0.1.0" as const],
+  };
+
+  it("passes the marking filters through as query params for templates", () => {
+    expect(parseGetAllParams({ filter })).toEqual(filter);
+  });
+
+  it("passes the marking filters through as query params for passports", () => {
+    expect(parseGetAllPassportsParams({ filter })).toEqual(filter);
+  });
+});
