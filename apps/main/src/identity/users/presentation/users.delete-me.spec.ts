@@ -24,6 +24,7 @@ import { TraceabilityEventDocument } from "../../../traceability-events/infrastr
 import { TraceabilityEventsService } from "../../../traceability-events/infrastructure/traceability-events.service";
 import { OpenDppEvent } from "../../../traceability-events/modules/open-dpp/domain/open-dpp-event";
 import { OpenDppEventType } from "../../../traceability-events/modules/open-dpp/domain/open-dpp-event-type.enum";
+import { ApiKeysRepository } from "../../api-keys/infrastructure/api-keys.repository";
 import { AuthModule } from "../../auth/auth.module";
 import { AUTH_BASE_PATH } from "../../auth/auth-base-path";
 import { AUTH } from "../../auth/auth.provider";
@@ -238,6 +239,33 @@ describe("DELETE /users/me", () => {
     const withKey = await request(app.getHttpServer())
       .get("/organizations/member")
       .set("x-api-key", apiKey);
+    expect(withKey.status).toBe(403);
+  });
+
+  it("refuses an api key that was created while the deletion ran", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    // The deletion's transaction has deleted the keys and is not committed yet: the session still
+    // holds for everyone else, and the transaction does not see the key that is created now.
+    const apiKeysRepository = moduleRef.get(ApiKeysRepository, { strict: false });
+    const deleteAllByUserId = apiKeysRepository.deleteAllByUserId.bind(apiKeysRepository);
+    let created: request.Response | undefined;
+    vi.spyOn(apiKeysRepository, "deleteAllByUserId").mockImplementationOnce(
+      async (userId, options) => {
+        await deleteAllByUserId(userId, options);
+        created = await request(app.getHttpServer())
+          .post("/users/me/api-keys")
+          .set("Cookie", cookie)
+          .send({ name: "created during the deletion", expiresInDays: 30 });
+      },
+    );
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    expect(created?.status).toBe(201);
+    const withKey = await request(app.getHttpServer())
+      .get("/users/me")
+      .set("x-api-key", created?.body.key);
     expect(withKey.status).toBe(403);
   });
 

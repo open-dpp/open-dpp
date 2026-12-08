@@ -70,7 +70,7 @@ export class UserDeletionService {
         userId,
         options,
       );
-      // otherwise the keys keep authenticating as the deleted user id
+      // a key that is created while this runs stays, and the AuthGuard refuses it without its User
       await this.apiKeysRepository.deleteAllByUserId(userId, options);
       // the events stay with the user id, which nothing links to a person any more
       await this.traceabilityEventsService.eraseIpOfUser(userId, options);

@@ -112,7 +112,8 @@ export class ApiKeysRepository {
   }
 
   // Not through better-auth: its endpoint deletes one key and needs the session of the key's
-  // owner. This revokes every key of a user inside the caller's transaction.
+  // owner. This revokes every key of a user inside the caller's transaction. That transaction
+  // does not see a key that is created while it runs: the AuthGuard refuses a key without its User.
   async deleteAllByUserId(userId: string, options?: DbSessionOptions): Promise<void> {
     await this.apiKeyModel.deleteMany({ referenceId: idFilter(userId) }, options);
   }
