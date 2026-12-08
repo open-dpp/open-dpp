@@ -6,7 +6,6 @@ import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import { generateMongoConfig } from "../../database/config";
-import { User } from "../../identity/users/domain/user";
 import { UsersRepository } from "../../identity/users/infrastructure/adapters/users.repository";
 import { TraceabilityEventType } from "../domain/traceability-event-type.enum";
 import { TraceabilityEventWrapper } from "../domain/traceability-event-wrapper";
@@ -18,13 +17,8 @@ import { TraceabilityEventsService } from "./traceability-events.service";
 describe("traceabilityEventsService", () => {
   let service: TraceabilityEventsService;
   let dppEventModel: Model<TraceabilityEventDocument>;
-  const existingUser = User.create({
-    email: "user@test.test",
-    firstName: "Ada",
-    lastName: "Lovelace",
-  });
   // the users are another module's: every user exists, unless a test deletes theirs
-  const usersRepository = { findOneById: vi.fn<UsersRepository["findOneById"]>() };
+  const usersRepository = { existsById: vi.fn<UsersRepository["existsById"]>() };
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -57,7 +51,7 @@ describe("traceabilityEventsService", () => {
   });
 
   beforeEach(() => {
-    usersRepository.findOneById.mockReset().mockResolvedValue(existingUser);
+    usersRepository.existsById.mockReset().mockResolvedValue(true);
   });
 
   afterEach(async () => {
@@ -292,7 +286,7 @@ describe("traceabilityEventsService", () => {
 
     it("stores the event without its ip and keeps the user id", async () => {
       const userId = randomUUID();
-      usersRepository.findOneById.mockResolvedValue(null);
+      usersRepository.existsById.mockResolvedValue(false);
 
       const result = await service.create(eventOf(userId, "203.0.113.7"));
 
@@ -306,9 +300,9 @@ describe("traceabilityEventsService", () => {
     it("looks the user up only after the event is stored, so that it sees a deletion that ran meanwhile", async () => {
       const userId = randomUUID();
       let storedAtLookup: number | undefined;
-      usersRepository.findOneById.mockImplementation(async () => {
+      usersRepository.existsById.mockImplementation(async () => {
         storedAtLookup = await dppEventModel.countDocuments({ userId });
-        return null;
+        return false;
       });
 
       await service.create(eventOf(userId, "203.0.113.7"));
@@ -318,7 +312,7 @@ describe("traceabilityEventsService", () => {
 
     it("leaves the ips of the events of other users", async () => {
       const other = await service.create(eventOf(randomUUID(), "203.0.113.8"));
-      usersRepository.findOneById.mockResolvedValue(null);
+      usersRepository.existsById.mockResolvedValue(false);
 
       await service.create(eventOf(randomUUID(), "203.0.113.7"));
 
@@ -330,7 +324,20 @@ describe("traceabilityEventsService", () => {
     it("does not look the user up for an event without an ip", async () => {
       await service.create(eventOf(randomUUID(), null));
 
-      expect(usersRepository.findOneById).not.toHaveBeenCalled();
+      expect(usersRepository.existsById).not.toHaveBeenCalled();
+    });
+
+    it("clears no ip when the lookup of the user fails, and passes the failure on", async () => {
+      const userId = randomUUID();
+      await service.create(eventOf(userId, "203.0.113.8"));
+      usersRepository.existsById.mockRejectedValue(new Error("The read failed"));
+
+      await expect(service.create(eventOf(userId, "203.0.113.7"))).rejects.toThrow(
+        "The read failed",
+      );
+
+      // the user may well exist: both events keep their ip
+      expect(await dppEventModel.countDocuments({ userId, ip: { $ne: null } })).toBe(2);
     });
   });
 

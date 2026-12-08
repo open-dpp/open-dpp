@@ -81,6 +81,9 @@ export class TraceabilityEventsService {
    * while the user existed. The user is looked up after the event is stored, never before. That
    * way either the deletion sees the event, or the event was stored after the deletion's commit
    * and finds no user here.
+   *
+   * A lookup that fails is passed on and clears nothing: a failed query never counts as the
+   * user being gone.
    */
   private async eraseIpIfUserIsGone(event: {
     userId: string | null;
@@ -89,7 +92,7 @@ export class TraceabilityEventsService {
     if (!event.userId || !event.ip) {
       return false;
     }
-    if (await this.usersRepository.findOneById(event.userId)) {
+    if (await this.usersRepository.existsById(event.userId)) {
       return false;
     }
     await this.eraseIpOfUser(event.userId);

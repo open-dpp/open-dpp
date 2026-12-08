@@ -74,6 +74,17 @@ export class UsersRepository {
     }
   }
 
+  /**
+   * Whether the User exists. Unlike `findOneById` it passes a failed query on, for a caller that
+   * acts on the absence of the User: false never stands for a query that failed.
+   */
+  async existsById(id: string): Promise<boolean> {
+    if (!ObjectId.isValid(id)) {
+      return false;
+    }
+    return (await this.userModel.exists({ _id: new ObjectId(id) })) !== null;
+  }
+
   async deleteById(id: string, options?: DbSessionOptions): Promise<void> {
     if (!ObjectId.isValid(id)) {
       return;
