@@ -19,7 +19,9 @@ describe("notification", () => {
     ["addInfoNotification", "info", "notifications.info"],
     ["addWarningNotification", "warn", "notifications.warning"],
   ] as const)("%s shows a %s toast with a translated title", (method, severity, titleKey) => {
-    useNotificationStore()[method]("message");
+    const store = useNotificationStore();
+    store.markToastReady();
+    store[method]("message");
 
     expect(add).toHaveBeenCalledExactlyOnceWith({
       severity,
@@ -30,8 +32,22 @@ describe("notification", () => {
   });
 
   it("uses a custom duration", () => {
-    useNotificationStore().addSuccessNotification("message", { duration: 10000 });
+    const store = useNotificationStore();
+    store.markToastReady();
+    store.addSuccessNotification("message", { duration: 10000 });
 
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ life: 10000 }));
+  });
+
+  it("holds notifications back until the toast is mounted, then shows each once", () => {
+    const store = useNotificationStore();
+    store.addErrorNotification("first");
+    store.addInfoNotification("second");
+    expect(add).not.toHaveBeenCalled();
+
+    store.markToastReady();
+    store.markToastReady();
+
+    expect(add.mock.calls.map(([{ detail }]) => detail)).toEqual(["first", "second"]);
   });
 });

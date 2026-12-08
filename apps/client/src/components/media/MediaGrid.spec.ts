@@ -9,6 +9,7 @@ import Tooltip from "primevue/tooltip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 import { useMediaStore } from "../../stores/media";
+import { useNotificationStore } from "../../stores/notification";
 import {
   eightMediaOnTwoPages,
   FIRST_PAGE,
@@ -74,6 +75,7 @@ describe("MediaGrid", () => {
     vi.resetAllMocks();
     pinia = createPinia();
     setActivePinia(pinia);
+    useNotificationStore().markToastReady();
     mocks.download.mockResolvedValue({ status: 200, data: new Blob(["file"]) });
     URL.createObjectURL = vi.fn(() => "blob:preview");
     URL.revokeObjectURL = vi.fn();

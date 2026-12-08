@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import type { ToastMessageOptions } from "primevue/toast";
 import { useToast } from "primevue/usetoast";
 
 export enum NotificationType {
@@ -39,13 +40,26 @@ export function setNotificationTranslator(translator: Translate) {
 
 export const useNotificationStore = defineStore("notification", () => {
   const toast = useToast();
+  // `<Toast />` drops what it is sent before it mounts, and startup can report errors before that.
+  let isToastReady = false;
+  const pending: ToastMessageOptions[] = [];
+
+  const show = (toastMessage: ToastMessageOptions) => {
+    if (isToastReady) toast.add(toastMessage);
+    else pending.push(toastMessage);
+  };
+
+  const markToastReady = () => {
+    isToastReady = true;
+    pending.splice(0).forEach(show);
+  };
 
   const addNotification = (
     message: string,
     type: NotificationType,
     options?: NotificationOptions,
   ) => {
-    toast.add({
+    show({
       severity: SEVERITY[type],
       summary: translate(TITLE_KEY[type]),
       detail: message,
@@ -67,5 +81,6 @@ export const useNotificationStore = defineStore("notification", () => {
     addSuccessNotification,
     addInfoNotification,
     addWarningNotification,
+    markToastReady,
   };
 });

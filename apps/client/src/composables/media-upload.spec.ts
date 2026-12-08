@@ -9,7 +9,7 @@ import { defineComponent, h } from "vue";
 import { createI18n } from "vue-i18n";
 import MediaModal from "../components/media/MediaModal.vue";
 import { useMediaStore } from "../stores/media";
-import { NotificationType } from "../stores/notification";
+import { NotificationType, useNotificationStore } from "../stores/notification";
 import {
   eightMediaOnTwoPages,
   newestSixMedia,
@@ -131,6 +131,7 @@ describe.each(entryPoints)("uploading in the $name", ({ mountEntryPoint }) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     pinia = createPinia();
     setActivePinia(pinia);
+    useNotificationStore().markToastReady();
     i18n = createTestI18n();
   });
 

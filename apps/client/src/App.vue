@@ -1,10 +1,15 @@
 <script lang="ts" setup>
 import Toast from "primevue/toast";
-import { computed, defineAsyncComponent } from "vue";
+import { computed, defineAsyncComponent, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import SafelistTailwindCss from "./SafelistTailwindCss.vue";
+import { useNotificationStore } from "./stores/notification.ts";
 
 const route = useRoute();
+const notificationStore = useNotificationStore();
+
+// children mount first, so `<Toast />` is listening by now
+onMounted(notificationStore.markToastReady);
 
 const LayoutDefault = defineAsyncComponent(() => import("./layout/Main.vue"));
 const LayoutPresentation = defineAsyncComponent(() => import("./layout/Presentation.vue"));
