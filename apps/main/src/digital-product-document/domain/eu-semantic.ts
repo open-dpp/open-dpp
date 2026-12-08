@@ -27,7 +27,7 @@ const ProductSubGroupSchema = z.strictObject({
 });
 type ProductSubGroup = z.infer<typeof ProductSubGroupSchema>;
 
-const EuSemanticSchema = z.strictObject({
+export const EuSemanticSchema = z.strictObject({
   core: CoreSchema,
   productGroup: ProductGroupSchema,
   productSubGroup: ProductSubGroupSchema.optional(),

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { IDigitalProductDocument } from "../../digital-product-document/domain/digital-product-document";
 import { Environment } from "../../aas/domain/environment";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import { IPersistable } from "../../aas/domain/persistable";
 import {
   archiveDpp,
@@ -44,6 +45,7 @@ export class Template
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
     private lastStatusChange: DigitalProductDocumentStatusChange,
+    public readonly euSemantic: EuSemantic | null,
   ) {}
 
   static create(data: {
@@ -53,6 +55,7 @@ export class Template
     createdAt?: Date;
     updatedAt?: Date;
     lastStatusChange?: DigitalProductDocumentStatusChange;
+    euSemantic?: EuSemantic | null;
   }) {
     const now = DateTime.now();
     return new Template(
@@ -62,6 +65,7 @@ export class Template
       data.createdAt ?? now,
       data.updatedAt ?? now,
       data.lastStatusChange ?? DigitalProductDocumentStatusChange.create({}),
+      data.euSemantic ?? null,
     );
   }
 
@@ -74,6 +78,7 @@ export class Template
       new Date(parsed.createdAt),
       new Date(parsed.updatedAt),
       DigitalProductDocumentStatusChange.fromPlain(parsed.lastStatusChange),
+      parsed.euSemantic ? EuSemantic.create(parsed.euSemantic) : null,
     );
   }
 
@@ -91,6 +96,7 @@ export class Template
       createdAt: this.createdAt.toISOString(),
       updatedAt: this.updatedAt.toISOString(),
       lastStatusChange: this.lastStatusChange.toPlain(),
+      ...(this.euSemantic && { euSemantic: this.euSemantic.toPlain() }),
     };
   }
   getLastStatusChange() {

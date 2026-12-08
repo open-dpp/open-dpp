@@ -6,6 +6,7 @@ import {
 } from "@open-dpp/dto";
 import { IDigitalProductDocument } from "../../digital-product-document/domain/digital-product-document";
 import { Environment } from "../../aas/domain/environment";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import { IPersistable } from "../../aas/domain/persistable";
 import {
   archiveDpp,
@@ -51,6 +52,7 @@ export class Passport
     public readonly updatedAt: Date,
     private lastStatusChange: DigitalProductDocumentStatusChange,
     private editingMode: PassportEditingModeType,
+    public readonly euSemantic: EuSemantic | null,
   ) {}
 
   static create(data: {
@@ -62,6 +64,7 @@ export class Passport
     updatedAt?: Date;
     lastStatusChange?: DigitalProductDocumentStatusChange;
     editingMode?: PassportEditingModeType;
+    euSemantic?: EuSemantic | null;
   }) {
     const now = DateTime.now();
 
@@ -74,6 +77,7 @@ export class Passport
       data.updatedAt ?? now,
       data.lastStatusChange ?? DigitalProductDocumentStatusChange.create({}),
       data.editingMode ?? PassportEditingMode.Full,
+      data.euSemantic ?? null,
     );
   }
 
@@ -88,6 +92,7 @@ export class Passport
       new Date(parsed.updatedAt),
       DigitalProductDocumentStatusChange.fromPlain(parsed.lastStatusChange),
       parsed.editingMode,
+      parsed.euSemantic ? EuSemantic.create(parsed.euSemantic) : null,
     );
   }
 
@@ -107,6 +112,7 @@ export class Passport
       updatedAt: this.updatedAt.toISOString(),
       lastStatusChange: this.lastStatusChange.toPlain(),
       editingMode: this.editingMode,
+      ...(this.euSemantic && { euSemantic: this.euSemantic.toPlain() }),
     };
   }
 

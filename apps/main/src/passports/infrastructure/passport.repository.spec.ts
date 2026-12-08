@@ -13,6 +13,7 @@ import { AasModule } from "../../aas/aas.module";
 import { Environment } from "../../aas/domain/environment";
 
 import { generateMongoConfig } from "../../database/config";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -548,6 +549,77 @@ describe("passportRepository", () => {
 
   it("countByOrganizationId — returns 0 for an organization without passports", async () => {
     expect(await passportRepository.countByOrganizationId(randomUUID())).toBe(0);
+  });
+
+  describe("EU semantic marking", () => {
+    const withSubGroup = {
+      core: { version: "1.0.0" },
+      productGroup: { code: "battery", version: "1.0.0-feb-27" },
+      productSubGroup: { code: "lmt", version: "0.1.0" },
+    };
+    const withoutSubGroup = {
+      core: { version: "1.0.0" },
+      productGroup: { code: "textile", version: "1.0.0" },
+    };
+    const create = (marking?: unknown) =>
+      Passport.create({
+        organizationId: randomUUID(),
+        environment: Environment.create({}),
+        euSemantic: marking ? EuSemantic.fromPlain(marking) : undefined,
+      });
+    const findRaw = (id: string) => PassportDocument.collection.findOne({ _id: id as any });
+
+    it.each([withSubGroup, withoutSubGroup])(
+      "stores and loads exactly the given marking %o",
+      async (marking) => {
+        const passport = create(marking);
+        await passportRepository.save(passport);
+
+        expect((await findRaw(passport.id))?.euSemantic).toStrictEqual(marking);
+        const found = await passportRepository.findOneOrFail(passport.id);
+        expect(found.euSemantic?.toPlain()).toStrictEqual(marking);
+      },
+    );
+
+    it("stores nothing for an unmarked passport", async () => {
+      const passport = create();
+      await passportRepository.save(passport);
+
+      expect(await findRaw(passport.id)).not.toHaveProperty("euSemantic");
+      expect((await passportRepository.findOneOrFail(passport.id)).euSemantic).toBeNull();
+    });
+
+    it("keeps the marking when the passport is saved again", async () => {
+      const passport = create(withSubGroup);
+      await passportRepository.save(passport);
+      const loaded = await passportRepository.findOneOrFail(passport.id);
+      loaded.publish();
+      await passportRepository.save(loaded);
+
+      const found = await passportRepository.findOneOrFail(passport.id);
+      expect(found.euSemantic?.toPlain()).toStrictEqual(withSubGroup);
+    });
+
+    it("loads a passport stored before the marking existed and saves it with the latest version", async () => {
+      const id = randomUUID();
+      const now = new Date();
+      await PassportDocument.collection.insertOne({
+        _id: id as any,
+        _schemaVersion: PassportDocVersion.v1_2_0,
+        templateId: null,
+        organizationId: randomUUID(),
+        environment: { submodels: [], assetAdministrationShells: [], conceptDescriptions: [] },
+        createdAt: now,
+        updatedAt: now,
+        lastStatusChange: { currentStatus: DigitalProductDocumentStatus.Draft },
+      });
+
+      const found = await passportRepository.findOneOrFail(id);
+      expect(found.euSemantic).toBeNull();
+      await passportRepository.save(found);
+
+      expect((await findRaw(id))?._schemaVersion).toEqual(PassportDocVersion.v1_3_0);
+    });
   });
 
   afterAll(async () => {

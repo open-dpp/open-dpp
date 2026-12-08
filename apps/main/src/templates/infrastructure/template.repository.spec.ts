@@ -9,6 +9,7 @@ import { Model, Model as MongooseModel } from "mongoose";
 import { AasModule } from "../../aas/aas.module";
 import { Environment } from "../../aas/domain/environment";
 import { generateMongoConfig } from "../../database/config";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -183,7 +184,7 @@ describe("templateRepository", () => {
 
     const raw = await TemplateDocument.collection.findOne({ _id: template.id as any });
 
-    expect(raw?._schemaVersion).toEqual(TemplateDocVersion.v1_3_0);
+    expect(raw?._schemaVersion).toEqual(TemplateDocVersion.v1_4_0);
     expect(raw).not.toHaveProperty("passportEditingMode");
   });
 
@@ -411,6 +412,76 @@ describe("templateRepository", () => {
         status: [DigitalProductDocumentStatus.Published],
       }),
     ).toEqual([]);
+  });
+
+  describe("EU semantic marking", () => {
+    const withSubGroup = {
+      core: { version: "1.0.0" },
+      productGroup: { code: "battery", version: "1.0.0-feb-27" },
+      productSubGroup: { code: "lmt", version: "0.1.0" },
+    };
+    const withoutSubGroup = {
+      core: { version: "1.0.0" },
+      productGroup: { code: "textile", version: "1.0.0" },
+    };
+    const create = (marking?: unknown) =>
+      Template.create({
+        organizationId: randomUUID(),
+        environment: Environment.create({}),
+        euSemantic: marking ? EuSemantic.fromPlain(marking) : undefined,
+      });
+    const findRaw = (id: string) => TemplateDocument.collection.findOne({ _id: id as any });
+
+    it.each([withSubGroup, withoutSubGroup])(
+      "stores and loads exactly the given marking %o",
+      async (marking) => {
+        const template = create(marking);
+        await templateRepository.save(template);
+
+        expect((await findRaw(template.id))?.euSemantic).toStrictEqual(marking);
+        const found = await templateRepository.findOneOrFail(template.id);
+        expect(found.euSemantic?.toPlain()).toStrictEqual(marking);
+      },
+    );
+
+    it("stores nothing for an unmarked template", async () => {
+      const template = create();
+      await templateRepository.save(template);
+
+      expect(await findRaw(template.id)).not.toHaveProperty("euSemantic");
+      expect((await templateRepository.findOneOrFail(template.id)).euSemantic).toBeNull();
+    });
+
+    it("keeps the marking when the template is saved again", async () => {
+      const template = create(withSubGroup);
+      await templateRepository.save(template);
+      const loaded = await templateRepository.findOneOrFail(template.id);
+      loaded.publish();
+      await templateRepository.save(loaded);
+
+      const found = await templateRepository.findOneOrFail(template.id);
+      expect(found.euSemantic?.toPlain()).toStrictEqual(withSubGroup);
+    });
+
+    it("loads a template stored before the marking existed and saves it with the latest version", async () => {
+      const id = randomUUID();
+      const now = new Date();
+      await TemplateDocument.collection.insertOne({
+        _id: id as any,
+        _schemaVersion: TemplateDocVersion.v1_3_0,
+        organizationId: randomUUID(),
+        environment: { submodels: [], assetAdministrationShells: [], conceptDescriptions: [] },
+        createdAt: now,
+        updatedAt: now,
+        lastStatusChange: { currentStatus: DigitalProductDocumentStatus.Draft },
+      });
+
+      const found = await templateRepository.findOneOrFail(id);
+      expect(found.euSemantic).toBeNull();
+      await templateRepository.save(found);
+
+      expect((await findRaw(id))?._schemaVersion).toEqual(TemplateDocVersion.v1_4_0);
+    });
   });
 
   afterAll(async () => {

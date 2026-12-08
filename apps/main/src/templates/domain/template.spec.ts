@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { Environment } from "../../aas/domain/environment";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -89,5 +90,37 @@ describe("template", () => {
       fromPublished.restore();
       expect(fromPublished.getEditingMode()).toEqual(EditingMode.ReadOnly);
     });
+  });
+});
+
+describe("template EU semantic marking", () => {
+  const marking = {
+    core: { version: "1.0.0" },
+    productGroup: { code: "battery", version: "1.0.0" },
+    productSubGroup: { code: "evb", version: "1.0.0" },
+  };
+
+  it("keeps the marking through plain data", () => {
+    const template = Template.create({
+      organizationId: randomUUID(),
+      environment: Environment.create({}),
+      euSemantic: EuSemantic.fromPlain(marking),
+    });
+
+    const plain = template.toPlain();
+
+    expect(plain.euSemantic).toStrictEqual(marking);
+    expect(Template.fromPlain(plain).euSemantic?.toPlain()).toStrictEqual(marking);
+  });
+
+  it("has no marking unless one is given", () => {
+    const template = Template.create({
+      organizationId: randomUUID(),
+      environment: Environment.create({}),
+    });
+
+    expect(template.euSemantic).toBeNull();
+    expect(template.toPlain()).not.toHaveProperty("euSemantic");
+    expect(Template.fromPlain(template.toPlain()).euSemantic).toBeNull();
   });
 });
