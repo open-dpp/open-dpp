@@ -28,11 +28,36 @@ dayjs.extend(localizedFormat);
 
 const pinia = createPinia();
 
+// Corporate design colors. Text is Dunkelpetrol because the 100 % tones lack contrast on the 25 % ones.
+const DARK_PETROL = "#005F61";
+// The message text is the same on every toast; white would be unreadable on the light backgrounds.
+const TOAST_DETAIL_COLOR = "#000000";
+
+const brandToast = (background: string, accent: string) => ({
+  background,
+  borderColor: accent,
+  color: DARK_PETROL,
+  detailColor: TOAST_DETAIL_COLOR,
+  closeButton: { hoverBackground: accent, focusRing: { color: DARK_PETROL } },
+});
+
 const OpenDppPreset = definePreset(Aura, {
   semantic: {
     primary: {
       500: "#6BAD87",
       600: "#00965E",
+    },
+  },
+  components: {
+    toast: {
+      colorScheme: {
+        light: {
+          success: brandToast("#D3E2D6", "#A2C7AB"), // Grün 25 / 50
+          info: brandToast("#D4E4F3", "#A4C7E5"), // Türkis 25 / 50
+          warn: { detailColor: TOAST_DETAIL_COLOR },
+          error: { detailColor: TOAST_DETAIL_COLOR },
+        },
+      },
     },
   },
 });
