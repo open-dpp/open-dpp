@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LAST_SELECTED_ORGANIZATION_ID_KEY, USER_DELETED_NOTICE_KEY } from "../const.ts";
 import { useIndexStore } from "../stores";
 import { useUserDeletedNotice, useUserDeletion } from "./user-deletion.ts";
@@ -56,11 +56,22 @@ function selectAnOrganization() {
   return indexStore;
 }
 
+/** The browser refuses the storage, e.g. because it is full. */
+function refuseStorage(method: "setItem" | "removeItem") {
+  vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+    throw new DOMException("The storage refused", "QuotaExceededError");
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   localStorage.clear();
   setActivePinia(createPinia());
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("useUserDeletion", () => {
@@ -77,6 +88,35 @@ describe("useUserDeletion", () => {
     expect(indexStore.selectedOrganization).toBeNull();
     expect(localStorage.getItem(LAST_SELECTED_ORGANIZATION_ID_KEY)).toBeNull();
     expect(sessionStorage.getItem(USER_DELETED_NOTICE_KEY)).not.toBeNull();
+  });
+
+  // the User is gone for good by then, and must not stay in an application that still shows them
+  it("loads the sign-in page even when the notice cannot be left for it", async () => {
+    mocks.deleteMe.mockResolvedValue({ status: 204 });
+    const indexStore = selectAnOrganization();
+    refuseStorage("setItem");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const outcome = await useUserDeletion().deleteSelf("secret");
+
+    expect(outcome).toBe("deleted");
+    expect(mocks.navigateTo).toHaveBeenCalledWith("/signin");
+    expect(indexStore.selectedOrganization).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the sign-in page even when the selected organization cannot be forgotten", async () => {
+    mocks.deleteMe.mockResolvedValue({ status: 204 });
+    selectAnOrganization();
+    refuseStorage("removeItem");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const outcome = await useUserDeletion().deleteSelf("secret");
+
+    expect(outcome).toBe("deleted");
+    expect(mocks.navigateTo).toHaveBeenCalledWith("/signin");
+    expect(sessionStorage.getItem(USER_DELETED_NOTICE_KEY)).not.toBeNull();
+    expect(error).toHaveBeenCalledTimes(1);
   });
 
   it.each([

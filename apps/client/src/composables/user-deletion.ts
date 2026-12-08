@@ -29,14 +29,30 @@ export function useUserDeletion() {
       // the password is the only input, and it reached the server non-empty
       return passwordConfirmedChangeFailureOf(error);
     }
-    // the selected organization is remembered across page loads
-    indexStore.selectOrganization(null);
-    sessionStorage.setItem(USER_DELETED_NOTICE_KEY, "true");
+    // The User is gone for good by now, so nothing left to do here may keep the sign-in page from
+    // loading: they would stay in an application that still shows them as signed in.
+    try {
+      // the selected organization is remembered across page loads
+      indexStore.selectOrganization(null);
+    } catch (error) {
+      console.error("Failed to forget the selected organization of the deleted user", error);
+    }
+    leaveUserDeletedNotice();
     navigateTo(SIGN_IN_PATH);
     return "deleted";
   }
 
   return { deleteSelf };
+}
+
+/** Best effort: the sign-in page loads without the notice when the browser refuses to store it. */
+function leaveUserDeletedNotice() {
+  try {
+    sessionStorage.setItem(USER_DELETED_NOTICE_KEY, "true");
+  } catch (error) {
+    // e.g. the storage is full
+    console.warn("Failed to leave the notice of the deletion for the sign-in page", error);
+  }
 }
 
 /** Tells the User once, on the page that loads after their deletion, that their account is gone. */
