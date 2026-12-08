@@ -87,8 +87,6 @@ describe("usersRepo composable", () => {
     const result = await resendMyVerificationEmail();
 
     expect(result).toBe(false);
-    expect(mocks.addErrorNotification).toHaveBeenCalledWith(
-      "user.resendVerificationEmail.error",
-    );
+    expect(mocks.addErrorNotification).toHaveBeenCalledWith("user.resendVerificationEmail.error");
   });
 });

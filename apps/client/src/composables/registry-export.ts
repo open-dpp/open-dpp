@@ -31,10 +31,9 @@ export function useRegistryExport() {
         endDate,
       });
       downloadZip(response.data, `eu-registry-export-${dayjs().format("YYYY-MM-DD")}.zip`);
-      notificationStore.addSuccessNotification(
-        t("passports.registryExport.success"),
-        { duration: 10000 },
-      );
+      notificationStore.addSuccessNotification(t("passports.registryExport.success"), {
+        duration: 10000,
+      });
       return true;
     } catch (error) {
       const message =

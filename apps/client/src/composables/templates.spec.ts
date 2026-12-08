@@ -144,7 +144,9 @@ describe("templates", () => {
 
     await importOfficialTemplates();
 
-    expect(mocks.addWarningNotification).toHaveBeenCalledWith("templates.importOfficialPartialFailure");
+    expect(mocks.addWarningNotification).toHaveBeenCalledWith(
+      "templates.importOfficialPartialFailure",
+    );
   });
 
   it("should show an error notification when the import request itself fails", async () => {
