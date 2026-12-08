@@ -755,6 +755,7 @@
     "label": "Passport | Passports",
     "create": "Create passport",
     "publishConfirm": "Publish this product passport? Once published, it becomes accessible to the public through its permanent link, not only to members of your organization. Its permalinks and product identifiers are then fixed and can no longer be changed or deleted.",
+    "errorCreate": "Failed to create the product passport",
     "errorDelete": "Failed to delete the product passport",
     "errorFetch": "Failed to load the product passport",
     "errorLoading": "We couldn't load this passport. Please try again.",

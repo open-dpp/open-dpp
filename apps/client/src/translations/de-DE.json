@@ -788,6 +788,7 @@
     "create": "Neuen Produktpass erstellen",
     "delete": "Soll der Produktpass wirklich gelöscht werden? Damit ist dieser nicht mehr verfügbar.",
     "publishConfirm": "Diesen Produktpass veröffentlichen? Nach der Veröffentlichung ist er über seinen dauerhaften Link öffentlich zugänglich, nicht nur für Mitglieder deiner Organisation. Seine Permalinks und Produktkennungen sind dann festgelegt und können nicht mehr geändert oder gelöscht werden.",
+    "errorCreate": "Produktpass konnte nicht erstellt werden",
     "errorDelete": "Löschen des Produktpasses fehlgeschlagen",
     "errorFetch": "Produktpass konnte nicht geladen werden",
     "errorLoading": "Dieser Produktpass konnte nicht geladen werden. Bitte erneut versuchen.",
