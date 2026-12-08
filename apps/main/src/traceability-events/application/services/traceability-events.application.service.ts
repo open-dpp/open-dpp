@@ -6,8 +6,16 @@ import { UsersRepository } from "../../../identity/users/infrastructure/adapters
 import { PendingIpErasuresRepository } from "../../infrastructure/pending-ip-erasures.repository";
 import { TraceabilityEventsService } from "../../infrastructure/traceability-events.service";
 
-/** How often a running process tries to finish the ip erasures that are still pending. */
+/** How often a running process runs a pass of the ip erasures that are still pending. */
 export const IP_ERASURE_RETRY_INTERVAL_MS = 5 * 60_000;
+
+/**
+ * How long the ip erasure of a deleted User stays pending. Until then every pass clears the ips
+ * of their events again, for an event that a request already in flight stored meanwhile. This
+ * assumes that no request that was authenticated before a deletion runs longer: it is not
+ * enforced anywhere.
+ */
+export const IP_ERASURE_GRACE_PERIOD_MS = 60 * 60_000;
 
 /** How many events an ip erasure loads and writes in one step. */
 export const IP_ERASURE_BATCH_SIZE = 500;
@@ -30,8 +38,9 @@ export class TraceabilityEventsApplicationService
   ) {}
 
   /**
-   * Finishes the pending ip erasures without the request of a deletion: once now, for a process
-   * that died after the commit of a deletion, and then every few minutes, for a pass that failed.
+   * Runs the passes of the pending ip erasures without the request of a deletion: once now, for a
+   * process that died after the commit of a deletion, and then every few minutes, for a pass that
+   * failed and for an event that was stored after the last pass.
    */
   async onApplicationBootstrap(): Promise<void> {
     await this.retryIpErasures();
@@ -54,7 +63,8 @@ export class TraceabilityEventsApplicationService
    * deletion's commit and finds no User here.
    *
    * A lookup that fails is passed on and clears nothing: a failed query never counts as the
-   * User being gone.
+   * User being gone. If the User is gone, their ip erasure is still pending, and its next pass
+   * clears the ip of this event. The same holds for a process that dies before the lookup.
    */
   async create<T extends TraceabilityEvent>(
     event: TraceabilityEventWrapper<T>,
@@ -76,9 +86,9 @@ export class TraceabilityEventsApplicationService
    * stay, with their user id.
    *
    * The transaction does not see the events that are stored while it runs. Their ips are cleared
-   * by a second pass after the commit, `finishIpErasures`. That pass is stored here as pending,
-   * in the same transaction: it commits with the deletion, so it is still owed when the process
-   * dies right after the commit.
+   * by the passes after the commit, `finishIpErasures`. The erasure is stored here as pending,
+   * in the same transaction: it commits with the deletion, so the passes are still owed when the
+   * process dies right after the commit.
    */
   async eraseIpOfUser(userId: string, options: DbSessionOptions): Promise<void> {
     await this.pendingIpErasuresRepository.add(userId, options);
@@ -86,17 +96,25 @@ export class TraceabilityEventsApplicationService
   }
 
   /**
-   * The second pass of every pending ip erasure: clears the ips once more and then forgets the
-   * erasure. An erasure is pending from the commit of its deletion on, and then the User is
-   * gone, so every event stored later comes without its ip from `create`.
+   * A pass of every pending ip erasure: clears the ips of the User's events once more. An erasure
+   * is pending from the commit of its deletion on, and then the User is gone, so an event stored
+   * later comes without its ip from `create`.
+   *
+   * An erasure is not forgotten after its first pass, because `create` can fail between storing
+   * an event and looking its User up. It is forgotten by the first pass that starts after its
+   * grace period: every event stored before that pass is cleared by it.
    *
    * A pass that fails leaves its erasure pending. Running a pass twice, or in two processes at
    * once, does no harm.
    */
   async finishIpErasures(): Promise<void> {
-    for (const userId of await this.pendingIpErasuresRepository.findAllUserIds()) {
+    // fixed before any ip is cleared: an erasure that is forgotten below got a pass after its end
+    const startedAt = Date.now();
+    for (const { userId, createdAt } of await this.pendingIpErasuresRepository.findAll()) {
       await this.clearIpOfUser(userId);
-      await this.pendingIpErasuresRepository.remove(userId);
+      if (createdAt.getTime() + IP_ERASURE_GRACE_PERIOD_MS <= startedAt) {
+        await this.pendingIpErasuresRepository.remove(userId);
+      }
     }
   }
 
@@ -105,7 +123,7 @@ export class TraceabilityEventsApplicationService
     try {
       await this.finishIpErasures();
     } catch (error) {
-      this.logger.error("Could not finish the pending ip erasures, the next run retries", error);
+      this.logger.error("A pass of the pending ip erasures failed, the next run retries", error);
     }
   }
 

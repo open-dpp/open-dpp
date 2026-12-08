@@ -48,6 +48,7 @@ import { GUEST_ACCESS_COLLECTION } from "../../guest-access/infrastructure/schem
 import { OrganizationsModule } from "../../organizations/organizations.module";
 import { UsersService } from "../application/services/users.service";
 import { UserRole } from "../domain/user-role.enum";
+import { UsersRepository } from "../infrastructure/adapters/users.repository";
 import { UsersModule } from "../users.module";
 
 const PASSWORD = "password1234";
@@ -203,7 +204,7 @@ describe("DELETE /users/me", () => {
         userId,
         ip: { $ne: null },
       }),
-      // what is left to do for the user after the commit of their deletion
+      // what is left to do for the user for a while after the commit of their deletion
       pendingIpErasure: await collection(PENDING_IP_ERASURE_COLLECTION).countDocuments({
         _id: userId,
       }),
@@ -464,9 +465,7 @@ describe("DELETE /users/me", () => {
     // what the startup and the timer do, without the request of the deleted User
     await traceabilityEventsService.finishIpErasures();
 
-    expect(await rowsAbout(user.id, userEmail)).toEqual(
-      expect.objectContaining({ traceabilityEventWithIp: 0, pendingIpErasure: 0 }),
-    );
+    expect((await rowsAbout(user.id, userEmail)).traceabilityEventWithIp).toBe(0);
   });
 
   it("stores no ip with an event that a request already in flight records after the deletion", async () => {
@@ -480,6 +479,25 @@ describe("DELETE /users/me", () => {
     expect(await traceabilityEventModel.findById(recordedAfterwards).lean()).toEqual(
       expect.objectContaining({ userId: user.id, ip: null }),
     );
+    expect((await rowsAbout(user.id, userEmail)).traceabilityEventWithIp).toBe(0);
+  });
+
+  it("clears the ip of such an event later when its request could not look the user up", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    expect((await deleteMe(cookie)).status).toBe(204);
+    // the deletion is complete, its pass after the commit included; the request in flight stores
+    // its event now and then fails to find out that its User is gone
+    const usersRepository = moduleRef.get(UsersRepository, { strict: false });
+    vi.spyOn(usersRepository, "existsById").mockRejectedValueOnce(new Error("The read failed"));
+    await expect(recordTraceabilityEvent(user.id, "203.0.113.7")).rejects.toThrow(
+      "The read failed",
+    );
+    expect((await rowsAbout(user.id, userEmail)).traceabilityEventWithIp).toBe(1);
+
+    // what the timer does, without any request
+    await traceabilityEventsService.finishIpErasures();
+
     expect((await rowsAbout(user.id, userEmail)).traceabilityEventWithIp).toBe(0);
   });
 
@@ -557,7 +575,8 @@ describe("DELETE /users/me", () => {
       guestAccess: 0,
       apiKey: 0,
       traceabilityEventWithIp: 0,
-      pendingIpErasure: 0,
+      // only the user id, which the events keep as well: for an hour the ips are cleared again
+      pendingIpErasure: 1,
     });
   });
 

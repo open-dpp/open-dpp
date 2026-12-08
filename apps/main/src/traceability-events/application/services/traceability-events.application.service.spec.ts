@@ -22,6 +22,7 @@ import {
 import { TraceabilityEventsService } from "../../infrastructure/traceability-events.service";
 import {
   IP_ERASURE_BATCH_SIZE,
+  IP_ERASURE_GRACE_PERIOD_MS,
   IP_ERASURE_RETRY_INTERVAL_MS,
   TraceabilityEventsApplicationService,
 } from "./traceability-events.application.service";
@@ -85,6 +86,7 @@ describe("TraceabilityEventsApplicationService", () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     await dppEventModel.deleteMany({});
     await pendingIpErasureModel.deleteMany({});
   });
@@ -172,7 +174,8 @@ describe("TraceabilityEventsApplicationService", () => {
         "The read failed",
       );
 
-      // the user may well exist: both events keep their ip
+      // the user may well exist: both events keep their ip, also when the erasures run later
+      await service.finishIpErasures();
       expect(await dppEventModel.countDocuments({ userId, ip: { $ne: null } })).toBe(2);
     });
   });
@@ -191,6 +194,11 @@ describe("TraceabilityEventsApplicationService", () => {
 
     function failNextWriteOfEvents() {
       vi.spyOn(eventsRepository, "updateAll").mockRejectedValueOnce(new Error("The write failed"));
+    }
+
+    /** From now on no request that was authenticated before the deletion is running any more. */
+    function endGracePeriod() {
+      vi.setSystemTime(Date.now() + IP_ERASURE_GRACE_PERIOD_MS);
     }
 
     it("clears the ips of the user's events and stores the erasure that is left to finish", async () => {
@@ -247,7 +255,7 @@ describe("TraceabilityEventsApplicationService", () => {
       expect(await pendingIpErasureModel.countDocuments({ _id: userId })).toBe(1);
     });
 
-    it("finishes the erasure: clears the ip of an event the first pass did not see, and forgets the erasure", async () => {
+    it("clears after the commit the ip of an event the first pass did not see", async () => {
       const { missedEventId } = await erasureWithAnEventItDidNotSee();
       const other = await service.create(eventOf(randomUUID(), "203.0.113.8"));
 
@@ -255,11 +263,47 @@ describe("TraceabilityEventsApplicationService", () => {
 
       expect(await ipOf(missedEventId)).toBeNull();
       expect(await ipOf(other.id)).toBe("203.0.113.8");
+    });
+
+    it("clears the ip of an event that is stored after that pass, although the lookup of its user failed", async () => {
+      const userId = randomUUID();
+      await service.eraseIpOfUser(userId, {});
+      await service.finishIpErasures();
+      // a request in flight stores its event only now, and cannot tell that its user is gone
+      usersRepository.existsById.mockRejectedValueOnce(new Error("The read failed"));
+      const event = eventOf(userId, "203.0.113.7");
+      await expect(service.create(event)).rejects.toThrow("The read failed");
+      expect(await ipOf(event.id)).toBe("203.0.113.7");
+
+      await service.finishIpErasures();
+
+      expect(await ipOf(event.id)).toBeNull();
+    });
+
+    it("keeps the erasure pending until its grace period is over", async () => {
+      const before = Date.now();
+      const userId = randomUUID();
+      await service.eraseIpOfUser(userId, {});
+      vi.setSystemTime(before + IP_ERASURE_GRACE_PERIOD_MS - 1);
+
+      await service.finishIpErasures();
+
+      expect(await pendingIpErasureModel.countDocuments({ _id: userId })).toBe(1);
+    });
+
+    it("forgets the erasure with the first pass after its grace period, which clears the ips once more", async () => {
+      const { missedEventId } = await erasureWithAnEventItDidNotSee();
+      endGracePeriod();
+
+      await service.finishIpErasures();
+
+      expect(await ipOf(missedEventId)).toBeNull();
       expect(await pendingIpErasureModel.countDocuments()).toBe(0);
     });
 
-    it("keeps an erasure that could not be finished, and finishes it with the next run", async () => {
+    it("keeps an erasure whose last pass failed, and forgets it with the next run", async () => {
       const { userId, missedEventId } = await erasureWithAnEventItDidNotSee();
+      endGracePeriod();
       failNextWriteOfEvents();
 
       await expect(service.finishIpErasures()).rejects.toThrow("The write failed");
@@ -274,37 +318,34 @@ describe("TraceabilityEventsApplicationService", () => {
     describe("without the request that deleted the user", () => {
       afterEach(() => {
         service.onModuleDestroy();
-        vi.useRealTimers();
       });
 
-      it("finishes on startup the erasure of a process that died after the commit", async () => {
+      it("runs on startup the pass of a process that died after the commit", async () => {
         const { missedEventId } = await erasureWithAnEventItDidNotSee();
 
         await service.onApplicationBootstrap();
 
         expect(await ipOf(missedEventId)).toBeNull();
-        expect(await pendingIpErasureModel.countDocuments()).toBe(0);
       });
 
-      it("starts up although an erasure cannot be finished, logs it and tries again while the process runs", async () => {
+      it("starts up although a pass fails, logs it and tries again while the process runs", async () => {
         vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
         const logged = vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-        const { userId, missedEventId } = await erasureWithAnEventItDidNotSee();
+        const { missedEventId } = await erasureWithAnEventItDidNotSee();
         failNextWriteOfEvents();
 
         await service.onApplicationBootstrap();
 
         expect(logged).toHaveBeenCalledTimes(1);
-        expect(await pendingIpErasureModel.countDocuments({ _id: userId })).toBe(1);
+        expect(await ipOf(missedEventId)).toBe("203.0.113.7");
         vi.advanceTimersByTime(IP_ERASURE_RETRY_INTERVAL_MS);
         // the run the timer started is not awaited by anyone
         await vi.waitFor(
           async () => {
-            expect(await pendingIpErasureModel.countDocuments()).toBe(0);
+            expect(await ipOf(missedEventId)).toBeNull();
           },
           { timeout: 10_000 },
         );
-        expect(await ipOf(missedEventId)).toBeNull();
       });
 
       it("stops trying when the module is closed", async () => {
