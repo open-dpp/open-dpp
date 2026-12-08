@@ -1048,7 +1048,7 @@
   "api": {
     "error": {
       "limit": {
-        "PASSPORT_CREATE_LIMIT": "Model limit of {limit} has been reached.",
+        "PASSPORT_CREATE_LIMIT": "Passport limit of {limit} has been reached.",
         "MEDIA_STORAGE_LIMIT": "Storage limit of {limit} MB has been reached.",
         "AI_TOKEN_QUOTA": "Monthly token limit of {limit} has been reached.",
         "ORGANIZATION_MEMBER_LIMIT": "Team member limit of {limit} has been reached. Remove a member or raise your limit to invite more people."
