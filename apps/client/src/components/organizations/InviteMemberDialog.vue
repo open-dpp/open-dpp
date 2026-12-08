@@ -6,8 +6,8 @@ import Message from "primevue/message";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { z } from "zod";
+import { useLimitNotification } from "../../composables/limit-notification.ts";
 import apiClient from "../../lib/api-client.ts";
-import { handleApiError, LimitError } from "../../lib/api-error-mapping";
 import RingLoader from "../navigation/RingLoader.vue";
 
 const emit = defineEmits<{
@@ -15,6 +15,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { notifyIfLimitReached } = useLimitNotification();
 const visible = ref(false);
 const loading = ref(false);
 const errors = ref<Array<string>>([]);
@@ -53,10 +54,7 @@ async function inviteUser() {
       errors.value.push(t("common.errorOccurred"));
     }
   } catch (error) {
-    const err = handleApiError(error);
-    if (err instanceof LimitError) {
-      errors.value.push(t(`api.error.limit.${err.key}`, { limit: err.limit }));
-    } else {
+    if (!notifyIfLimitReached(error)) {
       errors.value.push(t("common.errorOccurred"));
     }
     loading.value = false;

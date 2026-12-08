@@ -7,10 +7,12 @@ import Select from "primevue/select";
 import { Dialog } from "primevue";
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useLimitNotification } from "../../composables/limit-notification.ts";
 import apiClient from "../../lib/api-client.ts";
 import RingLoader from "../navigation/RingLoader.vue";
 
 const { t } = useI18n();
+const { notifyIfLimitReached } = useLimitNotification();
 const visible = ref(false);
 const loading = ref(false);
 const userEmail = ref<string | null>(null);
@@ -53,7 +55,9 @@ async function inviteToOrganization() {
     success.value = true;
     visible.value = false;
   } catch (error) {
-    errors.value.push(t("organizations.admin.inviteToOrganizationDialog.error"));
+    if (!notifyIfLimitReached(error)) {
+      errors.value.push(t("organizations.admin.inviteToOrganizationDialog.error"));
+    }
   } finally {
     loading.value = false;
   }
