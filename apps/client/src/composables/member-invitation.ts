@@ -33,6 +33,7 @@ export function useMemberInvitation(onSuccess: () => void) {
     }
 
     errors.value = [];
+    emailError.value = "";
 
     if (!z.email().safeParse(email.value).success) {
       emailError.value = t("common.form.email.invalid");

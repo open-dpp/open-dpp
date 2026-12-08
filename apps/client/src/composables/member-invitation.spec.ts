@@ -87,6 +87,17 @@ describe("useMemberInvitation", () => {
     expect(mocks.inviteUser).not.toHaveBeenCalled();
   });
 
+  it("unmarks the email once it is corrected, even if the request then fails", async () => {
+    mocks.inviteUser.mockRejectedValue(new Error("boom"));
+    const { invite, email, emailError } = openedInvitation("not-an-email");
+    await invite();
+
+    email.value = "new@example.com";
+    await invite();
+
+    expect(emailError.value).toBe("");
+  });
+
   it("sends nothing before it was opened for an organization", async () => {
     const { invite, email } = useMemberInvitation(vi.fn());
     email.value = "new@example.com";
