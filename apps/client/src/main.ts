@@ -13,6 +13,7 @@ import apiClient from "./lib/api-client.ts";
 import { router } from "./router";
 import { useIndexStore } from "./stores";
 import { useLanguageStore } from "./stores/language.ts";
+import { setNotificationTranslator } from "./stores/notification.ts";
 import { useOrganizationsStore } from "./stores/organizations";
 import { useUserStore } from "./stores/user.ts";
 import { i18n } from "./translations/i18n.ts";
@@ -50,6 +51,7 @@ const imagePassThrough = {
 async function startApp() {
   const app = createApp(App).use(pinia);
   app.use(i18n);
+  setNotificationTranslator((key) => i18n.global.t(key));
   app.use(PrimeVue, {
     theme: {
       preset: OpenDppPreset,

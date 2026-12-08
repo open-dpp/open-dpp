@@ -5,7 +5,6 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 import { HTTPCode } from "../stores/http-codes.ts";
-import { useNotificationStore } from "../stores/notification.ts";
 import { useTemplates } from "./templates.ts";
 
 const mocks = vi.hoisted(() => {
@@ -14,8 +13,19 @@ const mocks = vi.hoisted(() => {
     fetchTemplates: vi.fn(),
     importOfficial: vi.fn(),
     routerPush: vi.fn(),
+    addSuccessNotification: vi.fn(),
+    addWarningNotification: vi.fn(),
+    addErrorNotification: vi.fn(),
   };
 });
+
+vi.mock("../stores/notification.ts", () => ({
+  useNotificationStore: () => ({
+    addSuccessNotification: mocks.addSuccessNotification,
+    addWarningNotification: mocks.addWarningNotification,
+    addErrorNotification: mocks.addErrorNotification,
+  }),
+}));
 
 vi.mock("../lib/api-client", () => ({
   default: {
@@ -118,11 +128,7 @@ describe("templates", () => {
     await promise;
 
     expect(importingOfficialTemplates.value).toBe(false);
-    const notificationStore = useNotificationStore();
-    expect(notificationStore.notifications).toHaveLength(1);
-    expect(notificationStore.notifications[0]).toEqual(
-      expect.objectContaining({ message: "templates.importOfficialSuccess" }),
-    );
+    expect(mocks.addSuccessNotification).toHaveBeenCalledWith("templates.importOfficialSuccess");
   });
 
   it("should show a warning notification when some official templates fail to import", async () => {
@@ -136,11 +142,7 @@ describe("templates", () => {
 
     await importOfficialTemplates();
 
-    const notificationStore = useNotificationStore();
-    expect(notificationStore.notifications).toHaveLength(1);
-    expect(notificationStore.notifications[0]).toEqual(
-      expect.objectContaining({ message: "templates.importOfficialPartialFailure" }),
-    );
+    expect(mocks.addWarningNotification).toHaveBeenCalledWith("templates.importOfficialPartialFailure");
   });
 
   it("should show an error notification when the import request itself fails", async () => {
@@ -149,10 +151,6 @@ describe("templates", () => {
 
     await importOfficialTemplates();
 
-    const notificationStore = useNotificationStore();
-    expect(notificationStore.notifications).toHaveLength(1);
-    expect(notificationStore.notifications[0]).toEqual(
-      expect.objectContaining({ message: "templates.importOfficialError" }),
-    );
+    expect(mocks.addErrorNotification).toHaveBeenCalledWith("templates.importOfficialError");
   });
 });

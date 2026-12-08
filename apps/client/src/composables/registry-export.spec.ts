@@ -84,8 +84,7 @@ describe("useRegistryExport", () => {
     expect(exporting.value).toBe(false);
     expect(mocks.addSuccessNotification).toHaveBeenCalledWith(
       "passports.registryExport.success",
-      undefined,
-      expect.any(Number),
+      { duration: 10000 },
     );
     expect(mocks.logErrorWithNotification).not.toHaveBeenCalled();
   });

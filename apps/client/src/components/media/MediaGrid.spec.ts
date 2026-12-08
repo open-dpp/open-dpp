@@ -9,7 +9,6 @@ import Tooltip from "primevue/tooltip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 import { useMediaStore } from "../../stores/media";
-import { useNotificationStore } from "../../stores/notification";
 import {
   eightMediaOnTwoPages,
   FIRST_PAGE,
@@ -22,9 +21,12 @@ import enUS from "../../translations/en-US.json";
 import MediaGrid from "./MediaGrid.vue";
 
 const mocks = vi.hoisted(() => ({
+  toastAdd: vi.fn(),
   getMediaInfoByOrganization: vi.fn(),
   download: vi.fn(),
 }));
+
+vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: mocks.toastAdd }) }));
 
 vi.mock("../../lib/api-client", () => ({
   default: { media: { media: mocks } },
@@ -130,7 +132,7 @@ describe("MediaGrid", () => {
 
     await mountGrid();
 
-    expect(useNotificationStore().notifications.map(({ message }) => message)).toEqual([
+    expect(mocks.toastAdd.mock.calls.map(([{ detail }]) => detail)).toEqual([
       "Failed to load media",
     ]);
   });
