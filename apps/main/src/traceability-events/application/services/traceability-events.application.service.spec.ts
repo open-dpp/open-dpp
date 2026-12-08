@@ -283,6 +283,54 @@ describe("TraceabilityEventsApplicationService", () => {
       expect(await pendingIpCheckModel.countDocuments()).toBe(0);
     });
 
+    it("looks a user up and sweeps their events once, however many of their checks are pending", async () => {
+      const userId = randomUUID();
+      const first = await eventWithAnOwedCheck(userId);
+      const second = await eventWithAnOwedCheck(userId);
+      usersRepository.existsById.mockReset().mockResolvedValue(false);
+      const eventsLoaded = vi.spyOn(eventsRepository, "findWithIpByUserId");
+
+      await service.finishIpChecks();
+
+      expect(usersRepository.existsById).toHaveBeenCalledTimes(1);
+      // a sweep starts with the step that has no event to continue after
+      const sweepsStarted = eventsLoaded.mock.calls.filter(
+        ([, page]) => page.afterId === undefined,
+      );
+      expect(sweepsStarted).toHaveLength(1);
+      expect(await ipOf(first.eventId)).toBeNull();
+      expect(await ipOf(second.eventId)).toBeNull();
+      expect(await pendingIpCheckModel.countDocuments()).toBe(0);
+    });
+
+    it("decides for each user by their own lookup", async () => {
+      const deleted = await eventWithAnOwedCheck();
+      const existing = await eventWithAnOwedCheck();
+      usersRepository.existsById.mockImplementation(async (userId) => userId !== deleted.userId);
+
+      await service.finishIpChecks();
+
+      expect(await ipOf(deleted.eventId)).toBeNull();
+      expect(await ipOf(existing.eventId)).toBe("203.0.113.7");
+      expect(await pendingIpCheckModel.countDocuments()).toBe(0);
+    });
+
+    it("keeps every check of a user whose ips cannot be cleared, and finishes them with the next run", async () => {
+      const userId = randomUUID();
+      const first = await eventWithAnOwedCheck(userId);
+      const second = await eventWithAnOwedCheck(userId);
+      usersRepository.existsById.mockResolvedValue(false);
+      vi.spyOn(eventsRepository, "updateAll").mockRejectedValueOnce(new Error("The write failed"));
+
+      await expect(service.finishIpChecks()).rejects.toThrow("The write failed");
+
+      expect(await pendingIpCheckModel.countDocuments({ userId })).toBe(2);
+      await service.finishIpChecks();
+      expect(await ipOf(first.eventId)).toBeNull();
+      expect(await ipOf(second.eventId)).toBeNull();
+      expect(await pendingIpCheckModel.countDocuments()).toBe(0);
+    });
+
     it("keeps the check when create finds no user and cannot clear the ip, and clears it with the next run", async () => {
       usersRepository.existsById.mockResolvedValue(false);
       vi.spyOn(eventsRepository, "updateAll").mockRejectedValueOnce(new Error("The write failed"));

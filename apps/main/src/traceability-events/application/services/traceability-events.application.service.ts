@@ -87,19 +87,22 @@ export class TraceabilityEventsApplicationService
 
   /**
    * Finishes every ip check that `create` left pending: looks the User of the event up again and
-   * clears the ips of their events when there is none. A check is removed only after a lookup
-   * that succeeded. If the User existed then, a later deletion sees the event, which was stored
-   * before the lookup.
+   * clears the ips of their events when there is none. A User with several pending checks is
+   * looked up once, and their events are swept once. The checks are removed only after a lookup
+   * that succeeded, and only those that were loaded before it. If the User existed then, a later
+   * deletion sees their events, which were stored before the lookup.
    *
-   * A lookup that fails leaves its check pending and clears nothing. Running this twice, in two
-   * processes at once, or while `create` still works on the event, does no harm.
+   * A lookup or a sweep that fails leaves the checks of its User pending. Running this twice, in
+   * two processes at once, or while `create` still works on an event, does no harm.
    */
   async finishIpChecks(): Promise<void> {
-    for (const { eventId, userId } of await this.pendingIpChecksRepository.findAll()) {
+    const pendingChecks = await this.pendingIpChecksRepository.findAll();
+    const checksByUserId = Map.groupBy(pendingChecks, (check) => check.userId);
+    for (const [userId, checks] of checksByUserId) {
       if (!(await this.usersRepository.existsById(userId))) {
         await this.clearIpOfUser(userId);
       }
-      await this.pendingIpChecksRepository.remove(eventId);
+      await this.pendingIpChecksRepository.removeAll(checks.map((check) => check.eventId));
     }
   }
 

@@ -41,4 +41,9 @@ export class PendingIpChecksRepository {
   async remove(eventId: string): Promise<void> {
     await this.pendingIpCheckDocument.deleteOne({ _id: { $eq: eventId } });
   }
+
+  /** Removes the checks of these events, and no other check of their Users. */
+  async removeAll(eventIds: string[]): Promise<void> {
+    await this.pendingIpCheckDocument.deleteMany({ _id: { $in: eventIds } });
+  }
 }
