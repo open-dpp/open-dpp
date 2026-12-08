@@ -76,7 +76,8 @@ export const useAiAgentStore = defineStore("socket", () => {
         messages.value.push({
           id: Date.now(),
           sender: Sender.Bot,
-          text: err.msg,
+          // The reader of a passport is not told how much its Organization has consumed
+          text: err.code === "QUOTA_EXCEEDED" ? t("presentation.chatUnavailable") : err.msg,
           status: MsgStatus.Error,
         });
         isLastMessagePendingFromBot.value = false;

@@ -1077,6 +1077,7 @@
     "productpass": "Produktpass",
     "askQuestion": "Stellen Sie Ihre Frage...",
     "answerPending": "Wird verarbeitet...",
+    "chatUnavailable": "Der KI-Chat ist derzeit nicht verfügbar.",
     "aiChatDisclaimer": "Die Antworten werden von einem KI-System erzeugt. Bitte geben Sie keine personenbezogenen Daten ein.",
     "aiChatPrivacyHint": "Mehr dazu in der {privacy}.",
     "loadPassportMediaError": "Laden der Produktbilder fehlgeschlagen.",
