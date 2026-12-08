@@ -387,7 +387,8 @@ describe("DELETE /users/me", () => {
     const { user } = await betterAuthHelper.createUser();
     const cookie = await betterAuthHelper.signAsUser(user.id);
     const ownEvent = await recordTraceabilityEvent(user.id, "203.0.113.7");
-    const otherEvent = await recordTraceabilityEvent(randomUUID(), "203.0.113.8");
+    const { user: otherUser } = await betterAuthHelper.createUser();
+    const otherEvent = await recordTraceabilityEvent(otherUser.id, "203.0.113.8");
     const activity = randomUUID();
     await collection("activities").insertOne({ _id: activity, userId: user.id });
     const event = (id: string) => traceabilityEventModel.findById(id).lean();
@@ -401,6 +402,42 @@ describe("DELETE /users/me", () => {
     expect(await collection("activities").findOne({ _id: activity })).toEqual(
       expect.objectContaining({ userId: user.id }),
     );
+  });
+
+  it("clears the ip of an event that is recorded while the deletion runs", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    // The deletion's transaction has cleared the ips and is not committed yet: the User is still
+    // there for everyone else, and the transaction does not see the event that is recorded now.
+    const eraseIpOfUser = traceabilityEventsService.eraseIpOfUser.bind(traceabilityEventsService);
+    let recordedMeanwhile: string | undefined;
+    vi.spyOn(traceabilityEventsService, "eraseIpOfUser").mockImplementationOnce(
+      async (userId, options) => {
+        await eraseIpOfUser(userId, options);
+        recordedMeanwhile = await recordTraceabilityEvent(userId, "203.0.113.7");
+      },
+    );
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    expect(await traceabilityEventModel.findById(recordedMeanwhile).lean()).toEqual(
+      expect.objectContaining({ userId: user.id, ip: null }),
+    );
+    expect((await rowsAbout(user.id, userEmail)).traceabilityEventWithIp).toBe(0);
+  });
+
+  it("stores no ip with an event that a request already in flight records after the deletion", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    // the request passed the AuthGuard while the User existed and reaches the service only now
+    const recordedAfterwards = await recordTraceabilityEvent(user.id, "203.0.113.7");
+
+    expect(await traceabilityEventModel.findById(recordedAfterwards).lean()).toEqual(
+      expect.objectContaining({ userId: user.id, ip: null }),
+    );
+    expect((await rowsAbout(user.id, userEmail)).traceabilityEventWithIp).toBe(0);
   });
 
   it("deletes the rows that store the user id as a string as well as those that store an ObjectId", async () => {

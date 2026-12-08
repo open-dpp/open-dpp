@@ -1,5 +1,6 @@
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
+import { UsersModule } from "../identity/users/users.module";
 import {
   DppEventSchema,
   TraceabilityEventDocument,
@@ -15,6 +16,8 @@ import { TraceabilityEventsController } from "./presentation/traceability-events
         schema: DppEventSchema,
       },
     ]),
+    // UsersModule imports this module to clear the ips of the events of a deleted User
+    forwardRef(() => UsersModule),
   ],
   providers: [TraceabilityEventsService],
   controllers: [TraceabilityEventsController],

@@ -77,5 +77,8 @@ export class UserDeletionService {
       await this.usersRepository.deleteById(userId, options);
     });
     this.logger.log(`Deleted user ${userId}`);
+    // An event that was stored while the transaction ran still has its ip: the transaction did
+    // not see it, and its request still found the User. Every later event finds none.
+    await this.traceabilityEventsService.eraseIpOfUser(userId);
   }
 }

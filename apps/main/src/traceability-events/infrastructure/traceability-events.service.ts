@@ -4,18 +4,22 @@ import type { TraceabilityEvent } from "../domain/traceability-event";
 import type { TraceabilityEventType_TYPE } from "../domain/traceability-event-type.enum";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
+import { UsersRepository } from "../../identity/users/infrastructure/adapters/users.repository";
 import { TraceabilityEventWrapper } from "../domain/traceability-event-wrapper";
 import { TraceabilityEventDocument } from "./traceability-event.document";
 
 @Injectable()
 export class TraceabilityEventsService {
   private traceabilityEventDocument: Model<TraceabilityEventDocument>;
+  private readonly usersRepository: UsersRepository;
 
   constructor(
     @InjectModel(TraceabilityEventDocument.name)
     traceabilityEventDocument: Model<TraceabilityEventDocument>,
+    usersRepository: UsersRepository,
   ) {
     this.traceabilityEventDocument = traceabilityEventDocument;
+    this.usersRepository = usersRepository;
   }
 
   async create<T extends TraceabilityEvent>(dppEvent: TraceabilityEventWrapper<T>) {
@@ -32,11 +36,12 @@ export class TraceabilityEventsService {
       geolocation: dppEvent.geolocation,
       type: dppEvent.type,
     });
+    const ipErased = await this.eraseIpIfUserIsGone(newTraceabilityEvent);
     return TraceabilityEventWrapper.loadFromDb<T>({
       _id: newTraceabilityEvent.id,
       createdAt: newTraceabilityEvent.createdAt,
       updatedAt: newTraceabilityEvent.updatedAt,
-      ip: newTraceabilityEvent.ip,
+      ip: ipErased ? null : newTraceabilityEvent.ip,
       userId: newTraceabilityEvent.userId,
       itemId: newTraceabilityEvent.itemId,
       chargeId: newTraceabilityEvent.chargeId,
@@ -72,8 +77,31 @@ export class TraceabilityEventsService {
   }
 
   /**
+   * Clears the ip of an event whose user was deleted meanwhile: its request was authenticated
+   * while the user existed. The user is looked up after the event is stored, never before. That
+   * way either the deletion sees the event, or the event was stored after the deletion's commit
+   * and finds no user here.
+   */
+  private async eraseIpIfUserIsGone(event: {
+    userId: string | null;
+    ip: string | null;
+  }): Promise<boolean> {
+    if (!event.userId || !event.ip) {
+      return false;
+    }
+    if (await this.usersRepository.findOneById(event.userId)) {
+      return false;
+    }
+    await this.eraseIpOfUser(event.userId);
+    return true;
+  }
+
+  /**
    * Clears the ip of every event of a user, for the erasure of that user. The events stay, with
    * their user id.
+   *
+   * The deletion of a user calls it twice: in its transaction, and again after the commit for
+   * the events that were stored while the transaction ran, which the transaction does not see.
    */
   async eraseIpOfUser(userId: string, options?: DbSessionOptions): Promise<void> {
     await this.traceabilityEventDocument.updateMany(

@@ -1,11 +1,13 @@
 import type { TestingModule } from "@nestjs/testing";
 import type { Model } from "mongoose";
 import { randomUUID } from "node:crypto";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import { generateMongoConfig } from "../../database/config";
+import { User } from "../../identity/users/domain/user";
+import { UsersRepository } from "../../identity/users/infrastructure/adapters/users.repository";
 import { TraceabilityEventType } from "../domain/traceability-event-type.enum";
 import { TraceabilityEventWrapper } from "../domain/traceability-event-wrapper";
 import { OpenEpcisEvent } from "../modules/openepcis-events/domain/openepcis-event";
@@ -16,6 +18,13 @@ import { TraceabilityEventsService } from "./traceability-events.service";
 describe("traceabilityEventsService", () => {
   let service: TraceabilityEventsService;
   let dppEventModel: Model<TraceabilityEventDocument>;
+  const existingUser = User.create({
+    email: "user@test.test",
+    firstName: "Ada",
+    lastName: "Lovelace",
+  });
+  // the users are another module's: every user exists, unless a test deletes theirs
+  const usersRepository = { findOneById: vi.fn<UsersRepository["findOneById"]>() };
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -35,13 +44,20 @@ describe("traceabilityEventsService", () => {
           },
         ]),
       ],
-      providers: [TraceabilityEventsService],
+      providers: [
+        TraceabilityEventsService,
+        { provide: UsersRepository, useValue: usersRepository },
+      ],
     }).compile();
 
     service = module.get<TraceabilityEventsService>(TraceabilityEventsService);
     dppEventModel = module.get<Model<TraceabilityEventDocument>>(
       getModelToken(TraceabilityEventDocument.name),
     );
+  });
+
+  beforeEach(() => {
+    usersRepository.findOneById.mockReset().mockResolvedValue(existingUser);
   });
 
   afterEach(async () => {
@@ -259,6 +275,62 @@ describe("traceabilityEventsService", () => {
         expect(savedDoc.geolocation).toEqual(geolocation);
         expect(savedDoc.type).toBe(type);
       }
+    });
+  });
+
+  describe("create for a user who was deleted meanwhile", () => {
+    function eventOf(userId: string, ip: string | null) {
+      return TraceabilityEventWrapper.create({
+        userId,
+        ip,
+        itemId: randomUUID(),
+        organizationId: randomUUID(),
+        type: TraceabilityEventType.OPENEPCIS,
+        data: { type: TraceabilityEventType.OPENEPCIS },
+      });
+    }
+
+    it("stores the event without its ip and keeps the user id", async () => {
+      const userId = randomUUID();
+      usersRepository.findOneById.mockResolvedValue(null);
+
+      const result = await service.create(eventOf(userId, "203.0.113.7"));
+
+      expect(result.ip).toBeNull();
+      expect(result.userId).toBe(userId);
+      expect(await dppEventModel.findById(result.id).lean()).toEqual(
+        expect.objectContaining({ userId, ip: null }),
+      );
+    });
+
+    it("looks the user up only after the event is stored, so that it sees a deletion that ran meanwhile", async () => {
+      const userId = randomUUID();
+      let storedAtLookup: number | undefined;
+      usersRepository.findOneById.mockImplementation(async () => {
+        storedAtLookup = await dppEventModel.countDocuments({ userId });
+        return null;
+      });
+
+      await service.create(eventOf(userId, "203.0.113.7"));
+
+      expect(storedAtLookup).toBe(1);
+    });
+
+    it("leaves the ips of the events of other users", async () => {
+      const other = await service.create(eventOf(randomUUID(), "203.0.113.8"));
+      usersRepository.findOneById.mockResolvedValue(null);
+
+      await service.create(eventOf(randomUUID(), "203.0.113.7"));
+
+      expect(await dppEventModel.findById(other.id).lean()).toEqual(
+        expect.objectContaining({ ip: "203.0.113.8" }),
+      );
+    });
+
+    it("does not look the user up for an event without an ip", async () => {
+      await service.create(eventOf(randomUUID(), null));
+
+      expect(usersRepository.findOneById).not.toHaveBeenCalled();
     });
   });
 

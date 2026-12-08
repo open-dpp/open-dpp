@@ -29,7 +29,7 @@ import { UsersController } from "./presentation/users.controller";
     // the modules whose data the deletion of a User removes
     forwardRef(() => GuestAccessModule),
     forwardRef(() => ApiKeysModule),
-    TraceabilityEventsModule,
+    forwardRef(() => TraceabilityEventsModule),
     DatabaseModule,
   ],
   controllers: [UsersController],
