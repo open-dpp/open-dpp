@@ -11,6 +11,7 @@ export * from "./shared/filter.dto";
 export * from "./shared/time.dto";
 export * from "./digital-product-document/digital-product-document.dto";
 export * from "./digital-product-document/editing-mode.dto";
+export * from "./digital-product-document/eu-semantic.dto";
 
 export * from "./api-version.dto";
 export * from "./organizations/invitation.dto";

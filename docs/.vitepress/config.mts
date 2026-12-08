@@ -7,6 +7,8 @@ export default defineConfig({
   description: "Documentation for the open-dpp project.",
   head: [["link", { rel: "icon", href: "/logo.svg" }]],
   ignoreDeadLinks: [/^https?:\/\/localhost/],
+  // Decision records are for contributors and are not part of the published site.
+  srcExclude: ["adr/**"],
   themeConfig: {
     logo: {
       src: "/logo.svg",
