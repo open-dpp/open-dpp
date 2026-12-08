@@ -171,14 +171,19 @@ export class AssetAdministrationShell
    * This will NOT copy the existing submodel references but will create new references to the specified submodels.
    *
    * @param submodels - Array of Submodel instances to be added as references to the copy
+   * @param displayNameSuffix - Optional text appended to every language entry of the display name.
+   *   If the shell has no display name, the trimmed suffix becomes the display name.
    * @returns A new AssetAdministrationShell instance with the same properties but different submodel references
    */
-  copy(submodels: Submodel[]): AssetAdministrationShell {
+  copy(submodels: Submodel[], displayNameSuffix?: string): AssetAdministrationShell {
     const copyId = randomUUID();
     const plain = this.toPlain({ context: { filterSubmodels: submodels } });
     const copy = AssetAdministrationShell.fromPlain({
       ...plain,
       id: copyId,
+      displayName: displayNameSuffix
+        ? appendSuffixToDisplayName(plain.displayName, displayNameSuffix)
+        : plain.displayName,
       assetInformation: {
         ...plain.assetInformation,
         globalAssetId:
@@ -230,4 +235,14 @@ export class AssetAdministrationShell
     const jsonVisitor = new JsonVisitor(options);
     return this.accept(jsonVisitor, options?.context);
   }
+}
+
+function appendSuffixToDisplayName(
+  displayName: Array<{ language: string; text: string }>,
+  suffix: string,
+): Array<{ language: string; text: string }> {
+  if (displayName.length === 0) {
+    return [{ language: "en", text: suffix.trim() }];
+  }
+  return displayName.map((entry) => ({ ...entry, text: `${entry.text}${suffix}` }));
 }

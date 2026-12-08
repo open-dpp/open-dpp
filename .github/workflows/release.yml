@@ -61,12 +61,13 @@ jobs:
           esac
 
           # The files @changesets/read treats as changesets.
-          pending=$(find .changeset -maxdepth 1 -type f -name '*.md' ! -name '.*' ! -iname README.md | wc -l)
+          pending=$(find .changeset -maxdepth 1 -type f -name '*.md' ! -name '.*' ! -iname README.md \
+            ! -name AGENTS.md ! -name CLAUDE.md ! -name GEMINI.md | wc -l)
 
           # changesets/action never publishes while changesets are pending: it
-          # opens the version PR instead, and still reads `publish` to word that
-          # PR's description ("merge this and the packages will be published").
-          # An empty `publish` makes it skip publishing.
+          # opens the version PR instead, and still reads `publish-script` to
+          # word that PR's description ("merge this and the packages will be
+          # published"). An empty `publish-script` makes it skip publishing.
           if [ "$unreleased" = true ] || [ "$pending" -gt 0 ]; then
             publish='pnpm release'
           else
@@ -128,22 +129,24 @@ jobs:
       - name: Create Release Pull Request or Publish
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        # The token comes from the `github-token` input, which defaults to the
+        # workflow token. v2 rejects a GITHUB_TOKEN env var that differs from it.
         with:
-          version: pnpm version-packages
-          publish: ${{ steps.plan.outputs.publish }}
-          title: "chore: version packages"
-          commit: "chore: version packages"
-          # One combined `v<version>` release is created below instead of one
-          # release per published package.
-          createGithubReleases: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm version-packages
+          publish-script: ${{ steps.plan.outputs.publish }}
+          pr-title: "chore: version packages"
+          commit-message: "chore: version packages"
+          # One combined `v<version>` tag and release are created below instead
+          # of one per published package. `changeset publish` still creates the
+          # per-package tags locally; they are not pushed.
+          create-github-releases: false
+          push-git-tags: false
 
       - name: Push repo-wide version tag
         id: version-tag
         if: steps.changesets.outputs.published == 'true'
         env:
-          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.publishedPackages }}
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
         run: |
           set -euo pipefail
           version=$(jq -r '.[0].version' <<< "$PUBLISHED_PACKAGES")

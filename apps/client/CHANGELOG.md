@@ -1,5 +1,75 @@
 # @open-dpp/client
 
+## 7.8.2
+
+### Patch Changes
+
+- [#1375](https://github.com/open-dpp/open-dpp/pull/1375) [`9415855`](https://github.com/open-dpp/open-dpp/commit/9415855a47b062f847c54a6a6181e524a1c28bc5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.0 → ^8.4.1 (dev)
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1368](https://github.com/open-dpp/open-dpp/pull/1368) [`1467e2b`](https://github.com/open-dpp/open-dpp/commit/1467e2be57f4422c0424f59b469901a83d424d3b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue-jsx` ^5.1.6 → ^5.1.7 (dev)
+
+- [#1372](https://github.com/open-dpp/open-dpp/pull/1372) [`aa1f18e`](https://github.com/open-dpp/open-dpp/commit/aa1f18ed39bff667046c5c4d6ebf3202c8da787b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue` ^6.0.11 → ^6.1.1 (dev)
+
+## 7.8.0
+
+### Minor Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`f43f9df`](https://github.com/open-dpp/open-dpp/commit/f43f9df6651959d707aba6d114027a1620cb5c92) Thanks [@florianBieck](https://github.com/florianBieck)! - A file field can be left empty. The create form no longer asks for a file, so a template can define a file field that each passport fills in later.
+  
+  A chosen file can be removed again with the new trash button, in the form and in table cells. The file itself stays in the media library. An emptied file field gets the content type `application/octet-stream`; "Clear row values" now does the same for every file cell of the row.
+
+### Patch Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`01e0659`](https://github.com/open-dpp/open-dpp/commit/01e0659df73198c6181bc302849723cb58d13902) Thanks [@florianBieck](https://github.com/florianBieck)! - The preview of a file keeps the size of the place that shows it. A large image used to stretch its preview, so one tall photo could make a table row or a form field several times as high as the others.
+  
+  This applies wherever a file is previewed: file fields and table cells in the editor, the media details, the organization image, the activity history and the passport view. In the passport view a file field now shows a preview 160 pixels high, with the full image one click away.
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`1b54587`](https://github.com/open-dpp/open-dpp/commit/1b545875ef92e94faa67a611d20e68084775c9e9) Thanks [@florianBieck](https://github.com/florianBieck)! - A table in the editor fits its drawer when its columns do not need more room. The table had a fixed minimum width of 800 pixels, so in the drawer it scrolled to the side whatever it held, and the edit button of a table with a single file column was out of view.
+
+## 7.7.2
+
+### Patch Changes
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primeicons/vue` ^8.0.2 → ^8.1.0
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.5.3 → ^5.6.0
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1342](https://github.com/open-dpp/open-dpp/pull/1342) [`3cda688`](https://github.com/open-dpp/open-dpp/commit/3cda68854ab68702f37ee45c7640005a3a0eb20a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primevue/auto-import-resolver` ^4.5.5 → ^5.0.6 (dev)
+
+- [#1343](https://github.com/open-dpp/open-dpp/pull/1343) [`161b80f`](https://github.com/open-dpp/open-dpp/commit/161b80f003fec5c6280f12134ed093f7cfe8e621) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@testing-library/jest-dom` ^6.9.1 → ^8.0.0 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
 ## 7.6.1
 
 ### Patch Changes

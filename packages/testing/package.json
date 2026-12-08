@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/testing",
-  "version": "7.6.1",
+  "version": "7.8.2",
   "private": true,
   "description": "",
   "license": "ISC",
@@ -31,7 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tsconfig/node-lts": "^24.0.1",
+    "@tsconfig/node-lts": "^26.0.1",
     "@tsconfig/node-ts": "^23.6.5",
     "@types/lodash": "^4.17.28",
     "@types/supertest": "^6.0.3",

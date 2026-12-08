@@ -6,6 +6,7 @@ import {
 } from "@open-dpp/dto";
 import { match, P } from "ts-pattern";
 import { resolveLanguageTexts } from "../../composables/language";
+import { EMPTY_FILE_CONTENT_TYPE } from "../submodel-element.ts";
 
 export interface Column {
   idShort: string;
@@ -94,6 +95,32 @@ export function convertCell(value: Value, context: RowContext) {
       ({ value }) => value,
     )
     .otherwise(() => null);
+}
+
+/**
+ * The fields of a row that can be emptied: all but the cells that open a nested table. Such a
+ * cell holds a row count, not a value of its own.
+ */
+export function clearableFields(fields: string[], rowContext: RowContext): string[] {
+  return fields.filter((field) => columnKindOf(rowContext[field]?.modelType) !== "table");
+}
+
+/** Returns the row with `fields` emptied. */
+export function withEmptyValues(row: Row, fields: string[]): Row {
+  return { ...row, ...Object.fromEntries(fields.map((field) => [field, null])) };
+}
+
+/**
+ * Returns the row context for emptying `fields`: every File cell among them gets the content
+ * type of an empty file, whether it holds a file or not.
+ */
+export function withEmptyFileContentType(rowContext: RowContext, fields: string[]): RowContext {
+  const emptiedFileCells = Object.fromEntries(
+    fields
+      .filter((field) => rowContext[field]?.modelType === AasSubmodelElements.File)
+      .map((field) => [field, { ...rowContext[field], contentType: EMPTY_FILE_CONTENT_TYPE }]),
+  );
+  return { ...rowContext, ...emptiedFileCells };
 }
 
 /** Converts a flat row (dot-notation keys) into the nested request DTO the backend expects. */
