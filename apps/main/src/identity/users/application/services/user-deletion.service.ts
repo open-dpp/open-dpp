@@ -69,13 +69,13 @@ export class UserDeletionService {
     });
     this.logger.log(`Deleted user ${userId}`);
     // An event that was stored while the transaction ran still has its ip: the transaction did
-    // not see it, and its request still found the User. Every later event finds none, and one
-    // that could not look its User up is left to the next pass: the erasure stays pending.
+    // not see it, and its request still found the User. Every later event finds none, and owes
+    // that lookup until it succeeded.
     try {
       await this.traceabilityEventsService.finishIpErasures();
     } catch (error) {
-      // The User is deleted, so the request succeeds. The erasure stays pending and
-      // TraceabilityEventsApplicationService runs its pass again, without this request.
+      // The User is deleted, so the request succeeds. The pass stays pending and
+      // TraceabilityEventsApplicationService runs it again, without this request.
       this.logger.warn(
         `Could not finish the ip erasure of user ${userId} yet, it is retried`,
         error,

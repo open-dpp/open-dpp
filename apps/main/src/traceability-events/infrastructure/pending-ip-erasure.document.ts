@@ -12,9 +12,9 @@ export type PendingIpErasureSchemaVersion_TYPE =
 
 /**
  * The ip erasure of a deleted User that is not finished: the ips of their events have to be
- * cleared again after the commit of the deletion. It is stored in the transaction of the
- * deletion and kept for a grace period after it, so a pass is still owed when the process dies,
- * a pass fails, or a request already in flight stores one more event.
+ * cleared once more after the commit of the deletion. It is stored in the transaction of the
+ * deletion and removed after that pass, so the pass is still owed when the process dies or the
+ * pass fails.
  */
 @Schema({ collection: PENDING_IP_ERASURE_COLLECTION })
 export class PendingIpErasureDocument extends Document {

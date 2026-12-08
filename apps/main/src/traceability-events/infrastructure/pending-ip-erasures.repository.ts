@@ -7,12 +7,6 @@ import {
   PendingIpErasureSchemaVersion,
 } from "./pending-ip-erasure.document";
 
-/** The ip erasure of a deleted User that is not finished, and when their deletion stored it. */
-export interface PendingIpErasure {
-  userId: string;
-  createdAt: Date;
-}
-
 /** The ip erasures of deleted Users that are not finished, each known by the id of its User. */
 @Injectable()
 export class PendingIpErasuresRepository {
@@ -35,11 +29,9 @@ export class PendingIpErasuresRepository {
     );
   }
 
-  async findAll(): Promise<PendingIpErasure[]> {
-    const pending = await this.pendingIpErasureDocument
-      .find({}, { _id: true, createdAt: true })
-      .lean();
-    return pending.map(({ _id, createdAt }) => ({ userId: _id, createdAt }));
+  async findAllUserIds(): Promise<string[]> {
+    const pending = await this.pendingIpErasureDocument.find({}, { _id: true }).lean();
+    return pending.map(({ _id }) => _id);
   }
 
   async remove(userId: string): Promise<void> {

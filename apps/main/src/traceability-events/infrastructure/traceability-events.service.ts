@@ -24,20 +24,28 @@ export class TraceabilityEventsService {
     this.traceabilityEventDocument = traceabilityEventDocument;
   }
 
-  async create<T extends TraceabilityEvent>(dppEvent: TraceabilityEventWrapper<T>) {
-    const newTraceabilityEvent = await this.traceabilityEventDocument.create({
-      _id: dppEvent.id,
-      createdAt: dppEvent.createdAt,
-      updatedAt: new Date(), // Always set updatedAt to current time when creating a new event
-      ip: dppEvent.ip,
-      data: dppEvent.data,
-      userId: dppEvent.userId,
-      itemId: dppEvent.itemId,
-      chargeId: dppEvent.chargeId,
-      organizationId: dppEvent.organizationId,
-      geolocation: dppEvent.geolocation,
-      type: dppEvent.type,
-    });
+  async create<T extends TraceabilityEvent>(
+    dppEvent: TraceabilityEventWrapper<T>,
+    options?: DbSessionOptions,
+  ) {
+    const [newTraceabilityEvent] = await this.traceabilityEventDocument.create(
+      [
+        {
+          _id: dppEvent.id,
+          createdAt: dppEvent.createdAt,
+          updatedAt: new Date(), // Always set updatedAt to current time when creating a new event
+          ip: dppEvent.ip,
+          data: dppEvent.data,
+          userId: dppEvent.userId,
+          itemId: dppEvent.itemId,
+          chargeId: dppEvent.chargeId,
+          organizationId: dppEvent.organizationId,
+          geolocation: dppEvent.geolocation,
+          type: dppEvent.type,
+        },
+      ],
+      { session: options?.session },
+    );
     return TraceabilityEventWrapper.loadFromDb<T>({
       _id: newTraceabilityEvent.id,
       createdAt: newTraceabilityEvent.createdAt,
