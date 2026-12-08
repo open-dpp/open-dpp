@@ -10,6 +10,7 @@ import { InjectConnection } from "@nestjs/mongoose";
 import { DbSessionOptions } from "../../../database/query-options";
 import { TransactionService } from "../../../database/transaction.service";
 import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
 import type { PassportEditingModeType } from "../../../digital-product-document/domain/editing-mode";
 import { Environment } from "../../../aas/domain/environment";
 import { ExpandedEnvironment } from "../../../aas/domain/expanded-environment";
@@ -154,6 +155,7 @@ export class PassportService {
       templateId,
       options,
       template.isPublished() ? PassportEditingMode.DataOnly : PassportEditingMode.Full,
+      template.euSemantic,
     );
   }
 
@@ -167,12 +169,14 @@ export class PassportService {
     templateId?: string,
     options?: DbSessionOptions,
     editingMode?: PassportEditingModeType,
+    euSemantic?: EuSemantic | null,
   ): Promise<Passport> {
     const passport = Passport.create({
       organizationId,
       templateId,
       environment,
       editingMode,
+      euSemantic,
     });
     const upid = passport.createUniqueProductIdentifier();
 
