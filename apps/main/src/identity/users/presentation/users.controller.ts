@@ -16,7 +16,7 @@ import {
 import { Throttle } from "@nestjs/throttler";
 import type {
   CreateUserDto,
-  DeleteAccountDto,
+  DeleteMeDto,
   InvitationResponseDto,
   InvitationStatusDtoType,
   MeDto,
@@ -28,7 +28,7 @@ import type {
 } from "@open-dpp/dto";
 import {
   CreateUserDtoSchema,
-  DeleteAccountDtoSchema,
+  DeleteMeDtoSchema,
   RequestEmailChangeDtoSchema,
   ResendVerificationEmailDtoSchema,
   SetUserRoleDtoSchema,
@@ -51,6 +51,9 @@ import { UsersService } from "../application/services/users.service";
 import { UserRole, UserRoleEnum } from "../domain/user-role.enum";
 import { UserMapper } from "../infrastructure/mappers/user.mapper";
 import { InvitationStatusQueryParam } from "./users.decorators";
+
+/** Tries per user and hour for a change the User confirms with their current password. */
+export const PASSWORD_CONFIRMED_CHANGE_RATE_LIMIT = { limit: 3, ttl: 3600_000 } as const;
 
 @Controller("users")
 export class UsersController {
@@ -98,11 +101,11 @@ export class UsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @SessionOnly()
   @UseGuards(UserOrIpThrottlerGuard)
-  @Throttle({ default: { limit: 3, ttl: 3600_000 } })
+  @Throttle({ default: PASSWORD_CONFIRMED_CHANGE_RATE_LIMIT })
   async deleteMe(
     @AuthSession() session: SessionDomainEntity,
     @Headers() headers: Record<string, string>,
-    @Body(new ZodValidationPipe(DeleteAccountDtoSchema)) body: DeleteAccountDto,
+    @Body(new ZodValidationPipe(DeleteMeDtoSchema)) body: DeleteMeDto,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     await this.userDeletionService.deleteSelf(session.userId, body.password);
@@ -115,7 +118,7 @@ export class UsersController {
   @Post("me/email-change")
   @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(UserOrIpThrottlerGuard)
-  @Throttle({ default: { limit: 3, ttl: 3600_000 } })
+  @Throttle({ default: PASSWORD_CONFIRMED_CHANGE_RATE_LIMIT })
   async requestEmailChange(
     @AuthSession() session: SessionDomainEntity,
     @Headers() headers: Record<string, string>,

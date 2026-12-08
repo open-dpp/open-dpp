@@ -1,6 +1,7 @@
 import type { Auth } from "better-auth";
 import type { DbSessionOptions } from "../../../../database/query-options";
 import type { BetterAuthHeaders } from "../../../auth/domain/better-auth-headers";
+import type { UserIdentity } from "../../../users/domain/user";
 import { Inject, Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import type { Document, Filter } from "mongodb";
@@ -75,17 +76,16 @@ export class InvitationsRepository {
   }
 
   /**
-   * Deletes the invitations a user sent and those addressed to an email, whatever their status.
+   * Deletes the invitations a user sent and those addressed to their email, whatever their status.
    * On the raw collection, like the finders: Mongoose would cast the ObjectId form of an id away.
    */
-  async deleteAllByInviterIdOrEmail(
-    inviterId: string,
-    email: string,
+  async deleteAllSentByOrAddressedTo(
+    user: UserIdentity,
     options?: DbSessionOptions,
   ): Promise<void> {
     // better-auth stores the email of an invitation in lower case
     const filter = {
-      $or: [{ inviterId: idFilter(inviterId) }, { email: { $eq: email.toLowerCase() } }],
+      $or: [{ inviterId: idFilter(user.id) }, { email: { $eq: user.email.toLowerCase() } }],
     };
     await this.invitationModel.collection.deleteMany(filter as Filter<Document>, {
       session: options?.session,

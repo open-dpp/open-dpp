@@ -1,10 +1,15 @@
 <script lang="ts" setup>
 import Toast from "primevue/toast";
-import { computed, defineAsyncComponent } from "vue";
+import { computed, defineAsyncComponent, onMounted } from "vue";
 import { useRoute } from "vue-router";
+import { useUserDeletedNotice } from "./composables/user-deletion.ts";
 import SafelistTailwindCss from "./SafelistTailwindCss.vue";
 
 const route = useRoute();
+const { showOnce: showUserDeletedNoticeOnce } = useUserDeletedNotice();
+
+// here, and not in a page: the Toast below is mounted by now, whatever page has loaded
+onMounted(showUserDeletedNoticeOnce);
 
 const LayoutDefault = defineAsyncComponent(() => import("./layout/Main.vue"));
 const LayoutPresentation = defineAsyncComponent(() => import("./layout/Presentation.vue"));

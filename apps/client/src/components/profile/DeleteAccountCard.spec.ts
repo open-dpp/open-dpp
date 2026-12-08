@@ -6,10 +6,10 @@ import { defineComponent, h } from "vue";
 import { useUserStore } from "../../stores/user.ts";
 import DeleteAccountCard from "./DeleteAccountCard.vue";
 
-const mocks = vi.hoisted(() => ({ deleteAccount: vi.fn() }));
+const mocks = vi.hoisted(() => ({ deleteSelf: vi.fn() }));
 
-vi.mock("../../composables/account-deletion.ts", () => ({
-  useAccountDeletion: () => ({ deleteAccount: mocks.deleteAccount }),
+vi.mock("../../composables/user-deletion.ts", () => ({
+  useUserDeletion: () => ({ deleteSelf: mocks.deleteSelf }),
 }));
 
 vi.mock("vue-i18n", async (importOriginal) => ({
@@ -121,13 +121,13 @@ describe("DeleteAccountCard", () => {
   });
 
   it("deletes the account with the entered password", async () => {
-    mocks.deleteAccount.mockResolvedValue("deleted");
+    mocks.deleteSelf.mockResolvedValue("deleted");
     const wrapper = mountCard();
     await openDialog(wrapper);
 
     await confirmWith(wrapper, "secret");
 
-    expect(mocks.deleteAccount).toHaveBeenCalledWith("secret");
+    expect(mocks.deleteSelf).toHaveBeenCalledWith("secret");
     expect(wrapper.find('[data-test="dialog"]').exists()).toBe(false);
   });
 
@@ -136,7 +136,7 @@ describe("DeleteAccountCard", () => {
     ["rateLimited", "user.deleteAccount.rateLimited"],
     ["failed", "user.deleteAccount.failed"],
   ])("stays open and explains a %s outcome", async (outcome, message) => {
-    mocks.deleteAccount.mockResolvedValue(outcome);
+    mocks.deleteSelf.mockResolvedValue(outcome);
     const wrapper = mountCard();
     await openDialog(wrapper);
 

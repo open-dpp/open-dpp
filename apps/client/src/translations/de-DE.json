@@ -941,7 +941,7 @@
         "dataStays": "Organisationen und Pässe bleiben bestehen.",
         "irreversible": "Das kann nicht rückgängig gemacht werden."
       },
-      "soleOwner": "Organisationen, deren einzige*r Inhaber*in du bist, bleiben ohne Inhaber*in zurück.",
+      "soleOwner": "Organisationen, deren einzige Organisationsadministrator*in du bist, bleiben ohne Organisationsadministrator*in zurück.",
       "lastAdmin": "Wenn du die letzte Administrator*in der Instanz bist, kann niemand die Admin-Seiten öffnen, bis es wieder eine Administrator*in gibt.",
       "password": "Dein Passwort",
       "confirm": "Konto löschen",

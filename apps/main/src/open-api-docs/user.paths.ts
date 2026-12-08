@@ -1,6 +1,6 @@
 import {
   CreateUserDtoSchema,
-  DeleteAccountDtoSchema,
+  DeleteMeDtoSchema,
   InvitationResponseSchema,
   MeDtoSchema,
   RequestEmailChangeDtoSchema,
@@ -85,7 +85,7 @@ export const userPaths = {
       requestBody: {
         required: true,
         content: {
-          [ContentType.JSON]: { schema: DeleteAccountDtoSchema },
+          [ContentType.JSON]: { schema: DeleteMeDtoSchema },
         },
       },
       responses: {

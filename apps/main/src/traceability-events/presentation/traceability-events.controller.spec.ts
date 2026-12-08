@@ -11,10 +11,12 @@ import { AuthModule } from "../../identity/auth/auth.module";
 import { AuthGuard } from "../../identity/auth/infrastructure/guards/auth.guard";
 import { OrganizationsModule } from "../../identity/organizations/organizations.module";
 import { UsersModule } from "../../identity/users/users.module";
+import { TraceabilityEventsApplicationService } from "../application/services/traceability-events.application.service";
 import {
   PendingIpErasureDocument,
   PendingIpErasureSchema,
 } from "../infrastructure/pending-ip-erasure.document";
+import { PendingIpErasuresRepository } from "../infrastructure/pending-ip-erasures.repository";
 import {
   DppEventSchema,
   TraceabilityEventDocument,
@@ -54,6 +56,8 @@ describe("dppEventsController", () => {
       controllers: [TraceabilityEventsController],
       providers: [
         TraceabilityEventsService,
+        PendingIpErasuresRepository,
+        TraceabilityEventsApplicationService,
         {
           provide: APP_GUARD,
           useClass: AuthGuard,

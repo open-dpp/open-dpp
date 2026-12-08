@@ -6,10 +6,8 @@ import InputText from "primevue/inputtext";
 import Message from "primevue/message";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import {
-  type AccountDeletionOutcome,
-  useAccountDeletion,
-} from "../../composables/account-deletion.ts";
+import { useUserDeletion } from "../../composables/user-deletion.ts";
+import type { PasswordConfirmedChangeFailure } from "../../lib/api-error-mapping.ts";
 import { useUserStore } from "../../stores/user.ts";
 
 const CONSEQUENCE_KEYS = [
@@ -19,7 +17,29 @@ const CONSEQUENCE_KEYS = [
   "user.deleteAccount.consequences.irreversible",
 ] as const;
 
-const FAILURE_KEYS: Record<Exclude<AccountDeletionOutcome, "deleted">, string> = {
+/**
+ * Aura fills a danger button with red-500, which white text misses the contrast floor on (3.8:1).
+ * One step down the same ramp clears it: white on red-600 is 4.8:1.
+ */
+const DANGER_FILL_ABOVE_THE_CONTRAST_FLOOR = {
+  colorScheme: {
+    light: {
+      root: {
+        danger: {
+          background: "{red.600}",
+          hoverBackground: "{red.700}",
+          activeBackground: "{red.800}",
+          borderColor: "{red.600}",
+          hoverBorderColor: "{red.700}",
+          activeBorderColor: "{red.800}",
+          focusRing: { color: "{red.600}", shadow: "none" },
+        },
+      },
+    },
+  },
+};
+
+const FAILURE_KEYS: Record<PasswordConfirmedChangeFailure, string> = {
   wrongPassword: "user.deleteAccount.wrongPassword",
   rateLimited: "user.deleteAccount.rateLimited",
   failed: "user.deleteAccount.failed",
@@ -27,7 +47,7 @@ const FAILURE_KEYS: Record<Exclude<AccountDeletionOutcome, "deleted">, string> =
 
 const { t } = useI18n();
 const userStore = useUserStore();
-const { deleteAccount } = useAccountDeletion();
+const { deleteSelf } = useUserDeletion();
 
 const visible = ref(false);
 const password = ref("");
@@ -54,7 +74,7 @@ async function confirmDeletion() {
   deleting.value = true;
   error.value = null;
   try {
-    const outcome = await deleteAccount(password.value);
+    const outcome = await deleteSelf(password.value);
     if (outcome === "deleted") {
       password.value = "";
       visible.value = false;
@@ -150,6 +170,7 @@ async function confirmDeletion() {
           <Button
             type="submit"
             severity="danger"
+            :dt="DANGER_FILL_ABOVE_THE_CONTRAST_FLOOR"
             :icon="deleting ? 'pi pi-spinner pi-spin' : 'pi pi-trash'"
             :label="t('user.deleteAccount.confirm')"
             :aria-busy="deleting"

@@ -3,10 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { EnvService } from "@open-dpp/env";
 import { ValueError } from "@open-dpp/exception";
 import { EmailService } from "../../../../email/email.service";
-import {
-  AccountsService,
-  INCORRECT_PASSWORD_MESSAGE,
-} from "../../../accounts/application/services/accounts.service";
+import { AccountsService } from "../../../accounts/application/services/accounts.service";
 import { AUTH } from "../../../auth/auth.provider";
 import type { BetterAuthHeaders } from "../../../auth/domain/better-auth-headers";
 import { EmailChangeRequest } from "../../domain/email-change-request";
@@ -54,10 +51,7 @@ export class EmailChangeRequestsService {
       throw new ValueError("New email must differ from the current email");
     }
 
-    const passwordValid = await this.accountsService.verifyPassword(user.id, currentPassword);
-    if (!passwordValid) {
-      throw new ValueError(INCORRECT_PASSWORD_MESSAGE);
-    }
+    await this.accountsService.assertCorrectPassword(user.id, currentPassword);
 
     const next = EmailChangeRequest.create({
       userId: user.id,

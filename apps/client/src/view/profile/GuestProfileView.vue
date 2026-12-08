@@ -10,8 +10,8 @@ const { backTarget, goBack, signOut } = useGuestProfile();
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50/50">
-    <header class="border-b border-gray-100 bg-white px-4 py-3 sm:px-8">
+  <div class="bg-surface-recessed/50 min-h-screen">
+    <header class="border-rule border-b bg-white px-4 py-3 sm:px-8">
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-2">
         <Button
           v-if="backTarget"
@@ -32,7 +32,7 @@ const { backTarget, goBack, signOut } = useGuestProfile();
       </div>
     </header>
     <main class="mx-auto max-w-5xl px-4 py-6 sm:px-8" data-testid="guest-profile">
-      <h1 class="mb-4 text-lg font-semibold text-gray-900">{{ t("user.profile") }}</h1>
+      <h1 class="text-ink mb-4 text-lg font-semibold">{{ t("user.profile") }}</h1>
       <ProfileForm />
       <div class="border-rule mt-6 w-full max-w-160 border-t pt-6">
         <DeleteAccountCard />

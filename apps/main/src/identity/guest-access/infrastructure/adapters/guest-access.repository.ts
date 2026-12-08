@@ -7,6 +7,7 @@ import {
   ValueError,
 } from "@open-dpp/exception";
 import { Model } from "mongoose";
+import type { UserIdentity } from "../../../users/domain/user";
 import { GuestAccess } from "../../domain/guest-access";
 import { GuestAccessMapper, GuestAccessPersistence } from "../mappers/guest-access.mapper";
 import {
@@ -141,21 +142,17 @@ export class GuestAccessRepository {
   }
 
   /**
-   * Deletes the accesses a person received: those invited with the email (compared
-   * case-insensitively) and those the user accepted, also under an earlier email. The accesses
-   * the person gave to others are not touched.
+   * Deletes the accesses a user received: those invited with their email (compared
+   * case-insensitively) and those they accepted, also under an earlier email. The accesses
+   * the user gave to others are not touched.
    */
-  async deleteAllByEmailOrAcceptedUserId(
-    email: string,
-    acceptedByUserId: string,
-    options?: DbSessionOptions,
-  ): Promise<void> {
+  async deleteAllReceivedBy(user: UserIdentity, options?: DbSessionOptions): Promise<void> {
     await this.model
       .deleteMany(
         {
           $or: [
-            { email: { $eq: email.trim().toLowerCase() } },
-            { acceptedByUserId: { $eq: acceptedByUserId } },
+            { email: { $eq: user.email.trim().toLowerCase() } },
+            { acceptedByUserId: { $eq: user.id } },
           ],
         },
         options,

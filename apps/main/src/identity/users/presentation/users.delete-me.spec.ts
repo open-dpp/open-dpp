@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { inspect } from "node:util";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { INestApplication } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getConnectionToken, getModelToken, MongooseModule } from "@nestjs/mongoose";
@@ -22,7 +24,7 @@ import { TransactionService } from "../../../database/transaction.service";
 import { EmailService } from "../../../email/email.service";
 import { PENDING_IP_ERASURE_COLLECTION } from "../../../traceability-events/infrastructure/pending-ip-erasure.document";
 import { TraceabilityEventDocument } from "../../../traceability-events/infrastructure/traceability-event.document";
-import { TraceabilityEventsService } from "../../../traceability-events/infrastructure/traceability-events.service";
+import { TraceabilityEventsApplicationService } from "../../../traceability-events/application/services/traceability-events.application.service";
 import { OpenDppEvent } from "../../../traceability-events/modules/open-dpp/domain/open-dpp-event";
 import { OpenDppEventType } from "../../../traceability-events/modules/open-dpp/domain/open-dpp-event-type.enum";
 import { ApiKeysRepository } from "../../api-keys/infrastructure/api-keys.repository";
@@ -50,6 +52,8 @@ import { UsersModule } from "../users.module";
 
 const PASSWORD = "password1234";
 
+const LOG_LEVELS = ["log", "warn", "error", "debug", "verbose", "fatal"] as const;
+
 describe("DELETE /users/me", () => {
   let app: INestApplication;
   let moduleRef: TestingModule;
@@ -57,7 +61,7 @@ describe("DELETE /users/me", () => {
   let connection: Connection;
   let guestAccessRepository: GuestAccessRepository;
   let emailChangeRequestsRepository: EmailChangeRequestsRepository;
-  let traceabilityEventsService: TraceabilityEventsService;
+  let traceabilityEventsService: TraceabilityEventsApplicationService;
   let traceabilityEventModel: Model<TraceabilityEventDocument>;
   const betterAuthHelper = new BetterAuthHelper();
 
@@ -88,7 +92,9 @@ describe("DELETE /users/me", () => {
     // the modules that own the data, to seed and read it the way the app does
     guestAccessRepository = moduleRef.get(GuestAccessRepository, { strict: false });
     emailChangeRequestsRepository = moduleRef.get(EmailChangeRequestsRepository, { strict: false });
-    traceabilityEventsService = moduleRef.get(TraceabilityEventsService, { strict: false });
+    traceabilityEventsService = moduleRef.get(TraceabilityEventsApplicationService, {
+      strict: false,
+    });
     traceabilityEventModel = moduleRef.get(getModelToken(TraceabilityEventDocument.name), {
       strict: false,
     });
@@ -609,6 +615,28 @@ describe("DELETE /users/me", () => {
     expect(await rowsAbout(user.id, userEmail)).toEqual(everything);
     const me = await request(app.getHttpServer()).get("/users/me").set("Cookie", cookie);
     expect(me.status).toBe(200);
+  });
+
+  it("records the deletion in one server log line with the user id and without the email, and sends no mail and writes no activity", async () => {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const emailService = moduleRef.get(EmailService, { strict: false });
+    // the sign-up may have sent a mail: only what the deletion sends counts
+    vi.mocked(emailService.send).mockClear();
+    const activitiesBefore = await collection("activities").countDocuments();
+    const loggers = LOG_LEVELS.map((level) => vi.spyOn(Logger.prototype, level));
+
+    const response = await deleteMe(cookie);
+    const logged = loggers.flatMap((logger) => logger.mock.calls.map((line) => inspect(line)));
+    loggers.forEach((logger) => logger.mockRestore());
+
+    expect(response.status).toBe(204);
+    expect(logged.filter((line) => line.includes(user.id))).toEqual([
+      inspect([`Deleted user ${user.id}`]),
+    ]);
+    expect(logged.join("\n")).not.toContain(userEmail);
+    expect(emailService.send).not.toHaveBeenCalled();
+    expect(await collection("activities").countDocuments()).toBe(activitiesBefore);
   });
 
   it("lets the last instance admin delete their account", async () => {

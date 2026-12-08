@@ -1,11 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { ValueError } from "@open-dpp/exception";
 import { TransactionService } from "../../../../database/transaction.service";
-import { TraceabilityEventsService } from "../../../../traceability-events/infrastructure/traceability-events.service";
-import {
-  AccountsService,
-  INCORRECT_PASSWORD_MESSAGE,
-} from "../../../accounts/application/services/accounts.service";
+import { TraceabilityEventsApplicationService } from "../../../../traceability-events/application/services/traceability-events.application.service";
+import { AccountsService } from "../../../accounts/application/services/accounts.service";
 import { AccountsRepository } from "../../../accounts/infrastructure/adapters/accounts.repository";
 import { ApiKeysRepository } from "../../../api-keys/infrastructure/api-keys.repository";
 import { SessionsRepository } from "../../../auth/infrastructure/adapters/sessions.repository";
@@ -34,14 +30,12 @@ export class UserDeletionService {
     private readonly invitationsRepository: InvitationsRepository,
     private readonly guestAccessRepository: GuestAccessRepository,
     private readonly apiKeysRepository: ApiKeysRepository,
-    private readonly traceabilityEventsService: TraceabilityEventsService,
+    private readonly traceabilityEventsService: TraceabilityEventsApplicationService,
   ) {}
 
   /** A User deletes themselves and confirms it with their password. */
   async deleteSelf(userId: string, password: string): Promise<void> {
-    if (!(await this.accountsService.verifyPassword(userId, password))) {
-      throw new ValueError(INCORRECT_PASSWORD_MESSAGE);
-    }
+    await this.accountsService.assertCorrectPassword(userId, password);
     await this.delete(userId);
   }
 
@@ -63,13 +57,9 @@ export class UserDeletionService {
       await this.verificationsRepository.deleteAllByUserId(userId, options);
       // the organizations stay, even without an owner or any member
       await this.membersRepository.deleteAllByUserId(userId, options);
-      await this.invitationsRepository.deleteAllByInviterIdOrEmail(userId, user.email, options);
+      await this.invitationsRepository.deleteAllSentByOrAddressedTo(user, options);
       // the access the user gave to other people stays theirs
-      await this.guestAccessRepository.deleteAllByEmailOrAcceptedUserId(
-        user.email,
-        userId,
-        options,
-      );
+      await this.guestAccessRepository.deleteAllReceivedBy(user, options);
       // a key that is created while this runs stays, and the AuthGuard refuses it without its User
       await this.apiKeysRepository.deleteAllByUserId(userId, options);
       // the events stay with the user id, which nothing links to a person any more; this also
@@ -84,7 +74,7 @@ export class UserDeletionService {
       await this.traceabilityEventsService.finishIpErasures();
     } catch (error) {
       // The User is deleted, so the request succeeds. The pass stays pending and
-      // TraceabilityEventsService runs it again, without this request.
+      // TraceabilityEventsApplicationService runs it again, without this request.
       this.logger.warn(
         `Could not finish the ip erasure of user ${userId} yet, it is retried`,
         error,
