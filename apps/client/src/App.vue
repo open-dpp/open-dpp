@@ -2,14 +2,20 @@
 import Toast from "primevue/toast";
 import { computed, defineAsyncComponent, onMounted } from "vue";
 import { useRoute } from "vue-router";
+import { useUserDeletedNotice } from "./composables/user-deletion.ts";
 import SafelistTailwindCss from "./SafelistTailwindCss.vue";
 import { useNotificationStore } from "./stores/notification.ts";
 
 const route = useRoute();
 const notificationStore = useNotificationStore();
+const { showOnce: showUserDeletedNoticeOnce } = useUserDeletedNotice();
 
-// children mount first, so `<Toast />` is listening by now
-onMounted(notificationStore.markToastReady);
+// here, and not in a page: children mount first, so `<Toast />` is listening by now, whatever
+// page has loaded
+onMounted(() => {
+  notificationStore.markToastReady();
+  showUserDeletedNoticeOnce();
+});
 
 const LayoutDefault = defineAsyncComponent(() => import("./layout/Main.vue"));
 const LayoutPresentation = defineAsyncComponent(() => import("./layout/Presentation.vue"));

@@ -304,6 +304,8 @@ The **id token** (`aud` = client id) carries `iss`, `sub`, `nonce`, `iat`, `exp`
 
 `GET {issuer}/oauth2/userinfo` with `Authorization: Bearer <access token>` returns `sub` and the same scope-gated claims: with `profile` `name`, `given_name`, `family_name` and `locale` (and `picture` when set), with `email` `email` and `email_verified`.
 
+When a User deletes their open-dpp account, open-dpp erases its own records of them, including their refresh tokens, but the email and name the Trusted Client copied from the id token or userinfo stay with it, so the Trusted Client must erase its own copy.
+
 #### 4. Refresh, revoke, logout
 
 ```http
@@ -342,7 +344,7 @@ Authorization: Bearer <access token>
 The request runs **as the User**, with the User's own memberships and roles; nothing is granted that the User could not do in the browser.
 
 - A missing, expired, opaque or otherwise invalid bearer token is refused with `401 { "code": "UNAUTHORIZED", "message": "Invalid or expired access token" }` on every endpoint that requires a signed-in User. Refresh (step 4) and retry.
-- Endpoints that require a browser session, today the User's own API-key management under `/api/v2/users/me/api-keys`, refuse the token with `403 This endpoint requires a browser session`.
+- Endpoints that require a browser session, today the User's own API-key management under `/api/v2/users/me/api-keys` and the deletion of the User's account (`DELETE /api/v2/users/me`), refuse the token with `403 This endpoint requires a browser session`.
 - Organization-scoped endpoints take the organization in the `x-open-dpp-organization-id` header; the User must be a Member of it (`403` otherwise).
 
 The endpoints a Trusted Client typically needs:

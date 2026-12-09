@@ -164,6 +164,27 @@ describe("UsersRepository", () => {
     });
   });
 
+  describe("existsById", () => {
+    it("is true for a user that exists", async () => {
+      const seeded = await seedUser();
+
+      expect(await repository.existsById(seeded.id)).toBe(true);
+    });
+
+    it("is false for an id that is no ObjectId and for one that no user has", async () => {
+      expect(await repository.existsById("invalid-id")).toBe(false);
+      expect(await repository.existsById(new ObjectId().toString())).toBe(false);
+    });
+
+    it("passes a failed query on instead of reporting the user as missing", async () => {
+      const seeded = await seedUser();
+      const userModel = module.get<Model<UserSchema>>(getModelToken(UserSchema.name));
+      vi.spyOn(userModel, "exists").mockRejectedValueOnce(new Error("The read failed"));
+
+      await expect(repository.existsById(seeded.id)).rejects.toThrow("The read failed");
+    });
+  });
+
   describe("findOneByEmail", () => {
     it("returns the user by email", async () => {
       const seeded = await seedUser();

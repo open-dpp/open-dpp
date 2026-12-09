@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { AuthModule } from "../auth/auth.module";
 import { ApiKeysService } from "./application/services/api-keys.service";
@@ -9,9 +9,11 @@ import { ApiKeysController } from "./presentation/api-keys.controller";
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: ApiKeyDoc.name, schema: ApiKeySchema }]),
-    AuthModule,
+    // UsersModule imports this module to delete the api keys of a User
+    forwardRef(() => AuthModule),
   ],
   controllers: [ApiKeysController],
   providers: [ApiKeysService, ApiKeysRepository],
+  exports: [ApiKeysRepository],
 })
 export class ApiKeysModule {}
