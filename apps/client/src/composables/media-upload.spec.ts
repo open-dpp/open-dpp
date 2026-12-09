@@ -240,7 +240,7 @@ describe.each(entryPoints)("uploading in the $name", ({ mountEntryPoint }) => {
     expect(shownMessages(NotificationType.ERROR)).toEqual([i18n.global.t("file.uploadError")]);
   });
 
-  it("shows the quota message when the storage limit is reached", async () => {
+  it("warns, without an upload error, when the storage limit is reached", async () => {
     mocks.uploadGeneralMedia.mockRejectedValue(
       apiError(429, { key: "MEDIA_STORAGE_LIMIT", limit: 100, used: 100 }),
     );
@@ -248,9 +248,11 @@ describe.each(entryPoints)("uploading in the $name", ({ mountEntryPoint }) => {
 
     await selectFile(wrapper, [svg]);
 
-    expect(shownMessages(NotificationType.ERROR)).toEqual([
+    expect(shownMessages(NotificationType.WARNING)).toEqual([
       i18n.global.t("api.error.limit.MEDIA_STORAGE_LIMIT", { limit: 100 }),
     ]);
+    expect(shownMessages(NotificationType.ERROR)).toEqual([]);
+    expect(shownMessages(NotificationType.SUCCESS)).toEqual([]);
   });
 
   it("uploads nothing when the selection is empty", async () => {
