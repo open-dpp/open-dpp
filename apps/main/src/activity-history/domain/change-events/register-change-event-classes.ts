@@ -5,7 +5,11 @@ import { registerChangeEvent } from "./change-event-registry";
 import { SubmodelElementAdded } from "./submodel-element-added";
 import { SubmodelElementDeleted } from "./submodel-element-deleted";
 import { SubmodelReferenceAdded } from "./submodel-reference-added";
-import { DescriptionChanged, DisplayNameChanged } from "./language-text-collection-changed";
+import {
+  DescriptionChanged,
+  DisplayNameChanged,
+  MultiLanguagePropertyValueChanged,
+} from "./language-text-collection-changed";
 import { FileValueChanged } from "./file-value-changed";
 import { PolicyDeleted } from "./policy-deleted";
 import { PolicyAdded } from "./policy-added";
@@ -38,6 +42,10 @@ export function registerChangeEventClasses(): void {
   registerChangeEvent(ChangeEventTypes.SubmodelDeleted, SubmodelDeleted);
   registerChangeEvent(ChangeEventTypes.PropertyValueChanged, PropertyValueChanged);
   registerChangeEvent(ChangeEventTypes.FileValueChanged, FileValueChanged);
+  registerChangeEvent(
+    ChangeEventTypes.MultiLanguagePropertyValueChanged,
+    MultiLanguagePropertyValueChanged,
+  );
   registerChangeEvent(ChangeEventTypes.DisplayNameChanged, DisplayNameChanged);
   registerChangeEvent(ChangeEventTypes.DescriptionChanged, DescriptionChanged);
   registerChangeEvent(ChangeEventTypes.RowAdded, RowAdded);
