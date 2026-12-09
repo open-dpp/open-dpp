@@ -20,6 +20,7 @@ import type { AasEditorProps, IAasEditor } from "./aas-editor.ts";
 import { useAasEditor } from "./aas-editor.ts";
 import {
   allPermissionsPlainAllow,
+  propertyOutputPlainFactory,
   securityPlainFactory,
   submodelCarbonFootprintPlainFactory,
   submodelDesignOfProductPlainFactory,
@@ -448,6 +449,7 @@ describe("aasEditor composable", () => {
           SubmodelElementCollectionJsonSchema.parse(submodel1.submodelElements[0]).value[0],
         ).value[0],
         type: "aasEditor.textField",
+        value: "Fabrikvordenker:in ER28-0652",
         actions: actionsOfLeaveNode,
       },
     };
@@ -495,6 +497,101 @@ describe("aasEditor composable", () => {
       },
     };
     expect(withoutChildren(actualListProp)).toEqual(expectedListProp);
+  });
+
+  describe("display value of tree nodes", () => {
+    const property = (idShort: string, valueType: string, value: string | null) => ({
+      ...propertyOutputPlainFactory.build({ idShort, value }),
+      modelType: AasSubmodelElements.Property,
+      valueType,
+    });
+
+    const collection = (idShort: string, value: unknown[]) => ({
+      ...SubmodelElementCollectionJsonSchema.parse({
+        modelType: AasSubmodelElements.SubmodelElementCollection,
+        idShort,
+        value,
+      }),
+      modelType: AasSubmodelElements.SubmodelElementCollection,
+    });
+
+    async function initWithElements(
+      elementsOfReadableSubmodel: unknown[],
+      elementsOfUnreadableSubmodel: unknown[] = [],
+    ) {
+      const readable = { ...submodel1, submodelElements: elementsOfReadableSubmodel };
+      const unreadable = { ...submodel2, submodelElements: elementsOfUnreadableSubmodel };
+      mocks.getSubmodels.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [readable, unreadable] },
+        status: HTTPCode.OK,
+      });
+      mocks.getShells.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [assetAdministrationShell1] },
+        status: HTTPCode.OK,
+      });
+      mocks.asSubject.mockReturnValue({
+        userRole: UserRoleDto.USER,
+        memberRole: MemberRoleDto.MEMBER,
+      });
+      const editor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+      });
+      await editor.init();
+      return editor;
+    }
+
+    it("formats the value of a property like the table editor does", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("Text", DataTypeDef.String, "Hello"),
+        property("Number", DataTypeDef.Double, "1234.5"),
+        property("Flag", DataTypeDef.Boolean, "true"),
+      ]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Text`)?.data.value).toBe("Hello");
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Number`)?.data.value).toBe("1,234.5");
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Flag`)?.data.value).toBe("true");
+    });
+
+    it("shows the value of a property nested in a collection", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        collection("Group", [property("Nested", DataTypeDef.String, "deep")]),
+      ]);
+
+      expect(findTreeNodeByKey("Group.Nested")?.data.value).toBe("deep");
+    });
+
+    it("shows nothing for a property without a value", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("Empty", DataTypeDef.String, null),
+      ]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Empty`)?.data.value).toBeUndefined();
+    });
+
+    it("shows nothing for elements that are not properties", async () => {
+      const { findTreeNodeByKey, submodels } = await initWithElements([
+        collection("Group", []),
+      ]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Group`)?.data.value).toBeUndefined();
+      expect(submodels.value[0].data.value).toBeUndefined();
+    });
+
+    it("shows nothing for a property the user is not allowed to read", async () => {
+      const { findTreeNodeByKey } = await initWithElements(
+        [],
+        [property("Secret", DataTypeDef.String, "classified")],
+      );
+
+      expect(findTreeNodeByKey(`${submodel2.idShort}.Secret`)?.data.value).toBeUndefined();
+    });
   });
 
   it("hides structural actions (create/delete) but keeps edit reachable when isEditingRestrictedToData is true", async () => {
