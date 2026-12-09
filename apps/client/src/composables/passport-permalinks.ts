@@ -3,9 +3,8 @@ import { type MaybeRefOrGetter, toValue } from "vue";
 import { useI18n } from "vue-i18n";
 import apiClient from "../lib/api-client";
 import { useErrorHandlingStore } from "../stores/error.handling";
-import { LOAD_ALL_LIMIT } from "./pagination";
 
-/** All permalinks of a passport, newest first. */
+/** The newest permalinks of a passport, as many as the API returns by default, newest first. */
 export function usePassportPermalinks(passportId: MaybeRefOrGetter<string>) {
   const { t } = useI18n();
   const errorHandlingStore = useErrorHandlingStore();
@@ -18,9 +17,7 @@ export function usePassportPermalinks(passportId: MaybeRefOrGetter<string>) {
     execute,
   } = useAsyncState(
     async () => {
-      const { data } = await apiClient.dpp.passports.getPermalinks(toValue(passportId), {
-        limit: LOAD_ALL_LIMIT,
-      });
+      const { data } = await apiClient.dpp.passports.getPermalinks(toValue(passportId));
       return data.result;
     },
     [],

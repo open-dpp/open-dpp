@@ -5,19 +5,17 @@ import type {
 import { type MaybeRefOrGetter, ref, toValue } from "vue";
 
 import apiClient from "../lib/api-client.ts";
-import { LOAD_ALL_LIMIT } from "./pagination.ts";
 
 export function useUniqueProductIdentifiers(passportId: MaybeRefOrGetter<string>) {
   const upis = ref<UniqueProductIdentifierListItemDto[]>([]);
   const loading = ref(false);
 
-  /** Loads all identifiers of the passport. */
+  /** Loads the newest identifiers of the passport, as many as the API returns by default. */
   const loadUniqueProductIdentifiers = async () => {
     loading.value = true;
     try {
       const response = await apiClient.dpp.passports.getUniqueProductIdentifiers(
         toValue(passportId),
-        { limit: LOAD_ALL_LIMIT },
       );
       upis.value = response.data.result;
     } finally {

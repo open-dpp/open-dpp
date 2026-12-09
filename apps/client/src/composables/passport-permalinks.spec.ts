@@ -23,12 +23,12 @@ describe("usePassportPermalinks", () => {
     mocks.getPermalinks.mockResolvedValue({ data: { result: [{ id: "only" }] } });
   });
 
-  it("loads all permalinks of the passport", async () => {
+  it("loads the permalinks of the passport with the default page size", async () => {
     const { permalinks, loading, loadPermalinks } = usePassportPermalinks(ref("passport"));
 
     await loadPermalinks();
 
-    expect(mocks.getPermalinks).toHaveBeenCalledWith("passport", { limit: 1000 });
+    expect(mocks.getPermalinks).toHaveBeenCalledWith("passport");
     expect(permalinks.value).toEqual([{ id: "only" }]);
     expect(loading.value).toBe(false);
   });

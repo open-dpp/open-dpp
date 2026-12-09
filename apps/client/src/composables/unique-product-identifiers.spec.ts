@@ -102,7 +102,7 @@ describe("useUniqueProductIdentifiers", () => {
 
     await loadUniqueProductIdentifiers();
 
-    expect(mocks.listUpis).toHaveBeenCalledWith("passport-1", { limit: 1000 });
+    expect(mocks.listUpis).toHaveBeenCalledWith("passport-1");
     expect(capturedLoading).toBe(true);
     expect(loading.value).toBe(false);
     expect(upis.value).toEqual(upisItems);

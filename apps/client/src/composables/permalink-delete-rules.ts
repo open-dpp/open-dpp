@@ -3,7 +3,7 @@ import { UniqueProductIdentifierType } from "@open-dpp/dto";
 import { type MaybeRefOrGetter, toValue } from "vue";
 import { useI18n } from "vue-i18n";
 
-/** `permalinks` are all permalinks of the passport, newest first. */
+/** `permalinks` are the loaded permalinks of the passport, newest first. */
 export function usePermalinkDeleteRules(permalinks: MaybeRefOrGetter<PermalinkPublicDto[]>) {
   const { t } = useI18n();
 
