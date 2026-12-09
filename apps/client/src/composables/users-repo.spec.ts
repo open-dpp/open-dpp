@@ -3,13 +3,21 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 import { useUsersRepo } from "./users-repo.ts";
-import { useNotificationStore } from "../stores/notification.ts";
 
 const mocks = vi.hoisted(() => {
   return {
     resendMyVerificationEmail: vi.fn(),
+    addSuccessNotification: vi.fn(),
+    addErrorNotification: vi.fn(),
   };
 });
+
+vi.mock("../stores/notification.ts", () => ({
+  useNotificationStore: () => ({
+    addSuccessNotification: mocks.addSuccessNotification,
+    addErrorNotification: mocks.addErrorNotification,
+  }),
+}));
 
 vi.mock("../lib/api-client", () => ({
   default: {
@@ -60,7 +68,6 @@ describe("usersRepo composable", () => {
   });
 
   it("resends the verification email and shows a success notification", async () => {
-    const notificationStore = useNotificationStore();
     mocks.resendMyVerificationEmail.mockResolvedValueOnce({ data: {} });
 
     const { resendMyVerificationEmail } = mountHarness();
@@ -68,23 +75,18 @@ describe("usersRepo composable", () => {
 
     expect(result).toBe(true);
     expect(mocks.resendMyVerificationEmail).toHaveBeenCalledOnce();
-    expect(notificationStore.notifications).toHaveLength(1);
-    expect(notificationStore.notifications[0]).toEqual(
-      expect.objectContaining({ message: "user.resendVerificationEmail.success" }),
+    expect(mocks.addSuccessNotification).toHaveBeenCalledWith(
+      "user.resendVerificationEmail.success",
     );
   });
 
   it("shows an error notification and returns false when the request fails", async () => {
-    const notificationStore = useNotificationStore();
     mocks.resendMyVerificationEmail.mockRejectedValueOnce(new Error("network down"));
 
     const { resendMyVerificationEmail } = mountHarness();
     const result = await resendMyVerificationEmail();
 
     expect(result).toBe(false);
-    expect(notificationStore.notifications).toHaveLength(1);
-    expect(notificationStore.notifications[0]).toEqual(
-      expect.objectContaining({ message: "user.resendVerificationEmail.error" }),
-    );
+    expect(mocks.addErrorNotification).toHaveBeenCalledWith("user.resendVerificationEmail.error");
   });
 });

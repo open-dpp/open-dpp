@@ -1,5 +1,33 @@
 # @open-dpp/dto
 
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+No changes in this release.
+
+## 7.8.1
+
+No changes in this release.
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+No changes in this release.
+
 ## 7.7.1
 
 ### Patch Changes

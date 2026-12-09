@@ -1,5 +1,89 @@
 # @open-dpp/client
 
+## 7.10.0
+
+### Minor Changes
+
+- [#1384](https://github.com/open-dpp/open-dpp/pull/1384) [`3096786`](https://github.com/open-dpp/open-dpp/commit/3096786e7131db2318f8fdcd3dcdeda823fe48d7) Thanks [@mr42](https://github.com/mr42)! - Tell users when a usage limit stops them. Creating or importing a passport, starting a bulk import,
+  uploading media and inviting members now show a warning naming the limit that is reached, where
+  before they showed a general error or, when creating a passport, nothing at all. When the passport's
+  AI chat cannot answer, for example because the monthly AI token quota is used up or the AI provider
+  rejects the request, it now says it is unavailable instead of showing the server's error.
+
+## 7.9.0
+
+### Minor Changes
+
+- [#1383](https://github.com/open-dpp/open-dpp/pull/1383) [`a997905`](https://github.com/open-dpp/open-dpp/commit/a997905359c56b99e6a482ef8a823cf16139a09d) Thanks [@mr42](https://github.com/mr42)! - Use primevue toast logic for all notifications. Ensures also that the notification are always layered at the top of all other components.
+
+## 7.8.3
+
+### Patch Changes
+
+- [#1387](https://github.com/open-dpp/open-dpp/pull/1387) [`a15cf49`](https://github.com/open-dpp/open-dpp/commit/a15cf494780692406488c46335bbca560916a17f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue` ^3.5.46 → ^3.5.47
+
+- [#1388](https://github.com/open-dpp/open-dpp/pull/1388) [`a0baa5c`](https://github.com/open-dpp/open-dpp/commit/a0baa5c77e8e2627ea8fe646b1c97ca4f945baaf) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.24 → ^11.4.25
+
+- [#1389](https://github.com/open-dpp/open-dpp/pull/1389) [`46f296f`](https://github.com/open-dpp/open-dpp/commit/46f296fe390af2d235862949863f2656100a737e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.6.0 → ^5.6.1
+
+- [#1387](https://github.com/open-dpp/open-dpp/pull/1387) [`a15cf49`](https://github.com/open-dpp/open-dpp/commit/a15cf494780692406488c46335bbca560916a17f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.3.14 → ^3.4.0 (dev)
+
+## 7.8.2
+
+### Patch Changes
+
+- [#1375](https://github.com/open-dpp/open-dpp/pull/1375) [`9415855`](https://github.com/open-dpp/open-dpp/commit/9415855a47b062f847c54a6a6181e524a1c28bc5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.0 → ^8.4.1 (dev)
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1368](https://github.com/open-dpp/open-dpp/pull/1368) [`1467e2b`](https://github.com/open-dpp/open-dpp/commit/1467e2be57f4422c0424f59b469901a83d424d3b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue-jsx` ^5.1.6 → ^5.1.7 (dev)
+
+- [#1372](https://github.com/open-dpp/open-dpp/pull/1372) [`aa1f18e`](https://github.com/open-dpp/open-dpp/commit/aa1f18ed39bff667046c5c4d6ebf3202c8da787b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue` ^6.0.11 → ^6.1.1 (dev)
+
+## 7.8.0
+
+### Minor Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`f43f9df`](https://github.com/open-dpp/open-dpp/commit/f43f9df6651959d707aba6d114027a1620cb5c92) Thanks [@florianBieck](https://github.com/florianBieck)! - A file field can be left empty. The create form no longer asks for a file, so a template can define a file field that each passport fills in later.
+  
+  A chosen file can be removed again with the new trash button, in the form and in table cells. The file itself stays in the media library. An emptied file field gets the content type `application/octet-stream`; "Clear row values" now does the same for every file cell of the row.
+
+### Patch Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`01e0659`](https://github.com/open-dpp/open-dpp/commit/01e0659df73198c6181bc302849723cb58d13902) Thanks [@florianBieck](https://github.com/florianBieck)! - The preview of a file keeps the size of the place that shows it. A large image used to stretch its preview, so one tall photo could make a table row or a form field several times as high as the others.
+  
+  This applies wherever a file is previewed: file fields and table cells in the editor, the media details, the organization image, the activity history and the passport view. In the passport view a file field now shows a preview 160 pixels high, with the full image one click away.
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`1b54587`](https://github.com/open-dpp/open-dpp/commit/1b545875ef92e94faa67a611d20e68084775c9e9) Thanks [@florianBieck](https://github.com/florianBieck)! - A table in the editor fits its drawer when its columns do not need more room. The table had a fixed minimum width of 800 pixels, so in the drawer it scrolled to the side whatever it held, and the edit button of a table with a single file column was out of view.
+
+## 7.7.2
+
+### Patch Changes
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primeicons/vue` ^8.0.2 → ^8.1.0
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.5.3 → ^5.6.0
+
 ## 7.7.1
 
 ### Patch Changes

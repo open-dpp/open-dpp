@@ -1,5 +1,49 @@
 # @open-dpp/api-client
 
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+### Patch Changes
+
+- [#1386](https://github.com/open-dpp/open-dpp/pull/1386) [`cee6532`](https://github.com/open-dpp/open-dpp/commit/cee6532d897ab810791e6b58f34474a8784414ca) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `msw` ^3.0.8 → ^3.0.9 (dev)
+
+## 7.8.2
+
+No changes in this release.
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1370](https://github.com/open-dpp/open-dpp/pull/1370) [`25dfc9c`](https://github.com/open-dpp/open-dpp/commit/25dfc9c080d1d07b2a8d7430004a0fbf066aff11) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.69.1 → ^4.69.3 (dev)
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+### Patch Changes
+
+- [#1355](https://github.com/open-dpp/open-dpp/pull/1355) [`823f0a9`](https://github.com/open-dpp/open-dpp/commit/823f0a919c7db9fd40c19fbf561d19846919fe6a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.68.9 → ^4.69.1 (dev)
+
+- [#1361](https://github.com/open-dpp/open-dpp/pull/1361) [`581f766`](https://github.com/open-dpp/open-dpp/commit/581f766fdcac905aa847c4237b8a5a6c67d55512) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `msw` ^2.15.0 → ^3.0.8 (dev)
+
 ## 7.7.1
 
 No changes in this release.

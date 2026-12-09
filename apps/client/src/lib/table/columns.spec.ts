@@ -1,6 +1,7 @@
 import { AasSubmodelElements, DataTypeDef, Language } from "@open-dpp/dto";
 import { describe, expect, it } from "vitest";
 import {
+  clearableFields,
   convertCell,
   convertDataToColumns,
   convertDataToRows,
@@ -9,6 +10,8 @@ import {
   isGroupColumn,
   resolveFieldValue,
   setFieldValue,
+  withEmptyFileContentType,
+  withEmptyValues,
   type Column,
   type Row,
   type RowContext,
@@ -34,6 +37,83 @@ describe("resolveFieldValue / setFieldValue", () => {
     expect(resolveFieldValue(row, "Group1.Sub1")).toBeNull();
     setFieldValue(row, "Group1.Sub1", "Wood");
     expect(row["Group1.Sub1"]).toBe("Wood");
+  });
+});
+
+describe("clearableFields", () => {
+  const rowContext: RowContext = {
+    idShort: "row0",
+    Name: { modelType: AasSubmodelElements.Property },
+    Photo: { modelType: AasSubmodelElements.File, contentType: "image/png" },
+    "Docs.Manual": { modelType: AasSubmodelElements.File, contentType: "application/pdf" },
+    Parts: { modelType: AasSubmodelElements.SubmodelElementList, plain: {} },
+  };
+
+  it("keeps value cells and leaves out cells that open a nested table", () => {
+    expect(clearableFields(["Name", "Photo", "Docs.Manual", "Parts"], rowContext)).toEqual([
+      "Name",
+      "Photo",
+      "Docs.Manual",
+    ]);
+  });
+
+  it("keeps a field the row context does not know", () => {
+    expect(clearableFields(["Name", "Unknown"], rowContext)).toEqual(["Name", "Unknown"]);
+  });
+});
+
+describe("withEmptyValues", () => {
+  const row: Row = { idShort: "row0", Name: "Wood", "Docs.Manual": "media-1", Parts: "2" };
+
+  it("empties the given fields and keeps the rest of the row", () => {
+    expect(withEmptyValues(row, ["Name", "Docs.Manual"])).toEqual({
+      idShort: "row0",
+      Name: null,
+      "Docs.Manual": null,
+      Parts: "2",
+    });
+  });
+
+  it("leaves the given row untouched", () => {
+    withEmptyValues(row, ["Name"]);
+
+    expect(row.Name).toBe("Wood");
+  });
+});
+
+describe("withEmptyFileContentType", () => {
+  const rowContext: RowContext = {
+    idShort: "row0",
+    Photo: { modelType: AasSubmodelElements.File, contentType: "image/png" },
+    "Docs.Manual": { modelType: AasSubmodelElements.File, contentType: "application/pdf" },
+    Name: { modelType: AasSubmodelElements.Property },
+  };
+
+  it("gives the File cells among the fields the content type of an empty file", () => {
+    const result = withEmptyFileContentType(rowContext, ["Photo", "Docs.Manual", "Name"]);
+
+    expect(result.Photo).toEqual({
+      modelType: AasSubmodelElements.File,
+      contentType: "application/octet-stream",
+    });
+    expect(result["Docs.Manual"]).toEqual({
+      modelType: AasSubmodelElements.File,
+      contentType: "application/octet-stream",
+    });
+    expect(result.Name).toEqual({ modelType: AasSubmodelElements.Property });
+  });
+
+  it("leaves File cells outside the given fields and the given context untouched", () => {
+    const result = withEmptyFileContentType(rowContext, ["Photo"]);
+
+    expect(result["Docs.Manual"]).toEqual({
+      modelType: AasSubmodelElements.File,
+      contentType: "application/pdf",
+    });
+    expect(rowContext.Photo).toEqual({
+      modelType: AasSubmodelElements.File,
+      contentType: "image/png",
+    });
   });
 });
 
