@@ -1,5 +1,9 @@
 # @open-dpp/api-client
 
+## 7.9.0
+
+No changes in this release.
+
 ## 7.8.3
 
 ### Patch Changes
