@@ -1,5 +1,49 @@
 # @open-dpp/main
 
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+### Patch Changes
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.1 → ^1.5.2
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.0 → ^2.3.1
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.2 → ^10.6.3
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1367](https://github.com/open-dpp/open-dpp/pull/1367) [`5ad04eb`](https://github.com/open-dpp/open-dpp/commit/5ad04eb6bb30ddb928ca8a8d520b9d4fbf61db96) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.4 → ^2.3.6 (dev)
+
+- [#1369](https://github.com/open-dpp/open-dpp/pull/1369) [`e2039ea`](https://github.com/open-dpp/open-dpp/commit/e2039ea0fdf7a640143a23121ec8d38dfe04be9d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.0 → ^9.2.3 (dev)
+
+- [#1371](https://github.com/open-dpp/open-dpp/pull/1371) [`1b63b00`](https://github.com/open-dpp/open-dpp/commit/1b63b00f403d816b5aa515e76f2b516d45a3e861) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.8 → ^1.6.10
+
 ## 7.8.0
 
 No changes in this release.

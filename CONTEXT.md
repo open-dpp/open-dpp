@@ -51,6 +51,16 @@ _Not to be confused with_: leaving an Organization (self-initiated, a separate c
 **Organization Slug**:
 better-auth's internal alias of an Organization. It always equals the Organization's id — set at creation and backfilled for older Organizations — is never chosen by a User and never exposed by the API. Organization names therefore need not be unique.
 
+## Usage Caps
+
+**Limit**:
+A cap on how much of something an Organization may hold at once: passports, media storage or Members. Room is freed by removing things or by raising the cap.
+_Avoid_: quota (see below).
+
+**Quota**:
+A cap on how much an Organization may consume within a period, such as AI tokens per month. Consumption starts over with each new period; removing things frees nothing.
+_Note_: "Usage quotas" is the title of the page that shows both Limits and Quotas.
+
 ## Permalink
 
 **Official Permalink**:
