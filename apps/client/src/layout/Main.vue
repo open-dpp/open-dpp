@@ -3,7 +3,6 @@ import { Bars3Icon } from "@heroicons/vue/24/outline";
 import { ref } from "vue";
 import { useLayoutStore } from "../stores/layout";
 import Breadcrumbs from "../components/navigation/Breadcrumbs.vue";
-import NotificationHandler from "../components/notifications/NotificationHandler.vue";
 import RingLoader from "../components/navigation/RingLoader.vue";
 import SidebarContent from "../components/navigation/SidebarContent.vue";
 import ProfileDropdown from "../components/profile/ProfileDropdown.vue";
@@ -13,7 +12,6 @@ const sidebarOpen = ref(false);
 </script>
 
 <template>
-  <NotificationHandler />
   <div>
     <Drawer v-model:visible="sidebarOpen">
       <template #container>

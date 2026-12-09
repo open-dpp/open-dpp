@@ -1,5 +1,21 @@
 # @open-dpp/client
 
+## 7.10.0
+
+### Minor Changes
+
+- [#1384](https://github.com/open-dpp/open-dpp/pull/1384) [`3096786`](https://github.com/open-dpp/open-dpp/commit/3096786e7131db2318f8fdcd3dcdeda823fe48d7) Thanks [@mr42](https://github.com/mr42)! - Tell users when a usage limit stops them. Creating or importing a passport, starting a bulk import,
+  uploading media and inviting members now show a warning naming the limit that is reached, where
+  before they showed a general error or, when creating a passport, nothing at all. When the passport's
+  AI chat cannot answer, for example because the monthly AI token quota is used up or the AI provider
+  rejects the request, it now says it is unavailable instead of showing the server's error.
+
+## 7.9.0
+
+### Minor Changes
+
+- [#1383](https://github.com/open-dpp/open-dpp/pull/1383) [`a997905`](https://github.com/open-dpp/open-dpp/commit/a997905359c56b99e6a482ef8a823cf16139a09d) Thanks [@mr42](https://github.com/mr42)! - Use primevue toast logic for all notifications. Ensures also that the notification are always layered at the top of all other components.
+
 ## 7.8.3
 
 ### Patch Changes

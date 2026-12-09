@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { toTypedSchema } from "@vee-validate/zod";
-import { useToast } from "primevue/usetoast";
 import { useForm } from "vee-validate";
 import { computed, onMounted, ref } from "vue";
 import { Translation, useI18n } from "vue-i18n";
@@ -13,11 +12,12 @@ import { continueOAuthSignup, readOAuthContinuation } from "../../lib/oauth-cont
 import { createSignupFormSchema } from "../../lib/signup-form.ts";
 import { useInstanceSettingsStore } from "../../stores/instance-settings.ts";
 import { convertLocaleToLanguage } from "../../translations/util.ts";
+import { useNotificationStore } from "../../stores/notification.ts";
 
 const router = useRouter();
 const route = useRoute();
 const { t, locale } = useI18n();
-const toast = useToast();
+const notificationStore = useNotificationStore();
 
 const loading = ref<boolean>(false);
 const checkingSettings = ref<boolean>(true);
@@ -74,11 +74,7 @@ onMounted(async () => {
   }
   if (outcome === "failed") {
     // the form still renders: registering resumes the request as well
-    toast.add({
-      severity: "error",
-      summary: t("auth.signup.oauthContinueError"),
-      life: 5000,
-    });
+    notificationStore.addErrorNotification(t("auth.signup.oauthContinueError"));
   }
   await loadSettings();
 });
@@ -112,11 +108,7 @@ const signup = handleSubmit(async (values) => {
     );
 
     if (error) {
-      toast.add({
-        severity: "error",
-        summary: t("auth.signup.error"),
-        life: 5000,
-      });
+      notificationStore.addErrorNotification(t("auth.signup.error"));
       return;
     }
     // the provider resumed the authorize request, or sent the page back here to continue
@@ -131,11 +123,7 @@ const signup = handleSubmit(async (values) => {
     }
     router.push("/signin");
   } catch {
-    toast.add({
-      severity: "error",
-      summary: t("auth.signup.error"),
-      life: 5000,
-    });
+    notificationStore.addErrorNotification(t("auth.signup.error"));
   } finally {
     loading.value = false;
   }
