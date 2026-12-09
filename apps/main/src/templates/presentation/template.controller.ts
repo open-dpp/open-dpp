@@ -1068,9 +1068,7 @@ export class TemplateController
         subject,
         organizationId,
       );
-    const exportedTemplate = await this.aasSerializationService.exportTemplate(template, subject);
-
-    return exportedTemplate;
+    return await this.aasSerializationService.exportTemplate(template, subject);
   }
 
   @Post("/import")
