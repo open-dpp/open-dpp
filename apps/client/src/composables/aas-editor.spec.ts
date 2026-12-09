@@ -576,9 +576,7 @@ describe("aasEditor composable", () => {
     });
 
     it("shows nothing for elements that are not properties", async () => {
-      const { findTreeNodeByKey, submodels } = await initWithElements([
-        collection("Group", []),
-      ]);
+      const { findTreeNodeByKey, submodels } = await initWithElements([collection("Group", [])]);
 
       expect(findTreeNodeByKey(`${submodel1.idShort}.Group`)?.data.value).toBeUndefined();
       expect(submodels.value[0].data.value).toBeUndefined();
