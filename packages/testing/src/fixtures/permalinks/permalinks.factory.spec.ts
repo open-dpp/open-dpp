@@ -29,6 +29,10 @@ describe("permalinksPlainFactory", () => {
       expect(typeof result.presentationConfigurationId).toBe("string");
     });
 
+    it("is not official", () => {
+      expect(permalinksPlainFactory.build().isOfficial).toBe(false);
+    });
+
     it("has uniqueProductIdentifierId=null", () => {
       const result = permalinksPlainFactory.build();
       expect(result.uniqueProductIdentifierId).toBeNull();

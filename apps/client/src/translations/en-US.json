@@ -1181,6 +1181,8 @@
       "upiConflict": "A GS1 Digital Link permalink for this product identifier already exists.",
       "slugConflict": "This short name is already in use by another permalink.",
       "createFailed": "The permalink could not be created. Please try again.",
+      "makeOfficial": "Make this the official permalink",
+      "firstIsOfficial": "The first permalink of a passport is always the official one.",
       "submit": "Create"
     },
     "edit": {
@@ -1208,9 +1210,9 @@
     },
     "list": {
       "delete": "Delete",
-      "deletePublishedTooltip": "Cannot delete a published permalink",
       "deleteConfirmMessage": "Are you sure you want to delete this permalink?",
       "deleteConfirmHeader": "Delete Permalink",
+      "deleteOfficialSuccessor": "{url} becomes the official permalink.",
       "deleteSuccess": "Permalink deleted.",
       "deleteError": "Could not delete permalink.",
       "label": "Permalink | Permalinks",
@@ -1219,6 +1221,11 @@
       "frozenInfo": "This passport has been published. The published URLs are frozen and can no longer change.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Official",
+      "officialTooltip": "This permalink is the unique product identifier published to the EU registry.",
+      "makeOfficial": "Make official",
+      "makeOfficialSuccess": "Official permalink changed.",
+      "makeOfficialError": "Could not change the official permalink.",
       "createPermalink": "Create Permalink",
       "empty": "No permalinks found.",
       "actions": "Actions"
@@ -1234,12 +1241,10 @@
       "serial": "Serial",
       "createPermalink": "Create permalink",
       "delete": "Delete",
-      "deleteLockedTooltip": "Product identifiers are locked once the passport is published.",
       "deleteConfirmHeader": "Remove",
       "deleteConfirmMessage": "Do you want to delete this product identifier?",
       "deleteSuccess": "Product identifier deleted.",
       "deleteError": "Failed to delete the product identifier.",
-      "systemReadOnly": "System (read-only)",
       "empty": "No unique product identifiers found."
     },
     "create": {

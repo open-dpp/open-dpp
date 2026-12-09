@@ -10,6 +10,7 @@ import {
 import { createAasTestContext } from "../../../aas/presentation/aas.test.context";
 import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
 import { BrandingDoc, BrandingSchema } from "../../../branding/infrastructure/branding.schema";
+import { DatabaseModule } from "../../../database/database.module";
 import { UserRole } from "../../../identity/users/domain/user-role.enum";
 import { Passport } from "../../../passports/domain/passport";
 import { PassportRepository } from "../../../passports/infrastructure/passport.repository";
@@ -36,7 +37,12 @@ describe("PermalinkApplicationService.listByOrganization", () => {
     "/p",
     "/p",
     {
-      imports: [PermalinkModule, PresentationConfigurationsModule, InstanceSettingsModule],
+      imports: [
+        DatabaseModule,
+        PermalinkModule,
+        PresentationConfigurationsModule,
+        InstanceSettingsModule,
+      ],
       providers: [
         PermalinkRepository,
         PermalinkApplicationService,
@@ -164,7 +170,12 @@ describe("PermalinkApplicationService.getPermalinkSummariesByUpiIds", () => {
     "/p",
     "/p",
     {
-      imports: [PermalinkModule, PresentationConfigurationsModule, InstanceSettingsModule],
+      imports: [
+        DatabaseModule,
+        PermalinkModule,
+        PresentationConfigurationsModule,
+        InstanceSettingsModule,
+      ],
       providers: [
         PermalinkRepository,
         PermalinkApplicationService,
@@ -277,7 +288,12 @@ describe("PermalinkApplicationService.listByPassport", () => {
     "/p",
     "/p",
     {
-      imports: [PermalinkModule, PresentationConfigurationsModule, InstanceSettingsModule],
+      imports: [
+        DatabaseModule,
+        PermalinkModule,
+        PresentationConfigurationsModule,
+        InstanceSettingsModule,
+      ],
       providers: [
         PermalinkRepository,
         PermalinkApplicationService,
