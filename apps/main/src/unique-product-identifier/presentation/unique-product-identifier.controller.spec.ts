@@ -1,69 +1,115 @@
-import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import { getModelToken } from "@nestjs/mongoose";
+import type { INestApplication } from "@nestjs/common";
+import type { Auth } from "better-auth";
 import type { Model } from "mongoose";
-import request from "supertest";
-import { Environment } from "../../aas/domain/environment";
-import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { VersioningType } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+import { getModelToken, MongooseModule } from "@nestjs/mongoose";
+import { Test, TestingModule } from "@nestjs/testing";
+import { AllApiVersions, PermalinkKind, UniqueProductIdentifierType } from "@open-dpp/dto";
+import { EnvModule, EnvService } from "@open-dpp/env";
 import {
-  ConceptDescriptionDoc,
-  ConceptDescriptionSchema,
-} from "../../aas/infrastructure/schemas/concept-description.schema";
-import { createAasTestContext } from "../../aas/presentation/aas.test.context";
+  ConflictErrorFilter,
+  ForbiddenExceptionFilter,
+  NotFoundExceptionFilter,
+  NotFoundInDatabaseExceptionFilter,
+  ValueErrorFilter,
+} from "@open-dpp/exception";
+import request from "supertest";
+import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
+import { AasModule } from "../../aas/aas.module";
+import { Environment } from "../../aas/domain/environment";
+import { generateMongoConfig } from "../../database/config";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
 } from "../../digital-product-document/domain/digital-product-document-status";
+import { EmailService } from "../../email/email.service";
+import { AuthModule } from "../../identity/auth/auth.module";
+import { AUTH } from "../../identity/auth/auth.provider";
+import { AuthGuard } from "../../identity/auth/infrastructure/guards/auth.guard";
 import { ORGANIZATION_ID_HEADER } from "../../identity/auth/presentation/decorators/organization-id.decorator";
-import { MemberRole } from "../../identity/organizations/domain/member-role.enum";
-import { UserRole } from "../../identity/users/domain/user-role.enum";
+import { OrganizationsModule } from "../../identity/organizations/organizations.module";
+import { UsersService } from "../../identity/users/application/services/users.service";
+import { UsersModule } from "../../identity/users/users.module";
+import { MediaModule } from "../../media/media.module";
 import { Passport } from "../../passports/domain/passport";
 import { PassportRepository } from "../../passports/infrastructure/passport.repository";
-import { PassportDoc, PassportSchema } from "../../passports/infrastructure/passport.schema";
-import {
-  PresentationConfigurationDoc,
-  PresentationConfigurationSchema,
-} from "../../presentation-configurations/infrastructure/presentation-configuration.schema";
-import { PresentationConfigurationsModule } from "../../presentation-configurations/presentation-configurations.module";
-import { InstanceSettingsModule } from "../../instance-settings/instance-settings.module";
-import { PermalinkKind, UniqueProductIdentifierType } from "@open-dpp/dto";
 import { Permalink } from "../../permalink/domain/permalink";
 import { PermalinkRepository } from "../../permalink/infrastructure/permalink.repository";
-import { PermalinkDoc, PermalinkSchema } from "../../permalink/infrastructure/permalink.schema";
+import { PermalinkDoc } from "../../permalink/infrastructure/permalink.schema";
 import { PermalinkModule } from "../../permalink/permalink.module";
 import { UniqueProductIdentifier } from "../domain/unique.product.identifier";
 import { UniqueProductIdentifierRepository } from "../infrastructure/unique-product-identifier.repository";
-import {
-  UniqueProductIdentifierDoc,
-  UniqueProductIdentifierSchema,
-} from "../infrastructure/unique-product-identifier.schema";
+import { UniqueProductIdentifierDoc } from "../infrastructure/unique-product-identifier.schema";
 import { UniqueProductIdentifierModule } from "../unique.product.identifier.module";
 
 describe("UniqueProductIdentifierController", () => {
   const basePath = "/v1/unique-product-identifiers";
 
-  const ctx = createAasTestContext(
-    basePath,
-    basePath,
-    {
+  let app: INestApplication;
+  let moduleRef: TestingModule;
+  let passportRepository: PassportRepository;
+  let permalinkRepository: PermalinkRepository;
+  let upiRepository: UniqueProductIdentifierRepository;
+  const betterAuthHelper = new BetterAuthHelper();
+
+  beforeAll(async () => {
+    moduleRef = await Test.createTestingModule({
       imports: [
+        EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
+        MongooseModule.forRootAsync({
+          imports: [EnvModule],
+          useFactory: (configService: EnvService) => generateMongoConfig(configService),
+          inject: [EnvService],
+        }),
+        ActivityHistoryModule,
+        AasModule,
+        AuthModule,
+        OrganizationsModule,
+        UsersModule,
+        MediaModule,
         UniqueProductIdentifierModule,
         PermalinkModule,
-        PresentationConfigurationsModule,
-        InstanceSettingsModule,
       ],
-      providers: [UniqueProductIdentifierRepository, PassportRepository],
-    },
-    [
-      { name: PassportDoc.name, schema: PassportSchema },
-      { name: PermalinkDoc.name, schema: PermalinkSchema },
-      { name: UniqueProductIdentifierDoc.name, schema: UniqueProductIdentifierSchema },
-      { name: PresentationConfigurationDoc.name, schema: PresentationConfigurationSchema },
-      { name: ConceptDescriptionDoc.name, schema: ConceptDescriptionSchema },
-    ],
-    PassportRepository,
-    SubjectAttributes.create({ userRole: UserRole.USER, memberRole: MemberRole.OWNER }),
-  );
+      providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
+    })
+      .overrideProvider(EmailService)
+      .useValue({ send: vi.fn() })
+      .compile();
+
+    betterAuthHelper.init(moduleRef.get(UsersService), moduleRef.get<Auth>(AUTH));
+    passportRepository = moduleRef.get(PassportRepository, { strict: false });
+    permalinkRepository = moduleRef.get(PermalinkRepository, { strict: false });
+    upiRepository = moduleRef.get(UniqueProductIdentifierRepository, { strict: false });
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(
+      new NotFoundInDatabaseExceptionFilter(),
+      new NotFoundExceptionFilter(),
+      new ValueErrorFilter(),
+      new ForbiddenExceptionFilter(),
+      new ConflictErrorFilter(),
+    );
+    app.enableVersioning({ type: VersioningType.URI, defaultVersion: AllApiVersions });
+    await app.init();
+    await moduleRef
+      .get<Model<UniqueProductIdentifierDoc>>(getModelToken(UniqueProductIdentifierDoc.name), {
+        strict: false,
+      })
+      .syncIndexes();
+    await moduleRef
+      .get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name), { strict: false })
+      .syncIndexes();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
 
   function lastStatusChangeFor(options: { published?: boolean; archived?: boolean }) {
     if (options.archived) {
@@ -85,36 +131,31 @@ describe("UniqueProductIdentifierController", () => {
     orgId: string,
     options: { published?: boolean; archived?: boolean } = {},
   ) {
-    const { aas, submodels } = ctx.getAasObjects();
     const passport = Passport.create({
       id: randomUUID(),
       organizationId: orgId,
       environment: Environment.create({
-        assetAdministrationShells: [aas.id],
-        submodels: submodels.map((s) => s.id),
+        assetAdministrationShells: [],
+        submodels: [],
         conceptDescriptions: [],
       }),
       lastStatusChange: lastStatusChangeFor(options),
     });
-    const moduleRef = ctx.getModuleRef();
-    await moduleRef
-      .get(UniqueProductIdentifierRepository)
-      .save(passport.createUniqueProductIdentifier().withOrganizationId(orgId));
-    await moduleRef.get(PassportRepository).save(passport);
+    await upiRepository.save(passport.createUniqueProductIdentifier().withOrganizationId(orgId));
+    await passportRepository.save(passport);
     return passport;
   }
 
   describe("POST /unique-product-identifiers (create)", () => {
     it("returns 201 with the created GS1 UPI including referenceId, normalized gtin (GTIN-14), and digitalLink", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       const uniqueSerial = `C42A-${randomUUID().slice(0, 8)}`;
 
       const response = await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({
           referenceId: passport.id,
           gtin: "4006381333931",
@@ -134,21 +175,20 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 201 for a second POST for the SAME passport with a distinct serial (many-per-passport)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       const uniqueBase = randomUUID().slice(0, 8);
 
       await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ referenceId: passport.id, gtin: "04006381333931", serial: `C42B-${uniqueBase}-1` });
 
       const response2 = await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ referenceId: passport.id, gtin: "04006381333931", serial: `C42B-${uniqueBase}-2` });
 
       expect(response2.status).toEqual(201);
@@ -156,15 +196,14 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 201 when the passport is published (adding an identity is allowed)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id, { published: true });
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id, { published: true });
       const uniqueSerial = `PUB-${randomUUID().slice(0, 8)}`;
 
       const response = await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ referenceId: passport.id, gtin: "04006381333931", serial: uniqueSerial });
 
       expect(response.status).toEqual(201);
@@ -172,14 +211,13 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 409 when the passport is archived", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id, { archived: true });
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id, { archived: true });
 
       const response = await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({
           referenceId: passport.id,
           gtin: "04006381333931",
@@ -190,23 +228,20 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 403 when the requester is not a member of the org (cross-org)", async () => {
-      const { app, betterAuthHelper } = ctx.globals();
       const nonMemberData = await betterAuthHelper.createUser();
       const nonMemberCookie = await betterAuthHelper.signAsUser(nonMemberData.user.id);
       const { org: someOrg } = await betterAuthHelper.createOrganizationAndUserWithCookie();
-      const moduleRef = ctx.getModuleRef();
-      const { aas, submodels } = ctx.getAasObjects();
       const passport = Passport.create({
         id: randomUUID(),
         organizationId: someOrg.id,
         environment: Environment.create({
-          assetAdministrationShells: [aas.id],
-          submodels: submodels.map((s) => s.id),
+          assetAdministrationShells: [],
+          submodels: [],
           conceptDescriptions: [],
         }),
         lastStatusChange: DigitalProductDocumentStatusChange.create({}),
       });
-      await moduleRef.get(PassportRepository).save(passport);
+      await passportRepository.save(passport);
 
       const response = await request(app.getHttpServer())
         .post(basePath)
@@ -218,12 +253,8 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 409 when the same full GS1 key (gtin+batch+serial) already exists (duplicate key)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      await (
-        app.get(getModelToken(UniqueProductIdentifierDoc.name)) as Model<UniqueProductIdentifierDoc>
-      ).syncIndexes();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       const uniqueSerial = `C42D-${randomUUID().slice(0, 8)}`;
 
       const body = {
@@ -235,27 +266,26 @@ describe("UniqueProductIdentifierController", () => {
       await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send(body);
 
       const response = await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send(body);
 
       expect(response.status).toEqual(409);
     });
 
     it("returns 400 when the GTIN has an invalid check digit", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
 
       const response = await request(app.getHttpServer())
         .post(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ referenceId: passport.id, gtin: "0400638133393X" });
 
       expect(response.status).toEqual(400);
@@ -264,14 +294,13 @@ describe("UniqueProductIdentifierController", () => {
 
   describe("POST /unique-product-identifiers/internal (create internal — ADR 0005)", () => {
     it("returns 201 with an internal UPI (type OPEN_DPP_UUID, null gtin/digitalLink)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
 
       const response = await request(app.getHttpServer())
         .post(`${basePath}/internal`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ referenceId: passport.id });
 
       expect(response.status).toEqual(201);
@@ -283,14 +312,13 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 201 when the passport is published (adding an identity is allowed)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id, { published: true });
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id, { published: true });
 
       const response = await request(app.getHttpServer())
         .post(`${basePath}/internal`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ referenceId: passport.id });
 
       expect(response.status).toEqual(201);
@@ -298,14 +326,13 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 409 when the passport is archived", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id, { archived: true });
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id, { archived: true });
 
       const response = await request(app.getHttpServer())
         .post(`${basePath}/internal`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ referenceId: passport.id });
 
       expect(response.status).toEqual(409);
@@ -314,14 +341,13 @@ describe("UniqueProductIdentifierController", () => {
 
   describe("GET /unique-product-identifiers (list)", () => {
     it("returns 200 with an array containing the canonical OPEN_DPP_UUID UPI for the org", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
 
       const response = await request(app.getHttpServer())
         .get(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(200);
@@ -337,24 +363,22 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 200 including GS1 UPIs for the org and exposes type/referenceId/gtin/batch/serial", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
-      await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           batch: "LOT-1",
           serial: "SN-1",
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .get(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(200);
@@ -370,41 +394,38 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("enriches a GS1 row with its gs1-link permalink summary; unlinked rows carry null", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
-      const upiRepo = moduleRef.get(UniqueProductIdentifierRepository);
-      const linkedUpi = await upiRepo.save(
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      const linkedUpi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           serial: `LN-${randomUUID().slice(0, 8)}`,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
-      await upiRepo.save(
+      await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           serial: `UN-${randomUUID().slice(0, 8)}`,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
-      const permalink = await moduleRef.get(PermalinkRepository).save(
+      const permalink = await permalinkRepository.save(
         Permalink.create({
           kind: PermalinkKind.GS1_LINK,
           passportId: passport.id,
           uniqueProductIdentifierId: linkedUpi.uuid,
           presentationConfigurationId: null,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .get(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(200);
@@ -425,31 +446,28 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("excludes UPIs belonging to other organizations", async () => {
-      const { app, getOrganizationAndUserWithCookie, betterAuthHelper } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      await createPassport(org.id);
       const { org: otherOrg } = await betterAuthHelper.createOrganizationAndUserWithCookie();
-      const moduleRef = ctx.getModuleRef();
-      const otherOrgAas = ctx.getAasObjects().aas;
       const otherOrgPassport = Passport.create({
         id: randomUUID(),
         organizationId: otherOrg.id,
         environment: Environment.create({
-          assetAdministrationShells: [otherOrgAas.id],
+          assetAdministrationShells: [],
           submodels: [],
           conceptDescriptions: [],
         }),
         lastStatusChange: DigitalProductDocumentStatusChange.create({}),
       });
-      await moduleRef
-        .get(UniqueProductIdentifierRepository)
-        .save(otherOrgPassport.createUniqueProductIdentifier().withOrganizationId(otherOrg.id));
-      await moduleRef.get(PassportRepository).save(otherOrgPassport);
+      await upiRepository.save(
+        otherOrgPassport.createUniqueProductIdentifier().withOrganizationId(otherOrg.id),
+      );
+      await passportRepository.save(otherOrgPassport);
 
       const response = await request(app.getHttpServer())
         .get(basePath)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(200);
@@ -460,17 +478,15 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("paginates via ?limit and ?cursor — the second page does not overlap the first", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       for (let i = 0; i < 2; i++) {
-        await moduleRef.get(UniqueProductIdentifierRepository).save(
+        await upiRepository.save(
           UniqueProductIdentifier.createGs1({
             referenceId: passport.id,
             gtin: "04006381333931",
             serial: `PAGE-${randomUUID().slice(0, 8)}`,
-            organizationId: org!.id,
+            organizationId: org.id,
           }),
         );
       }
@@ -479,7 +495,7 @@ describe("UniqueProductIdentifierController", () => {
         .get(basePath)
         .query({ limit: 2 })
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(page1.status).toEqual(200);
@@ -490,7 +506,7 @@ describe("UniqueProductIdentifierController", () => {
         .get(basePath)
         .query({ limit: 2, cursor: page1.body.paging_metadata.cursor })
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(page2.status).toEqual(200);
@@ -502,8 +518,7 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 400 when the org header is missing", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { userCookie } = await getOrganizationAndUserWithCookie();
+      const { userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
       const response = await request(app.getHttpServer())
         .get(basePath)
@@ -514,7 +529,6 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 403 when the requester is not a member of the org", async () => {
-      const { app, betterAuthHelper } = ctx.globals();
       const nonMemberData = await betterAuthHelper.createUser();
       const nonMemberCookie = await betterAuthHelper.signAsUser(nonMemberData.user.id);
       const { org: someOrg } = await betterAuthHelper.createOrganizationAndUserWithCookie();
@@ -531,25 +545,23 @@ describe("UniqueProductIdentifierController", () => {
 
   describe("GET /unique-product-identifiers/:id", () => {
     it("returns the GS1 UPI including digitalLink", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       const uniqueSerial = `C43-GET-${randomUUID().slice(0, 8)}`;
-      const savedUpi = await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const savedUpi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           batch: "LOT-43",
           serial: uniqueSerial,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .get(`${basePath}/${savedUpi.uuid}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(200);
@@ -562,36 +574,32 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 404 when the UPI does not exist", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
       const response = await request(app.getHttpServer())
         .get(`${basePath}/${randomUUID()}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(404);
     });
 
     it("returns 403 when the requester is not a member of the UPI's owning org (cross-org)", async () => {
-      const { app, betterAuthHelper } = ctx.globals();
       const { org: orgA } = await betterAuthHelper.createOrganizationAndUserWithCookie();
-      const moduleRef = ctx.getModuleRef();
-      const { aas, submodels } = ctx.getAasObjects();
       const passport = Passport.create({
         id: randomUUID(),
         organizationId: orgA.id,
         environment: Environment.create({
-          assetAdministrationShells: [aas.id],
-          submodels: submodels.map((s) => s.id),
+          assetAdministrationShells: [],
+          submodels: [],
           conceptDescriptions: [],
         }),
         lastStatusChange: DigitalProductDocumentStatusChange.create({}),
       });
-      await moduleRef.get(PassportRepository).save(passport);
+      await passportRepository.save(passport);
       const uniqueSerial = `C43-CROSS-${randomUUID().slice(0, 8)}`;
-      const upi = await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const upi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
@@ -615,25 +623,23 @@ describe("UniqueProductIdentifierController", () => {
 
   describe("PATCH /unique-product-identifiers/:id", () => {
     it("updates batch/serial/gtin on a GS1 UPI of a DRAFT passport → 200 with recomputed digitalLink", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       const uniqueSerial = `C43-PATCH-${randomUUID().slice(0, 8)}`;
-      const savedUpi = await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const savedUpi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           batch: "ORIG-BATCH",
           serial: uniqueSerial,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .patch(`${basePath}/${savedUpi.uuid}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ gtin: "04006381333931", batch: "NEW-BATCH", serial: uniqueSerial });
 
       expect(response.status).toEqual(200);
@@ -644,43 +650,38 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 409 when the passport is published (lifecycle freeze)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id, { published: true });
-      const moduleRef = ctx.getModuleRef();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id, { published: true });
       const uniqueSerial = `P43PUB${randomUUID().slice(0, 8)}`;
-      const savedUpi = await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const savedUpi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           serial: uniqueSerial,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .patch(`${basePath}/${savedUpi.uuid}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ gtin: "04006381333931", serial: uniqueSerial });
 
       expect(response.status).toEqual(409);
     });
 
     it("returns 409 when the UPI is a system (OPEN_DPP_UUID) row (read-only)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
-      const repo = moduleRef.get(UniqueProductIdentifierRepository);
-      const allUpis = await repo.findAllByReferencedId(passport.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      const allUpis = await upiRepository.findAllByReferencedId(passport.id);
       const systemUpi = allUpis.find((u) => u.type === UniqueProductIdentifierType.OPEN_DPP_UUID);
       expect(systemUpi).toBeDefined();
 
       const response = await request(app.getHttpServer())
         .patch(`${basePath}/${systemUpi!.uuid}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send({ gtin: "04006381333931" });
 
       expect(response.status).toEqual(409);
@@ -689,106 +690,151 @@ describe("UniqueProductIdentifierController", () => {
 
   describe("DELETE /unique-product-identifiers/:id", () => {
     it("deletes a GS1 UPI on a DRAFT passport → 204, row is gone, canonical OPEN_DPP_UUID survives", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       const uniqueSerial = `C43-DEL-${randomUUID().slice(0, 8)}`;
-      const savedUpi = await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const savedUpi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           serial: uniqueSerial,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .delete(`${basePath}/${savedUpi.uuid}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(204);
 
-      const gone = await moduleRef.get(UniqueProductIdentifierRepository).findOne(savedUpi.uuid);
+      const gone = await upiRepository.findOne(savedUpi.uuid);
       expect(gone).toBeUndefined();
 
-      const remaining = await moduleRef
-        .get(UniqueProductIdentifierRepository)
-        .findAllByReferencedId(passport.id);
+      const remaining = await upiRepository.findAllByReferencedId(passport.id);
       const canonicalRow = remaining.find(
         (u) => u.type === UniqueProductIdentifierType.OPEN_DPP_UUID,
       );
       expect(canonicalRow).toBeDefined();
     });
 
+    async function createGs1UpiWithPermalink(passport: Passport, orgId: string) {
+      const upi = await upiRepository.save(
+        UniqueProductIdentifier.createGs1({
+          referenceId: passport.id,
+          gtin: "04006381333931",
+          serial: `DEL-PL-${randomUUID().slice(0, 8)}`,
+          organizationId: orgId,
+        }),
+      );
+      const permalink = await permalinkRepository.save(
+        Permalink.create({
+          kind: PermalinkKind.GS1_LINK,
+          passportId: passport.id,
+          uniqueProductIdentifierId: upi.uuid,
+          presentationConfigurationId: null,
+          organizationId: orgId,
+        }).withOfficial(),
+      );
+      return { upi, permalink };
+    }
+
+    it("returns 409 when its GS1 permalink is the passport's last one and keeps both", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      const { upi, permalink } = await createGs1UpiWithPermalink(passport, org.id);
+
+      const response = await request(app.getHttpServer())
+        .delete(`${basePath}/${upi.uuid}`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send();
+
+      expect(response.status).toEqual(409);
+      expect(await upiRepository.findOne(upi.uuid)).toBeDefined();
+      expect(await permalinkRepository.findOne(permalink.id)).toBeDefined();
+    });
+
+    it("moves the official flag when its official GS1 permalink is deleted with it", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      const other = await permalinkRepository.save(
+        Permalink.create({ passportId: passport.id, organizationId: org.id }),
+      );
+      const { upi, permalink } = await createGs1UpiWithPermalink(passport, org.id);
+
+      const response = await request(app.getHttpServer())
+        .delete(`${basePath}/${upi.uuid}`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send();
+
+      expect(response.status).toEqual(204);
+      expect(await permalinkRepository.findOne(permalink.id)).toBeUndefined();
+      expect((await permalinkRepository.findOneOrFail(other.id)).isOfficial).toBe(true);
+    });
+
     it("returns 409 when the passport is published (lifecycle freeze)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id, { published: true });
-      const moduleRef = ctx.getModuleRef();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id, { published: true });
       const uniqueSerial = `C43-DEL-PUB-${randomUUID().slice(0, 8)}`;
-      const savedUpi = await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const savedUpi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           serial: uniqueSerial,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .delete(`${basePath}/${savedUpi.uuid}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(409);
     });
 
     it("deletes an internal (OPEN_DPP_UUID) UPI on a DRAFT passport → 204, row is gone (ADR 0006)", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
-      const repo = moduleRef.get(UniqueProductIdentifierRepository);
-      const allUpis = await repo.findAllByReferencedId(passport.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      const allUpis = await upiRepository.findAllByReferencedId(passport.id);
       const internalUpi = allUpis.find((u) => u.type === UniqueProductIdentifierType.OPEN_DPP_UUID);
       expect(internalUpi).toBeDefined();
 
       const response = await request(app.getHttpServer())
         .delete(`${basePath}/${internalUpi!.uuid}`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(204);
-      const remaining = await repo.findAllByReferencedId(passport.id);
+      const remaining = await upiRepository.findAllByReferencedId(passport.id);
       expect(remaining.find((u) => u.uuid === internalUpi!.uuid)).toBeUndefined();
     });
   });
 
   describe("GET /passports/:id/unique-product-identifiers", () => {
     it("returns 200 with the passport's UPIs (canonical + GS1) in an envelope, scoped to the passport", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
-      await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           serial: `PS-${randomUUID().slice(0, 8)}`,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
-      const otherPassport = await createPassport(org!.id);
+      const otherPassport = await createPassport(org.id);
 
       const response = await request(app.getHttpServer())
         .get(`/v1/passports/${passport.id}/unique-product-identifiers`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(200);
@@ -804,32 +850,30 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("enriches a GS1 row with its gs1-link permalink summary in the passport-scoped list", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
-      const linkedUpi = await moduleRef.get(UniqueProductIdentifierRepository).save(
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
+      const linkedUpi = await upiRepository.save(
         UniqueProductIdentifier.createGs1({
           referenceId: passport.id,
           gtin: "04006381333931",
           serial: `PL-${randomUUID().slice(0, 8)}`,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
-      const permalink = await moduleRef.get(PermalinkRepository).save(
+      const permalink = await permalinkRepository.save(
         Permalink.create({
           kind: PermalinkKind.GS1_LINK,
           passportId: passport.id,
           uniqueProductIdentifierId: linkedUpi.uuid,
           presentationConfigurationId: null,
-          organizationId: org!.id,
+          organizationId: org.id,
         }),
       );
 
       const response = await request(app.getHttpServer())
         .get(`/v1/passports/${passport.id}/unique-product-identifiers`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(200);
@@ -845,17 +889,15 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("paginates via ?limit and ?cursor — the second page does not overlap the first", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
-      const moduleRef = ctx.getModuleRef();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
       for (let i = 0; i < 2; i++) {
-        await moduleRef.get(UniqueProductIdentifierRepository).save(
+        await upiRepository.save(
           UniqueProductIdentifier.createGs1({
             referenceId: passport.id,
             gtin: "04006381333931",
             serial: `PSP-${randomUUID().slice(0, 8)}`,
-            organizationId: org!.id,
+            organizationId: org.id,
           }),
         );
       }
@@ -864,7 +906,7 @@ describe("UniqueProductIdentifierController", () => {
         .get(`/v1/passports/${passport.id}/unique-product-identifiers`)
         .query({ limit: 2 })
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
       expect(page1.status).toEqual(200);
       expect(page1.body.result).toHaveLength(2);
@@ -874,7 +916,7 @@ describe("UniqueProductIdentifierController", () => {
         .get(`/v1/passports/${passport.id}/unique-product-identifiers`)
         .query({ limit: 2, cursor: page1.body.paging_metadata.cursor })
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
       expect(page2.status).toEqual(200);
       expect(page2.body.result.length).toBeGreaterThanOrEqual(1);
@@ -884,7 +926,6 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 403 for a cross-org / non-member request", async () => {
-      const { app, betterAuthHelper } = ctx.globals();
       const { org: orgA } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassport(orgA.id);
       const { org: orgB, userCookie: userBCookie } =
@@ -900,22 +941,20 @@ describe("UniqueProductIdentifierController", () => {
     });
 
     it("returns 404 when the passport does not exist", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
       const response = await request(app.getHttpServer())
         .get(`/v1/passports/${randomUUID()}/unique-product-identifiers`)
         .set("Cookie", userCookie)
-        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .set(ORGANIZATION_ID_HEADER, org.id)
         .send();
 
       expect(response.status).toEqual(404);
     });
 
     it("returns 400 when the org header is missing", async () => {
-      const { app, getOrganizationAndUserWithCookie } = ctx.globals();
-      const { org, userCookie } = await getOrganizationAndUserWithCookie();
-      const passport = await createPassport(org!.id);
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassport(org.id);
 
       const response = await request(app.getHttpServer())
         .get(`/v1/passports/${passport.id}/unique-product-identifiers`)

@@ -14,6 +14,8 @@ const KIND_TEST_ID_PREFIX = "permalink-kind-";
 export class PermalinkRow {
   readonly publicUrl: Locator;
   readonly deleteButton: Locator;
+  readonly officialBadge: Locator;
+  readonly makeOfficialButton: Locator;
 
   constructor(
     private readonly page: Page,
@@ -21,6 +23,8 @@ export class PermalinkRow {
   ) {
     this.publicUrl = page.getByTestId(`permalink-public-url-${id}`);
     this.deleteButton = page.getByTestId(`permalink-delete-btn-${id}`);
+    this.officialBadge = page.getByTestId(`permalink-official-badge-${id}`);
+    this.makeOfficialButton = page.getByTestId(`permalink-make-official-btn-${id}`);
   }
 
   async openDataCarrier(): Promise<DataCarrierDialog> {
@@ -35,6 +39,12 @@ export class PermalinkRow {
     return dialog;
   }
 
+  /** Opens the delete confirmation and returns it; `acceptDeleteConfirm` confirms. */
+  async openDeleteConfirm(): Promise<Locator> {
+    await this.deleteButton.click();
+    return this.page.locator('[role="alertdialog"]:visible');
+  }
+
   async delete(): Promise<void> {
     await this.deleteButton.click();
     await acceptDeleteConfirm(this.page);
@@ -46,6 +56,8 @@ export class PermalinkListViewPage {
   readonly rows: Locator;
   readonly createButton: Locator;
   readonly frozenInfo: Locator;
+  readonly officialBadges: Locator;
+  readonly makeOfficialButtons: Locator;
 
   constructor(
     public readonly page: Page,
@@ -55,6 +67,8 @@ export class PermalinkListViewPage {
     this.rows = this.table.locator("tbody tr:not(.p-datatable-empty-message)");
     this.createButton = page.getByTestId("permalink-create-btn");
     this.frozenInfo = page.getByTestId("permalink-frozen-info");
+    this.officialBadges = this.table.locator("[data-testid^='permalink-official-badge-']");
+    this.makeOfficialButtons = this.table.locator("[data-testid^='permalink-make-official-btn-']");
   }
 
   async goto(): Promise<void> {

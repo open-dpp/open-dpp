@@ -50,6 +50,9 @@ export class PermalinkDoc extends Document<string> {
   @Prop({ type: Object, required: false, default: null })
   gs1DataAttributes: Record<string, string> | null;
 
+  @Prop({ type: Boolean, required: false, default: false })
+  isOfficial: boolean;
+
   @Prop({ required: true, immutable: true })
   createdAt: Date;
 
@@ -75,6 +78,14 @@ PermalinkSchema.index(
       uniqueProductIdentifierId: { $type: "string" },
       kind: PermalinkKind.GS1_LINK,
     },
+  },
+);
+PermalinkSchema.index(
+  { passportId: 1 },
+  {
+    name: "passportId_1_official",
+    unique: true,
+    partialFilterExpression: { passportId: { $type: "string" }, isOfficial: true },
   },
 );
 PermalinkSchema.index({ organizationId: 1, createdAt: -1, _id: -1 });

@@ -61,6 +61,13 @@ _Avoid_: quota (see below).
 A cap on how much an Organization may consume within a period, such as AI tokens per month. Consumption starts over with each new period; removing things frees nothing.
 _Note_: "Usage quotas" is the title of the page that shows both Limits and Quotas.
 
+## Permalink
+
+**Official Permalink**:
+The one Permalink of a passport whose public URL is published to the EU registry as the passport's unique product identifier. A passport with Permalinks always has exactly one. While the passport is a draft the choice can be moved to another Permalink, and deleting the Official Permalink hands the role to the newest remaining one. From publication on the choice is fixed.
+_Avoid_: primary Permalink; default Permalink (the one created automatically, which need not stay official).
+_Not to be confused with_: a Unique Product Identifier recorded on the passport, which identifies the product but is not itself what the registry receives.
+
 ## Data Carrier
 
 **Data Carrier**:

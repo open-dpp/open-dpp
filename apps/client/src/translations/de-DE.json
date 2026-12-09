@@ -1161,6 +1161,8 @@
       "upiConflict": "Ein GS1 Digital Link Permalink für diesen Produktidentifikator existiert bereits.",
       "slugConflict": "Dieser Kurzname wird bereits von einem anderen Permalink verwendet.",
       "createFailed": "Der Permalink konnte nicht erstellt werden. Bitte erneut versuchen.",
+      "makeOfficial": "Diesen Permalink als offiziell festlegen",
+      "firstIsOfficial": "Der erste Permalink eines Produktpasses ist immer der offizielle.",
       "submit": "Erstellen"
     },
     "edit": {
@@ -1188,9 +1190,9 @@
     },
     "list": {
       "delete": "Löschen",
-      "deletePublishedTooltip": "Veröffentlichter Permalink kann nicht gelöscht werden",
       "deleteConfirmMessage": "Soll dieser Permalink wirklich gelöscht werden?",
       "deleteConfirmHeader": "Permalink löschen",
+      "deleteOfficialSuccessor": "{url} wird zum offiziellen Permalink.",
       "deleteSuccess": "Permalink gelöscht.",
       "deleteError": "Permalink konnte nicht gelöscht werden.",
       "label": "Permalink | Permalinks",
@@ -1199,6 +1201,11 @@
       "frozenInfo": "Dieser Produktpass wurde veröffentlicht. Die veröffentlichten URLs sind eingefroren und können nicht mehr geändert werden.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Offiziell",
+      "officialTooltip": "Dieser Permalink ist die eindeutige Produktkennung, die an das EU-Register veröffentlicht wird.",
+      "makeOfficial": "Als offiziell festlegen",
+      "makeOfficialSuccess": "Offizieller Permalink geändert.",
+      "makeOfficialError": "Der offizielle Permalink konnte nicht geändert werden.",
       "createPermalink": "Permalink erstellen",
       "empty": "Keine Permalinks gefunden.",
       "actions": "Aktionen"
@@ -1214,12 +1221,10 @@
       "serial": "Seriennummer",
       "createPermalink": "Permalink erstellen",
       "delete": "Löschen",
-      "deleteLockedTooltip": "Produktidentifikatoren sind gesperrt, sobald der Pass veröffentlicht ist.",
       "deleteConfirmHeader": "Entfernen",
       "deleteConfirmMessage": "Möchten Sie diesen Produktidentifikator löschen?",
       "deleteSuccess": "Produktidentifikator gelöscht.",
       "deleteError": "Produktidentifikator konnte nicht gelöscht werden.",
-      "systemReadOnly": "System (schreibgeschützt)",
       "empty": "Keine eindeutigen Produktidentifikatoren gefunden."
     },
     "create": {
