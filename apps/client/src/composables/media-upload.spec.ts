@@ -21,9 +21,12 @@ import enUS from "../translations/en-US.json";
 import MediaView from "../view/media/MediaView.vue";
 
 const mocks = vi.hoisted(() => ({
+  toastAdd: vi.fn(),
   uploadGeneralMedia: vi.fn(),
   getMediaInfoByOrganization: vi.fn(),
 }));
+
+vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: mocks.toastAdd }) }));
 
 vi.mock("../lib/api-client", () => ({
   default: { media: { media: mocks } },
@@ -100,10 +103,18 @@ async function selectFile(wrapper: VueWrapper, files: File[]) {
   await flushPromises();
 }
 
+const SEVERITY_BY_TYPE = {
+  [NotificationType.SUCCESS]: "success",
+  [NotificationType.ERROR]: "error",
+  [NotificationType.INFO]: "info",
+  [NotificationType.WARNING]: "warn",
+};
+
 function shownMessages(type: NotificationType): string[] {
-  return useNotificationStore()
-    .notifications.filter((notification) => notification.type === type)
-    .map((notification) => notification.message);
+  return mocks.toastAdd.mock.calls
+    .map(([message]) => message)
+    .filter((message) => message.severity === SEVERITY_BY_TYPE[type])
+    .map((message) => message.detail);
 }
 
 describe.each(entryPoints)("uploading in the $name", ({ mountEntryPoint }) => {
@@ -120,6 +131,7 @@ describe.each(entryPoints)("uploading in the $name", ({ mountEntryPoint }) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     pinia = createPinia();
     setActivePinia(pinia);
+    useNotificationStore().markToastReady();
     i18n = createTestI18n();
   });
 
@@ -247,6 +259,6 @@ describe.each(entryPoints)("uploading in the $name", ({ mountEntryPoint }) => {
     await selectFile(wrapper, []);
 
     expect(mocks.uploadGeneralMedia).not.toHaveBeenCalled();
-    expect(useNotificationStore().notifications).toEqual([]);
+    expect(mocks.toastAdd).not.toHaveBeenCalled();
   });
 });

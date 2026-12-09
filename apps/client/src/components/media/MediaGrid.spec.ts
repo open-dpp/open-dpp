@@ -22,9 +22,12 @@ import enUS from "../../translations/en-US.json";
 import MediaGrid from "./MediaGrid.vue";
 
 const mocks = vi.hoisted(() => ({
+  toastAdd: vi.fn(),
   getMediaInfoByOrganization: vi.fn(),
   download: vi.fn(),
 }));
+
+vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: mocks.toastAdd }) }));
 
 vi.mock("../../lib/api-client", () => ({
   default: { media: { media: mocks } },
@@ -72,6 +75,7 @@ describe("MediaGrid", () => {
     vi.resetAllMocks();
     pinia = createPinia();
     setActivePinia(pinia);
+    useNotificationStore().markToastReady();
     mocks.download.mockResolvedValue({ status: 200, data: new Blob(["file"]) });
     URL.createObjectURL = vi.fn(() => "blob:preview");
     URL.revokeObjectURL = vi.fn();
@@ -130,7 +134,7 @@ describe("MediaGrid", () => {
 
     await mountGrid();
 
-    expect(useNotificationStore().notifications.map(({ message }) => message)).toEqual([
+    expect(mocks.toastAdd.mock.calls.map(([{ detail }]) => detail)).toEqual([
       "Failed to load media",
     ]);
   });
