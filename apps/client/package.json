@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/client",
-  "version": "7.8.2",
+  "version": "7.8.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -36,10 +36,10 @@
     "socket.io-client": "^4.8.4",
     "ts-pattern": "^5.9.2",
     "vee-validate": "^4.15.1",
-    "vue": "^3.5.46",
+    "vue": "^3.5.47",
     "vue-chartjs": "^5.3.7",
-    "vue-i18n": "^11.4.24",
-    "vue-router": "^5.6.0",
+    "vue-i18n": "^11.4.25",
+    "vue-router": "^5.6.1",
     "zod": "^4.6.7",
     "zod-vue-i18n": "^0.0.10"
   },
@@ -68,7 +68,7 @@
     "uuid": "^13.0.2",
     "vite": "^8.4.1",
     "vitest": "^4.1.12",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.0"
   },
   "packageManager": "pnpm@11.29.0"
 }

@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/api-client",
-  "version": "7.8.2",
+  "version": "7.8.3",
   "description": "A client for my API",
   "keywords": [],
   "homepage": "https://github.com/open-dpp/open-dpp#readme",
@@ -50,7 +50,7 @@
     "@open-dpp/testing": "workspace:*",
     "@rollup/plugin-typescript": "^12.3.1",
     "@types/node": "^26.6.11",
-    "msw": "^3.0.8",
+    "msw": "^3.0.9",
     "rollup": "^4.69.3",
     "rollup-plugin-dts": "^6.5.1",
     "tslib": "^2.9.1",
