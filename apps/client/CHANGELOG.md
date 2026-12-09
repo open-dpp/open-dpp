@@ -1,5 +1,11 @@
 # @open-dpp/client
 
+## 7.9.0
+
+### Minor Changes
+
+- [#1383](https://github.com/open-dpp/open-dpp/pull/1383) [`a997905`](https://github.com/open-dpp/open-dpp/commit/a997905359c56b99e6a482ef8a823cf16139a09d) Thanks [@mr42](https://github.com/mr42)! - Use primevue toast logic for all notifications. Ensures also that the notification are always layered at the top of all other components.
+
 ## 7.8.3
 
 ### Patch Changes
