@@ -17,6 +17,7 @@ import { ActivityHistoryModule } from "../../activity-history/activity-history.m
 import { BulkImportConfigService } from "../../bulk-import/application/services/bulk-import-config.service";
 import { generateMongoConfig } from "../../database/config";
 import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import { DatabaseModule } from "../../database/database.module";
 import { EmailService } from "../../email/email.service";
 import { MemberRole } from "../../identity/organizations/domain/member-role.enum";
@@ -108,12 +109,6 @@ describe("templateService", () => {
       userRole: UserRole.USER,
       memberRole: MemberRole.MEMBER,
     });
-    const marking = {
-      core: { version: "1.0.0" },
-      productGroup: { code: "battery", version: "1.0.0" },
-      productSubGroup: { code: "evb", version: "1.0.0" },
-    } as const;
-
     async function copyOfTemplate(euSemantic?: EuSemantic) {
       const organizationId = randomUUID();
       const template = Template.create({
@@ -129,9 +124,9 @@ describe("templateService", () => {
     }
 
     it("keeps the marking", async () => {
-      const copy = await copyOfTemplate(EuSemantic.create(marking));
+      const copy = await copyOfTemplate(EuSemantic.create(batteryMarking));
 
-      expect(copy.euSemantic?.toPlain()).toStrictEqual(marking);
+      expect(copy.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
     });
 
     it("adds none to an unmarked template", async () => {

@@ -30,18 +30,27 @@ export const EuSemanticVersionDto = {
 export const EuSemanticVersionDtoEnum = z.enum(EuSemanticVersionDto);
 export type EuSemanticVersionDtoType = z.infer<typeof EuSemanticVersionDtoEnum>;
 
+export const EuSemanticCoreDtoSchema = z.strictObject({
+  version: EuSemanticVersionDtoEnum,
+});
+export type EuSemanticCoreDto = z.infer<typeof EuSemanticCoreDtoSchema>;
+
+export const EuSemanticProductGroupDtoSchema = z.strictObject({
+  code: ProductGroupDtoEnum,
+  version: EuSemanticVersionDtoEnum,
+});
+export type EuSemanticProductGroupDto = z.infer<typeof EuSemanticProductGroupDtoSchema>;
+
+export const EuSemanticProductSubGroupDtoSchema = z.strictObject({
+  code: ProductSubGroupDtoEnum,
+  version: EuSemanticVersionDtoEnum,
+});
+export type EuSemanticProductSubGroupDto = z.infer<typeof EuSemanticProductSubGroupDtoSchema>;
+
 /** Strict at every level, so that a misspelled key is reported instead of silently dropped. */
 export const EuSemanticDtoSchema = z.strictObject({
-  core: z.strictObject({ version: EuSemanticVersionDtoEnum }),
-  productGroup: z.strictObject({
-    code: ProductGroupDtoEnum,
-    version: EuSemanticVersionDtoEnum,
-  }),
-  productSubGroup: z
-    .strictObject({
-      code: ProductSubGroupDtoEnum,
-      version: EuSemanticVersionDtoEnum,
-    })
-    .optional(),
+  core: EuSemanticCoreDtoSchema,
+  productGroup: EuSemanticProductGroupDtoSchema,
+  productSubGroup: EuSemanticProductSubGroupDtoSchema.optional(),
 });
 export type EuSemanticDto = z.infer<typeof EuSemanticDtoSchema>;

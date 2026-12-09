@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { Environment } from "../../aas/domain/environment";
 import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -94,23 +95,17 @@ describe("template", () => {
 });
 
 describe("template EU semantic marking", () => {
-  const marking = {
-    core: { version: "1.0.0" },
-    productGroup: { code: "battery", version: "1.0.0" },
-    productSubGroup: { code: "evb", version: "1.0.0" },
-  };
-
   it("keeps the marking through plain data", () => {
     const template = Template.create({
       organizationId: randomUUID(),
       environment: Environment.create({}),
-      euSemantic: EuSemantic.fromPlain(marking),
+      euSemantic: EuSemantic.fromPlain(batteryMarking),
     });
 
     const plain = template.toPlain();
 
-    expect(plain.euSemantic).toStrictEqual(marking);
-    expect(Template.fromPlain(plain).euSemantic?.toPlain()).toStrictEqual(marking);
+    expect(plain.euSemantic).toStrictEqual(batteryMarking);
+    expect(Template.fromPlain(plain).euSemantic?.toPlain()).toStrictEqual(batteryMarking);
   });
 
   it("has no marking unless one is given", () => {

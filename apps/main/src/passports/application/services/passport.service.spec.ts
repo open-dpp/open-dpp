@@ -45,6 +45,7 @@ import { PassportService } from "./passport.service";
 import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
 import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
 import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import { EmailService } from "../../../email/email.service";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Template } from "../../../templates/domain/template";
@@ -228,12 +229,6 @@ describe("passportService", () => {
       userRole: UserRole.USER,
       memberRole: MemberRole.MEMBER,
     });
-    const marking = {
-      core: { version: "1.0.0" },
-      productGroup: { code: "battery", version: "1.0.0" },
-      productSubGroup: { code: "evb", version: "1.0.0" },
-    } as const;
-
     async function passportOfTemplate(euSemantic?: EuSemantic) {
       const template = Template.create({
         organizationId,
@@ -248,11 +243,11 @@ describe("passportService", () => {
     }
 
     it("is taken over from the template", async () => {
-      const passport = await passportOfTemplate(EuSemantic.create(marking));
+      const passport = await passportOfTemplate(EuSemantic.create(batteryMarking));
 
-      expect(passport.euSemantic?.toPlain()).toStrictEqual(marking);
+      expect(passport.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
       const persisted = await passportRepository.findOneOrFail(passport.id);
-      expect(persisted.euSemantic?.toPlain()).toStrictEqual(marking);
+      expect(persisted.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
     });
 
     it("is absent when the template has none", async () => {
