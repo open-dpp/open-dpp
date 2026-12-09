@@ -1,5 +1,31 @@
 # @open-dpp/client
 
+## 7.9.0
+
+### Minor Changes
+
+- [#1383](https://github.com/open-dpp/open-dpp/pull/1383) [`a997905`](https://github.com/open-dpp/open-dpp/commit/a997905359c56b99e6a482ef8a823cf16139a09d) Thanks [@mr42](https://github.com/mr42)! - Use primevue toast logic for all notifications. Ensures also that the notification are always layered at the top of all other components.
+
+## 7.8.3
+
+### Patch Changes
+
+- [#1387](https://github.com/open-dpp/open-dpp/pull/1387) [`a15cf49`](https://github.com/open-dpp/open-dpp/commit/a15cf494780692406488c46335bbca560916a17f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue` ^3.5.46 → ^3.5.47
+
+- [#1388](https://github.com/open-dpp/open-dpp/pull/1388) [`a0baa5c`](https://github.com/open-dpp/open-dpp/commit/a0baa5c77e8e2627ea8fe646b1c97ca4f945baaf) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.24 → ^11.4.25
+
+- [#1389](https://github.com/open-dpp/open-dpp/pull/1389) [`46f296f`](https://github.com/open-dpp/open-dpp/commit/46f296fe390af2d235862949863f2656100a737e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.6.0 → ^5.6.1
+
+- [#1387](https://github.com/open-dpp/open-dpp/pull/1387) [`a15cf49`](https://github.com/open-dpp/open-dpp/commit/a15cf494780692406488c46335bbca560916a17f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.3.14 → ^3.4.0 (dev)
+
 ## 7.8.2
 
 ### Patch Changes

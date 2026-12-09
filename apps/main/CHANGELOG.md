@@ -1,5 +1,13 @@
 # @open-dpp/main
 
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
 ## 7.8.2
 
 ### Patch Changes
