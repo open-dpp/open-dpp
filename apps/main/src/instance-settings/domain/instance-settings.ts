@@ -114,14 +114,15 @@ export class InstanceSettings {
     );
   }
 
+  /** What is stored: a value an environment variable sets is in force, but never saved. */
   public toPlain(): InstanceSettingsDbProps {
     return {
       id: this.id,
-      signupEnabled: this.signupEnabled.value,
-      organizationCreationEnabled: this.organizationCreationEnabled.value,
+      signupEnabled: this.signupEnabled.storedValue,
+      organizationCreationEnabled: this.organizationCreationEnabled.storedValue,
       organizationCreationRequiresVerifiedEmail:
-        this.organizationCreationRequiresVerifiedEmail.value,
-      permalinkBaseUrl: this.permalinkBaseUrl.value,
+        this.organizationCreationRequiresVerifiedEmail.storedValue,
+      permalinkBaseUrl: this.permalinkBaseUrl.storedValue,
     };
   }
 

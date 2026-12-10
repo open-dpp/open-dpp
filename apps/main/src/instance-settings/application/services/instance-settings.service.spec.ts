@@ -231,6 +231,43 @@ describe("InstanceSettingsService", () => {
     });
   });
 
+  describe("updateSettings — while environment variables override stored values", () => {
+    it("stores the change and leaves the overridden settings as the database holds them", async () => {
+      const existing = InstanceSettings.loadFromDb({
+        id: "settings-1",
+        signupEnabled: true,
+        organizationCreationEnabled: true,
+        organizationCreationRequiresVerifiedEmail: true,
+        permalinkBaseUrl: "https://stored.example.com",
+      });
+      mockRepository.findOne.mockResolvedValue(existing);
+      mockEnvService.get.mockImplementation((key: string) => {
+        if (key === OrganizationCreationEnabledSetting.ENV_NAME) return false;
+        if (key === OrganizationCreationRequiresVerifiedEmailSetting.ENV_NAME) return false;
+        if (key === PermalinkBaseUrlSetting.ENV_NAME) return "https://env.example.com";
+        return undefined;
+      });
+
+      const result = await service.updateSettings({ signupEnabled: false });
+
+      const [stored] = mockRepository.save.mock.lastCall;
+      expect(stored.toPlain()).toEqual({
+        id: "settings-1",
+        signupEnabled: false,
+        organizationCreationEnabled: true,
+        organizationCreationRequiresVerifiedEmail: true,
+        permalinkBaseUrl: "https://stored.example.com",
+      });
+      expect(result.toResponse()).toEqual({
+        id: "settings-1",
+        signupEnabled: { value: false, locked: undefined },
+        organizationCreationEnabled: { value: false, locked: true },
+        organizationCreationRequiresVerifiedEmail: { value: false, locked: true },
+        permalinkBaseUrl: { value: "https://env.example.com", locked: true },
+      });
+    });
+  });
+
   describe("hierarchy precedence", () => {
     it("enforced env > DB > hardcoded", async () => {
       // Enforced = false, DB = true → result should be false

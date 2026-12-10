@@ -269,6 +269,72 @@ describe("InstanceSettings", () => {
     });
   });
 
+  describe("stored values under environment variables", () => {
+    const stored = {
+      signupEnabled: true,
+      organizationCreationEnabled: true,
+      organizationCreationRequiresVerifiedEmail: true,
+      permalinkBaseUrl: "https://stored.example.com",
+    };
+    const fromEnv = {
+      signupEnabled: false,
+      organizationCreationEnabled: false,
+      organizationCreationRequiresVerifiedEmail: false,
+      permalinkBaseUrl: "https://env.example.com",
+    };
+
+    function storedSettings(): InstanceSettings {
+      return InstanceSettings.loadFromDb({ id: "settings-1", ...stored });
+    }
+
+    it("keeps what the database holds while environment variables set every value", () => {
+      const settings = storedSettings().withEnvOverrides(fromEnv);
+
+      expect(settings.toPlain()).toEqual({ id: "settings-1", ...stored });
+      expect(settings.signupEnabled.value).toBe(false);
+      expect(settings.organizationCreationEnabled.value).toBe(false);
+      expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(false);
+      expect(settings.permalinkBaseUrl.value).toBe("https://env.example.com");
+    });
+
+    it("keeps the stored value of an overridden setting when another setting is updated", () => {
+      const settings = storedSettings()
+        .withEnvOverrides({
+          organizationCreationRequiresVerifiedEmail: false,
+          permalinkBaseUrl: "https://env.example.com",
+        })
+        .update({ signupEnabled: false });
+
+      expect(settings.toPlain()).toEqual({ id: "settings-1", ...stored, signupEnabled: false });
+      expect(settings.organizationCreationRequiresVerifiedEmail.toResponse()).toEqual({
+        value: false,
+        locked: true,
+      });
+      expect(settings.permalinkBaseUrl.toResponse()).toEqual({
+        value: "https://env.example.com",
+        locked: true,
+      });
+    });
+
+    it("keeps the stored value when an update repeats the value its environment variable sets", () => {
+      const settings = storedSettings().withEnvOverrides(fromEnv).update(fromEnv);
+
+      expect(settings.toPlain()).toEqual({ id: "settings-1", ...stored });
+    });
+
+    it("puts the stored values in force again once the environment variables are gone", () => {
+      const settings = storedSettings().withEnvOverrides(fromEnv).withEnvOverrides({});
+
+      expect(settings.toResponse()).toEqual({
+        id: "settings-1",
+        signupEnabled: { value: true, locked: undefined },
+        organizationCreationEnabled: { value: true, locked: undefined },
+        organizationCreationRequiresVerifiedEmail: { value: true, locked: undefined },
+        permalinkBaseUrl: { value: "https://stored.example.com", locked: undefined },
+      });
+    });
+  });
+
   describe("toResponse", () => {
     it("should include lockedFields", () => {
       const settings = InstanceSettings.create().withEnvOverrides({

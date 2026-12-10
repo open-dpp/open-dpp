@@ -97,7 +97,7 @@ open-dpp is configured through environment variables. Some settings can also be 
 | `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED`                 | strict boolean (string) | No       | true    | Allows/disables creation of organizations for users which are not admins; value must be `"true"` or `"false"`.                    |
 | `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` | strict boolean (string) | No       | false   | Requires a verified email address to create an organization, for users which are not admins; value must be `"true"` or `"false"`. |
 
-> An admin can change each of these settings on the instance settings page. A variable that is set wins over the stored value and locks the setting on that page.
+> An admin can change each of these settings on the instance settings page. A variable that is set wins over the stored value and locks the setting on that page. The stored value is kept and applies again once the variable is removed.
 >
 > While a verified email address is required, a user who has not verified theirs gets `403 Forbidden` from `POST /organizations`, and the create-organization page shows how to verify it, with a button that sends the verification email again, instead of the form. The check reads the verification on every request, so a user who verifies their address can create an organization without signing in again. Users invited to an existing organization are not affected. The requirement only helps when the verification email arrives, so check the [mail settings](#mail) before turning it on. `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
 
