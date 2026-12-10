@@ -912,6 +912,20 @@ describe("passportController", () => {
     await ctx.asserts.modifySubmodelElementValue(createDataOnlyPassport, savePassport);
   });
 
+  describe("multi-language text field", () => {
+    it("can be created as a table column", async () => {
+      await ctx.asserts.addMultiLanguageColumn(createPassport, savePassport);
+    });
+
+    it("allows editing name and texts and records the change", async () => {
+      await ctx.asserts.modifyMultiLanguageProperty(createPassport, savePassport);
+    });
+
+    it("allows a value-only edit of a table cell on a DataOnly passport", async () => {
+      await ctx.asserts.modifyMultiLanguagePropertyValue(createDataOnlyPassport, savePassport);
+    });
+  });
+
   it("/DELETE passport", async () => {
     const { app, getOrganizationAndUserWithCookie } = ctx.globals();
     const { org, userCookie } = await getOrganizationAndUserWithCookie();
