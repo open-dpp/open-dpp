@@ -30,6 +30,7 @@ import { ISubmodelBase } from "./submodel-base/submodel-base";
 import { SubmodelElementCollection } from "./submodel-base/submodel-element-collection";
 import { SubmodelElementList } from "./submodel-base/submodel-element-list";
 import { IVisitor } from "./visitor";
+import { MultiLanguagePropertyValueChanged } from "../../activity-history/domain/change-events/language-text-collection-changed";
 import { PropertyValueChanged } from "../../activity-history/domain/change-events/property-value-changed";
 import {
   ChangeTracker,
@@ -146,6 +147,7 @@ export class ValueModifierVisitor
   ): void {
     this.modificationGuard(element);
     const parsed = z.record(z.string(), z.string()).array().parse(context?.data);
+    const oldValue = element.value;
     element.value = parsed
       .map((record) =>
         Object.entries(record).map(([language, text]) =>
@@ -153,6 +155,13 @@ export class ValueModifierVisitor
         ),
       )
       .flat();
+    this.tracker.track(
+      MultiLanguagePropertyValueChanged.create({
+        path: element.getIdShortPath(),
+        oldValue,
+        newValue: element.value,
+      }),
+    );
   }
 
   visitProperty(element: Property, context?: ValueModifierVisitorContextType): void {
