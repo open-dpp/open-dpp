@@ -1154,6 +1154,114 @@ describe("aasSerializationService", () => {
     });
   });
 
+  describe("multi-language property export/import", () => {
+    const orgId = "org-1";
+    const admin = SubjectAttributes.create({ userRole: UserRole.ADMIN });
+    const base = {
+      extensions: [],
+      category: null,
+      displayName: [{ language: "en", text: "Label" }],
+      description: [],
+      semanticId: null,
+      supplementalSemanticIds: [],
+      qualifiers: [],
+      embeddedDataSpecifications: [],
+    };
+    const multiLanguageProperty = (idShort: string) => ({
+      ...base,
+      modelType: "MultiLanguageProperty",
+      idShort,
+      value: [
+        { language: "en", text: "First line\nSecond line" },
+        { language: "de", text: "Zerbrechlich: Vorsicht, Ägypten" },
+      ],
+      valueId: null,
+    });
+    const table = {
+      ...base,
+      modelType: "SubmodelElementList",
+      idShort: "table",
+      orderRelevant: true,
+      semanticIdListElement: null,
+      valueTypeListElement: null,
+      typeValueListElement: "SubmodelElementCollection",
+      value: [
+        {
+          ...base,
+          modelType: "SubmodelElementCollection",
+          idShort: "row",
+          value: [multiLanguageProperty("column")],
+        },
+      ],
+    };
+    // Foreign media forces the import to rebuild the submodel from its plain form.
+    const foreignFile = {
+      ...base,
+      modelType: "File",
+      idShort: "file",
+      contentType: "image/png",
+      value: "foreign-media-id",
+    };
+    const submodelElements = [multiLanguageProperty("field"), table, foreignFile];
+    const expectedElements = [
+      multiLanguageProperty("field"),
+      table,
+      { ...foreignFile, value: null },
+    ];
+
+    beforeEach(() => {
+      mockMediaService.findByIds.mockResolvedValue([
+        createMockMedia("foreign-media-id", "other-org"),
+      ]);
+    });
+
+    it("keeps all texts through a passport export/import round trip", async () => {
+      const importPassport = async (data: unknown) => {
+        const imported = await aasSerializationService.importPassport(
+          data,
+          orgId,
+          async (p, options) => {
+            await passportRepository.save(p, options);
+          },
+        );
+        const loaded = await passportRepository.findOneOrFail(imported.id);
+        return aasSerializationService.exportPassport(loaded, admin);
+      };
+
+      const exported = await importPassport(
+        buildExportData({ version: AasExportVersion.v6_0, submodelElements }),
+      );
+      const reImported = await importPassport(JSON.parse(JSON.stringify(exported)));
+
+      for (const result of [exported, reImported]) {
+        expect(result.environment.submodels[0].submodelElements).toMatchObject(expectedElements);
+      }
+    });
+
+    it("keeps all texts through a template export/import round trip", async () => {
+      const importTemplate = async (data: unknown) => {
+        const imported = await aasSerializationService.importTemplate(
+          data,
+          orgId,
+          async (t, options) => {
+            await templateRepository.save(t, options);
+          },
+        );
+        const loaded = await templateRepository.findOneOrFail(imported.id);
+        return aasSerializationService.exportTemplate(loaded, admin);
+      };
+
+      const exported = await importTemplate(
+        buildExportData({ version: AasExportVersion.v6_0, submodelElements }),
+      );
+      const reImported = await importTemplate(JSON.parse(JSON.stringify(exported)));
+
+      for (const result of [exported, reImported]) {
+        expect(result.environment.submodels[0].submodelElements).toMatchObject(expectedElements);
+      }
+    });
+  });
+
   afterAll(async () => {
     await module.close();
   });
