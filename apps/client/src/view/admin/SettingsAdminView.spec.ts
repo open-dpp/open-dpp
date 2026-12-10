@@ -10,6 +10,7 @@ import { useNotificationStore } from "../../stores/notification.ts";
 import enUS from "../../translations/en-US.json";
 
 const mocks = vi.hoisted(() => ({
+  toastAdd: vi.fn(),
   get: vi.fn(),
   update: vi.fn(),
 }));
@@ -18,7 +19,7 @@ vi.mock("../../lib/api-client.ts", () => ({
   default: { dpp: { instanceSettings: { get: mocks.get, update: mocks.update } } },
 }));
 vi.mock("../../auth-client.ts", () => ({ authClient: {} }));
-vi.mock("primevue", () => ({ useToast: () => ({ add: vi.fn() }) }));
+vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: mocks.toastAdd }) }));
 
 import SettingsAdminView from "./SettingsAdminView.vue";
 
@@ -49,6 +50,10 @@ const i18n = createI18n({
 const REQUIREMENT_TITLE = "Verified email required to create organizations";
 const LOCKED_BY_ENV =
   "This setting is controlled by an environment variable and cannot be changed here.";
+
+function shownNotifications(): string[] {
+  return mocks.toastAdd.mock.calls.map(([{ detail }]) => detail);
+}
 
 function settingsDto(requirement: BooleanSettingsResponseDto): InstanceSettingsDto {
   return {
@@ -93,6 +98,7 @@ describe("SettingsAdminView — verified email requirement for organization crea
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.resetAllMocks();
+    useNotificationStore().markToastReady();
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -137,8 +143,6 @@ describe("SettingsAdminView — verified email requirement for organization crea
     await flushPromises();
 
     expect(requirementSwitch().element.checked).toBe(false);
-    expect(useNotificationStore().notifications).toEqual([
-      expect.objectContaining({ message: "Error saving settings" }),
-    ]);
+    expect(shownNotifications()).toEqual(["Error saving settings"]);
   });
 });

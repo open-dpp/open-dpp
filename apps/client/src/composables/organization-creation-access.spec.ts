@@ -10,10 +10,13 @@ import { useUserStore } from "../stores/user.ts";
 import { useOrganizationCreationAccess } from "./organization-creation-access.ts";
 
 const mocks = vi.hoisted(() => ({
+  toastAdd: vi.fn(),
   getPublic: vi.fn(),
   getMe: vi.fn(),
   resendMyVerificationEmail: vi.fn(),
 }));
+
+vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: mocks.toastAdd }) }));
 
 vi.mock("../lib/api-client", () => ({
   default: {
@@ -54,6 +57,10 @@ function instanceRequiresVerifiedEmail(required: boolean) {
   });
 }
 
+function shownNotifications(): string[] {
+  return mocks.toastAdd.mock.calls.map(([{ detail }]) => detail);
+}
+
 function serverSaysEmailVerified(emailVerified: boolean) {
   mocks.getMe.mockResolvedValue({
     data: {
@@ -82,6 +89,7 @@ describe("useOrganizationCreationAccess", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.resetAllMocks();
+    useNotificationStore().markToastReady();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -140,9 +148,7 @@ describe("useOrganizationCreationAccess", () => {
 
       expect(api.access.value).toBe(OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL);
       expect(api.loading.value).toBe(false);
-      expect(useNotificationStore().notifications).toEqual([
-        expect.objectContaining({ message: "organizations.verifyEmailFirst.errorChecking" }),
-      ]);
+      expect(shownNotifications()).toEqual(["organizations.verifyEmailFirst.errorChecking"]);
     });
 
     it("reports creation as disabled and the error when the settings cannot be loaded", async () => {
@@ -154,9 +160,7 @@ describe("useOrganizationCreationAccess", () => {
 
       expect(api.access.value).toBe(OrganizationCreationAccess.DISABLED);
       expect(api.loading.value).toBe(false);
-      expect(useNotificationStore().notifications).toEqual([
-        expect.objectContaining({ message: "organizations.admin.instanceSettings.errorLoading" }),
-      ]);
+      expect(shownNotifications()).toEqual(["organizations.admin.instanceSettings.errorLoading"]);
     });
   });
 
@@ -201,9 +205,7 @@ describe("useOrganizationCreationAccess", () => {
       await api.recheck();
 
       expect(api.notVerifiedYet.value).toBe(false);
-      expect(useNotificationStore().notifications).toEqual([
-        expect.objectContaining({ message: "organizations.verifyEmailFirst.errorChecking" }),
-      ]);
+      expect(shownNotifications()).toEqual(["organizations.verifyEmailFirst.errorChecking"]);
     });
 
     it("stays quiet when a return to the window finds the email still unverified", async () => {
@@ -251,9 +253,7 @@ describe("useOrganizationCreationAccess", () => {
       expect(mocks.resendMyVerificationEmail).toHaveBeenCalledExactlyOnceWith({
         callbackPath: "/organizations/create?hideInvitations=true",
       });
-      expect(useNotificationStore().notifications).toEqual([
-        expect.objectContaining({ message: "user.resendVerificationEmail.success" }),
-      ]);
+      expect(shownNotifications()).toEqual(["user.resendVerificationEmail.success"]);
     });
 
     it("reports when the verification email could not be sent", async () => {
@@ -263,9 +263,7 @@ describe("useOrganizationCreationAccess", () => {
       await api.resendVerificationEmail();
 
       expect(api.resending.value).toBe(false);
-      expect(useNotificationStore().notifications).toEqual([
-        expect.objectContaining({ message: "user.resendVerificationEmail.error" }),
-      ]);
+      expect(shownNotifications()).toEqual(["user.resendVerificationEmail.error"]);
     });
 
     it("stops checking on returns to the window after the view is left", async () => {
