@@ -483,6 +483,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             canEditCellValues &&
             flatCol.plain.modelType !== AasSubmodelElements.File &&
             flatCol.plain.modelType !== AasSubmodelElements.SubmodelElementList &&
+            flatCol.plain.modelType !== AasSubmodelElements.MultiLanguageProperty &&
             !(
               flatCol.plain.modelType === AasSubmodelElements.Property &&
               (flatCol.plain.valueType === DataTypeDef.Date ||

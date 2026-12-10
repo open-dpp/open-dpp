@@ -1,6 +1,12 @@
-import type { LanguageType, SubmodelElementListResponseDto, ValueRequestDto } from "@open-dpp/dto";
+import type {
+  LanguageTextDto,
+  LanguageType,
+  SubmodelElementListResponseDto,
+  ValueRequestDto,
+} from "@open-dpp/dto";
 import {
   AasSubmodelElements,
+  LanguageEnum,
   SubmodelElementCollectionJsonSchema,
   ValueSchema,
 } from "@open-dpp/dto";
@@ -23,7 +29,8 @@ export interface FlatColumn extends Column {
   groupIdShort?: string;
 }
 
-export type Value = string | null;
+/** A multi-language cell holds its texts, every other cell a string. */
+export type Value = string | LanguageTextDto[] | null;
 /**
  * Keyed by the same dot-notation string `flattenColumns` produces as a
  * `FlatColumn.field` — including sub-columns, stored as a literal top-level
@@ -35,6 +42,12 @@ export type Row = Record<string, Value>;
 export type RowContext = Record<string, any>;
 
 const ValueMatcher = P.optional(P.union(P.string, null));
+const LanguageMatcher = P.when(
+  (language: unknown): language is LanguageType => LanguageEnum.safeParse(language).success,
+);
+const LanguageTextsMatcher = P.optional(
+  P.union(P.array({ language: LanguageMatcher, text: P.string }), null),
+);
 
 /**
  * Distinguishes a "group" column (flattened into N inline-editable sub-cells),
@@ -69,12 +82,19 @@ export function flattenColumns(columns: Column[]): FlatColumn[] {
   );
 }
 
-export function resolveFieldValue(rowData: Row, field: string): Value {
-  return rowData[field] ?? null;
+/** The value of a string cell. Multi-language cells have none. */
+export function resolveFieldValue(rowData: Row, field: string): string | null {
+  const value = rowData[field];
+  return typeof value === "string" ? value : null;
 }
 
 export function setFieldValue(rowData: Row, field: string, value: Value): void {
   rowData[field] = value;
+}
+
+/** The value-only shape of a multi-language property: `[{ en: "…" }, { de: "…" }]`. */
+function toValueOnlyTexts(texts: LanguageTextDto[] | null | undefined) {
+  return (texts ?? []).map(({ language, text }) => ({ [language]: text }));
 }
 
 export function convertCell(value: Value, context: RowContext) {
@@ -93,6 +113,13 @@ export function convertCell(value: Value, context: RowContext) {
         modelType: AasSubmodelElements.Property,
       },
       ({ value }) => value,
+    )
+    .with(
+      {
+        value: LanguageTextsMatcher,
+        modelType: AasSubmodelElements.MultiLanguageProperty,
+      },
+      ({ value }) => toValueOnlyTexts(value),
     )
     .otherwise(() => null);
 }
@@ -225,6 +252,16 @@ function convertLeafColumn(v: any): { value: Value; context: any } {
       },
       ({ value, modelType }) => ({
         value: value ?? null,
+        context: { modelType },
+      }),
+    )
+    .with(
+      {
+        modelType: AasSubmodelElements.MultiLanguageProperty,
+        value: LanguageTextsMatcher,
+      },
+      ({ value, modelType }) => ({
+        value: value ?? [],
         context: { modelType },
       }),
     )

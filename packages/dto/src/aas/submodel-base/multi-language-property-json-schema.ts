@@ -14,6 +14,8 @@ export const MultiLanguagePropertyJsonSchema = z.object({
   valueId: z.nullish(ReferenceJsonSchema),
 });
 
+export type MultiLanguagePropertyRequestDto = z.input<typeof MultiLanguagePropertyJsonSchema>;
+
 export const MultiLanguagePropertyModificationSchema = z.object({
   ...SubmodelBaseModificationSchema.shape,
   value: LanguageTextJsonSchema.array().optional(),

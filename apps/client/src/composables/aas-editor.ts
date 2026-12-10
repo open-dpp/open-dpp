@@ -9,6 +9,7 @@ import {
   type DataTypeDefType,
   type DeletePolicyDto,
   type FileRequestDto,
+  type MultiLanguagePropertyRequestDto,
   KeyTypes,
   KeyTypesEnum,
   type LanguageTextDto,
@@ -545,6 +546,21 @@ export function useAasEditor({
         "pi pi-align-left",
         DataTypeDef.String,
       ),
+      {
+        label: translate(`${translatePrefix}.multiLanguageTextField`),
+        icon: "pi pi-language",
+        command: (_event: MenuItemCommandEvent) => {
+          drawer.openDrawer({
+            type: KeyTypes.MultiLanguageProperty,
+            data: {},
+            mode: EditorMode.CREATE,
+            title: translate(`${translatePrefix}.multiLanguageTextField`),
+            path,
+            callback: async (data: MultiLanguagePropertyRequestDto) =>
+              createMultiLanguageProperty(path, data),
+          });
+        },
+      },
       buildPropertyEntry(
         translate(`${translatePrefix}.numberField`),
         "pi pi-calculator",
@@ -869,6 +885,17 @@ export function useAasEditor({
 
   async function createFile(path: AasEditorPath, data: FileRequestDto) {
     await createSubmodelElement(path, { modelType: AasSubmodelElements.File, ...data }, "file");
+  }
+
+  async function createMultiLanguageProperty(
+    path: AasEditorPath,
+    data: MultiLanguagePropertyRequestDto,
+  ) {
+    await createSubmodelElement(
+      path,
+      { modelType: AasSubmodelElements.MultiLanguageProperty, ...data },
+      translate(`${translatePrefix}.multiLanguageTextField`),
+    );
   }
 
   async function createProperty(path: AasEditorPath, data: PropertyRequestDto, label: string) {

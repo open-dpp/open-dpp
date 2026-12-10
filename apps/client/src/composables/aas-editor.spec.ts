@@ -34,6 +34,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AssetAdministrationShellEditor from "../components/aas/AssetAdministrationShellEditor.vue";
 import FileCreateEditor from "../components/aas/FileCreateEditor.vue";
 import FileEditor from "../components/aas/FileEditor.vue";
+import MultiLanguagePropertyCreateEditor from "../components/aas/MultiLanguagePropertyCreateEditor.vue";
 import PropertyCreateEditor from "../components/aas/PropertyCreateEditor.vue";
 import PropertyEditor from "../components/aas/PropertyEditor.vue";
 import SubmodelCreateEditor from "../components/aas/SubmodelCreateEditor.vue";
@@ -906,6 +907,50 @@ describe("aasEditor composable", () => {
         PropertyCreateEditor,
         { valueType },
       );
+      await assertCreationOfSubmodelElementAtSubmodelElementLevel(
+        aasEditor,
+        data,
+        expectedRequestBody,
+        label,
+      );
+    });
+
+    it("should create multi language text field", async () => {
+      mocks.getSubmodels.mockResolvedValue({ data: paginationResponse, status: HTTPCode.OK });
+      mocks.createSubmodelElement.mockResolvedValue({ status: HTTPCode.CREATED });
+      mocks.createSubmodelElementAtIdShortPath.mockResolvedValue({ status: HTTPCode.CREATED });
+
+      const aasEditor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+      });
+
+      const data = {
+        idShort: "newText",
+        value: [{ language: "en", text: "Fragile" }],
+      };
+      const expectedRequestBody = {
+        ...sharedCreationProps,
+        ...data,
+        modelType: KeyTypes.MultiLanguageProperty,
+        extensions: [],
+      };
+      const label = "aasEditor.multiLanguageTextField";
+      await assertCreationOfSubmodelElement(
+        aasEditor,
+        data,
+        expectedRequestBody,
+        label,
+        MultiLanguagePropertyCreateEditor,
+      );
+      const labels = aasEditor.submodelElementsToAdd.value.map((e) => e.label);
+      expect(labels.indexOf(label)).toBe(labels.indexOf("aasEditor.textField") + 1);
       await assertCreationOfSubmodelElementAtSubmodelElementLevel(
         aasEditor,
         data,

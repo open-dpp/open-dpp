@@ -346,6 +346,12 @@ describe("aasTableExtension composable", () => {
       modelType: AasSubmodelElements.Property,
     },
     {
+      label: "aasEditor.multiLanguageTextField",
+      component: ColumnCreateEditor,
+      data: {},
+      modelType: AasSubmodelElements.MultiLanguageProperty,
+    },
+    {
       label: "aasEditor.numberField",
       component: ColumnCreateEditor,
       data: { valueType: DataTypeDef.Double },

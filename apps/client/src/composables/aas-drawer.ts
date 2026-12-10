@@ -37,6 +37,7 @@ import ColumnCreateEditor from "../components/aas/ColumnCreateEditor.vue";
 import ColumnEditor from "../components/aas/ColumnEditor.vue";
 import FileCreateEditor from "../components/aas/FileCreateEditor.vue";
 import FileEditor from "../components/aas/FileEditor.vue";
+import MultiLanguagePropertyCreateEditor from "../components/aas/MultiLanguagePropertyCreateEditor.vue";
 import PropertyCreateEditor from "../components/aas/PropertyCreateEditor.vue";
 import PropertyEditor from "../components/aas/PropertyEditor.vue";
 import SubmodelCreateEditor from "../components/aas/SubmodelCreateEditor.vue";
@@ -62,6 +63,8 @@ export type SubmodelElementListCreateEditorProps = z.infer<typeof SubmodelBaseCr
 export type FileCreateEditorProps = z.infer<typeof SubmodelBaseCreatePropsSchema>;
 export type FileEditorProps = FileResponseDto;
 
+export type MultiLanguagePropertyCreateEditorProps = z.infer<typeof SubmodelBaseCreatePropsSchema>;
+
 const PropertyCreateEditorPropsSchema = z.object({
   valueType: ValueTypeSchema,
 });
@@ -74,6 +77,7 @@ export type SubmodelElementListEditorProps = SubmodelElementListResponseDto;
 export const ColumnCreateEditorPropsSchema = z.discriminatedUnion("modelType", [
   z.object({ modelType: z.literal(AasSubmodelElements.Property), valueType: ValueTypeSchema }),
   z.object({ modelType: z.literal(AasSubmodelElements.File), contentType: z.string() }),
+  z.object({ modelType: z.literal(AasSubmodelElements.MultiLanguageProperty) }),
   z.object({ modelType: z.literal(AasSubmodelElements.SubmodelElementCollection) }),
   z.object({
     modelType: z.literal(AasSubmodelElements.SubmodelElementList),
@@ -98,6 +102,7 @@ interface EditorDataMap {
     [AasKeyTypes.SubmodelElementCollection]: SubmodelElementCollectionCreateEditorProps;
     [AasKeyTypes.SubmodelElementList]: SubmodelElementListCreateEditorProps;
     [AasKeyTypes.File]: FileCreateEditorProps;
+    [AasKeyTypes.MultiLanguageProperty]: MultiLanguagePropertyCreateEditorProps;
     [ColumnEditorKey]: ColumnCreateEditorProps;
     [AasKeyTypes.AssetAdministrationShell]: null;
   };
@@ -107,6 +112,8 @@ interface EditorDataMap {
     [AasKeyTypes.SubmodelElementCollection]: SubmodelElementCollectionEditorProps;
     [AasKeyTypes.SubmodelElementList]: SubmodelElementListEditorProps;
     [AasKeyTypes.File]: FileEditorProps;
+    // No edit editor yet.
+    [AasKeyTypes.MultiLanguageProperty]: null;
     [ColumnEditorKey]: ColumnEditorProps;
     [AasKeyTypes.AssetAdministrationShell]: AssetAdministrationShellEditorProps;
   };
@@ -116,6 +123,7 @@ export type EditorType =
   | typeof KeyTypes.Submodel
   | typeof AasKeyTypes.Property
   | typeof AasKeyTypes.File
+  | typeof AasKeyTypes.MultiLanguageProperty
   | typeof AasKeyTypes.SubmodelElementCollection
   | typeof AasKeyTypes.SubmodelElementList
   | typeof AasKeyTypes.AssetAdministrationShell
@@ -243,6 +251,10 @@ export function useAasDrawer({
         component: FileCreateEditor,
         parse: (data) => SubmodelBaseCreatePropsSchema.parse(data),
       },
+      [AasKeyTypes.MultiLanguageProperty]: {
+        component: MultiLanguagePropertyCreateEditor,
+        parse: (data) => SubmodelBaseCreatePropsSchema.parse(data),
+      },
       [ColumnEditorKey]: {
         component: ColumnCreateEditor,
         parse: (data) => ColumnCreateEditorPropsSchema.parse(data),
@@ -270,6 +282,7 @@ export function useAasDrawer({
         component: FileEditor,
         parse: (data) => FileJsonSchema.parse(data),
       },
+      [AasKeyTypes.MultiLanguageProperty]: null,
       [ColumnEditorKey]: {
         component: ColumnEditor,
         parse: (data) => SubmodelElementSchema.parse(data),

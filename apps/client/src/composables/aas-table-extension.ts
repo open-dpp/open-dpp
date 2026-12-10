@@ -87,8 +87,8 @@ export interface IAasTableExtension {
   buildColumnMenu: (options: ColumnMenuOptions) => void;
   buildRowMenu: (options: RowMenuOptions) => void;
   onCellEditComplete: (event: CellEditProps) => Promise<void>;
-  formatCellValue: (value: string, column: Column) => Value;
-  resolveFieldValue: (data: Row, field: string) => Value;
+  formatCellValue: (value: string, column: Column) => string | null;
+  resolveFieldValue: (data: Row, field: string) => string | null;
   setFieldValue: (data: Row, field: string, value: Value) => void;
   openNestedTable: (rowIndex: number, column: Column) => void;
   hasParentTable: Ref<boolean>;
@@ -500,7 +500,7 @@ export function useAasTableExtension({
     }
   }
 
-  function formatCellValue(value: Value, column: Column) {
+  function formatCellValue(value: string | null, column: Column) {
     return formatPropertyValue(value, column.plain.valueType, selectedLanguage, timezone);
   }
 
