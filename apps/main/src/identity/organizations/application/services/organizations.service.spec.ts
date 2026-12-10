@@ -35,6 +35,7 @@ describe("OrganizationsService", () => {
 
   const mockUsersRepository = {
     findOneById: vi.fn<(id: string) => Promise<User | null>>(),
+    isEmailVerified: vi.fn<(id: string) => Promise<boolean | null>>(),
   };
 
   const mockInstanceSettingsService = {
@@ -159,15 +160,6 @@ describe("OrganizationsService", () => {
       "You must verify your email address before you can create an organization.";
     const session = { userId: "user1" } as Session;
 
-    function signedUpUser(emailVerified: boolean): User {
-      return User.create({
-        email: "jane@example.com",
-        firstName: "Jane",
-        lastName: "Doe",
-        emailVerified,
-      });
-    }
-
     function requireVerifiedEmail(required: boolean) {
       mockInstanceSettingsService.getSettings.mockResolvedValue(
         InstanceSettings.create({ organizationCreationRequiresVerifiedEmail: { value: required } }),
@@ -182,20 +174,20 @@ describe("OrganizationsService", () => {
 
     it("refuses a user whose email is not verified, and creates nothing", async () => {
       requireVerifiedEmail(true);
-      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(false));
+      mockUsersRepository.isEmailVerified.mockResolvedValue(false);
 
       await expect(
         service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER),
       ).rejects.toThrow(new ForbiddenException(VERIFY_EMAIL_FIRST));
 
-      expect(mockUsersRepository.findOneById).toHaveBeenCalledWith("user1");
+      expect(mockUsersRepository.isEmailVerified).toHaveBeenCalledWith("user1");
       expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
       expect(mockEventEmitter.emit).not.toHaveBeenCalled();
     });
 
     it("lets a user with a verified email create an organization", async () => {
       requireVerifiedEmail(true);
-      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(true));
+      mockUsersRepository.isEmailVerified.mockResolvedValue(true);
 
       await service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER);
 
@@ -207,7 +199,7 @@ describe("OrganizationsService", () => {
 
     it("lets a user with an unverified email create an organization while it is not required", async () => {
       requireVerifiedEmail(false);
-      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(false));
+      mockUsersRepository.isEmailVerified.mockResolvedValue(false);
 
       await service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER);
 
@@ -219,7 +211,7 @@ describe("OrganizationsService", () => {
 
     it("refuses a session whose user no longer exists, without asking for a verification", async () => {
       requireVerifiedEmail(true);
-      mockUsersRepository.findOneById.mockResolvedValue(null);
+      mockUsersRepository.isEmailVerified.mockResolvedValue(null);
 
       const refusal = await service
         .createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER)
@@ -230,6 +222,19 @@ describe("OrganizationsService", () => {
       expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
     });
 
+    it("passes a failed lookup of the user on instead of refusing", async () => {
+      requireVerifiedEmail(true);
+      mockUsersRepository.isEmailVerified.mockRejectedValue(new Error("The read failed"));
+
+      const failure = await service
+        .createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER)
+        .catch((error: unknown) => error);
+
+      expect(failure).not.toBeInstanceOf(ForbiddenException);
+      expect(failure).toEqual(new Error("The read failed"));
+      expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
+    });
+
     it("refuses a verified user while organization creation is disabled", async () => {
       mockInstanceSettingsService.getSettings.mockResolvedValue(
         InstanceSettings.create({
@@ -237,7 +242,7 @@ describe("OrganizationsService", () => {
           organizationCreationRequiresVerifiedEmail: { value: true },
         }),
       );
-      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(true));
+      mockUsersRepository.isEmailVerified.mockResolvedValue(true);
 
       await expect(
         service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER),
@@ -249,7 +254,7 @@ describe("OrganizationsService", () => {
 
     it("lets an admin create an organization with an unverified email", async () => {
       requireVerifiedEmail(true);
-      mockUsersRepository.findOneById.mockResolvedValue(signedUpUser(false));
+      mockUsersRepository.isEmailVerified.mockResolvedValue(false);
 
       await service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.ADMIN);
 

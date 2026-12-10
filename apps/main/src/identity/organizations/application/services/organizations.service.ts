@@ -97,12 +97,13 @@ export class OrganizationsService {
     if (!settings.organizationCreationRequiresVerifiedEmail.value) {
       return;
     }
-    const user = await this.usersRepository.findOneById(session.userId);
-    if (!user) {
+    // A failed query is passed on: it must not read as a refusal
+    const emailVerified = await this.usersRepository.isEmailVerified(session.userId);
+    if (emailVerified === null) {
       // a session that outlived its user: nobody is left to verify an address
       throw new ForbiddenException();
     }
-    if (!user.emailVerified) {
+    if (!emailVerified) {
       throw new ForbiddenException(
         "You must verify your email address before you can create an organization.",
       );

@@ -185,6 +185,39 @@ describe("UsersRepository", () => {
     });
   });
 
+  describe("isEmailVerified", () => {
+    async function markEmailVerified(user: User) {
+      const userModel = module.get<Model<UserSchema>>(getModelToken(UserSchema.name));
+      await userModel.updateOne({ _id: new ObjectId(user.id) }, { $set: { emailVerified: true } });
+    }
+
+    it("is false for a user who has not verified their email address", async () => {
+      const seeded = await seedUser();
+
+      expect(await repository.isEmailVerified(seeded.id)).toBe(false);
+    });
+
+    it("is true once the email address is verified", async () => {
+      const seeded = await seedUser();
+      await markEmailVerified(seeded);
+
+      expect(await repository.isEmailVerified(seeded.id)).toBe(true);
+    });
+
+    it("is null for an id that is no ObjectId and for one that no user has", async () => {
+      expect(await repository.isEmailVerified("invalid-id")).toBeNull();
+      expect(await repository.isEmailVerified(new ObjectId().toString())).toBeNull();
+    });
+
+    it("passes a failed query on instead of reporting the user as missing or unverified", async () => {
+      const seeded = await seedUser();
+      const userModel = module.get<Model<UserSchema>>(getModelToken(UserSchema.name));
+      vi.spyOn(userModel, "findOne").mockRejectedValueOnce(new Error("The read failed"));
+
+      await expect(repository.isEmailVerified(seeded.id)).rejects.toThrow("The read failed");
+    });
+  });
+
   describe("findOneByEmail", () => {
     it("returns the user by email", async () => {
       const seeded = await seedUser();
