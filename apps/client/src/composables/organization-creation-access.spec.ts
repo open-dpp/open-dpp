@@ -43,6 +43,7 @@ const EMAIL = "jane@example.com";
 function signIn({ emailVerified }: { emailVerified: boolean }) {
   const userStore = useUserStore();
   userStore.user.role = UserRoleDto.USER;
+  userStore.user.id = "user-1";
   userStore.setMe(usersPlainFactory.build({ email: EMAIL, emailVerified }));
 }
 
@@ -61,13 +62,24 @@ function shownNotifications(): string[] {
   return mocks.toastAdd.mock.calls.map(([{ detail }]) => detail);
 }
 
-function serverSaysEmailVerified(emailVerified: boolean) {
-  mocks.getMe.mockResolvedValue({
+function meReply(emailVerified: boolean) {
+  return {
     data: {
       user: usersPlainFactory.build({ email: EMAIL, emailVerified }),
       pendingEmailChange: null,
     },
-  });
+  };
+}
+
+function serverSaysEmailVerified(emailVerified: boolean) {
+  mocks.getMe.mockResolvedValue(meReply(emailVerified));
+}
+
+/** The next read of the user stays unanswered until the spec answers it. */
+function serverAnswersLater() {
+  const reply = Promise.withResolvers<ReturnType<typeof meReply>>();
+  mocks.getMe.mockReturnValueOnce(reply.promise);
+  return reply;
 }
 
 describe("useOrganizationCreationAccess", () => {
@@ -228,6 +240,39 @@ describe("useOrganizationCreationAccess", () => {
       expect(api.access.value).toBe(OrganizationCreationAccess.ALLOWED);
     });
 
+    it("checks once more when the user came back to the window while a check was under way", async () => {
+      const api = await loadedWhileUnverified();
+      const askedBeforeVerifying = serverAnswersLater();
+      const pending = api.recheck();
+
+      // the user verifies in another tab and comes back before the first check is answered
+      window.dispatchEvent(new Event("focus"));
+      serverSaysEmailVerified(true);
+      askedBeforeVerifying.resolve(meReply(false));
+      await pending;
+
+      expect(mocks.getMe).toHaveBeenCalledTimes(2);
+      expect(api.access.value).toBe(OrganizationCreationAccess.ALLOWED);
+      expect(api.notVerifiedYet.value).toBe(false);
+      expect(api.checking.value).toBe(false);
+    });
+
+    it("checks only once more however often the user came back during a check", async () => {
+      const api = await loadedWhileUnverified();
+      const underWay = serverAnswersLater();
+      const pending = api.recheck();
+
+      window.dispatchEvent(new Event("focus"));
+      window.dispatchEvent(new Event("focus"));
+      window.dispatchEvent(new Event("focus"));
+      underWay.resolve(meReply(false));
+      await pending;
+      await flushPromises();
+
+      expect(mocks.getMe).toHaveBeenCalledTimes(2);
+      expect(api.access.value).toBe(OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL);
+    });
+
     it("leaves the server alone on later returns to the window once the email is verified", async () => {
       const api = await loadedWhileUnverified();
       serverSaysEmailVerified(true);
@@ -264,6 +309,57 @@ describe("useOrganizationCreationAccess", () => {
 
       expect(api.resending.value).toBe(false);
       expect(shownNotifications()).toEqual(["user.resendVerificationEmail.error"]);
+    });
+
+    it("does not bring a signed-out user's data back when a check is answered after the logout", async () => {
+      const api = await loadedWhileUnverified();
+      const underWay = serverAnswersLater();
+      const pending = api.recheck();
+
+      useUserStore().reset();
+      underWay.resolve(meReply(true));
+      await pending;
+
+      expect(useUserStore().me).toBeNull();
+    });
+
+    it("reports nothing when a check fails after the logout", async () => {
+      const api = await loadedWhileUnverified();
+      const underWay = serverAnswersLater();
+      const pending = api.recheck();
+
+      useUserStore().reset();
+      window.dispatchEvent(new Event("focus"));
+      underWay.reject(new Error("401"));
+      await pending;
+      await flushPromises();
+
+      expect(shownNotifications()).toEqual([]);
+      expect(mocks.getMe).toHaveBeenCalledOnce();
+    });
+
+    it("drops the answer of a check that was under way when the view was left", async () => {
+      const api = await loadedWhileUnverified();
+      const underWay = serverAnswersLater();
+      const pending = api.recheck();
+
+      mountedWrappers.splice(0).forEach((wrapper) => wrapper.unmount());
+      underWay.resolve(meReply(true));
+      await pending;
+
+      expect(useUserStore().me?.emailVerified).toBe(false);
+    });
+
+    it("reports nothing when a check fails after the view was left", async () => {
+      const api = await loadedWhileUnverified();
+      const underWay = serverAnswersLater();
+      const pending = api.recheck();
+
+      mountedWrappers.splice(0).forEach((wrapper) => wrapper.unmount());
+      underWay.reject(new Error("network down"));
+      await pending;
+
+      expect(shownNotifications()).toEqual([]);
     });
 
     it("stops checking on returns to the window after the view is left", async () => {

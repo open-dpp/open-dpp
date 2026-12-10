@@ -1,6 +1,6 @@
 import { useEventListener } from "@vueuse/core";
 import { storeToRefs } from "pinia";
-import { computed, ref } from "vue";
+import { computed, onScopeDispose, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import apiClient from "../lib/api-client.ts";
 import { useErrorHandlingStore } from "../stores/error.handling.ts";
@@ -28,23 +28,54 @@ export function useOrganizationCreationAccess() {
   /** The address the verification mail goes to; null while the user could not be loaded. */
   const email = computed(() => userStore.me?.email ?? null);
 
-  // The address may have been verified since the app loaded, e.g. through the mail's link in
-  // another tab: read the user from the server. Answers whether the server was asked and replied.
-  async function refreshVerification(): Promise<boolean> {
-    if (access.value !== OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL || checking.value) {
-      return false;
-    }
-    checking.value = true;
+  /** The window got the focus during a check, whose answer may predate the verification. */
+  let focusedWhileChecking = false;
+  let viewLeft = false;
+  onScopeDispose(() => {
+    viewLeft = true;
+  });
+
+  const needsVerifiedEmail = () => access.value === OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL;
+
+  // Reads the user from the server and answers whether the reply was taken over. A reply nobody
+  // waits for any more is dropped, an error included.
+  async function readUser(isAwaited: () => boolean): Promise<boolean> {
     try {
       const response = await apiClient.dpp.users.getMe();
+      if (!isAwaited()) {
+        return false;
+      }
       userStore.setMe(response.data.user);
       return true;
     } catch (error) {
-      errorHandlingStore.logErrorWithNotification(
-        t("organizations.verifyEmailFirst.errorChecking"),
-        error,
-      );
+      if (isAwaited()) {
+        errorHandlingStore.logErrorWithNotification(
+          t("organizations.verifyEmailFirst.errorChecking"),
+          error,
+        );
+      }
       return false;
+    }
+  }
+
+  // The address may have been verified since the app loaded, e.g. through the mail's link in
+  // another tab: read the user from the server. Answers whether the server was asked and replied.
+  async function refreshVerification(): Promise<boolean> {
+    if (!needsVerifiedEmail() || checking.value) {
+      return false;
+    }
+    const userId = userStore.user.id;
+    // Nobody waits for the reply after a logout or once the view is left, and taking it over
+    // would put a signed-out user's data back into the store
+    const isAwaited = () => !viewLeft && userStore.user.id === userId;
+    checking.value = true;
+    try {
+      let answered: boolean;
+      do {
+        focusedWhileChecking = false;
+        answered = await readUser(isAwaited);
+      } while (focusedWhileChecking && isAwaited() && needsVerifiedEmail());
+      return answered;
     } finally {
       checking.value = false;
     }
@@ -53,12 +84,18 @@ export function useOrganizationCreationAccess() {
   // The user says the address is verified: when the server disagrees, they are told so
   async function recheck() {
     const answered = await refreshVerification();
-    notVerifiedYet.value =
-      answered && access.value === OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL;
+    notVerifiedYet.value = answered && needsVerifiedEmail();
   }
 
-  // Coming back from the mail client or from the tab the mail's link opened
-  useEventListener(window, "focus", refreshVerification);
+  // Coming back from the mail client or from the tab the mail's link opened. A check that is
+  // under way may have been answered before the verification, so one more follows it.
+  useEventListener(window, "focus", () => {
+    if (checking.value) {
+      focusedWhileChecking = true;
+      return;
+    }
+    void refreshVerification();
+  });
 
   // The mail's link brings the user back to this view
   async function resendVerificationEmail() {
