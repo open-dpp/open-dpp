@@ -1,5 +1,9 @@
 # @open-dpp/testing
 
+## 7.11.0
+
+No changes in this release.
+
 ## 7.10.1
 
 ### Patch Changes
