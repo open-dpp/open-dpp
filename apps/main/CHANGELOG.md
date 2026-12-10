@@ -1,5 +1,124 @@
 # @open-dpp/main
 
+## 7.11.0
+
+### Minor Changes
+
+- [#1362](https://github.com/open-dpp/open-dpp/pull/1362) [`6dd2502`](https://github.com/open-dpp/open-dpp/commit/6dd2502ddc6339803179e74003f68222761199d5) Thanks [@florianBieck](https://github.com/florianBieck)! - Users can delete their own account in the new "Danger zone" of the profile and the guest profile, after confirming with their password. The deletion is immediate and irreversible: it removes the user, their sessions, memberships, API keys, Trusted Client tokens, pending email change, password-reset links, the invitations they sent or received and the guest access granted to them, and it clears the IP address of their traceability events. Organizations, passports, templates and media stay, also when the user was their only owner. `DELETE /api/v2/users/me` (body `{ password }`) accepts only a browser session and allows three tries per hour. better-auth's `/admin/remove-user` is now blocked, because it left memberships and working API keys behind.
+
+## 7.10.1
+
+### Patch Changes
+
+- [#1364](https://github.com/open-dpp/open-dpp/pull/1364) [`9dc3813`](https://github.com/open-dpp/open-dpp/commit/9dc381344e10ed73d1d156b297325a0bdd0fd1bc) Thanks [@mr42](https://github.com/mr42)! - Every passport with permalinks now has exactly one official permalink, which is published to the EU registry as its unique product identifier and shown in the passport QR code dialog. While a passport is a draft, you can choose it when creating a permalink or move it in the permalink list; from publication on it is fixed. The last permalink of a passport can no longer be deleted.
+
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+### Patch Changes
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.1 → ^1.5.2
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.0 → ^2.3.1
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.2 → ^10.6.3
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1367](https://github.com/open-dpp/open-dpp/pull/1367) [`5ad04eb`](https://github.com/open-dpp/open-dpp/commit/5ad04eb6bb30ddb928ca8a8d520b9d4fbf61db96) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.4 → ^2.3.6 (dev)
+
+- [#1369](https://github.com/open-dpp/open-dpp/pull/1369) [`e2039ea`](https://github.com/open-dpp/open-dpp/commit/e2039ea0fdf7a640143a23121ec8d38dfe04be9d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.0 → ^9.2.3 (dev)
+
+- [#1371](https://github.com/open-dpp/open-dpp/pull/1371) [`1b63b00`](https://github.com/open-dpp/open-dpp/commit/1b63b00f403d816b5aa515e76f2b516d45a3e861) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.8 → ^1.6.10
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+### Patch Changes
+
+- [#1356](https://github.com/open-dpp/open-dpp/pull/1356) [`07c20cf`](https://github.com/open-dpp/open-dpp/commit/07c20cf9656b83ebf94a12c080515c17f96e5340) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.1 → ^10.6.2
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1340](https://github.com/open-dpp/open-dpp/pull/1340) [`60e5792`](https://github.com/open-dpp/open-dpp/commit/60e57928590049880da4496789f2a0963b9c98b1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `sharp` ^0.35.5 → ^0.35.6
+
+- [#1344](https://github.com/open-dpp/open-dpp/pull/1344) [`a601aad`](https://github.com/open-dpp/open-dpp/commit/a601aad50f0707c6a52dd0f3495cdbf7057d25df) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/dto: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/env: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/exception: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/permission: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/testing: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+
+- [#1345](https://github.com/open-dpp/open-dpp/pull/1345) [`5f83a1b`](https://github.com/open-dpp/open-dpp/commit/5f83a1be973df8cb0bf0b4acac15591cf1d34c88) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/body-parser` ^1.19.6 → ^2.2.0 (dev)
+
+- [#1346](https://github.com/open-dpp/open-dpp/pull/1346) [`956ecf7`](https://github.com/open-dpp/open-dpp/commit/956ecf7d35b04ff04b255e3ed31748f254959bcb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/jsdom` ^27.0.0 → ^30.0.0 (dev)
+
+- [#1347](https://github.com/open-dpp/open-dpp/pull/1347) [`0c01f57`](https://github.com/open-dpp/open-dpp/commit/0c01f5730fc209b89f8b490c3216f862eb0606c5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/nodemailer` ^6.4.24 → ^8.0.2 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+### Patch Changes
+
+- [#1305](https://github.com/open-dpp/open-dpp/pull/1305) [`1299b65`](https://github.com/open-dpp/open-dpp/commit/1299b650c83f7f08edaf8c07046638d459447e23) Thanks [@Hentra](https://github.com/Hentra)! - Expired sessions, expired organization invitations and revoked guest accesses are now deleted from the database by TTL indexes. Accepted, rejected and canceled organization invitations are deleted at the latest when they would have expired. A one-time migration also adds indexes on the session token and user, so looking up a session no longer scans the whole collection.
+
+## 7.6.1
+
+### Patch Changes
+
+- [#1315](https://github.com/open-dpp/open-dpp/pull/1315) [`a166b5a`](https://github.com/open-dpp/open-dpp/commit/a166b5a5169086f905f546ac4b7a1309a2ec2588) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/main: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/testing: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+
 ## 7.6.0
 
 ## 7.5.3

@@ -1040,6 +1040,17 @@ export class TemplateController
     return toTemplateDto(await this.templateRepository.save(template));
   }
 
+  @Post("/:id/copy")
+  async copyTemplate(
+    @OrganizationId() organizationId: string,
+    @IdParam() id: string,
+    @UserRoleDecorator() userRole: UserRoleType,
+    @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
+  ): Promise<TemplateDto> {
+    const subject = SubjectAttributes.create({ userRole, memberRole });
+    return toTemplateDto(await this.templateService.copyTemplate(id, organizationId, subject));
+  }
+
   @Get("/:id/export")
   async exportTemplate(
     @OrganizationId() organizationId: string,

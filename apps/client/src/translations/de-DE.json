@@ -47,6 +47,7 @@
     "openChat": "Chat öffnen",
     "exportPassport": "Produktpass exportieren",
     "exportTemplate": "Vorlage exportieren",
+    "copyTemplate": "Vorlage kopieren",
     "exportFailed": "Produktpass konnte nicht exportiert werden.",
     "importFailed": "Produktpass konnte nicht importiert werden.",
     "importSuccess": "Produktpass erfolgreich importiert.",
@@ -787,6 +788,7 @@
     "create": "Neuen Produktpass erstellen",
     "delete": "Soll der Produktpass wirklich gelöscht werden? Damit ist dieser nicht mehr verfügbar.",
     "publishConfirm": "Diesen Produktpass veröffentlichen? Nach der Veröffentlichung ist er über seinen dauerhaften Link öffentlich zugänglich, nicht nur für Mitglieder deiner Organisation. Seine Permalinks und Produktkennungen sind dann festgelegt und können nicht mehr geändert oder gelöscht werden.",
+    "errorCreate": "Produktpass konnte nicht erstellt werden",
     "errorDelete": "Löschen des Produktpasses fehlgeschlagen",
     "errorFetch": "Produktpass konnte nicht geladen werden",
     "errorLoading": "Dieser Produktpass konnte nicht geladen werden. Bitte erneut versuchen.",
@@ -834,6 +836,8 @@
   },
   "templates": {
     "label": "Passvorlage | Passvorlagen",
+    "copySuccess": "Passvorlage kopiert.",
+    "copyError": "Kopieren der Passvorlage fehlgeschlagen",
     "create": "Neue Passvorlage erstellen",
     "delete": "Soll die Passvorlage wirklich gelöscht werden? Damit ist diese nicht mehr verfügbar.",
     "publishConfirm": "Diese Passvorlage veröffentlichen? Mit der Veröffentlichung gilt sie als final, sodass jeder daraus erstellte Produktpass derselben festen Struktur folgt und konsistent bleibt. Die Vorlage kann danach nicht mehr geändert werden, und aus ihr erstellte Produktpässe erlauben nur noch das Bearbeiten ihrer Datenwerte.",
@@ -927,6 +931,26 @@
     "emailChangeCurrentPasswordRequired": "Erforderlich, um diese Änderung zu bestätigen.",
     "emailChangeCurrentPasswordIncorrect": "Das eingegebene Passwort ist falsch.",
     "emailChangeRateLimited": "Zu viele Versuche zur E-Mail-Änderung. Bitte versuche es in einer Stunde erneut.",
+    "deleteAccount": {
+      "title": "Gefahrenbereich",
+      "description": "Lösche dein Konto und alles, was nur dir gehört. Organisationen und Pässe bleiben bestehen.",
+      "action": "Konto löschen",
+      "dialogTitle": "Konto löschen?",
+      "consequences": {
+        "memberships": "Deine Mitgliedschaften in Organisationen werden entfernt.",
+        "apiKeys": "Deine API-Schlüssel werden widerrufen.",
+        "dataStays": "Organisationen und Pässe bleiben bestehen.",
+        "irreversible": "Das kann nicht rückgängig gemacht werden."
+      },
+      "soleOwner": "Organisationen, deren einzige Organisationsadministrator*in du bist, bleiben ohne Organisationsadministrator*in zurück.",
+      "lastAdmin": "Wenn du die letzte Administrator*in der Instanz bist, kann niemand die Admin-Seiten öffnen, bis es wieder eine Administrator*in gibt.",
+      "password": "Dein Passwort",
+      "confirm": "Konto löschen",
+      "wrongPassword": "Das eingegebene Passwort ist falsch.",
+      "rateLimited": "Zu viele Versuche. Bitte versuche es in einer Stunde erneut.",
+      "failed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+      "deleted": "Dein Konto wurde gelöscht"
+    },
     "tabs": {
       "profile": "Profil",
       "invitations": "Einladungen",
@@ -1073,6 +1097,7 @@
     "productpass": "Produktpass",
     "askQuestion": "Stellen Sie Ihre Frage...",
     "answerPending": "Wird verarbeitet...",
+    "chatUnavailable": "Der KI-Chat ist derzeit nicht verfügbar.",
     "aiChatDisclaimer": "Die Antworten werden von einem KI-System erzeugt. Bitte geben Sie keine personenbezogenen Daten ein.",
     "aiChatPrivacyHint": "Mehr dazu in der {privacy}.",
     "loadPassportMediaError": "Laden der Produktbilder fehlgeschlagen.",
@@ -1156,6 +1181,8 @@
       "upiConflict": "Ein GS1 Digital Link Permalink für diesen Produktidentifikator existiert bereits.",
       "slugConflict": "Dieser Kurzname wird bereits von einem anderen Permalink verwendet.",
       "createFailed": "Der Permalink konnte nicht erstellt werden. Bitte erneut versuchen.",
+      "makeOfficial": "Diesen Permalink als offiziell festlegen",
+      "firstIsOfficial": "Der erste Permalink eines Produktpasses ist immer der offizielle.",
       "submit": "Erstellen"
     },
     "edit": {
@@ -1183,9 +1210,9 @@
     },
     "list": {
       "delete": "Löschen",
-      "deletePublishedTooltip": "Veröffentlichter Permalink kann nicht gelöscht werden",
       "deleteConfirmMessage": "Soll dieser Permalink wirklich gelöscht werden?",
       "deleteConfirmHeader": "Permalink löschen",
+      "deleteOfficialSuccessor": "{url} wird zum offiziellen Permalink.",
       "deleteSuccess": "Permalink gelöscht.",
       "deleteError": "Permalink konnte nicht gelöscht werden.",
       "label": "Permalink | Permalinks",
@@ -1194,6 +1221,11 @@
       "frozenInfo": "Dieser Produktpass wurde veröffentlicht. Die veröffentlichten URLs sind eingefroren und können nicht mehr geändert werden.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Offiziell",
+      "officialTooltip": "Dieser Permalink ist die eindeutige Produktkennung, die an das EU-Register veröffentlicht wird.",
+      "makeOfficial": "Als offiziell festlegen",
+      "makeOfficialSuccess": "Offizieller Permalink geändert.",
+      "makeOfficialError": "Der offizielle Permalink konnte nicht geändert werden.",
       "createPermalink": "Permalink erstellen",
       "empty": "Keine Permalinks gefunden.",
       "actions": "Aktionen"
@@ -1209,12 +1241,10 @@
       "serial": "Seriennummer",
       "createPermalink": "Permalink erstellen",
       "delete": "Löschen",
-      "deleteLockedTooltip": "Produktidentifikatoren sind gesperrt, sobald der Pass veröffentlicht ist.",
       "deleteConfirmHeader": "Entfernen",
       "deleteConfirmMessage": "Möchten Sie diesen Produktidentifikator löschen?",
       "deleteSuccess": "Produktidentifikator gelöscht.",
       "deleteError": "Produktidentifikator konnte nicht gelöscht werden.",
-      "systemReadOnly": "System (schreibgeschützt)",
       "empty": "Keine eindeutigen Produktidentifikatoren gefunden."
     },
     "create": {

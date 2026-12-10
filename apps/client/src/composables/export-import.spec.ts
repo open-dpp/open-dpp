@@ -1,9 +1,15 @@
 import type { FileUploadSelectEvent } from "primevue";
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generatedErrorHandlingStoreMock } from "../testing-utils/error-handling-store-mock.ts";
 import { useExportImport } from "./export-import.ts";
 
 const logErrorWithNotification = vi.fn();
+const mocks = vi.hoisted(() => ({ addWarningNotification: vi.fn() }));
+
+vi.mock("../stores/notification", () => ({
+  useNotificationStore: () => mocks,
+}));
 
 vi.mock("../stores/error.handling.ts", () => ({
   useErrorHandlingStore: () => generatedErrorHandlingStoreMock(logErrorWithNotification),
@@ -142,6 +148,28 @@ describe("useExportImport", () => {
       await onFileSelect(event);
 
       expect(logErrorWithNotification).toHaveBeenCalledWith("common.importFailed", error);
+      expect(importing.value).toBe(false);
+    });
+
+    it("should warn instead of reporting a failed import when a limit is reached", async () => {
+      const config = { headers: new AxiosHeaders() };
+      importFn.mockRejectedValue(
+        new AxiosError("Too many requests", undefined, config, null, {
+          status: 429,
+          statusText: "",
+          data: { key: "PASSPORT_CREATE_LIMIT", limit: 50, used: 50 },
+          headers: {},
+          config,
+        }),
+      );
+
+      const { onFileSelect, importing } = useExportImport(defaultOptions);
+      await onFileSelect(createFileSelectEvent(JSON.stringify({ data: "test" })));
+
+      expect(mocks.addWarningNotification.mock.calls).toEqual([
+        ["api.error.limit.PASSPORT_CREATE_LIMIT"],
+      ]);
+      expect(logErrorWithNotification).not.toHaveBeenCalled();
       expect(importing.value).toBe(false);
     });
 

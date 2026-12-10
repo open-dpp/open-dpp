@@ -44,5 +44,9 @@ export const SessionSchema = SchemaFactory.createForClass(Session);
 export type SessionSchemaType = InferSchemaType<typeof SessionSchema>;
 
 // Indexes
+// The app does not register this schema with Mongoose, so these declarations build nothing at
+// runtime: the migration 20261130093941-create-session-indexes creates them. Keep both in sync.
 // Token index is already defined via @Prop({ unique: true })
 SessionSchema.index({ userId: 1 });
+// TTL: MongoDB deletes a session once its expiresAt has passed.
+SessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

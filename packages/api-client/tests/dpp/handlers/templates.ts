@@ -40,6 +40,9 @@ export function templatesHandlers() {
         )
       );
     }),
+    http.post(`${templatesEndpointUrl}/${template1.id}/copy`, async () => {
+      return HttpResponse.json(template2, { status: 201 });
+    }),
     http.delete(`${templatesEndpointUrl}/${template1.id}`, async () => {
       return HttpResponse.json(undefined, { status: 204 });
     }),

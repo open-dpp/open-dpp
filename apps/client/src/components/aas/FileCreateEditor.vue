@@ -14,6 +14,7 @@ import {
   submodelBaseFormDefaultValues,
   SubmodelBaseFormSchema,
 } from "../../lib/submodel-base-form.ts";
+import { EMPTY_FILE_CONTENT_TYPE } from "../../lib/submodel-element.ts";
 import { convertLocaleToLanguage } from "../../translations/util.ts";
 import FileForm from "./FileForm.vue";
 
@@ -21,7 +22,8 @@ const props = defineProps<SharedEditorProps<FileCreateEditorProps, FileRequestDt
 
 const formSchema = z.object({
   ...SubmodelBaseFormSchema.shape,
-  value: z.string(),
+  // A file field may be created empty, e.g. in a template whose passports bring the file.
+  value: z.nullish(z.string()),
   contentType: z.string().nullish(),
 });
 const { locale } = useI18n();
@@ -41,7 +43,7 @@ async function submit() {
     await props.callback(
       FileJsonSchema.parse({
         ...data,
-        contentType: data.contentType ?? "application/octet-stream",
+        contentType: data.contentType ?? EMPTY_FILE_CONTENT_TYPE,
       }),
     );
   })();

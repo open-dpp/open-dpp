@@ -705,7 +705,7 @@ describe("passportController", () => {
         }),
       );
       const permalinkRepository = ctx.getModuleRef().get(PermalinkRepository, { strict: false });
-      const permalink = Permalink.create({ passportId: passport.id });
+      const permalink = Permalink.create({ passportId: passport.id }).withOfficial();
       await permalinkRepository.save(
         publishedUrl ? permalink.withPublishedUrl(publishedUrl) : permalink,
       );
@@ -736,7 +736,7 @@ describe("passportController", () => {
       expect(response.body.includes("failed-passports.json")).toBe(false);
     });
 
-    it("adds failed-passports.json for passports without a published permalink", async () => {
+    it("adds failed-passports.json for passports without a published official permalink", async () => {
       const { betterAuthHelper, app } = ctx.globals();
       const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       await createPublishedPassportWithPermalink(org.id, "https://open-dpp.example/p/1");
@@ -846,6 +846,12 @@ describe("passportController", () => {
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
     const upids = await upidService.findAllByReferencedId(importResponse.body.id);
     expect(upids).toHaveLength(1);
+
+    const permalinks = await ctx
+      .getModuleRef()
+      .get(PermalinkRepository, { strict: false })
+      .findAllByPassportId(importResponse.body.id);
+    expect(permalinks.map((permalink) => permalink.isOfficial)).toEqual([true]);
   });
 
   it("/POST import passport with invalid data returns 400", async () => {

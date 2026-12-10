@@ -24,6 +24,6 @@ import { RevokeEmailChangeController } from "./presentation/revoke-email-change.
   ],
   providers: [EmailChangeRequestsService, EmailChangeRequestsRepository],
   controllers: [RevokeEmailChangeController],
-  exports: [EmailChangeRequestsService],
+  exports: [EmailChangeRequestsService, EmailChangeRequestsRepository],
 })
 export class EmailChangeRequestsModule {}

@@ -1,4 +1,5 @@
 import type { Connection } from "mongoose";
+import type { DbSessionOptions } from "../../../../database/query-options";
 import { Injectable } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
@@ -54,7 +55,7 @@ export class EmailChangeRequestsRepository {
     return EmailChangeRequestMapper.toDomain(doc as EmailChangeRequestPersistence);
   }
 
-  async deleteByUserId(userId: string): Promise<void> {
-    await this.model.deleteOne({ userId: { $eq: userId } }).exec();
+  async deleteByUserId(userId: string, options?: DbSessionOptions): Promise<void> {
+    await this.model.deleteOne({ userId: { $eq: userId } }, options).exec();
   }
 }

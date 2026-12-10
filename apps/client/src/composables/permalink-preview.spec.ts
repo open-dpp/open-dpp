@@ -17,6 +17,7 @@ function makePermalink(overrides: Partial<PermalinkPublicDto> = {}): PermalinkPu
     presentationConfigurationId: configId,
     uniqueProductIdentifierId: null,
     gs1DataAttributes: null,
+    isOfficial: false,
     createdAt: isoNow,
     updatedAt: isoNow,
     publicUrl: `https://instance.example.com/p/${permalinkId}`,

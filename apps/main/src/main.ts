@@ -12,7 +12,7 @@ import {
 import { NestFactory } from "@nestjs/core";
 import { EnvService } from "@open-dpp/env";
 import {
-  ConcurrentModificationErrorFilter,
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -150,7 +150,7 @@ async function bootstrap() {
     new NotFoundExceptionFilter(),
     new ValueErrorFilter(),
     new ForbiddenExceptionFilter(),
-    new ConcurrentModificationErrorFilter(),
+    new ConflictErrorFilter(),
   );
   // Validates every `@Body`, `@Query` and `@Param` that carries a `{ schema }` and hands the
   // handler the schema's output. A spec that boots its own app has to register it as well.

@@ -1,63 +1,30 @@
 <script lang="ts" setup>
-import type { OrganizationDto } from "@open-dpp/api-client";
-import { BuildingOfficeIcon, XMarkIcon } from "@heroicons/vue/24/outline";
+import { BuildingOfficeIcon } from "@heroicons/vue/24/outline";
 import Button from "primevue/button";
 import Message from "primevue/message";
 import Select from "primevue/select";
 import { Dialog } from "primevue";
-import { onMounted, ref } from "vue";
+import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
-import apiClient from "../../lib/api-client.ts";
+import { useOrganizationAssignment } from "../../composables/member-invitation.ts";
 import RingLoader from "../navigation/RingLoader.vue";
 
 const { t } = useI18n();
-const visible = ref(false);
-const loading = ref(false);
-const userEmail = ref<string | null>(null);
-const selectedOrganizationId = ref<string | null>(null);
-const loadingOrganizations = ref(true);
-const errors = ref<string[]>([]);
-const success = ref(false);
-const organizations = ref<OrganizationDto[]>([]);
+const {
+  visible,
+  loading,
+  userEmail,
+  selectedOrganizationId,
+  loadingOrganizations,
+  errors,
+  success,
+  organizations,
+  open: openInviteDialog,
+  fetchOrganizations,
+  invite: inviteToOrganization,
+} = useOrganizationAssignment();
 
-async function openInviteDialog(email: string) {
-  userEmail.value = email;
-  success.value = false;
-  errors.value = [];
-  selectedOrganizationId.value = null;
-  visible.value = true;
-}
-
-onMounted(async () => {
-  try {
-    const { data } = await apiClient.dpp.organizations.getMemberOrganizations();
-    organizations.value = data;
-  } catch {
-    errors.value.push(t("common.errorOccurred"));
-  } finally {
-    loadingOrganizations.value = false;
-  }
-});
-
-async function inviteToOrganization() {
-  if (!selectedOrganizationId.value || !userEmail.value) {
-    return;
-  }
-
-  success.value = false;
-  errors.value = [];
-
-  try {
-    loading.value = true;
-    await apiClient.dpp.organizations.inviteUser(userEmail.value, selectedOrganizationId.value);
-    success.value = true;
-    visible.value = false;
-  } catch (error) {
-    errors.value.push(t("organizations.admin.inviteToOrganizationDialog.error"));
-  } finally {
-    loading.value = false;
-  }
-}
+onMounted(fetchOrganizations);
 
 defineExpose({
   openInviteDialog,

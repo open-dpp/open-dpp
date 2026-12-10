@@ -27,6 +27,7 @@ import {
 } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -177,6 +178,7 @@ export function createAasTestContext<T>(
       new NotFoundExceptionFilter(),
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
+      new ConflictErrorFilter(),
     );
     app.useGlobalPipes(new StandardSchemaValidationPipe());
     app.enableVersioning({

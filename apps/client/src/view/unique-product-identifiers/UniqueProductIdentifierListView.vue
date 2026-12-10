@@ -12,8 +12,8 @@ import { useRoute, useRouter } from "vue-router";
 import UniqueProductIdentifierCreateDialog from "../../components/unique-product-identifier/UniqueProductIdentifierCreateDialog.vue";
 import Gs1DigitalLinkPromptDialog from "../../components/unique-product-identifier/Gs1DigitalLinkPromptDialog.vue";
 import DataCarrier from "../../components/permalinks/DataCarrier.vue";
-import TablePagination from "../../components/pagination/TablePagination.vue";
-import { usePagination } from "../../composables/pagination";
+import { usePassportPermalinks } from "../../composables/passport-permalinks";
+import { usePermalinkDeleteRules } from "../../composables/permalink-delete-rules";
 import { useUniqueProductIdentifiers } from "../../composables/unique-product-identifiers";
 import apiClient from "../../lib/api-client";
 import { useErrorHandlingStore } from "../../stores/error.handling";
@@ -29,36 +29,21 @@ const notificationStore = useNotificationStore();
 
 const passportId = computed(() => String(route.params.passportId));
 
-function changeQueryParams(newQuery: Record<string, string | undefined>) {
-  router.replace({
-    query: {
-      ...route.query,
-      ...newQuery,
-    },
-  });
-}
+const { upis, loading, loadUniqueProductIdentifiers, createGs1Upi, createInternalUpi, deleteUpi } =
+  useUniqueProductIdentifiers(passportId);
 
-const { upis, loading, fetchUniqueProductIdentifiers, createGs1Upi, createInternalUpi, deleteUpi } =
-  useUniqueProductIdentifiers();
-
-function fetchCallback(pagingParams: { limit?: number; cursor?: string }) {
-  return fetchUniqueProductIdentifiers(passportId.value, pagingParams);
-}
-
+// The identifiers only know their own permalinks, so the delete rules need the passport's.
 const {
-  hasPrevious,
-  hasNext,
-  currentPage,
-  previousPage,
-  resetCursor,
-  nextPage,
-  reloadCurrentPage,
-} = usePagination({
-  initialCursor: route.query.cursor ? String(route.query.cursor) : undefined,
-  limit: 10,
-  fetchCallback,
-  changeQueryParams,
-});
+  permalinks,
+  loading: permalinksLoading,
+  loaded: permalinksLoaded,
+  loadPermalinks,
+} = usePassportPermalinks(passportId);
+const { isLastPermalinkOfUpi, upiDeleteMessage } = usePermalinkDeleteRules(permalinks);
+
+async function loadList() {
+  await Promise.all([loadUniqueProductIdentifiers(), loadPermalinks()]);
+}
 
 const createDialogVisible = ref(false);
 const passportStatus = ref<string | null>(null);
@@ -88,7 +73,7 @@ async function onUpiCreated(upi: UniqueProductIdentifierListItemDto) {
     promptUpi.value = upi;
     promptDialogVisible.value = true;
   } else {
-    await reloadCurrentPage();
+    await loadList();
   }
 }
 
@@ -102,7 +87,7 @@ async function onAddLink(upi: UniqueProductIdentifierListItemDto) {
 
 watch(promptDialogVisible, async (visible) => {
   if (!visible) {
-    await reloadCurrentPage();
+    await loadList();
   }
 });
 
@@ -136,22 +121,18 @@ const USER_MANAGED_TYPES: UniqueProductIdentifierTypeValue[] = [
 ];
 
 function canDelete(upi: UniqueProductIdentifierListItemDto): boolean {
-  return passportIsDraft.value && USER_MANAGED_TYPES.includes(upi.type);
+  return (
+    passportIsDraft.value &&
+    USER_MANAGED_TYPES.includes(upi.type) &&
+    // Without the permalinks it is unknown whether the identifier holds the last one.
+    permalinksLoaded.value &&
+    !isLastPermalinkOfUpi(upi)
+  );
 }
 
-function deleteTooltip(upi: UniqueProductIdentifierListItemDto): string {
-  if (!USER_MANAGED_TYPES.includes(upi.type)) {
-    return t("uniqueProductIdentifiers.list.systemReadOnly");
-  }
-  if (!passportIsDraft.value) {
-    return t("uniqueProductIdentifiers.list.deleteLockedTooltip");
-  }
-  return t("uniqueProductIdentifiers.list.delete");
-}
-
-function onDeleteUpi(uuid: string) {
+function onDeleteUpi(upi: UniqueProductIdentifierListItemDto) {
   confirm.require({
-    message: t("uniqueProductIdentifiers.list.deleteConfirmMessage"),
+    message: upiDeleteMessage(upi, t("uniqueProductIdentifiers.list.deleteConfirmMessage")),
     header: t("uniqueProductIdentifiers.list.deleteConfirmHeader"),
     icon: "pi pi-info-circle",
     rejectLabel: t("common.cancel"),
@@ -159,9 +140,9 @@ function onDeleteUpi(uuid: string) {
     acceptProps: { label: t("uniqueProductIdentifiers.list.delete"), severity: "danger" },
     accept: async () => {
       try {
-        await deleteUpi(uuid);
+        await deleteUpi(upi.uuid);
         notificationStore.addSuccessNotification(t("uniqueProductIdentifiers.list.deleteSuccess"));
-        await reloadCurrentPage();
+        await loadList();
       } catch (e) {
         errorHandlingStore.logErrorWithNotification(
           t("uniqueProductIdentifiers.list.deleteError"),
@@ -177,7 +158,7 @@ onMounted(async () => {
     loadPassportStatus().catch((e) =>
       errorHandlingStore.logErrorWithNotification(t("common.errorOccurred"), e),
     ),
-    nextPage(),
+    loadList(),
   ]);
 });
 </script>
@@ -186,11 +167,11 @@ onMounted(async () => {
   <ContentViewWrapper>
     <DataTable
       :value="upis ?? []"
-      :loading="loading"
+      :loading="loading || permalinksLoading"
       data-testid="upi-data-table"
       paginator
       :rows="10"
-      :rows-per-page-options="[10]"
+      :always-show-paginator="false"
     >
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -245,28 +226,17 @@ onMounted(async () => {
               @click="onAddLink(data)"
             />
             <Button
+              v-if="canDelete(data)"
               icon="pi pi-trash"
               severity="danger"
               :aria-label="t('uniqueProductIdentifiers.list.delete')"
-              :title="deleteTooltip(data)"
-              :disabled="!canDelete(data)"
+              :title="t('uniqueProductIdentifiers.list.delete')"
               data-testid="upi-delete-btn"
-              @click="onDeleteUpi(data.uuid)"
+              @click="onDeleteUpi(data)"
             />
           </div>
         </template>
       </Column>
-
-      <template #paginatorcontainer>
-        <TablePagination
-          :current-page="currentPage"
-          :has-previous="hasPrevious"
-          :has-next="hasNext"
-          @reset-cursor="resetCursor"
-          @previous-page="previousPage"
-          @next-page="nextPage"
-        />
-      </template>
     </DataTable>
 
     <UniqueProductIdentifierCreateDialog

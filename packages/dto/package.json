@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/dto",
-  "version": "7.6.0",
+  "version": "7.11.0",
   "description": "",
   "keywords": [],
   "homepage": "https://github.com/open-dpp/open-dpp#readme",
@@ -48,7 +48,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tsconfig/node-lts": "^24.0.1",
+    "@tsconfig/node-lts": "^26.0.1",
     "@tsconfig/node-ts": "^23.6.5",
     "@types/node": "^26.6.11",
     "typescript": "~6.0.3"

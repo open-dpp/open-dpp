@@ -45,6 +45,12 @@ import { PolicyModule } from "../../policy/policy.module";
     MembersService,
     SessionsService,
   ],
-  exports: [OrganizationsRepository, MembersRepository, OrganizationsService, MembersService],
+  exports: [
+    OrganizationsRepository,
+    MembersRepository,
+    InvitationsRepository,
+    OrganizationsService,
+    MembersService,
+  ],
 })
 export class OrganizationsModule {}
