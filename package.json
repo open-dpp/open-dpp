@@ -38,7 +38,7 @@
     "@changesets/cli": "^3.1.0",
     "@dotenvx/dotenvx": "^2.38.2",
     "@shadcn/lint": "^0.2.5",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "^1.16.30",
     "@types/node": "^26.6.11",
     "@typescript-eslint/parser": "^8.74.0",
     "@vitest/coverage-v8": "^4.1.12",

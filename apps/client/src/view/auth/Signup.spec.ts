@@ -24,8 +24,8 @@ vi.mock("vue-router", () => ({
   useRoute: () => ({ query: {} }),
   useRouter: () => ({ push: vi.fn() }),
 }));
-vi.mock("primevue/usetoast", () => ({
-  useToast: () => ({ add: vi.fn() }),
+vi.mock("../../stores/notification.ts", () => ({
+  useNotificationStore: () => ({ addErrorNotification: vi.fn() }),
 }));
 
 import Signup from "./Signup.vue";

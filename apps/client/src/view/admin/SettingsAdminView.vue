@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useToast } from "primevue";
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ExclamationTriangleIcon } from "@heroicons/vue/24/solid";
@@ -7,10 +6,11 @@ import apiClient from "../../lib/api-client.ts";
 import { useErrorHandlingStore } from "../../stores/error.handling.ts";
 import { type BooleanSettingsResponseDto, type StringSettingsResponseDto } from "@open-dpp/dto";
 import { authClient } from "../../auth-client.ts";
+import { useNotificationStore } from "../../stores/notification.ts";
 
 const { t } = useI18n();
 const errorHandlingStore = useErrorHandlingStore();
-const toast = useToast();
+const notificationStore = useNotificationStore();
 type BooleanInstanceSetting = {
   key:
     | "signupEnabled"
@@ -70,11 +70,7 @@ async function toggleInstanceSetting(settingKey: string) {
       [setting.key]: setting.setting.value,
     });
     setting.setting = res.data[setting.key];
-    toast.add({
-      severity: "success",
-      summary: t("organizations.admin.instanceSettings.saved"),
-      life: 3000,
-    });
+    notificationStore.addSuccessNotification(t("organizations.admin.instanceSettings.saved"));
   } catch (error) {
     setting.setting.value = !setting.setting.value;
     errorHandlingStore.logErrorWithNotification(
@@ -94,11 +90,7 @@ async function commitPermalinkBaseUrl(value: string | null) {
     const res = await apiClient.dpp.instanceSettings.update({ permalinkBaseUrl: value });
     permalinkBaseUrl.value = res.data.permalinkBaseUrl;
     effectiveFallback.value = res.data.effectiveFallback;
-    toast.add({
-      severity: "success",
-      summary: t("organizations.admin.instanceSettings.saved"),
-      life: 3000,
-    });
+    notificationStore.addSuccessNotification(t("organizations.admin.instanceSettings.saved"));
   } catch (error) {
     permalinkBaseUrl.value = previous;
     errorHandlingStore.logErrorWithNotification(

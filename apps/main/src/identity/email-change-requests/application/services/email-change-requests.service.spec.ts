@@ -36,7 +36,7 @@ describe("EmailChangeRequestsService", () => {
     errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
     mockAccountsService = {
-      verifyPassword: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
+      assertCorrectPassword: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     };
     mockAuth = {
       api: {
@@ -135,7 +135,7 @@ describe("EmailChangeRequestsService", () => {
       const result = await service.request(currentUser, "new@x.com", "hunter2", headers);
 
       expect(mockAuth.api.signInEmail).not.toHaveBeenCalled();
-      expect(mockAccountsService.verifyPassword).toHaveBeenCalledWith("user-1", "hunter2");
+      expect(mockAccountsService.assertCorrectPassword).toHaveBeenCalledWith("user-1", "hunter2");
       expect(mockAuth.api.changeEmail).toHaveBeenCalledTimes(1);
       expect(result.newEmail).toBe("new@x.com");
 
@@ -193,7 +193,9 @@ describe("EmailChangeRequestsService", () => {
     });
 
     it("rejects with ValueError when password is wrong and creates no session", async () => {
-      mockAccountsService.verifyPassword.mockResolvedValue(false);
+      mockAccountsService.assertCorrectPassword.mockRejectedValue(
+        new ValueError("Current password is incorrect"),
+      );
 
       await expect(service.request(currentUser, "new@x.com", "wrong", headers)).rejects.toThrow(
         ValueError,
