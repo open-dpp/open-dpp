@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ForbiddenError } from "@open-dpp/exception";
+import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { InstanceSettings } from "./instance-settings";
 
 describe("InstanceSettings", () => {
@@ -361,6 +363,65 @@ describe("InstanceSettings", () => {
         value: true,
         locked: true,
       });
+    });
+  });
+
+  describe("assertMayCreateOrganization", () => {
+    const CREATION_DISABLED = "Organization creation is not enabled for this instance.";
+    const VERIFY_EMAIL_FIRST =
+      "You must verify your email address before you can create an organization.";
+
+    function settingsWith(creationEnabled: boolean, requiresVerifiedEmail: boolean) {
+      return InstanceSettings.create({
+        organizationCreationEnabled: { value: creationEnabled },
+        organizationCreationRequiresVerifiedEmail: { value: requiresVerifiedEmail },
+      });
+    }
+
+    it("lets an admin create an organization while creation is disabled and the email is not verified", () => {
+      expect(() =>
+        settingsWith(false, true).assertMayCreateOrganization(UserRole.ADMIN, false),
+      ).not.toThrow();
+    });
+
+    it("refuses a user while organization creation is disabled", () => {
+      expect(() =>
+        settingsWith(false, false).assertMayCreateOrganization(UserRole.USER, true),
+      ).toThrow(new ForbiddenError(CREATION_DISABLED));
+    });
+
+    it("refuses a verified user while creation is disabled, before asking for a verification", () => {
+      expect(() =>
+        settingsWith(false, true).assertMayCreateOrganization(UserRole.USER, false),
+      ).toThrow(new ForbiddenError(CREATION_DISABLED));
+    });
+
+    it("lets a user with an unverified email create an organization while it is not required", () => {
+      expect(() =>
+        settingsWith(true, false).assertMayCreateOrganization(UserRole.USER, false),
+      ).not.toThrow();
+    });
+
+    it("refuses a user with an unverified email while a verified email is required", () => {
+      expect(() =>
+        settingsWith(true, true).assertMayCreateOrganization(UserRole.USER, false),
+      ).toThrow(new ForbiddenError(VERIFY_EMAIL_FIRST));
+    });
+
+    it("lets a user with a verified email create an organization while it is required", () => {
+      expect(() =>
+        settingsWith(true, true).assertMayCreateOrganization(UserRole.USER, true),
+      ).not.toThrow();
+    });
+
+    it("decides by the value an environment variable sets, not by the stored one", () => {
+      const settings = settingsWith(true, false).withEnvOverrides({
+        organizationCreationRequiresVerifiedEmail: true,
+      });
+
+      expect(() => settings.assertMayCreateOrganization(UserRole.USER, false)).toThrow(
+        new ForbiddenError(VERIFY_EMAIL_FIRST),
+      );
     });
   });
 });

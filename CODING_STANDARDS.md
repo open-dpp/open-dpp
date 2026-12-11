@@ -38,3 +38,25 @@ than hand-written `ref`s and `try`/`finally` (`passport-permalinks.ts` in
   logout or after leaving the view must be dropped with its error, or when the reply goes into a
   store rather than into the composable. Say why in a comment (`checking` in
   `organization-creation-access.ts`).
+
+## Backend
+
+### Business rules live in the domain
+
+Put a rule that decides whether something may happen into the domain class it is about, rather than
+into a service, a repository or a controller. This carries the rule in `CLAUDE.md` that state
+changes go through domain methods over to the checks that come before them.
+
+- **Facts as parameters:** the domain method gets what it decides on (a role, whether an email
+  address is verified) as parameters and reads nothing itself, so its spec needs no database and
+  no Nest module.
+- **Refuse with a domain error:** throw `ForbiddenError`, `ValueError`, `NotFoundError` or
+  `ConflictError` from `@open-dpp/exception`, never a Nest `HttpException`. Name a method that
+  refuses by throwing `assert…` (`assertMayCreateOrganization` in `instance-settings.ts`,
+  `assertStructureEditable` in `passport.ts`).
+- **The service orchestrates:** it loads the entity and the facts, calls the domain method and
+  saves the result, without branching on the rule itself. What to do when a fact cannot be loaded
+  (a missing entity, a failed query) stays in the service.
+- **Repositories only read and write:** they do not decide whether a change is allowed.
+- **Test the rule where it lives:** every combination goes into the domain class's spec; the
+  service spec covers what the service adds.

@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { ForbiddenError } from "@open-dpp/exception";
+import { UserRole, UserRoleType } from "../../identity/users/domain/user-role.enum";
 import {
   BooleanInstanceSettingCreateProps,
   BooleanInstanceSettingResponse,
@@ -112,6 +114,24 @@ export class InstanceSettings {
       ),
       this.permalinkBaseUrl.update(props.permalinkBaseUrl),
     );
+  }
+
+  /**
+   * Admins may always create organizations. Everyone else needs organization creation to be
+   * enabled and, while the instance requires it, a verified email address.
+   */
+  public assertMayCreateOrganization(userRole: UserRoleType, emailVerified: boolean): void {
+    if (userRole === UserRole.ADMIN) {
+      return;
+    }
+    if (!this.organizationCreationEnabled.value) {
+      throw new ForbiddenError("Organization creation is not enabled for this instance.");
+    }
+    if (this.organizationCreationRequiresVerifiedEmail.value && !emailVerified) {
+      throw new ForbiddenError(
+        "You must verify your email address before you can create an organization.",
+      );
+    }
   }
 
   /** What is stored: a value an environment variable sets is in force, but never saved. */
