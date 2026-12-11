@@ -31,7 +31,7 @@ This way no password exists at any point, and the session can be capped at a fix
 
 **Onboarding: the sign-up happens later.** better-auth passes the sign-up request to `databaseHooks.user.create.after` and to `hooks.after`, and both can read a cookie the start flow set earlier. Recommendation: the start flow sets its own HttpOnly cookie with an unguessable Challenge Session token; a `user.create.after` hook that acts only on the path `/sign-up/email` reads it and writes the new User's id to the Challenge Session. Nothing is added to the User, and the client does not take part.
 
-Sections 5 and 6 give the reasons and the cost.
+Sections 5 and 6 give the reasons and the cost. Section 8 names two open issues that would change parts of this.
 
 ## 1. What open-dpp's wiring does to every User, session and Organization
 
@@ -282,6 +282,11 @@ The Organization needs no tie of its own in Onboarding: the Participant creates 
 - **Expired session rows.** better-auth deletes an expired session when its cookie is presented again ([`session.ts` L367-L383](https://github.com/better-auth/better-auth/blob/v1.6.17/packages/better-auth/src/api/routes/session.ts#L367-L383)). Whether anything removes expired rows that are never presented again was not looked into.
 - **The magic link plugin** was read, not run.
 - **Rows that open-dpp writes for a new Organization** (Limits, Quotas, Templates and what they contain) were not listed by collection.
+
+## 8. Two open issues that touch this
+
+- **[#1207](https://github.com/open-dpp/open-dpp/issues/1207) moves the better-auth packages to 1.7.** Everything above is about 1.6.17. At [`v1.7.30`](https://github.com/better-auth/better-auth/tree/v1.7.30), the latest release on 2026-12-11, the pieces the recommendation uses are still there with the same shape: `createAuthEndpoint.serverOnly` ([`core/src/api/index.ts` L208](https://github.com/better-auth/better-auth/blob/v1.7.30/packages/core/src/api/index.ts#L208)), `internalAdapter.createSession(userId, dontRememberMe, override, overrideAll)` and the `overrideAll` rule ([`internal-adapter.ts` L602-L606](https://github.com/better-auth/better-auth/blob/v1.7.30/packages/better-auth/src/db/internal-adapter.ts#L602-L606), [L657](https://github.com/better-auth/better-auth/blob/v1.7.30/packages/better-auth/src/db/internal-adapter.ts#L657)), `setSessionCookie(ctx, session, dontRememberMe)` ([`cookies/index.ts` L356-L364](https://github.com/better-auth/better-auth/blob/v1.7.30/packages/better-auth/src/cookies/index.ts#L356-L364)), the optional `password` and the server-call rule of `createUser` ([`routes.ts` L252](https://github.com/better-auth/better-auth/blob/v1.7.30/packages/better-auth/src/plugins/admin/routes.ts#L252), [L344](https://github.com/better-auth/better-auth/blob/v1.7.30/packages/better-auth/src/plugins/admin/routes.ts#L344)), and no renewal with `dont_remember` ([`session.ts` L313](https://github.com/better-auth/better-auth/blob/v1.7.30/packages/better-auth/src/api/routes/session.ts#L313)). These lines were read, not run; nothing else of 1.7 was compared.
+- **[#1190](https://github.com/open-dpp/open-dpp/issues/1190) asks for an instance setting that refuses Organization creation to a User whose email is not verified.** It is open and not on `main`. If it lands and the setting is on, it decides the `emailVerified` question of section 5: the throwaway User needs `emailVerified: true`, unless the start flow's way into `OrganizationsService` is exempt. In Onboarding, the Participant would be stopped at Organization creation until they verify the address they typed.
 
 ## Appendix: the probe
 
