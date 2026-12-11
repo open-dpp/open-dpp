@@ -48,7 +48,7 @@ const disableMetadata = computed(() => disableEdit.value || props.isEditingRestr
 
 async function submit() {
   await handleSubmit(async (data) => {
-    if (permissionsFormRef.value && !disableMetadata.value) {
+    if (permissionsFormRef.value) {
       await permissionsFormRef.value.savePermissions();
     }
     await props.callback(MultiLanguagePropertyModificationSchema.parse({ ...data }));
