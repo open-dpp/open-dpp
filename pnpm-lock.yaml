@@ -233,7 +233,7 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@4.1.12)(jsdom@27.4.0(@noble/hashes@2.2.0)(supports-color@7.2.0))(msw@2.15.0(@types/node@26.6.11)(typescript@6.0.3))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.0))
       vue-tsc:
-        specifier: ^3.4.0
+        specifier: ^3.4.1
         version: 3.4.1(typescript@6.0.3)
 
   apps/e2e:
