@@ -1,7 +1,7 @@
 import { Language } from "@open-dpp/dto";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useLanguageSelect } from "./language";
+import { resolveLanguageTexts, useLanguageSelect } from "./language";
 import { setActivePinia, createPinia } from "pinia";
 import { defineComponent, ref } from "vue";
 import { usePreferredLanguages } from "@vueuse/core";
@@ -172,5 +172,23 @@ describe("language", () => {
       expect(items.value.preferredItems.map((i) => i.key)).not.toContain(Language.en);
       expect(items.value.preferredItems.map((i) => i.key)).toContain(Language.de);
     });
+  });
+});
+
+describe("resolveLanguageTexts", () => {
+  const texts = [
+    { language: Language.de, text: "Zerbrechlich" },
+    { language: Language["zh-Hans"], text: "易碎" },
+    { language: Language["zh-Hant"], text: "易碎品" },
+    { language: Language.en, text: "Fragile" },
+  ];
+
+  it.each([
+    { locale: "zh-Hans", expected: "易碎" },
+    { locale: "zh-Hant", expected: "易碎品" },
+    { locale: "de-DE", expected: "Zerbrechlich" },
+    { locale: "fr-FR", expected: "Fragile" },
+  ])("resolves $locale to '$expected'", ({ locale, expected }) => {
+    expect(resolveLanguageTexts(texts, locale, "")).toBe(expected);
   });
 });

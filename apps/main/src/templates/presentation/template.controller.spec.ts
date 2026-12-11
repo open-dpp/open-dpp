@@ -283,6 +283,20 @@ describe("templateController", () => {
     await ctx.asserts.getActivities(createTemplate);
   });
 
+  describe("multi-language text field", () => {
+    it("can be created as a table column", async () => {
+      await ctx.asserts.addMultiLanguageColumn(createTemplate, saveTemplate);
+    });
+
+    it("allows editing name and texts and records the change", async () => {
+      await ctx.asserts.modifyMultiLanguageProperty(createTemplate, saveTemplate);
+    });
+
+    it("allows a value-only edit of a table cell", async () => {
+      await ctx.asserts.modifyMultiLanguagePropertyValue(createTemplate, saveTemplate);
+    });
+  });
+
   it(`/GET download activities`, async () => {
     await ctx.asserts.downloadActivities(createTemplate);
   });

@@ -106,6 +106,7 @@ function buildColumnTypeMenuItem(
   options: TableModificationParamsDto,
   type:
     | typeof AasSubmodelElements.File
+    | typeof AasSubmodelElements.MultiLanguageProperty
     | typeof AasSubmodelElements.Property
     | typeof AasSubmodelElements.SubmodelElementCollection
     | typeof AasSubmodelElements.SubmodelElementList,
@@ -145,6 +146,18 @@ function buildColumnTypeMenuItem(
             typeValueListElement: AasSubmodelElements.SubmodelElementCollection,
           },
           callback: async (colData: any) => createFn({ modelType: type, ...colData }),
+        });
+      },
+    }))
+    .with({ type: AasSubmodelElements.MultiLanguageProperty }, ({ type }) => ({
+      ...labelIconAndDisableOption,
+      command: (_event: MenuItemCommandEvent) => {
+        openDrawer({
+          ...sharedDrawerProps,
+          type: ColumnEditorKey,
+          data: { modelType: type },
+          callback: async (colData: SubmodelElementSharedRequestDto) =>
+            createFn({ ...colData, modelType: type }),
         });
       },
     }))
@@ -189,6 +202,15 @@ function buildAllColumnTypeMenuItems(
       AasSubmodelElements.Property,
       deps,
       DataTypeDef.String,
+      groupIdShort,
+    ),
+    buildColumnTypeMenuItem(
+      translate(`${translatePrefix}.multiLanguageTextField`),
+      icon,
+      options,
+      AasSubmodelElements.MultiLanguageProperty,
+      deps,
+      undefined,
       groupIdShort,
     ),
     buildColumnTypeMenuItem(

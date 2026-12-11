@@ -131,6 +131,7 @@
       "rows": "Zeilen",
       "backToParentTable": "Zurück zur übergeordneten Tabelle",
       "entries": "Einträge",
+      "noText": "Kein Text",
       "emptyCell": "Bitte ausfüllen",
       "addRowAbove": "@:aasEditor.table.row oberhalb @.lower:common.add",
       "addRowBelow": "@:aasEditor.table.row unterhalb @.lower:common.add",
@@ -174,6 +175,7 @@
     "submodelElementList": "Tabelle",
     "creation": "Erstellung des {formItem}",
     "textField": "Textfeld",
+    "multiLanguageTextField": "Mehrsprachiges Textfeld",
     "file": "Datei",
     "dateField": "Datumsfeld",
     "dateTimeField": "Datum-Zeit-Feld",
@@ -755,6 +757,7 @@
     "viewHistoryBeforeMove": "Verlauf vor der Verschiebung anzeigen",
     "live": "Aktuell",
     "beforeMove": "Vor Verschiebung nach {path}",
+    "emptyText": "(leer)",
     "languageOps": {
       "replace": "geändert",
       "add": "hinzugefügt",
@@ -764,6 +767,7 @@
     "timelineTitle": "Aktivität",
     "changeTypes": {
       "PropertyValueChanged": "Wert geändert",
+      "MultiLanguagePropertyValueChanged": "Text geändert",
       "ReferenceElementChanged": "Link geändert",
       "DisplayNameChanged": "Name geändert",
       "PolicyAdded": "Berechtigung hinzugefügt",

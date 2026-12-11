@@ -43,7 +43,7 @@ The AI passport assistant is a capability (below), not a positioning claim.
 
 ## Capabilities and Constraints
 
-- **Terminology**: `CONTEXT.md` is the glossary (User, Account, Profile, Member, Owner, Member Removal, Trusted Client, OAuth Provider, and others). Use its terms in UI copy, and avoid the words it lists under "Avoid".
+- **Terminology**: `GLOSSARY.md` is the glossary (User, Account, Profile, Member, Owner, Member Removal, Trusted Client, OAuth Provider, and others). Use its terms in UI copy, and avoid the words it lists under "Avoid".
 - **Multi-tenancy**: every resource belongs to an Organization. A User can be a Member of several Organizations. Plan policies cap passports, members, media storage and AI tokens per Organization.
 - **Branding**: an instance logo (`OPEN_DPP_INSTANCE_BRANDING`), and per Organization a logo and a primary color. The Organization's logo and primary color replace the instance defaults across its back office and all of its passports. The primary color can be any color an Owner picks.
 - **AI assistant**: optional, enabled per Organization, needs an instance-level Mistral key. All Organizations on an instance share the same model.

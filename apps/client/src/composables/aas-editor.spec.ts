@@ -1,4 +1,5 @@
 import {
+  MultiLanguagePropertyJsonSchema,
   AasSubmodelElements,
   type AssetAdministrationShellResponseDto,
   AssetKind,
@@ -34,6 +35,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AssetAdministrationShellEditor from "../components/aas/AssetAdministrationShellEditor.vue";
 import FileCreateEditor from "../components/aas/FileCreateEditor.vue";
 import FileEditor from "../components/aas/FileEditor.vue";
+import MultiLanguagePropertyCreateEditor from "../components/aas/MultiLanguagePropertyCreateEditor.vue";
+import MultiLanguagePropertyEditor from "../components/aas/MultiLanguagePropertyEditor.vue";
 import PropertyCreateEditor from "../components/aas/PropertyCreateEditor.vue";
 import PropertyEditor from "../components/aas/PropertyEditor.vue";
 import SubmodelCreateEditor from "../components/aas/SubmodelCreateEditor.vue";
@@ -652,6 +655,85 @@ describe("aasEditor composable", () => {
     );
   });
 
+  describe("multi language text field", () => {
+    const texts = [
+      { language: "en" as const, text: "Fragile" },
+      { language: "de" as const, text: "Zerbrechlich" },
+    ];
+    const handling = {
+      ...MultiLanguagePropertyJsonSchema.parse({ idShort: "handling", value: texts }),
+      modelType: KeyTypes.MultiLanguageProperty,
+    };
+    const idShortPath = "handling";
+
+    async function selectHandling({ isEditingRestrictedToData = false } = {}) {
+      const submodel = {
+        ...submodel1,
+        submodelElements: [...submodel1.submodelElements, handling],
+      };
+      mocks.getSubmodels.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [submodel, submodel2] },
+        status: HTTPCode.OK,
+      });
+      mocks.asSubject.mockReturnValue({
+        userRole: UserRoleDto.USER,
+        memberRole: MemberRoleDto.MEMBER,
+      });
+      const aasEditor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+        isEditingRestrictedToData,
+      });
+      await aasEditor.init();
+      aasEditor.selectTreeNode(`${submodel1.idShort}.${idShortPath}`);
+      return aasEditor;
+    }
+
+    it("opens the editor and saves name and texts together", async () => {
+      const { editorVNode } = await selectHandling();
+      mocks.modifySubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+      const modification = { idShort: "handling", displayName: [], value: texts };
+
+      expect(editorVNode.value!.component).toEqual(MultiLanguagePropertyEditor);
+      expect(editorVNode.value!.props.data.value).toEqual(texts);
+      await editorVNode.value!.props.callback!(modification);
+
+      expect(mocks.modifySubmodelElement).toHaveBeenCalledWith(
+        aasWrapperId,
+        submodel1.id,
+        idShortPath,
+        modification,
+      );
+    });
+
+    it.each([
+      { value: texts, expected: [{ en: "Fragile" }, { de: "Zerbrechlich" }] },
+      { value: [], expected: [] },
+    ])(
+      "saves only the texts $expected while editing is restricted to data",
+      async ({ value, expected }) => {
+        const { editorVNode } = await selectHandling({ isEditingRestrictedToData: true });
+        mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+
+        await editorVNode.value!.props.callback!({ idShort: "handling", value });
+
+        expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+          aasWrapperId,
+          submodel1.id,
+          idShortPath,
+          expected,
+        );
+        expect(mocks.modifySubmodelElement).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   it.each([
     {
       keyToSelect: submodel2.id,
@@ -906,6 +988,50 @@ describe("aasEditor composable", () => {
         PropertyCreateEditor,
         { valueType },
       );
+      await assertCreationOfSubmodelElementAtSubmodelElementLevel(
+        aasEditor,
+        data,
+        expectedRequestBody,
+        label,
+      );
+    });
+
+    it("should create multi language text field", async () => {
+      mocks.getSubmodels.mockResolvedValue({ data: paginationResponse, status: HTTPCode.OK });
+      mocks.createSubmodelElement.mockResolvedValue({ status: HTTPCode.CREATED });
+      mocks.createSubmodelElementAtIdShortPath.mockResolvedValue({ status: HTTPCode.CREATED });
+
+      const aasEditor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+      });
+
+      const data = {
+        idShort: "newText",
+        value: [{ language: "en", text: "Fragile" }],
+      };
+      const expectedRequestBody = {
+        ...sharedCreationProps,
+        ...data,
+        modelType: KeyTypes.MultiLanguageProperty,
+        extensions: [],
+      };
+      const label = "aasEditor.multiLanguageTextField";
+      await assertCreationOfSubmodelElement(
+        aasEditor,
+        data,
+        expectedRequestBody,
+        label,
+        MultiLanguagePropertyCreateEditor,
+      );
+      const labels = aasEditor.submodelElementsToAdd.value.map((e) => e.label);
+      expect(labels.indexOf(label)).toBe(labels.indexOf("aasEditor.textField") + 1);
       await assertCreationOfSubmodelElementAtSubmodelElementLevel(
         aasEditor,
         data,

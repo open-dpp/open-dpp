@@ -13,10 +13,18 @@ const props = defineProps<{ path: string; values: LanguageTextChangedDto[] }>();
       <b>{{ value.lng }} {{ t(`activityHistory.languageOps.${value.op}`) }}</b>
     </Divider>
     <DiffViewer>
-      <template v-if="value.oldValue" #oldValue>
-        {{ value.oldValue }}
+      <template v-if="value.oldValue !== null" #oldValue>
+        <span v-if="value.oldValue === ''" class="text-surface-500 italic">
+          {{ t("activityHistory.emptyText") }}
+        </span>
+        <span v-else class="whitespace-pre-line" v-text="value.oldValue" />
       </template>
-      <template v-if="value.newValue" #newValue> {{ value.newValue }} </template>
+      <template v-if="value.newValue !== null" #newValue>
+        <span v-if="value.newValue === ''" class="text-surface-500 italic">
+          {{ t("activityHistory.emptyText") }}
+        </span>
+        <span v-else class="whitespace-pre-line" v-text="value.newValue" />
+      </template>
     </DiffViewer>
   </div>
 </template>

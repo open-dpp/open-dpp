@@ -62,6 +62,7 @@ const tableColumn: Column = {
 // columns are top-level only and never offered here.
 const fieldLabels = [
   "aasEditor.textField",
+  "aasEditor.multiLanguageTextField",
   "aasEditor.numberField",
   "aasEditor.booleanField",
   "aasEditor.dateField",

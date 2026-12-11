@@ -7,7 +7,7 @@ import {
   Permissions,
   ReferenceTypes,
 } from "@open-dpp/dto";
-import { ForbiddenError } from "@open-dpp/exception";
+import { ForbiddenError, ValueError } from "@open-dpp/exception";
 import { MemberRole } from "../../identity/organizations/domain/member-role.enum";
 import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { IdShortPath } from "./common/id-short-path";
@@ -18,15 +18,18 @@ import { Permission } from "./security/permission";
 import { Security } from "./security/security";
 import { SubjectAttributes } from "./security/subject-attributes";
 import { File } from "./submodel-base/file";
+import { MultiLanguageProperty } from "./submodel-base/multi-language-property";
 import { Property } from "./submodel-base/property";
 import { ReferenceElement } from "./submodel-base/reference-element";
 import { registerSubmodelElementClasses } from "./submodel-base/register-submodel-element-classes";
 import { Submodel } from "./submodel-base/submodel";
 import { SubmodelElementCollection } from "./submodel-base/submodel-element-collection";
 import { SubmodelElementList } from "./submodel-base/submodel-element-list";
+import { TableExtension } from "./submodel-base/table/table-extension";
 import {
   DescriptionChanged,
   DisplayNameChanged,
+  MultiLanguagePropertyValueChanged,
 } from "../../activity-history/domain/change-events/language-text-collection-changed";
 import { PropertyValueChanged } from "../../activity-history/domain/change-events/property-value-changed";
 import { FileValueChanged } from "../../activity-history/domain/change-events/file-value-changed";
@@ -378,5 +381,109 @@ describe("modifier visitor", () => {
       { ability },
     );
     expect(referenceElement.value).toBeNull();
+  });
+
+  it("should modify multi language property", () => {
+    const submodel = Submodel.create({ id: "s1", idShort: "s1" });
+    const security = Security.create({});
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+    security.addPolicy(subject, IdShortPath.create({ path: submodel.idShort }), [
+      Permission.create({ permission: Permissions.Read, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Create, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Edit, kindOfPermission: PermissionKind.Allow }),
+    ]);
+    const ability = security.defineAbilityForSubject(subject);
+    const property = MultiLanguageProperty.create({
+      idShort: "text",
+      value: [LanguageText.create({ language: "en", text: "english" })],
+    });
+    submodel.addSubmodelElement(property, { ability });
+    submodel.withTracking();
+    const path = IdShortPath.create({ path: "text" });
+    const displayName = [{ language: "en", text: "Text" }];
+
+    submodel.modifySubmodelElement(
+      { idShort: "text", displayName, value: [{ language: "de", text: "deutsch" }] },
+      path,
+      { ability },
+    );
+    expect(property.displayName).toEqual(displayName.map(LanguageText.fromPlain));
+    expect(property.value).toEqual([LanguageText.create({ language: "de", text: "deutsch" })]);
+
+    submodel.modifySubmodelElement({ idShort: "text" }, path, { ability });
+    expect(property.value).toEqual([LanguageText.create({ language: "de", text: "deutsch" })]);
+
+    submodel.modifySubmodelElement({ idShort: "text", value: [] }, path, { ability });
+    expect(property.value).toEqual([]);
+
+    expect(() =>
+      submodel.modifySubmodelElement(
+        {
+          idShort: "text",
+          value: [
+            { language: "en", text: "first" },
+            { language: "en", text: "second" },
+          ],
+        },
+        path,
+        { ability },
+      ),
+    ).toThrow(new ValueError("All language texts must have unique languages"));
+
+    const valueChanges = submodel.tracker
+      .stop()
+      .filter((change) => change instanceof MultiLanguagePropertyValueChanged)
+      .map((change) => change.toPlain().values);
+    expect(valueChanges).toEqual([
+      [
+        { lng: "de", op: "add", oldValue: null, newValue: "deutsch" },
+        { lng: "en", op: "remove", oldValue: "english", newValue: null },
+      ],
+      [{ lng: "de", op: "remove", oldValue: "deutsch", newValue: null }],
+    ]);
+
+    const anonymous = security.defineAbilityForSubject(
+      SubjectAttributes.create({ userRole: UserRole.ANONYMOUS }),
+    );
+    expect(() =>
+      submodel.modifySubmodelElement({ idShort: "text", value: [] }, path, { ability: anonymous }),
+    ).toThrow(ForbiddenError);
+  });
+
+  it("should modify name of a multi language column in all rows", () => {
+    const submodel = Submodel.create({ id: "s1", idShort: "s1" });
+    const security = Security.create({});
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+    security.addPolicy(subject, IdShortPath.create({ path: submodel.idShort }), [
+      Permission.create({ permission: Permissions.Read, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Create, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Edit, kindOfPermission: PermissionKind.Allow }),
+    ]);
+    const ability = security.defineAbilityForSubject(subject);
+    const list = SubmodelElementList.create({
+      idShort: "list",
+      typeValueListElement: AasSubmodelElements.SubmodelElementCollection,
+    });
+    submodel.addSubmodelElement(list, { ability });
+    const table = new TableExtension(list);
+    table.addColumn(MultiLanguageProperty.create({ idShort: "text" }), { ability });
+    table.addRow({ ability });
+    const displayName = [{ language: "en", text: "Text" }];
+
+    table.modifyColumn("text", { displayName }, { ability });
+
+    const rows = table.rows;
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      expect(row.getSubmodelElements()[0].displayName).toEqual(
+        displayName.map(LanguageText.fromPlain),
+      );
+    }
   });
 });

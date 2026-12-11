@@ -82,6 +82,7 @@ import { Property } from "../domain/submodel-base/property";
 import { Submodel, submodelToReference } from "../domain/submodel-base/submodel";
 import { SubmodelElementCollection } from "../domain/submodel-base/submodel-element-collection";
 import { SubmodelElementList } from "../domain/submodel-base/submodel-element-list";
+import { MultiLanguageProperty } from "../domain/submodel-base/multi-language-property";
 import { TableExtension } from "../domain/submodel-base/table/table-extension";
 import { AasRepository } from "../infrastructure/aas.repository";
 import { ConceptDescriptionRepository } from "../infrastructure/concept-description.repository";
@@ -94,6 +95,7 @@ import { SubmodelRepository } from "../infrastructure/submodel.repository";
 import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
 import { ActivityRepository } from "../../activity-history/infrastructure/activity.repository";
 import { SubmodelElementModifiedActivity } from "../../activity-history/domain/activities/submodel-element-modified.activity";
+import { ActivityTypes } from "../../activity-history/domain/activities/activity-types";
 import { ChangeTracker } from "../../activity-history/domain/change-tracker";
 import { DisplayNameChanged } from "../../activity-history/domain/change-events/language-text-collection-changed";
 import { HttpStatusCode } from "axios";
@@ -1749,6 +1751,127 @@ export function createAasTestContext<T>(
     expect(foundSubmodel.findSubmodelElement(IdShortPath.create({ path }))).toBeUndefined();
   }
 
+  const multiLanguageTexts = [
+    { language: "en", text: "Fragile" },
+    { language: "de", text: "Zerbrechlich" },
+  ];
+
+  function createMultiLanguageRequestDto(idShort: string) {
+    return {
+      modelType: KeyTypes.MultiLanguageProperty,
+      idShort,
+      displayName: [{ language: "en", text: "Handling" }],
+    };
+  }
+
+  function expectedMultiLanguageValueChange(path: string) {
+    return expect.objectContaining({
+      type: "MultiLanguagePropertyValueChanged",
+      path: expect.stringContaining(path),
+      values: expect.arrayContaining([
+        { lng: "en", op: "add", oldValue: null, newValue: "Fragile" },
+        { lng: "de", op: "add", oldValue: null, newValue: "Zerbrechlich" },
+      ]),
+    });
+  }
+
+  // A section containing a multi-language field and a table with one row.
+  async function createSubmodelWithMultiLanguageElements(
+    createEntity: CreateEntity,
+    saveEntity: SaveEntity,
+  ) {
+    const submodel = Submodel.create({
+      idShort: "multiLanguageSubmodel",
+      submodelElements: [
+        MultiLanguageProperty.create({ idShort: "field" }),
+        SubmodelElementList.create({
+          idShort: "table",
+          typeValueListElement: AasSubmodelElements.SubmodelElementCollection,
+          value: [
+            SubmodelElementCollection.create({
+              idShort: "row",
+              value: [MultiLanguageProperty.create({ idShort: "existingColumn" })],
+            }),
+          ],
+        }),
+      ],
+    });
+    const { org, userCookie, passport } = await createSubmodel(submodel, createEntity, saveEntity);
+
+    const documentPath = `${basePathV2}/${passport.id}`;
+    const elementsPath = `${documentPath}/submodels/${btoa(submodel.id)}/submodel-elements`;
+    const send = (method: "get" | "post" | "patch", path: string, body?: object) =>
+      request(app.getHttpServer())
+        [method](path)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .send(body);
+    const findActivity = async (type: string) => {
+      const response = await send("get", `${documentPath}/activities`);
+      return response.body.result.find((a: any) => a.header.type === type);
+    };
+
+    return { elementsPath, send, findActivity };
+  }
+
+  async function assertAddMultiLanguageColumn(createEntity: CreateEntity, saveEntity: SaveEntity) {
+    const { elementsPath, send } = await createSubmodelWithMultiLanguageElements(
+      createEntity,
+      saveEntity,
+    );
+    const body = createMultiLanguageRequestDto("newColumn");
+
+    const response = await send("post", `${elementsPath}/table/columns`, body);
+
+    expect(response.status).toEqual(201);
+    expect(response.body.value[0].value).toContainEqual(
+      expect.objectContaining({ ...body, value: [] }),
+    );
+  }
+
+  async function assertModifyMultiLanguageProperty(
+    createEntity: CreateEntity,
+    saveEntity: SaveEntity,
+  ) {
+    const { elementsPath, send, findActivity } = await createSubmodelWithMultiLanguageElements(
+      createEntity,
+      saveEntity,
+    );
+    const body = {
+      idShort: "field",
+      displayName: [{ language: "en", text: "Handling" }],
+      value: multiLanguageTexts,
+    };
+
+    const response = await send("patch", `${elementsPath}/field`, body);
+
+    expect(response.status).toEqual(200);
+    expect(response.body).toMatchObject(body);
+    const activity = await findActivity(ActivityTypes.SubmodelElementModified);
+    expect(activity.payload.changes).toContainEqual(expectedMultiLanguageValueChange("field"));
+  }
+
+  async function assertModifyMultiLanguagePropertyValue(
+    createEntity: CreateEntity,
+    saveEntity: SaveEntity,
+  ) {
+    const idShortPath = "table.row.existingColumn";
+    const { elementsPath, send, findActivity } = await createSubmodelWithMultiLanguageElements(
+      createEntity,
+      saveEntity,
+    );
+
+    const response = await send("patch", `${elementsPath}/${idShortPath}/$value`, [
+      { en: "Fragile" },
+      { de: "Zerbrechlich" },
+    ]);
+
+    expect(response.status).toEqual(200);
+    expect(response.body.value).toEqual(multiLanguageTexts);
+    const activity = await findActivity(ActivityTypes.SubmodelElementValueModified);
+    expect(activity.payload.changes).toContainEqual(expectedMultiLanguageValueChange(idShortPath));
+  }
+
   afterAll(async () => {
     if (app) {
       await app.close();
@@ -1815,6 +1938,9 @@ export function createAasTestContext<T>(
       postSubmodelElementAtIdShortPath: assertPostSubmodelElementAtIdShortPath,
       moveSubmodelElement: assertMoveSubmodelElement,
       downloadActivities: assertDownloadActivities,
+      addMultiLanguageColumn: assertAddMultiLanguageColumn,
+      modifyMultiLanguageProperty: assertModifyMultiLanguageProperty,
+      modifyMultiLanguagePropertyValue: assertModifyMultiLanguagePropertyValue,
     },
   };
 }

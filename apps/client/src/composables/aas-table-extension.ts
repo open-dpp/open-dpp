@@ -22,6 +22,7 @@ import type {
 import { EditorMode } from "./aas-drawer.ts";
 import { formatPropertyValue } from "../lib/property-value.ts";
 import type { Column, FlatColumn, Row, RowContext, Value } from "../lib/table/columns.ts";
+import { makeTableRow } from "../lib/table/table-row.ts";
 import {
   clearableFields,
   convertDataToColumns,
@@ -29,7 +30,6 @@ import {
   convertRowToRequestDto,
   flattenColumns,
   isGroupColumn,
-  resolveFieldValue,
   setFieldValue,
   withEmptyFileContentType,
   withEmptyValues,
@@ -87,8 +87,7 @@ export interface IAasTableExtension {
   buildColumnMenu: (options: ColumnMenuOptions) => void;
   buildRowMenu: (options: RowMenuOptions) => void;
   onCellEditComplete: (event: CellEditProps) => Promise<void>;
-  formatCellValue: (value: string, column: Column) => Value;
-  resolveFieldValue: (data: Row, field: string) => Value;
+  formatCellValue: (value: string, column: Column) => string | null;
   setFieldValue: (data: Row, field: string, value: Value) => void;
   openNestedTable: (rowIndex: number, column: Column) => void;
   hasParentTable: Ref<boolean>;
@@ -478,7 +477,8 @@ export function useAasTableExtension({
   async function onCellEditComplete(event: CellEditProps) {
     const { data: rowData, newValue, field, index: editedRowIndex } = event;
     const errorMessage = translate(`${translateTablePrefix}.errorEditEntries`);
-    if (resolveFieldValue(rowData, field) !== newValue) {
+    const tableRow = makeTableRow(rowData, rowsContext.value[editedRowIndex]!);
+    if (!tableRow.isEqualFieldValue(field, newValue)) {
       try {
         const modifications = rows.value.map((row, index) => {
           if (index === editedRowIndex) {
@@ -500,7 +500,7 @@ export function useAasTableExtension({
     }
   }
 
-  function formatCellValue(value: Value, column: Column) {
+  function formatCellValue(value: string | null, column: Column) {
     return formatPropertyValue(value, column.plain.valueType, selectedLanguage, timezone);
   }
 
@@ -519,7 +519,6 @@ export function useAasTableExtension({
     columnMenu,
     rowMenu,
     formatCellValue,
-    resolveFieldValue,
     setFieldValue,
     openNestedTable,
     hasParentTable,

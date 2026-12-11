@@ -10,13 +10,13 @@ import { useForm } from "vee-validate";
 import { computed, ref } from "vue";
 import { z } from "zod";
 import { useAasAbility } from "../../composables/aas-ability.ts";
-import { SubmodelBaseFormSchema } from "../../lib/submodel-base-form.ts";
+import { submodelBaseEditSchema } from "../../lib/submodel-base-form.ts";
 import FileForm from "./FileForm.vue";
 
 const props = defineProps<SharedEditorProps<FileEditorProps, FileModificationDto>>();
 
 const formSchema = z.object({
-  ...SubmodelBaseFormSchema.shape,
+  ...submodelBaseEditSchema(props.isEditingRestrictedToData).shape,
   value: z.nullish(z.string()),
   contentType: z.string().nullish(),
 });

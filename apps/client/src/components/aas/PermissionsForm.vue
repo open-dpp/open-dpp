@@ -44,6 +44,7 @@ const {
   modifyShell: props.modifyShell,
   deletePolicyBySubjectAndObject: props.deletePolicyBySubjectAndObject,
   ignoredPermissionOptions: props.ignoredPermissionOptions,
+  isDisabled: () => props.disabled,
 });
 
 const { asSubject } = useUserStore();

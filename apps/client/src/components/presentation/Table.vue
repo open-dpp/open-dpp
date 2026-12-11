@@ -4,6 +4,7 @@ import { ChevronLeftIcon } from "@heroicons/vue/16/solid";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import { usePresentationLanguage } from "../../composables/presentation-language.ts";
 import NestedTableCell from "./NestedTableCell.vue";
 import SubmodelElementValue from "./SubmodelElementValue.vue";
 import TableColumnHeader from "./TableColumnHeader.vue";
@@ -26,6 +27,9 @@ const { content, path } = defineProps<{
 
 const { locale, t } = useI18n();
 const route = useRoute();
+const presentationLanguage = usePresentationLanguage();
+// The language of the passport's content; the UI language only knows the app's own languages.
+const contentLanguage = computed(() => presentationLanguage?.value ?? locale.value);
 
 const activeSteps = computed(() => parseTableSteps(path ?? "", route.query.table));
 const resolved = computed(() => resolveNestedTablePath(content, activeSteps.value));
@@ -42,10 +46,12 @@ const flattenPath = computed(() =>
   ),
 );
 
-const columns = computed(() => buildColumns(displayedContent.value, locale.value));
-const rows = computed(() => buildRows(displayedContent.value, locale.value));
+const columns = computed(() => buildColumns(displayedContent.value, contentLanguage.value));
+const rows = computed(() => buildRows(displayedContent.value, contentLanguage.value));
 const hasGroups = computed(() => hasGroupColumns(displayedContent.value));
-const groupHeaders = computed(() => buildGroupHeaders(displayedContent.value, locale.value));
+const groupHeaders = computed(() =>
+  buildGroupHeaders(displayedContent.value, contentLanguage.value),
+);
 const hash = computed<string | undefined>(() => {
   if (route.hash) {
     return route.hash;

@@ -168,7 +168,8 @@ onMounted(async () => {
               <LanguageTextsChanged
                 v-if="
                   change.type === ChangeEventDtoTypes.DisplayNameChanged ||
-                  change.type === ChangeEventDtoTypes.DescriptionChanged
+                  change.type === ChangeEventDtoTypes.DescriptionChanged ||
+                  change.type === ChangeEventDtoTypes.MultiLanguagePropertyValueChanged
                 "
                 :path="change.path"
                 :values="change.values"
