@@ -1,4 +1,5 @@
 # open-dpp
+
 Glossary of terms specific to open-dpp. Definitions describe what each term _is_, not how it is implemented.
 Platform for managing Digital Product Passports, modelled on the IEC 63278 Asset Administration Shell (AAS) standard.
 
