@@ -7,6 +7,14 @@ import { isHttpsOrLoopbackUrl, parseTrustedClientEnv } from "./trusted-client";
 const OFFICIAL_TEMPLATES_REPO_PATTERN = /^([a-z][a-z0-9-]*):([^/\s]+)\/([^@\s]+)(?:@(\S+))?$/;
 const SUPPORTED_OFFICIAL_TEMPLATES_PROVIDERS = ["github"] as const;
 
+// Required while OPEN_DPP_AUTH_CLOUD_ENABLED is true; each missing one is reported by name.
+const AUTH_CLOUD_ENV_KEYS = [
+  "OPEN_DPP_AUTH_CLOUD_PROVIDER",
+  "OPEN_DPP_AUTH_CLOUD_CLIENT_ID",
+  "OPEN_DPP_AUTH_CLOUD_CLIENT_SECRET",
+  "OPEN_DPP_AUTH_CLOUD_DISCOVERY_URL",
+] as const;
+
 const asStrictBoolean = z
   .string()
   .refine((val) => val.toLowerCase() === "true" || val.toLowerCase() === "false", {
@@ -201,29 +209,15 @@ export const envSchema = z
       });
     }
     // if open-dpp cloud as auth provider is enabled, env must be prepared for it
-    const isAuthCloudEnabled = !!val.OPEN_DPP_AUTH_CLOUD_ENABLED;
-    if (isAuthCloudEnabled) {
-      const hasAuthCloudProvider = !!val.OPEN_DPP_AUTH_CLOUD_PROVIDER;
-      const hasAuthCloudClientId = !!val.OPEN_DPP_AUTH_CLOUD_CLIENT_ID;
-      const hasAuthCloudClientSecret = !!val.OPEN_DPP_AUTH_CLOUD_CLIENT_SECRET;
-      const hasAuthCloudDiscoveryUrl = !!val.OPEN_DPP_AUTH_CLOUD_DISCOVERY_URL;
-      if (
-        !hasAuthCloudProvider ||
-        !hasAuthCloudClientId ||
-        !hasAuthCloudClientSecret ||
-        !hasAuthCloudDiscoveryUrl
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message:
-            "OPEN_DPP_AUTH_CLOUD_ENABLED is set to true but not correctly configured. Please check the following env variables:",
-          path: [
-            "OPEN_DPP_AUTH_CLOUD_PROVIDER",
-            "OPEN_DPP_AUTH_CLOUD_CLIENT_ID",
-            "OPEN_DPP_AUTH_CLOUD_CLIENT_SECRET",
-            "OPEN_DPP_AUTH_CLOUD_DISCOVERY_URL",
-          ],
-        });
+    if (val.OPEN_DPP_AUTH_CLOUD_ENABLED) {
+      for (const key of AUTH_CLOUD_ENV_KEYS) {
+        if (!val[key]) {
+          ctx.addIssue({
+            code: "custom",
+            message: `OPEN_DPP_AUTH_CLOUD_ENABLED is set to true but ${key} is not set.`,
+            path: [key],
+          });
+        }
       }
     }
     // an enabled OAuth Provider needs its whole Trusted Client; a disabled one ignores it
@@ -249,28 +243,18 @@ export const envSchema = z
     }
     const hasAuthAdminUsername = !!val.OPEN_DPP_AUTH_ADMIN_USERNAME;
     const hasAuthAdminPassword = !!val.OPEN_DPP_AUTH_ADMIN_PASSWORD;
-    if (
-      (hasAuthAdminUsername && !hasAuthAdminPassword) ||
-      (!hasAuthAdminUsername && hasAuthAdminPassword)
-    ) {
+    if (hasAuthAdminUsername !== hasAuthAdminPassword) {
       ctx.addIssue({
         code: "custom",
         message:
           "Provide both OPEN_DPP_AUTH_ADMIN_USERNAME and OPEN_DPP_AUTH_ADMIN_PASSWORD if you provide at least one of both.",
-        path: ["OPEN_DPP_AUTH_ADMIN_USERNAME", "OPEN_DPP_AUTH_ADMIN_PASSWORD"],
+        // addressed to the one that is missing
+        path: [
+          hasAuthAdminUsername ? "OPEN_DPP_AUTH_ADMIN_PASSWORD" : "OPEN_DPP_AUTH_ADMIN_USERNAME",
+        ],
       });
     }
   });
-
-export function validateEnv(env: Record<string, any>): Record<string, any> {
-  const result = envSchema.safeParse(env);
-
-  if (result.error) {
-    throw new Error(`Environment is not properly configured: \n${z.prettifyError(result.error)}`);
-  }
-
-  return result.data;
-}
 
 export type Env = z.infer<typeof envSchema>;
 
