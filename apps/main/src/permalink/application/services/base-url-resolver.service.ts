@@ -3,6 +3,7 @@ import { canonicaliseBaseUrl, PermalinkFallbackBaseUrlSource } from "@open-dpp/d
 import { EnvService } from "@open-dpp/env";
 import { Branding } from "../../../branding/domain/branding";
 import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
+import { InstanceSettings } from "../../../instance-settings/domain/instance-settings";
 import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 import { computePermalinkBaseUrlFallback } from "../../../lib/permalink-fallback";
 
@@ -15,11 +16,10 @@ export class BaseUrlResolver {
   ) {}
 
   async getInstanceBaseUrl(): Promise<string> {
-    const settings = await this.instanceSettingsService.getSettings();
-    if (settings.permalinkBaseUrl.value !== null) {
-      return settings.permalinkBaseUrl.value;
-    }
-    return computePermalinkBaseUrlFallback(this.envService.get("OPEN_DPP_URL"));
+    return resolveInstanceBaseUrl(
+      await this.instanceSettingsService.getSettings(),
+      this.envService,
+    );
   }
 
   async loadBrandingOrNull(organizationId: string): Promise<Branding | null> {
@@ -37,6 +37,16 @@ export class BaseUrlResolver {
   async getResolverBase(organizationId?: string): Promise<string> {
     return (await this.resolveFallbackBase(organizationId)).url;
   }
+}
+
+export function resolveInstanceBaseUrl(
+  settings: InstanceSettings,
+  envService: Pick<EnvService, "get">,
+): string {
+  return (
+    settings.permalinkBaseUrl.value ??
+    computePermalinkBaseUrlFallback(envService.get("OPEN_DPP_URL"))
+  );
 }
 
 export function resolveFallbackBaseUrl(

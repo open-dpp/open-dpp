@@ -24,6 +24,10 @@ function publishedOpenDpp(passportId: string, createdAt = new Date("2026-01-01")
   );
 }
 
+function officialPublishedOpenDpp(passportId: string) {
+  return publishedOpenDpp(passportId).withOfficial();
+}
+
 describe("euRegistryExportService", () => {
   const organizationId = randomUUID();
   let passportRepository: { findAllByOrganizationId: Mock<any> };
@@ -97,8 +101,8 @@ describe("euRegistryExportService", () => {
     const newest = passport();
     const oldest = passport();
     servePassports([newest, oldest]);
-    const newestLink = publishedOpenDpp(newest.id);
-    const oldestLink = publishedOpenDpp(oldest.id);
+    const newestLink = officialPublishedOpenDpp(newest.id);
+    const oldestLink = officialPublishedOpenDpp(oldest.id);
     permalinksByPassport.set(newest.id, [newestLink]);
     permalinksByPassport.set(oldest.id, [oldestLink]);
 
@@ -118,39 +122,46 @@ describe("euRegistryExportService", () => {
     ]);
   });
 
-  it("uses the oldest permalink of a passport with several", async () => {
+  it("uses the official permalink of a passport with several", async () => {
     const p = passport();
     servePassports([p]);
     const oldest = publishedOpenDpp(p.id, new Date("2026-01-01"));
-    const gs1 = Permalink.create({
+    const official = Permalink.create({
       passportId: p.id,
       kind: PermalinkKind.GS1_LINK,
       uniqueProductIdentifierId: randomUUID(),
       gs1DataAttributes: gs1DataAttributesPlainFactory.build(),
       createdAt: new Date("2026-02-01"),
-    }).withPublishedUrl("https://id.gs1.example/01/123");
-    permalinksByPassport.set(p.id, [gs1, oldest]);
+    })
+      .withPublishedUrl("https://id.gs1.example/01/123")
+      .withOfficial();
+    permalinksByPassport.set(p.id, [oldest, official]);
 
     const result = await run();
 
     expect(result.files[0].toPlain().items).toEqual([
-      { uniqueProductIdentifier: oldest.publishedUrl },
+      { uniqueProductIdentifier: official.publishedUrl },
     ]);
   });
 
-  it("does not fail but reports passports without a published permalink", async () => {
+  it("does not fail but reports passports without a published official permalink", async () => {
     const ok = passport();
     const noPermalink = passport();
     const unpublished = passport();
-    servePassports([ok, noPermalink, unpublished]);
-    permalinksByPassport.set(ok.id, [publishedOpenDpp(ok.id)]);
-    permalinksByPassport.set(unpublished.id, [Permalink.create({ passportId: unpublished.id })]);
+    const noOfficial = passport();
+    servePassports([ok, noPermalink, unpublished, noOfficial]);
+    permalinksByPassport.set(noOfficial.id, [publishedOpenDpp(noOfficial.id)]);
+    permalinksByPassport.set(ok.id, [officialPublishedOpenDpp(ok.id)]);
+    permalinksByPassport.set(unpublished.id, [
+      Permalink.create({ passportId: unpublished.id }).withOfficial(),
+      publishedOpenDpp(unpublished.id),
+    ]);
 
     const result = await run();
 
     expect(result.exportedCount).toBe(1);
     expect(result.files.flatMap((f) => [...f.items])).toHaveLength(1);
-    expect(result.failedPassportIds).toEqual([noPermalink.id, unpublished.id]);
+    expect(result.failedPassportIds).toEqual([noPermalink.id, unpublished.id, noOfficial.id]);
   });
 
   it("returns only failed passports when none can be exported", async () => {
@@ -168,7 +179,7 @@ describe("euRegistryExportService", () => {
     const passports = Array.from({ length: 101 }, () => passport());
     servePassports(passports, 40);
     for (const p of passports) {
-      permalinksByPassport.set(p.id, [publishedOpenDpp(p.id)]);
+      permalinksByPassport.set(p.id, [officialPublishedOpenDpp(p.id)]);
     }
     const emittedAtPage: number[] = [];
 

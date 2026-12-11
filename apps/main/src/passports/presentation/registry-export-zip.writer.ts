@@ -46,7 +46,7 @@ export async function writeRegistryExportZip(
         JSON.stringify(
           step.value.failedPassportIds.map((passportId) => ({
             passportId,
-            reason: "No published permalink",
+            reason: "No published official permalink",
           })),
           null,
           2,
