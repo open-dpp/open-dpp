@@ -1,6 +1,7 @@
 import {
   AasSubmodelElements,
   KeyTypesEnum,
+  LanguageTextJsonSchema,
   type LanguageTextDto,
   type LanguageType,
   type SubmodelElementResponseDto,
@@ -44,7 +45,15 @@ export function makeLanguageText(texts: LanguageTextDto[] | null | undefined) {
 }
 
 export function makeSubmodelElement(value: SubmodelElementResponseDto) {
+  const isMultiLanguageProperty = value.modelType === AasSubmodelElements.MultiLanguageProperty;
+  /** The texts of a multi-language property. Empty for every other element. */
+  const languageTexts = (): LanguageTextDto[] =>
+    isMultiLanguageProperty ? LanguageTextJsonSchema.array().parse(value.value ?? []) : [];
+
   return {
+    languageTexts,
+    /** A multi-language property without any text holds no value. */
+    hasValue: () => (isMultiLanguageProperty ? languageTexts().length > 0 : value.value != null),
     isContainer: () => CONTAINER_MODEL_TYPES.includes(value.modelType),
     isLeaf: () => SCALAR_LEAF_MODEL_TYPES.includes(value.modelType),
   };
