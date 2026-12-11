@@ -1,5 +1,17 @@
 # @open-dpp/main
 
+## 7.12.1
+
+### Patch Changes
+
+- [#1405](https://github.com/open-dpp/open-dpp/pull/1405) [`c094af1`](https://github.com/open-dpp/open-dpp/commit/c094af10ee1a35280d49613cd6f866e03d680a81) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.3 → ^9.2.4 (dev)
+
+- [#1409](https://github.com/open-dpp/open-dpp/pull/1409) [`7858fb0`](https://github.com/open-dpp/open-dpp/commit/7858fb0c9e9e7c4f698517e9f219fda3a52e161f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.3 → ^10.6.4
+
 ## 7.12.0
 
 ### Minor Changes
