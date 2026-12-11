@@ -29,8 +29,10 @@ export class InstanceSettingsRepository {
   }
 
   async save(settings: InstanceSettings): Promise<InstanceSettings> {
+    // The generic save() writes what toPlain() returns; for the settings that is toDatabase()
+    const persistable = { id: settings.id, toPlain: () => settings.toDatabase() };
     return await save(
-      settings,
+      persistable,
       this.model,
       InstanceSettingsDocVersion.v1_4_0,
       this.fromPlain.bind(this),

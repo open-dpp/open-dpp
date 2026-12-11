@@ -134,8 +134,11 @@ export class InstanceSettings {
     }
   }
 
-  /** What is stored: a value an environment variable sets is in force, but never saved. */
-  public toPlain(): InstanceSettingsDbProps {
+  /**
+   * What the database holds: the stored values. A value an environment variable sets is in
+   * force (see toResponse), but never saved.
+   */
+  public toDatabase(): InstanceSettingsDbProps {
     return {
       id: this.id,
       signupEnabled: this.signupEnabled.storedValue,

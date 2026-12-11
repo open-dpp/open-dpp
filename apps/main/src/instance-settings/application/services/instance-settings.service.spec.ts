@@ -215,7 +215,7 @@ describe("InstanceSettingsService", () => {
 
       expect(result.organizationCreationRequiresVerifiedEmail.value).toBe(true);
       const [stored] = mockRepository.save.mock.lastCall;
-      expect(stored.toPlain().organizationCreationRequiresVerifiedEmail).toBe(true);
+      expect(stored.toDatabase().organizationCreationRequiresVerifiedEmail).toBe(true);
     });
 
     it("rejects a change while the env variable is set", async () => {
@@ -251,7 +251,7 @@ describe("InstanceSettingsService", () => {
       const result = await service.updateSettings({ signupEnabled: false });
 
       const [stored] = mockRepository.save.mock.lastCall;
-      expect(stored.toPlain()).toEqual({
+      expect(stored.toDatabase()).toEqual({
         id: "settings-1",
         signupEnabled: false,
         organizationCreationEnabled: true,

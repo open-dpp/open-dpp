@@ -245,13 +245,13 @@ describe("InstanceSettings", () => {
     });
   });
 
-  describe("toPlain", () => {
+  describe("toDatabase", () => {
     it("should exclude lockedFields", () => {
       const settings = InstanceSettings.create().withEnvOverrides({
         signupEnabled: true,
         organizationCreationEnabled: true,
       });
-      const plain = settings.toPlain();
+      const plain = settings.toDatabase();
 
       expect(plain).toEqual({
         id: settings.id,
@@ -267,7 +267,7 @@ describe("InstanceSettings", () => {
         organizationCreationRequiresVerifiedEmail: { value: true },
       });
 
-      expect(settings.toPlain().organizationCreationRequiresVerifiedEmail).toBe(true);
+      expect(settings.toDatabase().organizationCreationRequiresVerifiedEmail).toBe(true);
     });
   });
 
@@ -292,7 +292,7 @@ describe("InstanceSettings", () => {
     it("keeps what the database holds while environment variables set every value", () => {
       const settings = storedSettings().withEnvOverrides(fromEnv);
 
-      expect(settings.toPlain()).toEqual({ id: "settings-1", ...stored });
+      expect(settings.toDatabase()).toEqual({ id: "settings-1", ...stored });
       expect(settings.signupEnabled.value).toBe(false);
       expect(settings.organizationCreationEnabled.value).toBe(false);
       expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(false);
@@ -307,7 +307,7 @@ describe("InstanceSettings", () => {
         })
         .update({ signupEnabled: false });
 
-      expect(settings.toPlain()).toEqual({ id: "settings-1", ...stored, signupEnabled: false });
+      expect(settings.toDatabase()).toEqual({ id: "settings-1", ...stored, signupEnabled: false });
       expect(settings.organizationCreationRequiresVerifiedEmail.toResponse()).toEqual({
         value: false,
         locked: true,
@@ -321,7 +321,7 @@ describe("InstanceSettings", () => {
     it("keeps the stored value when an update repeats the value its environment variable sets", () => {
       const settings = storedSettings().withEnvOverrides(fromEnv).update(fromEnv);
 
-      expect(settings.toPlain()).toEqual({ id: "settings-1", ...stored });
+      expect(settings.toDatabase()).toEqual({ id: "settings-1", ...stored });
     });
 
     it("puts the stored values in force again once the environment variables are gone", () => {
