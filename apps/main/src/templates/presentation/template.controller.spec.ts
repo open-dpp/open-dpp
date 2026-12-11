@@ -18,6 +18,7 @@ import {
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
 import {
@@ -653,6 +654,101 @@ describe("templateController", () => {
     } finally {
       getSpy.mockRestore();
     }
+  });
+
+  describe("EU semantic marking import", () => {
+    const markedPayload = (productGroupCode: string) => {
+      const payload = buildEmptyExportPayload();
+      return {
+        ...payload,
+        version: "6.0",
+        environment: {
+          ...payload.environment,
+          assetAdministrationShells: payload.environment.assetAdministrationShells.map((shell) => ({
+            ...shell,
+            security: { localAccessControl: { accessPermissionRules: [] } },
+          })),
+        },
+        euSemantic: {
+          core: { version: "1.0.0" },
+          productGroup: { code: productGroupCode, version: "1.0.0" },
+          productSubGroup: { code: "evb", version: "1.0.0" },
+        },
+      };
+    };
+
+    it.each([
+      ["battery", 201],
+      ["batery", 400],
+      ["textile", 400],
+    ])("/POST import of a marking with product group %s returns %i", async (code, status) => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/import`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send(markedPayload(code));
+
+      expect(response.status).toEqual(status);
+    });
+
+    it("/POST import-official marks templates and reports a file with an invalid marking", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const getSpy = vi.spyOn(HttpService.prototype, "get").mockImplementation((url: string) => {
+        if (url.includes("api.github.com")) {
+          return of({
+            data: [
+              { name: "battery.json", type: "file" },
+              { name: "wrong.json", type: "file" },
+            ],
+          } as AxiosResponse);
+        }
+        return of({
+          data: markedPayload(url.endsWith("wrong.json") ? "textile" : "battery"),
+        } as AxiosResponse);
+      });
+
+      try {
+        const response = await request(app.getHttpServer())
+          .post(`${basePathV2}/import-official`)
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id)
+          .send();
+
+        expect(response.body.failed).toEqual([
+          {
+            fileName: "wrong.json",
+            reason: 'Product sub-group "evb" does not belong to product group "textile"',
+          },
+        ]);
+        const listResponse = await request(app.getHttpServer())
+          .get(basePathV2)
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id);
+        expect(listResponse.body.result.map((t: any) => t.euSemantic)).toEqual([
+          markedPayload("battery").euSemantic,
+        ]);
+      } finally {
+        getSpy.mockRestore();
+      }
+    });
+  });
+
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const template = Template.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(template);
+      return template.id;
+    },
   });
 
   it("/PUT template status", async () => {

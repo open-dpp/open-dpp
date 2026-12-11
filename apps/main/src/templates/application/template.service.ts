@@ -88,7 +88,7 @@ export class TemplateService {
     const environment = await this.environmentService.copyEnvironment(source.environment, {
       displayNameSuffix: COPY_SUFFIX,
     });
-    const copy = Template.create({ organizationId, environment });
+    const copy = Template.create({ organizationId, environment, euSemantic: source.euSemantic });
 
     return await this.transactionService.withTransaction(async (options) => {
       const persisted = await this.templateRepository.save(copy, options);

@@ -56,6 +56,14 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     };
   }
 
+  /** 1.3.0 adds the optional EU semantic marking; older passports have none. */
+  migrate1_2_0To1_3_0(plain: any) {
+    return {
+      ...plain,
+      _schemaVersion: PassportDocVersion.v1_3_0,
+    };
+  }
+
   async fromPlainWithMigration(plain: any): Promise<Passport> {
     let migratedVersion = plain;
     if (
@@ -67,6 +75,9 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     if (migratedVersion._schemaVersion === PassportDocVersion.v1_1_0) {
       migratedVersion = this.migrate1_1_0To1_2_0(migratedVersion);
     }
+    if (migratedVersion._schemaVersion === PassportDocVersion.v1_2_0) {
+      migratedVersion = this.migrate1_2_0To1_3_0(migratedVersion);
+    }
     return this.fromPlain(migratedVersion);
   }
 
@@ -74,7 +85,7 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     return await save(
       passport,
       this.passportDoc,
-      PassportDocVersion.v1_2_0,
+      PassportDocVersion.v1_3_0,
       this.fromPlain.bind(this),
       undefined,
       options,

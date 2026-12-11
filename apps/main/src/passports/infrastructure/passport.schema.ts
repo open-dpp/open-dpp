@@ -9,12 +9,17 @@ import {
   DigitalProductDocumentStatusChangeDbSchema,
   DigitalProductDocumentStatusChangeDoc,
 } from "../../digital-product-document/infrastructure/digital-product-document-status-change-db.schema";
+import {
+  EuSemanticDbSchema,
+  EuSemanticDoc,
+} from "../../digital-product-document/infrastructure/eu-semantic-db.schema";
 import { PassportEditingMode } from "../../digital-product-document/domain/editing-mode";
 
 export const PassportDocVersion = {
   v1_0_0: "1.0.0",
   v1_1_0: "1.1.0",
   v1_2_0: "1.2.0",
+  v1_3_0: "1.3.0",
 } as const;
 type PassportDocVersionType = (typeof PassportDocVersion)[keyof typeof PassportDocVersion];
 
@@ -56,6 +61,9 @@ export class PassportDoc extends Document<string> {
     default: PassportEditingMode.Full,
   })
   editingMode: PassportEditingModeType;
+
+  @Prop({ type: EuSemanticDbSchema, required: false })
+  euSemantic?: EuSemanticDoc;
 }
 
 export const PassportSchema = SchemaFactory.createForClass(PassportDoc);

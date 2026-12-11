@@ -10,6 +10,7 @@ import {
 } from "../../../presentation-configurations/application/services/presentation-configuration.service";
 import { z } from "zod/v4";
 import { DbSessionOptions } from "../../../database/query-options";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
 import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
 import { MediaService } from "../../../media/infrastructure/media.service";
 import { Passport } from "../../../passports/domain/passport";
@@ -118,6 +119,7 @@ export class AasSerializationService {
           createdAt: new Date(),
           updatedAt: new Date(),
           editingMode: schema.editingMode ?? PassportEditingMode.Full,
+          euSemantic: EuSemantic.createIfPresent(schema.euSemantic),
         }),
       DigitalProductDocumentTypes.Passport,
       savePassport,
@@ -134,12 +136,13 @@ export class AasSerializationService {
     return this.importEntity(
       data,
       organizationId,
-      (environment) =>
+      (environment, schema) =>
         Template.create({
           organizationId,
           environment,
           createdAt: new Date(),
           updatedAt: new Date(),
+          euSemantic: EuSemantic.createIfPresent(schema.euSemantic),
         }),
       DigitalProductDocumentTypes.Template,
       saveTemplate,

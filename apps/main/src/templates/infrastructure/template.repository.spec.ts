@@ -9,6 +9,8 @@ import { Model, Model as MongooseModel } from "mongoose";
 import { AasModule } from "../../aas/aas.module";
 import { Environment } from "../../aas/domain/environment";
 import { generateMongoConfig } from "../../database/config";
+import { describeEuSemanticPersistence } from "../../digital-product-document/infrastructure/eu-semantic-persistence.test-helpers";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -183,7 +185,7 @@ describe("templateRepository", () => {
 
     const raw = await TemplateDocument.collection.findOne({ _id: template.id as any });
 
-    expect(raw?._schemaVersion).toEqual(TemplateDocVersion.v1_3_0);
+    expect(raw?._schemaVersion).toEqual(TemplateDocVersion.v1_4_0);
     expect(raw).not.toHaveProperty("passportEditingMode");
   });
 
@@ -411,6 +413,122 @@ describe("templateRepository", () => {
         status: [DigitalProductDocumentStatus.Published],
       }),
     ).toEqual([]);
+  });
+
+  describeEuSemanticPersistence({
+    create: (euSemantic) =>
+      Template.create({
+        organizationId: randomUUID(),
+        environment: Environment.create({}),
+        euSemantic,
+      }),
+    repository: () => templateRepository,
+    model: () => TemplateDocument,
+    versionBeforeMarking: TemplateDocVersion.v1_3_0,
+    latestVersion: TemplateDocVersion.v1_4_0,
+  });
+
+  describe("EU semantic marking filter", () => {
+    const organizationId = randomUUID();
+    let evb: Template;
+    let lmtFeb27: Template;
+    let textile: Template;
+    let unmarked: Template;
+
+    const create = (createdAt: string, marking?: unknown, owner = organizationId) =>
+      Template.create({
+        organizationId: owner,
+        environment: Environment.create({}),
+        createdAt: new Date(createdAt),
+        euSemantic: marking ? EuSemantic.fromPlain(marking) : undefined,
+      });
+    const battery = (subGroup: string, groupVersion: string) => ({
+      core: { version: "1.0.0" },
+      productGroup: { code: "battery", version: groupVersion },
+      productSubGroup: { code: subGroup, version: "1.0.0" },
+    });
+
+    beforeAll(async () => {
+      evb = create("2022-01-01T00:00:00.000Z", battery("evb", "1.0.0"));
+      lmtFeb27 = create("2022-02-01T00:00:00.000Z", battery("lmt", "1.0.0-feb-27"));
+      textile = create("2022-03-01T00:00:00.000Z", {
+        core: { version: "0.1.0" },
+        productGroup: { code: "textile", version: "1.0.0" },
+      });
+      unmarked = create("2022-04-01T00:00:00.000Z");
+      const foreign = create("2022-05-01T00:00:00.000Z", battery("evb", "1.0.0"), randomUUID());
+      for (const template of [evb, lmtFeb27, textile, unmarked, foreign]) {
+        await templateRepository.save(template);
+      }
+    });
+
+    const findIds = async (filter: FindOptions["filter"]) =>
+      (await templateRepository.findAllByOrganizationId(organizationId, { filter })).items.map(
+        (t) => t.id,
+      );
+
+    it.each([
+      [{ coreVersion: ["0.1.0"] }, () => [textile]],
+      [{ productGroup: ["battery"] }, () => [lmtFeb27, evb]],
+      [{ productGroupVersion: ["1.0.0-feb-27"] }, () => [lmtFeb27]],
+      [{ productSubGroup: ["evb"] }, () => [evb]],
+      [{ productSubGroupVersion: ["1.0.0"] }, () => [lmtFeb27, evb]],
+    ] as const)("filters by %o", async (euSemantic, expected) => {
+      expect(await findIds({ euSemantic } as any)).toEqual(expected().map((t) => t.id));
+    });
+
+    it("matches any of several values of one field", async () => {
+      expect(await findIds({ euSemantic: { productGroup: ["battery", "textile"] } })).toEqual([
+        textile.id,
+        lmtFeb27.id,
+        evb.id,
+      ]);
+    });
+
+    it("requires all given fields to match", async () => {
+      expect(
+        await findIds({
+          euSemantic: { productGroup: ["battery"], productGroupVersion: ["1.0.0"] },
+        }),
+      ).toEqual([evb.id]);
+      expect(
+        await findIds({
+          euSemantic: { productGroup: ["textile"], productSubGroup: ["evb"] },
+        }),
+      ).toEqual([]);
+    });
+
+    it("combines with the status filter and keeps unmarked templates without a filter", async () => {
+      expect(
+        await findIds({
+          euSemantic: { productGroup: ["battery"] },
+          status: [DigitalProductDocumentStatus.Published],
+        }),
+      ).toEqual([]);
+      expect(await findIds({ euSemantic: {} })).toEqual([
+        unmarked.id,
+        textile.id,
+        lmtFeb27.id,
+        evb.id,
+      ]);
+    });
+
+    it("keeps the filter across pages", async () => {
+      const filter: FindOptions["filter"] = { euSemantic: { productGroup: ["battery"] } };
+      const first = await templateRepository.findAllByOrganizationId(organizationId, {
+        filter,
+        pagination: Pagination.create({ limit: 1 }),
+      });
+      const second = await templateRepository.findAllByOrganizationId(organizationId, {
+        filter,
+        pagination: Pagination.create({
+          limit: 1,
+          cursor: first.toPlain().paging_metadata.cursor!,
+        }),
+      });
+
+      expect([...first.items, ...second.items].map((t) => t.id)).toEqual([lmtFeb27.id, evb.id]);
+    });
   });
 
   afterAll(async () => {

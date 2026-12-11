@@ -1154,6 +1154,98 @@ describe("aasSerializationService", () => {
     });
   });
 
+  describe("EU semantic marking export/import", () => {
+    const admin = SubjectAttributes.create({ userRole: UserRole.ADMIN });
+    const marking = {
+      core: { version: "1.0.0" },
+      productGroup: { code: "battery", version: "1.0.0-feb-27" },
+      productSubGroup: { code: "evb", version: "1.0.0" },
+    };
+    const markedData = (euSemantic: unknown, version: AasExportVersionType = "6.0") => ({
+      ...buildExportData({ version }),
+      euSemantic,
+    });
+
+    const documentTypes = [
+      {
+        type: "template",
+        importDocument: (data: unknown, organizationId: string) =>
+          aasSerializationService.importTemplate(data, organizationId, async (t, options) => {
+            await templateRepository.save(t, options);
+          }),
+        exportDocument: async (id: string) =>
+          aasSerializationService.exportTemplate(await templateRepository.findOneOrFail(id), admin),
+        findAll: (organizationId: string) =>
+          templateRepository.findAllByOrganizationId(organizationId),
+      },
+      {
+        type: "passport",
+        importDocument: (data: unknown, organizationId: string) =>
+          aasSerializationService.importPassport(data, organizationId, async (p, options) => {
+            await passportRepository.save(p, options);
+          }),
+        exportDocument: async (id: string) =>
+          aasSerializationService.exportPassport(await passportRepository.findOneOrFail(id), admin),
+        findAll: (organizationId: string) =>
+          passportRepository.findAllByOrganizationId(organizationId),
+      },
+    ];
+
+    describe.each(documentTypes)("$type", ({ importDocument, exportDocument, findAll }) => {
+      it("keeps the marking through import, export and import", async () => {
+        const imported = await importDocument(markedData(marking), randomUUID());
+        const exported = await exportDocument(imported.id);
+        // an exported file is JSON, where dates are strings
+        const file = JSON.parse(JSON.stringify(exported));
+        const reImported = await importDocument(file, randomUUID());
+
+        expect(imported.euSemantic?.toPlain()).toStrictEqual(marking);
+        expect(exported.euSemantic).toStrictEqual(marking);
+        expect(reImported.euSemantic?.toPlain()).toStrictEqual(marking);
+      });
+
+      it("neither adds nor exports a marking for an unmarked file", async () => {
+        const imported = await importDocument(
+          buildExportData({ version: AasExportVersion.v6_0 }),
+          randomUUID(),
+        );
+
+        expect(imported.euSemantic).toBeNull();
+        expect(await exportDocument(imported.id)).not.toHaveProperty("euSemantic");
+      });
+
+      it("ignores a marking in a file older than version 6.0", async () => {
+        const imported = await importDocument(
+          markedData(marking, AasExportVersion.v5_0),
+          randomUUID(),
+        );
+
+        expect(imported.euSemantic).toBeNull();
+      });
+
+      it.each([
+        [
+          "an unknown value",
+          { ...marking, productGroup: { code: "batery", version: "1.0.0" } },
+          "euSemantic.productGroup.code",
+        ],
+        ["a misspelled key", { ...marking, productSubgroup: {} }, "productSubgroup"],
+        [
+          "a sub-group of another product group",
+          { ...marking, productGroup: { code: "textile", version: "1.0.0" } },
+          'Product sub-group "evb" does not belong to product group "textile"',
+        ],
+      ])("rejects %s and persists nothing", async (_, euSemantic, message) => {
+        const organizationId = randomUUID();
+
+        await expect(importDocument(markedData(euSemantic), organizationId)).rejects.toThrow(
+          message,
+        );
+        expect((await findAll(organizationId)).items).toEqual([]);
+      });
+    });
+  });
+
   afterAll(async () => {
     await module.close();
   });

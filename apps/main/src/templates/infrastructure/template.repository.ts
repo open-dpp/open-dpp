@@ -56,6 +56,14 @@ export class TemplateRepository implements IDigitalProductDocumentRepository<Tem
     };
   }
 
+  /** 1.4.0 adds the optional EU semantic marking; older templates have none. */
+  migrate1_3_0To1_4_0(plain: any) {
+    return {
+      ...plain,
+      _schemaVersion: TemplateDocVersion.v1_4_0,
+    };
+  }
+
   async fromPlainWithMigration(plain: any): Promise<Template> {
     let migratedVersion = plain;
     if (
@@ -70,6 +78,9 @@ export class TemplateRepository implements IDigitalProductDocumentRepository<Tem
     if (migratedVersion._schemaVersion === TemplateDocVersion.v1_2_0) {
       migratedVersion = this.migrate1_2_0To1_3_0(migratedVersion);
     }
+    if (migratedVersion._schemaVersion === TemplateDocVersion.v1_3_0) {
+      migratedVersion = this.migrate1_3_0To1_4_0(migratedVersion);
+    }
     return this.fromPlain(migratedVersion);
   }
 
@@ -77,7 +88,7 @@ export class TemplateRepository implements IDigitalProductDocumentRepository<Tem
     return await save(
       template,
       this.templateDoc,
-      TemplateDocVersion.v1_3_0,
+      TemplateDocVersion.v1_4_0,
       this.fromPlain.bind(this),
       undefined,
       options,

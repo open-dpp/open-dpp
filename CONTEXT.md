@@ -77,3 +77,19 @@ _Avoid_: QR code (names the symbology, not the thing), barcode.
 **Carrier Export**:
 A downloadable file of one Data Carrier, ready to print or embed: the symbol with its quiet zone at a chosen size and quality, together with any text that accompanies it.
 _Not to be confused with_: the Data Carrier itself (the symbol, in whatever form) or the code shown on screen in the back office.
+
+## EU Semantics
+
+**Official Template**:
+A Template taken from the repository of ready-made templates that an instance's operator has configured. Once imported it belongs to the Organization like any other Template.
+_Not to be confused with_: a Template carrying an EU Semantic Marking (a hand-written file can carry one without being official).
+
+**EU Semantic Marking**:
+A self-declared record on a Template or Passport of which EU semantic model its content originated from: Product Group, optionally Product Sub-Group, and the versions of the core, group and sub-group models. It states origin only; later edits neither change nor remove it. A Passport takes the marking of the Template it is created from.
+_Avoid_: certification, compliance mark, conformance (the marking proves none of these).
+
+**Product Group**:
+The broad category of product an EU semantic model applies to, such as batteries, textiles, or iron and steel.
+
+**Product Sub-Group**:
+A narrower category within one Product Group, such as electric vehicle, light means of transport or industrial batteries. Each Product Group has its own set of Sub-Groups.

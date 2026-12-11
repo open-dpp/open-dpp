@@ -5,6 +5,7 @@ import { LatestAasExportVersion } from "../../infrastructure/serialization/expor
 import { ExpandedEnvironment } from "../expanded-environment";
 import { SubjectAttributes } from "../security/subject-attributes";
 import { DigitalProductDocumentStatusChange } from "../../../digital-product-document/domain/digital-product-document-status";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
 
 export interface AasExportable {
   readonly id: string;
@@ -14,6 +15,7 @@ export interface AasExportable {
   readonly updatedAt: Date;
   readonly lastStatusChange: DigitalProductDocumentStatusChange;
   readonly presentationConfiguration: PresentationConfiguration | null;
+  readonly euSemantic: EuSemantic | null;
   toExportPlain(subject: SubjectAttributes): Record<string, unknown>;
 }
 
@@ -35,6 +37,7 @@ export abstract class BaseAasExportable implements AasExportable {
     public readonly lastStatusChange: DigitalProductDocumentStatusChange,
     public readonly presentationConfiguration: PresentationConfiguration | null,
     private readonly referenceType: DigitalProductDocumentTypesType,
+    public readonly euSemantic: EuSemantic | null,
   ) {
     this.assertConfigMatches();
   }
@@ -82,6 +85,7 @@ export abstract class BaseAasExportable implements AasExportable {
             },
           }
         : {}),
+      ...(this.euSemantic && { euSemantic: this.euSemantic.toPlain() }),
       ...this.exportSpecificFields(),
     };
   }
