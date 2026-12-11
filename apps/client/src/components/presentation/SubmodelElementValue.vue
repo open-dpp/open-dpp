@@ -7,6 +7,7 @@ import type {
 import { DataTypeDef } from "@open-dpp/dto";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { usePresentationLanguage } from "../../composables/presentation-language.ts";
 import formatDateValueForDisplay from "../../lib/date-value.ts";
 import MediaFieldView from "../media/MediaFieldView.vue";
 import PresentationComponentRenderer from "./PresentationComponentRenderer.vue";
@@ -23,11 +24,12 @@ const { element, path, config } = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
+const presentationLanguage = usePresentationLanguage();
 
 const submodelElement = computed(() => makeSubmodelElement(element));
 const displayText = computed(() =>
   makeLanguageText(submodelElement.value.languageTexts()).toDisplayText(
-    convertLocaleToLanguage(locale.value),
+    presentationLanguage?.value ?? convertLocaleToLanguage(locale.value),
   ),
 );
 </script>

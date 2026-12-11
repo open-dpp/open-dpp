@@ -5,6 +5,12 @@ import { ref } from "vue";
 import SubmodelElementValue from "./SubmodelElementValue.vue";
 
 const localeRef = ref("en");
+// Undefined stands for a viewer without a language provider.
+const presentation = vi.hoisted(() => ({ language: undefined as { value: string } | undefined }));
+
+vi.mock("../../composables/presentation-language.ts", () => ({
+  usePresentationLanguage: () => presentation.language,
+}));
 
 vi.mock("vue-i18n", () => ({
   useI18n: () => ({ locale: localeRef, t: (key: string) => key }),
@@ -44,6 +50,14 @@ describe("SubmodelElementValue — multi-language property", () => {
     { locale: "fr", expected: "Fragile" },
   ])("shows the text for the viewer language $locale", ({ locale, expected }) => {
     expect(render(texts, locale).get("dd span").element.textContent).toBe(expected);
+  });
+
+  it("shows the text in the selected presentation language over the UI language", () => {
+    presentation.language = { value: "fr" };
+    const wrapper = render([...texts, { language: "fr", text: "Fragile, verre" }], "de-DE");
+    presentation.language = undefined;
+
+    expect(wrapper.get("dd span").element.textContent).toBe("Fragile, verre");
   });
 
   it("shows the missing value note without any text", () => {

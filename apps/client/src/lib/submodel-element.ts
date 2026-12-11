@@ -3,7 +3,7 @@ import {
   KeyTypesEnum,
   LanguageTextJsonSchema,
   type LanguageTextDto,
-  type LanguageType,
+  type BcpLanguageTagType,
   type SubmodelElementResponseDto,
 } from "@open-dpp/dto";
 import { resolveLanguageTexts } from "../composables/language.ts";
@@ -33,7 +33,7 @@ export function makeLanguageText(texts: LanguageTextDto[] | null | undefined) {
     /** The value-only shape of a multi-language property: `[{ en: "…" }, { de: "…" }]`. */
     toValueOnlyRepresentation: () => entries.map(({ language, text }) => ({ [language]: text })),
     /** The text in `language`, else in another one. Empty without any text. */
-    toDisplayText: (language: LanguageType) => resolveLanguageTexts(entries, language, ""),
+    toDisplayText: (language: BcpLanguageTagType) => resolveLanguageTexts(entries, language, ""),
     additionalLanguageCount: () => Math.max(entries.length - 1, 0),
     /** Whether `other` holds the same texts, in any order. */
     isEqual: (other: LanguageTextDto[] | null | undefined) =>
