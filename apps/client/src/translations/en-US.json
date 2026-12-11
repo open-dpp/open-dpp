@@ -725,6 +725,7 @@
     "viewHistoryBeforeMove": "View history before move",
     "live": "Live",
     "beforeMove": "Before move to {path}",
+    "emptyText": "(empty)",
     "languageOps": {
       "replace": "modified",
       "add": "added",

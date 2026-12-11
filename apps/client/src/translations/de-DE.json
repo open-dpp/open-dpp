@@ -757,6 +757,7 @@
     "viewHistoryBeforeMove": "Verlauf vor der Verschiebung anzeigen",
     "live": "Aktuell",
     "beforeMove": "Vor Verschiebung nach {path}",
+    "emptyText": "(leer)",
     "languageOps": {
       "replace": "geändert",
       "add": "hinzugefügt",
