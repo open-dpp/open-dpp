@@ -2,11 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
-import {
-  ConcurrentModificationError,
-  NotFoundInDatabaseException,
-  ValueError,
-} from "@open-dpp/exception";
+import { ConflictError, NotFoundInDatabaseException, ValueError } from "@open-dpp/exception";
 import { Connection } from "mongoose";
 import { generateMongoConfig } from "../../../../database/config";
 import { User } from "../../../users/domain/user";
@@ -222,7 +218,7 @@ describe("GuestAccessRepository", () => {
       readByGuest.accept(guest, new Date("2026-10-17T10:00:01.000Z"));
       const lateAccept = repository.save(readByGuest);
 
-      await expect(lateAccept).rejects.toBeInstanceOf(ConcurrentModificationError);
+      await expect(lateAccept).rejects.toBeInstanceOf(ConflictError);
       await expect(lateAccept).rejects.toMatchObject({ message: GUEST_ACCESS_CHANGED_MESSAGE });
       const stored = await repository.findOneByIdOrFail(saved.id);
       expect(stored.revokedAt).toEqual(new Date("2026-10-17T10:00:00.000Z"));
@@ -240,9 +236,7 @@ describe("GuestAccessRepository", () => {
 
       readByGuest.accept(createUser(), new Date());
 
-      await expect(repository.save(readByGuest)).rejects.toBeInstanceOf(
-        ConcurrentModificationError,
-      );
+      await expect(repository.save(readByGuest)).rejects.toBeInstanceOf(ConflictError);
       expect((await repository.findOneByIdOrFail(saved.id)).guestRole).toBe(GuestRole.SUPPLIER);
     });
 
@@ -257,7 +251,7 @@ describe("GuestAccessRepository", () => {
 
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       expect(results.find((r) => r.status === "rejected")).toMatchObject({
-        reason: expect.any(ConcurrentModificationError),
+        reason: expect.any(ConflictError),
       });
     });
 
@@ -266,7 +260,7 @@ describe("GuestAccessRepository", () => {
       await connection.collection(GUEST_ACCESS_COLLECTION).deleteMany({});
       saved.changeGuestRole(GuestRole.SUPPLIER);
 
-      await expect(repository.save(saved)).rejects.toBeInstanceOf(ConcurrentModificationError);
+      await expect(repository.save(saved)).rejects.toBeInstanceOf(ConflictError);
     });
 
     it("reads an access stored without a revision as revision 0", async () => {

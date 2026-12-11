@@ -848,7 +848,7 @@ function createPassportPaths() {
     [`/${tag}/export-to-registry`]: {
       post: {
         tags: [tag],
-        summary: `Exports published passports as ZIP of EU registry files (max. 100 passports per file). Passports without a published permalink are listed in failed-passports.json.`,
+        summary: `Exports published passports as ZIP of EU registry files (max. 100 passports per file). The unique product identifier of a passport is the published URL of its official permalink. Passports without one are listed in failed-passports.json.`,
         parameters: [orgaIdHeader],
         requestBody: {
           content: {

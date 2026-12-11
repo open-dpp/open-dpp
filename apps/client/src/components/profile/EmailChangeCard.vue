@@ -9,6 +9,7 @@ import { computed, nextTick, ref, watch, type ComponentPublicInstance } from "vu
 import { useI18n } from "vue-i18n";
 import { z } from "zod";
 import { useUsersRepo } from "../../composables/users-repo.ts";
+import { passwordConfirmedChangeFailureOf } from "../../lib/api-error-mapping.ts";
 import apiClient from "../../lib/api-client.ts";
 import { useNotificationStore } from "../../stores/notification.ts";
 
@@ -116,10 +117,10 @@ async function sendVerification() {
     notificationStore.addInfoNotification(t("user.emailChangeRequested"));
     closeEmailPanel();
   } catch (error) {
-    const status = (error as { response?: { status?: number } })?.response?.status;
-    if (status === 429) {
+    const failure = passwordConfirmedChangeFailureOf(error);
+    if (failure === "rateLimited") {
       newEmailError.value = t("user.emailChangeRateLimited");
-    } else if (status === 400) {
+    } else if (failure === "wrongPassword") {
       // ponytail: the only 400 reachable here is a wrong current password —
       // invalid email (zod) and unchanged email (canSendVerification) are guarded
       // above, and an already-used email returns 202 (anti-enumeration).

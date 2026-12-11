@@ -16,6 +16,51 @@ than into a Vue component.
 - **Test the logic where it lives:** the composable or store has a spec next to it
   (`member-invitation.ts` and `member-invitation.spec.ts` in `apps/client/src/composables/`).
 
+### Loading and error state of an API call
+
+Use `useAsyncState` from `@vueuse/core` for the state of an API call that a composable shows, rather
+than hand-written `ref`s and `try`/`finally` (`passport-permalinks.ts` in
+`apps/client/src/composables/`).
+
+- **Names:** expose `isLoading` as `loading` (for an action, as what it does, such as `resending`),
+  `isReady` as `loaded` and `state` under the name of what it holds. `isLoading` starts `false`, so
+  a template that must wait for the first load uses `loaded`, which stays `false` after a failed
+  call.
+- **Call it through a function:** pass `immediate: false` and wrap `execute` in a named function.
+  The first parameter of `execute` is a delay, so handing it to an event directly would read the
+  event as one.
+- **Errors:** pass an `onError` that calls `errorHandlingStore.logErrorWithNotification`, unless the
+  call already reports its errors (a repository or store that notifies).
+- **Overlapping calls:** only the latest call updates the state and the flags, but every call
+  reaches the server and its error reaches `onError`. Guard a call that must not run twice, such as
+  sending a mail, with `if (loading.value) return`.
+- **Keep it hand-written** when overlapping calls must be merged into one, when a reply after a
+  logout or after leaving the view must be dropped with its error, or when the reply goes into a
+  store rather than into the composable. Say why in a comment (`checking` in
+  `organization-creation-access.ts`).
+
+## Backend
+
+### Business rules live in the domain
+
+Put a rule that decides whether something may happen into the domain class it is about, rather than
+into a service, a repository or a controller. This carries the rule in `CLAUDE.md` that state
+changes go through domain methods over to the checks that come before them.
+
+- **Facts as parameters:** the domain method gets what it decides on (a role, whether an email
+  address is verified) as parameters and reads nothing itself, so its spec needs no database and
+  no Nest module.
+- **Refuse with a domain error:** throw `ForbiddenError`, `ValueError`, `NotFoundError` or
+  `ConflictError` from `@open-dpp/exception`, never a Nest `HttpException`. Name a method that
+  refuses by throwing `assert…` (`assertMayCreateOrganization` in `instance-settings.ts`,
+  `assertStructureEditable` in `passport.ts`).
+- **The service orchestrates:** it loads the entity and the facts, calls the domain method and
+  saves the result, without branching on the rule itself. What to do when a fact cannot be loaded
+  (a missing entity, a failed query) stays in the service.
+- **Repositories only read and write:** they do not decide whether a change is allowed.
+- **Test the rule where it lives:** every combination goes into the domain class's spec; the
+  service spec covers what the service adds.
+
 ## Templates and passports
 
 ### Share code between templates and passports

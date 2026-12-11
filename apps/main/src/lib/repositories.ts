@@ -59,8 +59,9 @@ export async function findOneOrFail<T extends Document<string>, V>(
   id: string,
   docModel: MongooseModel<T>,
   fromPlain: (plain: unknown) => Promise<V>,
+  options?: DbSessionOptions,
 ): Promise<V> {
-  const domainObject = await findOne(id, docModel as any, fromPlain);
+  const domainObject = await findOne(id, docModel as any, fromPlain, options);
   if (!domainObject) {
     throw new NotFoundInDatabaseException(docModel.modelName);
   }
@@ -71,8 +72,9 @@ export async function findOne<T extends Document<string>, V>(
   id: string,
   docModel: MongooseModel<T>,
   fromPlain: (plain: unknown) => Promise<V>,
+  options?: DbSessionOptions,
 ): Promise<V | undefined> {
-  const mongoDoc = await docModel.findOne({ _id: { $eq: id } });
+  const mongoDoc = await docModel.findOne({ _id: { $eq: id } }).session(options?.session ?? null);
   if (!mongoDoc) {
     return undefined;
   }

@@ -1,5 +1,23 @@
 # @open-dpp/exception
 
+## 7.12.0
+
+No changes in this release.
+
+## 7.11.0
+
+No changes in this release.
+
+## 7.10.1
+
+### Patch Changes
+
+- [#1364](https://github.com/open-dpp/open-dpp/pull/1364) [`9dc3813`](https://github.com/open-dpp/open-dpp/commit/9dc381344e10ed73d1d156b297325a0bdd0fd1bc) Thanks [@mr42](https://github.com/mr42)! - Every passport with permalinks now has exactly one official permalink, which is published to the EU registry as its unique product identifier and shown in the passport QR code dialog. While a passport is a draft, you can choose it when creating a permalink or move it in the permalink list; from publication on it is fixed. The last permalink of a passport can no longer be deleted.
+
+## 7.10.0
+
+No changes in this release.
+
 ## 7.9.0
 
 No changes in this release.
