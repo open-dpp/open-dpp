@@ -131,6 +131,7 @@
       "rows": "Rows",
       "backToParentTable": "Back to parent table",
       "entries": "Entries",
+      "noText": "No text",
       "emptyCell": "Please fill out",
       "removeColumn": "Should the @:aasEditor.table.column really be removed?",
       "removeGroupColumn": "Should the group together with all its columns really be removed?",

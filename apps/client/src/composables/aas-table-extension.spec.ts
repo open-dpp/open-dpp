@@ -598,6 +598,45 @@ describe("aasTableExtension composable", () => {
     });
   });
 
+  it.each([
+    { newValue: [{ language: Language.en, text: "Keep dry" }], saves: 1 },
+    { newValue: [{ language: Language.en, text: "Fragile" }], saves: 0 },
+  ])("saves a multi-language cell only when its texts changed", async ({ newValue, saves }) => {
+    const handling = {
+      modelType: AasSubmodelElements.MultiLanguageProperty,
+      idShort: "Handling",
+      displayName: [],
+      value: [{ language: Language.en, text: "Fragile" }],
+    };
+    const list = {
+      ...submodelElementList,
+      value: [{ ...submodelElementList.value[0]!, value: [handling] }],
+    };
+    const { rows, onCellEditComplete } = useAasTableExtension({
+      id: aasId,
+      pathToList: { submodelId: "s1", idShortPath: "Path.To.List" },
+      initialData: list,
+      aasNamespace: apiClient.dpp.templates.aas,
+      openConfirm: vi.fn(),
+      errorHandlingStore,
+      selectedLanguage: Language.en,
+      translate,
+      openDrawer: vi.fn(),
+      callbackOfSubmodelElementListEditor,
+    });
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({ data: list, status: HTTPCode.OK });
+
+    await onCellEditComplete({ data: rows.value[0]!, newValue, field: "Handling", index: 0 });
+
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledTimes(saves);
+    if (saves) {
+      expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(aasId, "s1", "Path.To.List", [
+        { Handling: [{ en: "Keep dry" }] },
+      ]);
+      expect(rows.value[0]!.Handling).toEqual(newValue);
+    }
+  });
+
   it("should modify cell", async () => {
     const mockOnHideDrawer = vi.fn();
     const mockOpenConfirmDialog = vi.fn();

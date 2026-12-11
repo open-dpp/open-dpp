@@ -8,7 +8,6 @@ import {
   convertRowToRequestDto,
   flattenColumns,
   isGroupColumn,
-  resolveFieldValue,
   setFieldValue,
   withEmptyFileContentType,
   withEmptyValues,
@@ -16,25 +15,26 @@ import {
   type Row,
   type RowContext,
 } from "./columns.ts";
+import { makeTableRow } from "./table-row.ts";
 
-describe("resolveFieldValue / setFieldValue", () => {
+describe("setFieldValue", () => {
   it("resolves and sets a top-level field", () => {
     const row: Row = { idShort: "row0", Column1: "Wood" };
-    expect(resolveFieldValue(row, "Column1")).toBe("Wood");
+    expect(makeTableRow(row, {}).resolveFieldValue("Column1")).toBe("Wood");
     setFieldValue(row, "Column1", "Steel");
     expect(row.Column1).toBe("Steel");
   });
 
   it("resolves and sets a dot-notation group field as a flat key", () => {
     const row: Row = { idShort: "row0", "Group1.Sub1": "Wood" };
-    expect(resolveFieldValue(row, "Group1.Sub1")).toBe("Wood");
+    expect(makeTableRow(row, {}).resolveFieldValue("Group1.Sub1")).toBe("Wood");
     setFieldValue(row, "Group1.Sub1", "Steel");
     expect(row["Group1.Sub1"]).toBe("Steel");
   });
 
   it("returns null for a missing field and sets it directly", () => {
     const row: Row = { idShort: "row0" };
-    expect(resolveFieldValue(row, "Group1.Sub1")).toBeNull();
+    expect(makeTableRow(row, {}).resolveFieldValue("Group1.Sub1")).toBeNull();
     setFieldValue(row, "Group1.Sub1", "Wood");
     expect(row["Group1.Sub1"]).toBe("Wood");
   });

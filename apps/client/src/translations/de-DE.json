@@ -131,6 +131,7 @@
       "rows": "Zeilen",
       "backToParentTable": "Zurück zur übergeordneten Tabelle",
       "entries": "Einträge",
+      "noText": "Kein Text",
       "emptyCell": "Bitte ausfüllen",
       "addRowAbove": "@:aasEditor.table.row oberhalb @.lower:common.add",
       "addRowBelow": "@:aasEditor.table.row unterhalb @.lower:common.add",

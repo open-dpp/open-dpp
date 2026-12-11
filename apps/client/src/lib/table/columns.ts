@@ -82,12 +82,6 @@ export function flattenColumns(columns: Column[]): FlatColumn[] {
   );
 }
 
-/** The value of a string cell. Multi-language cells have none. */
-export function resolveFieldValue(rowData: Row, field: string): string | null {
-  const value = rowData[field];
-  return typeof value === "string" ? value : null;
-}
-
 export function setFieldValue(rowData: Row, field: string, value: Value): void {
   rowData[field] = value;
 }
