@@ -1,4 +1,4 @@
-import { useEventListener } from "@vueuse/core";
+import { useAsyncState, useEventListener } from "@vueuse/core";
 import { storeToRefs } from "pinia";
 import { computed, onScopeDispose, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -20,9 +20,11 @@ export function useOrganizationCreationAccess() {
   const usersRepo = useUsersRepo();
   const { organizationCreationAccess: access } = storeToRefs(instanceSettingsStore);
 
-  const loading = ref(true);
+  // Hand-written rather than useAsyncState, which would run a check started during another one
+  // next to it: here a return to the window during a check is answered by one more check after it,
+  // the reply goes into the user store, and after a logout or once the view is left the reply and
+  // its error are dropped.
   const checking = ref(false);
-  const resending = ref(false);
   /** The user said that their address is verified, and the server says it is not. */
   const notVerifiedYet = ref(false);
   /** The address the verification mail goes to; null while the user could not be loaded. */
@@ -102,34 +104,41 @@ export function useOrganizationCreationAccess() {
     void refreshVerification();
   });
 
-  // The mail's link brings the user back to this view
+  // The repository reports its own errors. The mail's link brings the user back to this view.
+  const { isLoading: resending, execute: sendVerificationEmail } = useAsyncState(
+    () => usersRepo.resendMyVerificationEmail(window.location.pathname + window.location.search),
+    false,
+    { immediate: false },
+  );
+
+  // useAsyncState would send a second mail on a second click
   async function resendVerificationEmail() {
     if (resending.value) {
       return;
     }
-    resending.value = true;
-    try {
-      await usersRepo.resendMyVerificationEmail(window.location.pathname + window.location.search);
-    } finally {
-      resending.value = false;
-    }
+    await sendVerificationEmail();
   }
 
-  async function load() {
-    loading.value = true;
-    try {
+  // The store and the check report their own errors. `loaded` is false until the load is done, so
+  // the view does not show the access of settings that are not loaded yet.
+  const { isReady: loaded, execute: loadAccess } = useAsyncState(
+    async () => {
       await instanceSettingsStore.fetchPublicSettings({
         errorMessage: t("organizations.admin.instanceSettings.errorLoading"),
       });
       await refreshVerification();
-    } finally {
-      loading.value = false;
-    }
+    },
+    undefined,
+    { immediate: false },
+  );
+
+  async function load() {
+    await loadAccess();
   }
 
   return {
     access,
-    loading,
+    loaded,
     checking,
     resending,
     notVerifiedYet,

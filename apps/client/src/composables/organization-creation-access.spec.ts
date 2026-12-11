@@ -117,12 +117,12 @@ describe("useOrganizationCreationAccess", () => {
       instanceRequiresVerifiedEmail(true);
       serverSaysEmailVerified(true);
       const api = mountHarness();
-      expect(api.loading.value).toBe(true);
+      expect(api.loaded.value).toBe(false);
 
       await api.load();
 
       expect(api.access.value).toBe(OrganizationCreationAccess.ALLOWED);
-      expect(api.loading.value).toBe(false);
+      expect(api.loaded.value).toBe(true);
       expect(useUserStore().me?.emailVerified).toBe(true);
     });
 
@@ -136,7 +136,7 @@ describe("useOrganizationCreationAccess", () => {
 
       expect(api.access.value).toBe(OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL);
       expect(api.email.value).toBe(EMAIL);
-      expect(api.loading.value).toBe(false);
+      expect(api.loaded.value).toBe(true);
     });
 
     it("does not ask the server for the user when no verified email is required", async () => {
@@ -159,7 +159,7 @@ describe("useOrganizationCreationAccess", () => {
       await api.load();
 
       expect(api.access.value).toBe(OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL);
-      expect(api.loading.value).toBe(false);
+      expect(api.loaded.value).toBe(true);
       expect(shownNotifications()).toEqual(["organizations.verifyEmailFirst.errorChecking"]);
     });
 
@@ -171,7 +171,7 @@ describe("useOrganizationCreationAccess", () => {
       await api.load();
 
       expect(api.access.value).toBe(OrganizationCreationAccess.DISABLED);
-      expect(api.loading.value).toBe(false);
+      expect(api.loaded.value).toBe(true);
       expect(shownNotifications()).toEqual(["organizations.admin.instanceSettings.errorLoading"]);
     });
   });
@@ -299,6 +299,20 @@ describe("useOrganizationCreationAccess", () => {
         callbackPath: "/organizations/create?hideInvitations=true",
       });
       expect(shownNotifications()).toEqual(["user.resendVerificationEmail.success"]);
+    });
+
+    it("sends one verification email however often the user asks while it is on its way", async () => {
+      const api = await loadedWhileUnverified();
+      const sent = Promise.withResolvers<{ data: object }>();
+      mocks.resendMyVerificationEmail.mockReturnValueOnce(sent.promise);
+
+      const pending = api.resendVerificationEmail();
+      await api.resendVerificationEmail();
+      sent.resolve({ data: {} });
+      await pending;
+
+      expect(mocks.resendMyVerificationEmail).toHaveBeenCalledOnce();
+      expect(api.resending.value).toBe(false);
     });
 
     it("reports when the verification email could not be sent", async () => {

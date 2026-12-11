@@ -12,7 +12,7 @@ const BUSY_ICON = "pi pi-spinner pi-spin";
 const { t } = useI18n();
 const {
   access,
-  loading,
+  loaded,
   checking,
   resending,
   notVerifiedYet,
@@ -30,7 +30,7 @@ onMounted(load);
     <div class="flex flex-col gap-2">
       <Card>
         <template #content>
-          <RingLoader v-if="loading" class="mx-auto w-fit" />
+          <RingLoader v-if="!loaded" class="mx-auto w-fit" />
           <div
             v-else-if="access === OrganizationCreationAccess.ALLOWED"
             class="flex flex-col gap-2"
