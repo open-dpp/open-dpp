@@ -30,25 +30,34 @@ export function useOrganizationCreationAccess() {
 
   /** The window got the focus during a check, whose answer may predate the verification. */
   let focusedWhileChecking = false;
-  let viewLeft = false;
+  const viewLeft = ref(false);
   onScopeDispose(() => {
-    viewLeft = true;
+    viewLeft.value = true;
   });
+  // The session is in the store before the app mounts, so this is the user who opened the view
+  const openedByUserId = userStore.user.id;
+  /**
+   * Nobody waits for the reply of a check any more, and taking it over would put a signed-out
+   * user's data back into the store.
+   */
+  const userLoggedOutOrLeftView = computed(
+    () => viewLeft.value || userStore.user.id !== openedByUserId,
+  );
 
   const needsVerifiedEmail = () => access.value === OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL;
 
-  // Reads the user from the server and answers whether the reply was taken over. A reply nobody
-  // waits for any more is dropped, an error included.
-  async function readUser(isAwaited: () => boolean): Promise<boolean> {
+  // Reads the user from the server and answers whether the reply was taken over. After a logout
+  // or once the view is left the reply is dropped, an error included.
+  async function readUser(): Promise<boolean> {
     try {
       const response = await apiClient.dpp.users.getMe();
-      if (!isAwaited()) {
+      if (userLoggedOutOrLeftView.value) {
         return false;
       }
       userStore.setMe(response.data.user);
       return true;
     } catch (error) {
-      if (isAwaited()) {
+      if (!userLoggedOutOrLeftView.value) {
         errorHandlingStore.logErrorWithNotification(
           t("organizations.verifyEmailFirst.errorChecking"),
           error,
@@ -64,17 +73,13 @@ export function useOrganizationCreationAccess() {
     if (!needsVerifiedEmail() || checking.value) {
       return false;
     }
-    const userId = userStore.user.id;
-    // Nobody waits for the reply after a logout or once the view is left, and taking it over
-    // would put a signed-out user's data back into the store
-    const isAwaited = () => !viewLeft && userStore.user.id === userId;
     checking.value = true;
     try {
       let answered: boolean;
       do {
         focusedWhileChecking = false;
-        answered = await readUser(isAwaited);
-      } while (focusedWhileChecking && isAwaited() && needsVerifiedEmail());
+        answered = await readUser();
+      } while (focusedWhileChecking && !userLoggedOutOrLeftView.value && needsVerifiedEmail());
       return answered;
     } finally {
       checking.value = false;
