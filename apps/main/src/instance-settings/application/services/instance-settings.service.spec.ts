@@ -8,6 +8,7 @@ import { InstanceSettingsService } from "./instance-settings.service";
 import { SignupEnabledSetting } from "../../domain/signup-enabled-setting";
 import { OrganizationCreationEnabledSetting } from "../../domain/organization-creation-enabled-setting";
 import { PermalinkBaseUrlSetting } from "../../domain/permalink-base-url-setting";
+import { OrganizationCreationRequiresVerifiedEmailSetting } from "../../domain/organization-creation-requires-verified-email-setting";
 
 describe("InstanceSettingsService", () => {
   let service: InstanceSettingsService;
@@ -114,6 +115,31 @@ describe("InstanceSettingsService", () => {
       expect(result.permalinkBaseUrl.locked).toBe(true);
     });
 
+    it("locks the verified email requirement to its env variable, over the stored value", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        InstanceSettings.create({ organizationCreationRequiresVerifiedEmail: { value: false } }),
+      );
+      mockEnvService.get.mockImplementation((key: string) =>
+        key === OrganizationCreationRequiresVerifiedEmailSetting.ENV_NAME ? true : undefined,
+      );
+
+      const result = await service.getSettings();
+
+      expect(result.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+      expect(result.organizationCreationRequiresVerifiedEmail.locked).toBe(true);
+    });
+
+    it("leaves the verified email requirement to the admin without its env variable", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        InstanceSettings.create({ organizationCreationRequiresVerifiedEmail: { value: true } }),
+      );
+
+      const result = await service.getSettings();
+
+      expect(result.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+      expect(result.organizationCreationRequiresVerifiedEmail.locked).toBeUndefined();
+    });
+
     it("should leave permalinkBaseUrl unlocked when env is not set", async () => {
       mockRepository.findOne.mockResolvedValue(InstanceSettings.create());
       mockEnvService.get.mockReturnValue(undefined);
@@ -176,6 +202,69 @@ describe("InstanceSettingsService", () => {
       await expect(service.updateSettings({ organizationCreationEnabled: true })).rejects.toThrow(
         `Cannot override organizationCreationEnabled when ${OrganizationCreationEnabledSetting.ENV_NAME} is set`,
       );
+    });
+  });
+
+  describe("updateSettings — verified email requirement", () => {
+    it("stores the requirement an admin turns on", async () => {
+      mockRepository.findOne.mockResolvedValue(InstanceSettings.create());
+
+      const result = await service.updateSettings({
+        organizationCreationRequiresVerifiedEmail: true,
+      });
+
+      expect(result.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+      const [stored] = mockRepository.save.mock.lastCall;
+      expect(stored.toDatabase().organizationCreationRequiresVerifiedEmail).toBe(true);
+    });
+
+    it("rejects a change while the env variable is set", async () => {
+      mockRepository.findOne.mockResolvedValue(InstanceSettings.create());
+      mockEnvService.get.mockImplementation((key: string) =>
+        key === OrganizationCreationRequiresVerifiedEmailSetting.ENV_NAME ? false : undefined,
+      );
+
+      await expect(
+        service.updateSettings({ organizationCreationRequiresVerifiedEmail: true }),
+      ).rejects.toThrow(ValueError);
+      expect(mockRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateSettings — while environment variables override stored values", () => {
+    it("stores the change and leaves the overridden settings as the database holds them", async () => {
+      const existing = InstanceSettings.loadFromDb({
+        id: "settings-1",
+        signupEnabled: true,
+        organizationCreationEnabled: true,
+        organizationCreationRequiresVerifiedEmail: true,
+        permalinkBaseUrl: "https://stored.example.com",
+      });
+      mockRepository.findOne.mockResolvedValue(existing);
+      mockEnvService.get.mockImplementation((key: string) => {
+        if (key === OrganizationCreationEnabledSetting.ENV_NAME) return false;
+        if (key === OrganizationCreationRequiresVerifiedEmailSetting.ENV_NAME) return false;
+        if (key === PermalinkBaseUrlSetting.ENV_NAME) return "https://env.example.com";
+        return undefined;
+      });
+
+      const result = await service.updateSettings({ signupEnabled: false });
+
+      const [stored] = mockRepository.save.mock.lastCall;
+      expect(stored.toDatabase()).toEqual({
+        id: "settings-1",
+        signupEnabled: false,
+        organizationCreationEnabled: true,
+        organizationCreationRequiresVerifiedEmail: true,
+        permalinkBaseUrl: "https://stored.example.com",
+      });
+      expect(result.toResponse()).toEqual({
+        id: "settings-1",
+        signupEnabled: { value: false, locked: undefined },
+        organizationCreationEnabled: { value: false, locked: true },
+        organizationCreationRequiresVerifiedEmail: { value: false, locked: true },
+        permalinkBaseUrl: { value: "https://env.example.com", locked: true },
+      });
     });
   });
 

@@ -80,6 +80,27 @@ describe("usersRepo composable", () => {
     );
   });
 
+  it("asks for a verification link that leads to the given path of the application", async () => {
+    mocks.resendMyVerificationEmail.mockResolvedValueOnce({ data: {} });
+
+    const { resendMyVerificationEmail } = mountHarness();
+    await resendMyVerificationEmail("/organizations/create");
+
+    expect(mocks.resendMyVerificationEmail).toHaveBeenCalledExactlyOnceWith({
+      callbackPath: "/organizations/create",
+    });
+  });
+
+  it("leaves the target of the verification link to the server when no path is given", async () => {
+    mocks.resendMyVerificationEmail.mockResolvedValueOnce({ data: {} });
+
+    const { resendMyVerificationEmail } = mountHarness();
+    await resendMyVerificationEmail();
+
+    expect(mocks.resendMyVerificationEmail).toHaveBeenCalledOnce();
+    expect(mocks.resendMyVerificationEmail.mock.calls[0][0]).toBeUndefined();
+  });
+
   it("shows an error notification and returns false when the request fails", async () => {
     mocks.resendMyVerificationEmail.mockRejectedValueOnce(new Error("network down"));
 

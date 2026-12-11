@@ -333,6 +333,26 @@ describe("validateEnv — OPEN_DPP_TRUST_PROXY", () => {
   );
 });
 
+describe("validateEnv — OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL", () => {
+  const NAME = "OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL";
+
+  it("is unset by default, leaving the setting to the admin", () => {
+    expect(validateEnv(baseEnv)[NAME]).toBeUndefined();
+  });
+
+  it.each([
+    ["true", true],
+    ["false", false],
+    ["TRUE", true],
+  ])("reads %p as a boolean", (value: string, expected: boolean) => {
+    expect(validateEnv({ ...baseEnv, [NAME]: value })[NAME]).toBe(expected);
+  });
+
+  it.each(["yes", "1", ""])("rejects %p", (value: string) => {
+    expect(() => validateEnv({ ...baseEnv, [NAME]: value })).toThrow(NAME);
+  });
+});
+
 describe("validateEnv — AI SDK debug switches", () => {
   it.each(["MISTRAL_DEBUG", "LANGCHAIN_VERBOSE"])("accepts %s unset or empty", (name: string) => {
     expect(() => validateEnv(baseEnv)).not.toThrow();

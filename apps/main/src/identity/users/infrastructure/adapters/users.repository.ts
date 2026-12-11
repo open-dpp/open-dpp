@@ -85,6 +85,19 @@ export class UsersRepository {
     return (await this.userModel.exists({ _id: new ObjectId(id) })) !== null;
   }
 
+  /**
+   * Whether the User's email address is verified; `null` when there is no such User. Like
+   * `existsById` it passes a failed query on, for a caller that refuses on the answer: neither
+   * `false` nor `null` ever stands for a query that failed.
+   */
+  async isEmailVerified(id: string): Promise<boolean | null> {
+    if (!ObjectId.isValid(id)) {
+      return null;
+    }
+    const document = await this.userModel.findOne({ _id: new ObjectId(id) }, { emailVerified: 1 });
+    return document ? document.emailVerified === true : null;
+  }
+
   async deleteById(id: string, options?: DbSessionOptions): Promise<void> {
     if (!ObjectId.isValid(id)) {
       return;

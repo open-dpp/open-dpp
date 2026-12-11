@@ -59,6 +59,8 @@ export class InstanceSettingsController {
     if (userRole !== UserRole.ANONYMOUS) {
       settingsVisibleToRegisteredUsers = {
         organizationCreationEnabled: settings.organizationCreationEnabled.value,
+        organizationCreationRequiresVerifiedEmail:
+          settings.organizationCreationRequiresVerifiedEmail.value,
         usageManagementUrl: this.envService.get("OPEN_DPP_USAGE_MANAGEMENT_URL"),
       };
     }
