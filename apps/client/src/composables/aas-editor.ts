@@ -49,6 +49,7 @@ import { HTTPCode } from "../stores/http-codes.ts";
 import { useAasAbility } from "./aas-ability.ts";
 import { useAasGallery } from "./aas-gallery.ts";
 import { getVisualType as getVisualTypeHelper } from "../lib/aas-editor.ts";
+import { formatPropertyValue } from "../lib/property-value.ts";
 import { type IAasMoveDialog, useAasMoveDialog } from "./aas-move-dialog.ts";
 import { SCALAR_LEAF_MODEL_TYPES } from "../lib/submodel-element.ts";
 
@@ -384,14 +385,16 @@ export function useAasEditor({
 
       const canHaveChildren = submodelElementCanHaveChildren(submodelElement);
       const children = getChildrenOfSubmodelElement(submodelElement);
+      const actions = evaluateActions(canHaveChildren, idShortPathIncludingSubmodel);
       return {
         key,
         data: {
           type: getVisualType(submodelElement),
+          value: actions.read.enabled ? getDisplayValue(submodelElement) : undefined,
           label: translateDisplayName(submodelElement.displayName) ?? submodelElement.idShort,
           modelType: submodelElement.modelType,
           plain: submodelElement,
-          actions: evaluateActions(canHaveChildren, idShortPathIncludingSubmodel),
+          actions,
           path,
         },
         children: children
@@ -399,6 +402,21 @@ export function useAasEditor({
           : undefined,
       };
     });
+  }
+
+  // Only a Property has a value to show in the tree. Same formatting as in the table editor,
+  // but a missing value shows nothing instead of "N/A".
+  function getDisplayValue(submodelElement: SubmodelElementSharedResponseDto): string | undefined {
+    if (submodelElement.modelType !== AasSubmodelElements.Property) {
+      return undefined;
+    }
+    const { value, valueType } = PropertyJsonSchema.pick({ value: true, valueType: true }).parse(
+      submodelElement,
+    );
+    if (value === null || value === undefined) {
+      return undefined;
+    }
+    return formatPropertyValue(value, valueType, selectedLanguage);
   }
 
   function translateDisplayName(displayName: LanguageTextDto[]): string | undefined {

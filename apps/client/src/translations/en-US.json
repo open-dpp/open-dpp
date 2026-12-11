@@ -181,6 +181,7 @@
     "numberField": "Number field",
     "timezone": "Timezone",
     "type": "Type",
+    "value": "Value",
     "error": "{method} @:common.failed"
   },
   "languages": {
