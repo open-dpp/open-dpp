@@ -1,5 +1,9 @@
 # @open-dpp/api-client
 
+## 7.12.1
+
+No changes in this release.
+
 ## 7.12.0
 
 No changes in this release.
