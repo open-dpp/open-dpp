@@ -517,6 +517,14 @@
       "title": "Creating organizations is disabled",
       "description": "Your administrator has disabled the ability to create organizations. Please ask your administrator or a colleague to invite you to an organization."
     },
+    "verifyEmailFirst": {
+      "title": "Verify your email address first",
+      "description": "You need a verified email address to create an organization. Open the link in the verification email we sent you, or request a new one below.",
+      "sentTo": "We sent the verification email to {email}.",
+      "checkAgain": "I have verified my address",
+      "notVerifiedYet": "Your email address is not verified yet. Open the link in the verification email, then try again.",
+      "errorChecking": "Could not check whether your email address is verified. Please try again."
+    },
     "fetchError": "Error fetching organizations.",
     "fetchCurrentError": "Error fetching current organization.",
     "assignedOrganizations": "All assigned organizations",
@@ -668,6 +676,10 @@
         "organizationCreationEnabled": {
           "title": "Public creation of organizations enabled",
           "description": "When disabled, only admins can create new organizations."
+        },
+        "organizationCreationRequiresVerifiedEmail": {
+          "title": "Verified email required to create organizations",
+          "description": "When enabled, users have to verify their email address before they can create an organization. Admins are exempt."
         },
         "permalinkBaseUrl": {
           "title": "Passport URL",
