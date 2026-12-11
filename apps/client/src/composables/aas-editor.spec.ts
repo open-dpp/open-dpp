@@ -1,4 +1,5 @@
 import {
+  MultiLanguagePropertyJsonSchema,
   AasSubmodelElements,
   type AssetAdministrationShellResponseDto,
   AssetKind,
@@ -35,6 +36,7 @@ import AssetAdministrationShellEditor from "../components/aas/AssetAdministratio
 import FileCreateEditor from "../components/aas/FileCreateEditor.vue";
 import FileEditor from "../components/aas/FileEditor.vue";
 import MultiLanguagePropertyCreateEditor from "../components/aas/MultiLanguagePropertyCreateEditor.vue";
+import MultiLanguagePropertyEditor from "../components/aas/MultiLanguagePropertyEditor.vue";
 import PropertyCreateEditor from "../components/aas/PropertyCreateEditor.vue";
 import PropertyEditor from "../components/aas/PropertyEditor.vue";
 import SubmodelCreateEditor from "../components/aas/SubmodelCreateEditor.vue";
@@ -650,6 +652,85 @@ describe("aasEditor composable", () => {
       submodel1.id,
       "Design_V01.AdditionalInformation.FileProp",
       { value: null, contentType: "application/octet-stream" },
+    );
+  });
+
+  describe("multi language text field", () => {
+    const texts = [
+      { language: "en" as const, text: "Fragile" },
+      { language: "de" as const, text: "Zerbrechlich" },
+    ];
+    const handling = {
+      ...MultiLanguagePropertyJsonSchema.parse({ idShort: "handling", value: texts }),
+      modelType: KeyTypes.MultiLanguageProperty,
+    };
+    const idShortPath = "handling";
+
+    async function selectHandling({ isEditingRestrictedToData = false } = {}) {
+      const submodel = {
+        ...submodel1,
+        submodelElements: [...submodel1.submodelElements, handling],
+      };
+      mocks.getSubmodels.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [submodel, submodel2] },
+        status: HTTPCode.OK,
+      });
+      mocks.asSubject.mockReturnValue({
+        userRole: UserRoleDto.USER,
+        memberRole: MemberRoleDto.MEMBER,
+      });
+      const aasEditor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+        isEditingRestrictedToData,
+      });
+      await aasEditor.init();
+      aasEditor.selectTreeNode(`${submodel1.idShort}.${idShortPath}`);
+      return aasEditor;
+    }
+
+    it("opens the editor and saves name and texts together", async () => {
+      const { editorVNode } = await selectHandling();
+      mocks.modifySubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+      const modification = { idShort: "handling", displayName: [], value: texts };
+
+      expect(editorVNode.value!.component).toEqual(MultiLanguagePropertyEditor);
+      expect(editorVNode.value!.props.data.value).toEqual(texts);
+      await editorVNode.value!.props.callback!(modification);
+
+      expect(mocks.modifySubmodelElement).toHaveBeenCalledWith(
+        aasWrapperId,
+        submodel1.id,
+        idShortPath,
+        modification,
+      );
+    });
+
+    it.each([
+      { value: texts, expected: [{ en: "Fragile" }, { de: "Zerbrechlich" }] },
+      { value: [], expected: [] },
+    ])(
+      "saves only the texts $expected while editing is restricted to data",
+      async ({ value, expected }) => {
+        const { editorVNode } = await selectHandling({ isEditingRestrictedToData: true });
+        mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+
+        await editorVNode.value!.props.callback!({ idShort: "handling", value });
+
+        expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+          aasWrapperId,
+          submodel1.id,
+          idShortPath,
+          expected,
+        );
+        expect(mocks.modifySubmodelElement).not.toHaveBeenCalled();
+      },
     );
   });
 

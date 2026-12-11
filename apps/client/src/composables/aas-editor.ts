@@ -51,7 +51,7 @@ import { useAasAbility } from "./aas-ability.ts";
 import { useAasGallery } from "./aas-gallery.ts";
 import { getVisualType as getVisualTypeHelper } from "../lib/aas-editor.ts";
 import { type IAasMoveDialog, useAasMoveDialog } from "./aas-move-dialog.ts";
-import { SCALAR_LEAF_MODEL_TYPES } from "../lib/submodel-element.ts";
+import { SCALAR_LEAF_MODEL_TYPES, makeLanguageText } from "../lib/submodel-element.ts";
 
 export interface AasEditorProps {
   id: string;
@@ -288,12 +288,14 @@ export function useAasEditor({
 
   /** Extracts the value-only payload `modifyValueOfSubmodelElement` expects from the full
    * modification payload the leaf editor's form submits. Only called for `modelType`s in
-   * `SCALAR_LEAF_MODEL_TYPES` that also have a working editor (Property, File) — the other
-   * listed types (MultiLanguageProperty, ReferenceElement) have no editor component yet, so
-   * this branch is unreachable for them today. */
+   * `SCALAR_LEAF_MODEL_TYPES` that also have a working editor — ReferenceElement has no editor
+   * component yet, so this is unreachable for it today. */
   function extractLeafValue(modelType: string, data: any): any {
     if (modelType === AasSubmodelElements.File) {
       return { value: data.value, contentType: data.contentType };
+    }
+    if (modelType === AasSubmodelElements.MultiLanguageProperty) {
+      return makeLanguageText(data.value).toValueOnlyRepresentation();
     }
     return data.value;
   }

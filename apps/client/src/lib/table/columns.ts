@@ -12,7 +12,7 @@ import {
 } from "@open-dpp/dto";
 import { match, P } from "ts-pattern";
 import { resolveLanguageTexts } from "../../composables/language";
-import { EMPTY_FILE_CONTENT_TYPE } from "../submodel-element.ts";
+import { EMPTY_FILE_CONTENT_TYPE, makeLanguageText } from "../submodel-element.ts";
 
 export interface Column {
   idShort: string;
@@ -92,11 +92,6 @@ export function setFieldValue(rowData: Row, field: string, value: Value): void {
   rowData[field] = value;
 }
 
-/** The value-only shape of a multi-language property: `[{ en: "…" }, { de: "…" }]`. */
-function toValueOnlyTexts(texts: LanguageTextDto[] | null | undefined) {
-  return (texts ?? []).map(({ language, text }) => ({ [language]: text }));
-}
-
 export function convertCell(value: Value, context: RowContext) {
   return match({ value, ...context })
     .with(
@@ -119,7 +114,7 @@ export function convertCell(value: Value, context: RowContext) {
         value: LanguageTextsMatcher,
         modelType: AasSubmodelElements.MultiLanguageProperty,
       },
-      ({ value }) => toValueOnlyTexts(value),
+      ({ value }) => makeLanguageText(value).toValueOnlyRepresentation(),
     )
     .otherwise(() => null);
 }

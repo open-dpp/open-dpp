@@ -1,4 +1,9 @@
-import { AasSubmodelElements, KeyTypesEnum, type SubmodelElementResponseDto } from "@open-dpp/dto";
+import {
+  AasSubmodelElements,
+  KeyTypesEnum,
+  type LanguageTextDto,
+  type SubmodelElementResponseDto,
+} from "@open-dpp/dto";
 
 export const CONTAINER_MODEL_TYPES: string[] = [
   KeyTypesEnum.enum.SubmodelElementCollection,
@@ -17,6 +22,14 @@ export const SCALAR_LEAF_MODEL_TYPES: string[] = [
  * without a value, so an empty file field carries this generic one until a file is picked.
  */
 export const EMPTY_FILE_CONTENT_TYPE = "application/octet-stream";
+
+export function makeLanguageText(texts: LanguageTextDto[] | null | undefined) {
+  return {
+    /** The value-only shape of a multi-language property: `[{ en: "…" }, { de: "…" }]`. */
+    toValueOnlyRepresentation: () =>
+      (texts ?? []).map(({ language, text }) => ({ [language]: text })),
+  };
+}
 
 export function makeSubmodelElement(value: SubmodelElementResponseDto) {
   return {

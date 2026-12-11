@@ -2,6 +2,7 @@ import type {
   AssetAdministrationShellResponseDto,
   FileResponseDto,
   KeyTypes,
+  MultiLanguagePropertyResponseDto,
   PermissionType,
   PropertyResponseDto,
   SubmodelElementCollectionResponseDto,
@@ -14,6 +15,7 @@ import {
   AssetAdministrationShellJsonSchema,
   FileJsonSchema,
   KeyTypes as AasKeyTypes,
+  MultiLanguagePropertyJsonSchema,
   Permissions,
   PropertyJsonSchema,
   SubmodelElementCollectionJsonSchema,
@@ -38,6 +40,7 @@ import ColumnEditor from "../components/aas/ColumnEditor.vue";
 import FileCreateEditor from "../components/aas/FileCreateEditor.vue";
 import FileEditor from "../components/aas/FileEditor.vue";
 import MultiLanguagePropertyCreateEditor from "../components/aas/MultiLanguagePropertyCreateEditor.vue";
+import MultiLanguagePropertyEditor from "../components/aas/MultiLanguagePropertyEditor.vue";
 import PropertyCreateEditor from "../components/aas/PropertyCreateEditor.vue";
 import PropertyEditor from "../components/aas/PropertyEditor.vue";
 import SubmodelCreateEditor from "../components/aas/SubmodelCreateEditor.vue";
@@ -64,6 +67,7 @@ export type FileCreateEditorProps = z.infer<typeof SubmodelBaseCreatePropsSchema
 export type FileEditorProps = FileResponseDto;
 
 export type MultiLanguagePropertyCreateEditorProps = z.infer<typeof SubmodelBaseCreatePropsSchema>;
+export type MultiLanguagePropertyEditorProps = MultiLanguagePropertyResponseDto;
 
 const PropertyCreateEditorPropsSchema = z.object({
   valueType: ValueTypeSchema,
@@ -112,8 +116,7 @@ interface EditorDataMap {
     [AasKeyTypes.SubmodelElementCollection]: SubmodelElementCollectionEditorProps;
     [AasKeyTypes.SubmodelElementList]: SubmodelElementListEditorProps;
     [AasKeyTypes.File]: FileEditorProps;
-    // No edit editor yet.
-    [AasKeyTypes.MultiLanguageProperty]: null;
+    [AasKeyTypes.MultiLanguageProperty]: MultiLanguagePropertyEditorProps;
     [ColumnEditorKey]: ColumnEditorProps;
     [AasKeyTypes.AssetAdministrationShell]: AssetAdministrationShellEditorProps;
   };
@@ -282,7 +285,10 @@ export function useAasDrawer({
         component: FileEditor,
         parse: (data) => FileJsonSchema.parse(data),
       },
-      [AasKeyTypes.MultiLanguageProperty]: null,
+      [AasKeyTypes.MultiLanguageProperty]: {
+        component: MultiLanguagePropertyEditor,
+        parse: (data) => MultiLanguagePropertyJsonSchema.parse(data),
+      },
       [ColumnEditorKey]: {
         component: ColumnEditor,
         parse: (data) => SubmodelElementSchema.parse(data),
