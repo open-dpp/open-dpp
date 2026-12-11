@@ -14,9 +14,11 @@ const props = defineProps<{ path: string; values: LanguageTextChangedDto[] }>();
     </Divider>
     <DiffViewer>
       <template v-if="value.oldValue" #oldValue>
-        {{ value.oldValue }}
+        <span class="whitespace-pre-line" v-text="value.oldValue" />
       </template>
-      <template v-if="value.newValue" #newValue> {{ value.newValue }} </template>
+      <template v-if="value.newValue" #newValue>
+        <span class="whitespace-pre-line" v-text="value.newValue" />
+      </template>
     </DiffViewer>
   </div>
 </template>

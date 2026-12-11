@@ -754,6 +754,7 @@
     "timelineTitle": "Aktivität",
     "changeTypes": {
       "PropertyValueChanged": "Wert geändert",
+      "MultiLanguagePropertyValueChanged": "Text geändert",
       "ReferenceElementChanged": "Link geändert",
       "DisplayNameChanged": "Name geändert",
       "PolicyAdded": "Berechtigung hinzugefügt",

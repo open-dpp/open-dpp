@@ -722,6 +722,7 @@
     "timelineTitle": "Activity",
     "changeTypes": {
       "PropertyValueChanged": "Value changed",
+      "MultiLanguagePropertyValueChanged": "Text changed",
       "ReferenceElementChanged": "Link changed",
       "DisplayNameChanged": "Name changed",
       "PolicyAdded": "Permission added",
