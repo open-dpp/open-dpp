@@ -1,5 +1,21 @@
 # @open-dpp/client
 
+## 7.12.1
+
+### Patch Changes
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.0 → ^3.4.1 (dev)
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `chart.js` ^4.6.2 → ^4.6.3
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.25 → ^11.4.27
+
 ## 7.12.0
 
 ### Minor Changes
