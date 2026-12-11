@@ -7,14 +7,12 @@ import {
 import { toTypedSchema } from "@vee-validate/zod";
 import { useForm } from "vee-validate";
 import { computed, ref } from "vue";
+import { z } from "zod";
 import { useAasAbility } from "../../composables/aas-ability.ts";
 import type { MultiLanguagePropertyEditorProps } from "../../composables/aas-drawer.ts";
 import { EditorMode } from "../../composables/aas-drawer.ts";
 import type { SharedEditorProps } from "../../lib/aas-editor.ts";
-import {
-  MultiLanguagePropertyFormSchema,
-  type MultiLanguagePropertyFormValues,
-} from "../../lib/multi-language-property-form.ts";
+import { LanguageTextFormSchema, submodelBaseEditSchema } from "../../lib/submodel-base-form.ts";
 
 import FormContainer from "./form/FormContainer.vue";
 import LanguageTextArrayForm from "./form/LanguageTextArrayForm.vue";
@@ -29,8 +27,14 @@ const permissionsFormRef = ref<{
   savePermissions: () => Promise<void>;
 } | null>(null);
 
-const { handleSubmit, submitCount } = useForm<MultiLanguagePropertyFormValues>({
-  validationSchema: toTypedSchema(MultiLanguagePropertyFormSchema),
+const formSchema = z.object({
+  ...submodelBaseEditSchema(props.isEditingRestrictedToData).shape,
+  value: LanguageTextFormSchema.array(),
+});
+export type FormValues = z.infer<typeof formSchema>;
+
+const { handleSubmit, submitCount } = useForm<FormValues>({
+  validationSchema: toTypedSchema(formSchema),
   initialValues: { ...props.data },
 });
 

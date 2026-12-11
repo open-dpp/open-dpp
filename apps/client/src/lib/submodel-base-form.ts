@@ -15,6 +15,16 @@ export const SubmodelBaseFormSchema = z.object({
   description: LanguageTextFormSchema.array(),
 });
 
+/**
+ * The metadata checks of an edit form. While restricted to data, name and description cannot be
+ * changed and are not saved, so what is stored must not block saving the value.
+ */
+export function submodelBaseEditSchema(isEditingRestrictedToData: boolean) {
+  return isEditingRestrictedToData
+    ? SubmodelBaseFormSchema.pick({ idShort: true })
+    : SubmodelBaseFormSchema;
+}
+
 export function displayNameFormDefaultValues(language: LanguageType) {
   return {
     displayName: [{ language, text: "" }],
