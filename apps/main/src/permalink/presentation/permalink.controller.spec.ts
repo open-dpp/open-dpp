@@ -1,96 +1,129 @@
-import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import { getModelToken } from "@nestjs/mongoose";
-import { LatestApiVersionWithPrefixDto, DigitalProductDocumentTypes } from "@open-dpp/dto";
+import type { INestApplication } from "@nestjs/common";
+import type { Auth } from "better-auth";
 import type { Model } from "mongoose";
-import request from "supertest";
-import { Environment } from "../../aas/domain/environment";
-import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { VersioningType } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+import { getModelToken, MongooseModule } from "@nestjs/mongoose";
+import { Test, TestingModule } from "@nestjs/testing";
 import {
-  ConceptDescriptionDoc,
-  ConceptDescriptionSchema,
-} from "../../aas/infrastructure/schemas/concept-description.schema";
-import { createAasTestContext } from "../../aas/presentation/aas.test.context";
-
-import { BrandingRepository } from "../../branding/infrastructure/branding.repository";
-import { BrandingDoc, BrandingSchema } from "../../branding/infrastructure/branding.schema";
+  AllApiVersions,
+  DigitalProductDocumentTypes,
+  LatestApiVersionWithPrefixDto,
+} from "@open-dpp/dto";
+import { EnvModule, EnvService } from "@open-dpp/env";
+import {
+  ConflictErrorFilter,
+  ForbiddenExceptionFilter,
+  NotFoundExceptionFilter,
+  NotFoundInDatabaseExceptionFilter,
+  ValueErrorFilter,
+} from "@open-dpp/exception";
+import request from "supertest";
+import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
+import { AasModule } from "../../aas/aas.module";
+import { Environment } from "../../aas/domain/environment";
+import { BrandingDoc } from "../../branding/infrastructure/branding.schema";
+import { generateMongoConfig } from "../../database/config";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
 } from "../../digital-product-document/domain/digital-product-document-status";
+import { EmailService } from "../../email/email.service";
+import { AuthModule } from "../../identity/auth/auth.module";
+import { AUTH } from "../../identity/auth/auth.provider";
+import { AuthGuard } from "../../identity/auth/infrastructure/guards/auth.guard";
 import { ORGANIZATION_ID_HEADER } from "../../identity/auth/presentation/decorators/organization-id.decorator";
-import { MemberRole } from "../../identity/organizations/domain/member-role.enum";
-import { UserRole } from "../../identity/users/domain/user-role.enum";
+import { OrganizationsModule } from "../../identity/organizations/organizations.module";
+import { UsersService } from "../../identity/users/application/services/users.service";
+import { UsersModule } from "../../identity/users/users.module";
+import { MediaModule } from "../../media/media.module";
 import { Passport } from "../../passports/domain/passport";
 import { PassportRepository } from "../../passports/infrastructure/passport.repository";
-import { PassportDoc, PassportSchema } from "../../passports/infrastructure/passport.schema";
 import { PresentationConfiguration } from "../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationRepository } from "../../presentation-configurations/infrastructure/presentation-configuration.repository";
-import {
-  PresentationConfigurationDoc,
-  PresentationConfigurationSchema,
-} from "../../presentation-configurations/infrastructure/presentation-configuration.schema";
-import { PresentationConfigurationsModule } from "../../presentation-configurations/presentation-configurations.module";
-import { Permalink } from "../domain/permalink";
-import { PermalinkRepository } from "../infrastructure/permalink.repository";
-import { PermalinkDoc, PermalinkSchema } from "../infrastructure/permalink.schema";
-import { InstanceSettingsModule } from "../../instance-settings/instance-settings.module";
-import { PermalinkModule } from "../permalink.module";
-import { PermalinkApplicationService } from "../application/services/permalink.application.service";
 import { UniqueProductIdentifier } from "../../unique-product-identifier/domain/unique.product.identifier";
 import { UniqueProductIdentifierRepository } from "../../unique-product-identifier/infrastructure/unique-product-identifier.repository";
-import {
-  UniqueProductIdentifierDoc,
-  UniqueProductIdentifierSchema,
-} from "../../unique-product-identifier/infrastructure/unique-product-identifier.schema";
-import { UniqueProductIdentifierModule } from "../../unique-product-identifier/unique.product.identifier.module";
+import { PermalinkApplicationService } from "../application/services/permalink.application.service";
+import { Permalink } from "../domain/permalink";
+import { PermalinkRepository } from "../infrastructure/permalink.repository";
+import { PermalinkDoc } from "../infrastructure/permalink.schema";
+import { PermalinkModule } from "../permalink.module";
 
 describe("PermalinkController", () => {
-  const basePathV1 = "/v1/p";
-  const basePathV2 = "/v2/p";
+  let app: INestApplication;
+  let moduleRef: TestingModule;
+  let passportRepository: PassportRepository;
+  let presentationConfigurationRepository: PresentationConfigurationRepository;
+  let permalinkRepository: PermalinkRepository;
+  let permalinkApplicationService: PermalinkApplicationService;
+  let uniqueProductIdentifierRepository: UniqueProductIdentifierRepository;
+  let brandingModel: Model<BrandingDoc>;
+  const betterAuthHelper = new BetterAuthHelper();
 
-  const ctx = createAasTestContext(
-    basePathV1,
-    basePathV2,
-    {
+  beforeAll(async () => {
+    moduleRef = await Test.createTestingModule({
       imports: [
+        EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
+        MongooseModule.forRootAsync({
+          imports: [EnvModule],
+          useFactory: (configService: EnvService) => generateMongoConfig(configService),
+          inject: [EnvService],
+        }),
+        ActivityHistoryModule,
+        AasModule,
+        AuthModule,
+        OrganizationsModule,
+        UsersModule,
+        MediaModule,
         PermalinkModule,
-        PresentationConfigurationsModule,
-        InstanceSettingsModule,
-        UniqueProductIdentifierModule,
       ],
-      providers: [
-        PermalinkRepository,
-        PermalinkApplicationService,
-        PassportRepository,
-        BrandingRepository,
-        PresentationConfigurationRepository,
-        UniqueProductIdentifierRepository,
-      ],
-    },
-    [
-      { name: PassportDoc.name, schema: PassportSchema },
-      { name: BrandingDoc.name, schema: BrandingSchema },
-      { name: PermalinkDoc.name, schema: PermalinkSchema },
-      { name: PresentationConfigurationDoc.name, schema: PresentationConfigurationSchema },
-      { name: ConceptDescriptionDoc.name, schema: ConceptDescriptionSchema },
-      { name: UniqueProductIdentifierDoc.name, schema: UniqueProductIdentifierSchema },
-    ],
-    PermalinkRepository,
-    SubjectAttributes.create({ userRole: UserRole.USER, memberRole: MemberRole.OWNER }),
-  );
+      providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
+    })
+      .overrideProvider(EmailService)
+      .useValue({ send: vi.fn() })
+      .compile();
+
+    betterAuthHelper.init(moduleRef.get(UsersService), moduleRef.get<Auth>(AUTH));
+    passportRepository = moduleRef.get(PassportRepository, { strict: false });
+    presentationConfigurationRepository = moduleRef.get(PresentationConfigurationRepository, {
+      strict: false,
+    });
+    permalinkRepository = moduleRef.get(PermalinkRepository, { strict: false });
+    permalinkApplicationService = moduleRef.get(PermalinkApplicationService, { strict: false });
+    uniqueProductIdentifierRepository = moduleRef.get(UniqueProductIdentifierRepository, {
+      strict: false,
+    });
+    brandingModel = moduleRef.get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), {
+      strict: false,
+    });
+
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(
+      new NotFoundInDatabaseExceptionFilter(),
+      new NotFoundExceptionFilter(),
+      new ValueErrorFilter(),
+      new ForbiddenExceptionFilter(),
+      new ConflictErrorFilter(),
+    );
+    app.enableVersioning({ type: VersioningType.URI, defaultVersion: AllApiVersions });
+    await app.init();
+    await moduleRef
+      .get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name), { strict: false })
+      .syncIndexes();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
 
   async function createPassportWithPermalink(
     options: { slug?: string | null; published?: boolean; organizationId?: string } = {},
-  ): Promise<any> {
-    const { aas, submodels } = ctx.getAasObjects();
-
-    const environment = Environment.create({
-      assetAdministrationShells: [aas.id],
-      submodels: submodels.map((s) => s.id),
-      conceptDescriptions: [],
-    });
-
+  ) {
     const organizationId = options.organizationId ?? randomUUID();
     const lastStatusChange =
       options.published === false
@@ -102,48 +135,37 @@ describe("PermalinkController", () => {
     const passport = Passport.create({
       id: randomUUID(),
       organizationId,
-      environment,
+      environment: Environment.create({
+        assetAdministrationShells: [],
+        submodels: [],
+        conceptDescriptions: [],
+      }),
       lastStatusChange,
     });
-
     const config = PresentationConfiguration.createForPassport({
       organizationId,
       referenceId: passport.id,
     });
-
     const permalink = Permalink.create({
       passportId: passport.id,
       presentationConfigurationId: config.id,
       slug: options.slug ?? null,
+      organizationId,
     });
 
-    await ctx.getModuleRef().get(PassportRepository).save(passport);
-    await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-    await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+    await passportRepository.save(passport);
+    await presentationConfigurationRepository.save(config);
+    await permalinkRepository.save(permalink);
 
-    return {
-      id: permalink.id,
-      permalink,
-      passport,
-      config,
-      getOrganizationId: () => passport.organizationId,
-      getEnvironment: () => environment,
-      toPlain: () => ({ id: permalink.id }),
-    };
+    return { id: permalink.id, permalink, passport, config };
   }
 
-  // The read endpoints resolve the caller against the organization that owns the passport.
-  const createPassportOfOrganization = (organizationId?: string) =>
-    createPassportWithPermalink({ organizationId });
-
   it(`/GET bundle from permalink by UUID`, async () => {
-    const { userCookie } = await ctx
-      .globals()
-      .betterAuthHelper.getUserWithCookie(ctx.globals().userId);
+    const { userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
     const fixture = await createPassportWithPermalink();
 
-    const response = await request(ctx.globals().app.getHttpServer())
+    const response = await request(app.getHttpServer())
       .get(`/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`)
       .set("Cookie", userCookie);
 
@@ -157,7 +179,7 @@ describe("PermalinkController", () => {
     const slug = `slug-${randomUUID().slice(0, 8)}`;
     const fixture = await createPassportWithPermalink({ slug });
 
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p/${slug}`,
     );
 
@@ -166,7 +188,7 @@ describe("PermalinkController", () => {
   });
 
   it(`/GET returns 404 for unknown permalink id`, async () => {
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p/${randomUUID()}`,
     );
 
@@ -174,7 +196,7 @@ describe("PermalinkController", () => {
   });
 
   it(`/GET returns 404 for unknown slug`, async () => {
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p/nonexistent-slug`,
     );
 
@@ -184,7 +206,7 @@ describe("PermalinkController", () => {
   it(`/GET permalink by passport id`, async () => {
     const fixture = await createPassportWithPermalink();
 
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p?passportId=${fixture.passport.id}`,
     );
 
@@ -195,7 +217,7 @@ describe("PermalinkController", () => {
   });
 
   it(`/GET permalink by passport id returns empty array when missing`, async () => {
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p?passportId=${randomUUID()}`,
     );
 
@@ -206,7 +228,7 @@ describe("PermalinkController", () => {
   it(`/GET by passport id stays consistent for a non-member of a draft passport that has permalinks`, async () => {
     const fixture = await createPassportWithPermalink({ published: false });
 
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p?passportId=${fixture.passport.id}`,
     );
 
@@ -222,14 +244,14 @@ describe("PermalinkController", () => {
       ["passportId=not-a-uuid", "non-UUID string"],
       ["", "missing passportId"],
     ])("rejects %s with 400 (%s)", async (queryString) => {
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p${queryString.length > 0 ? `?${queryString}` : ""}`,
       );
       expect(response.status).toEqual(400);
     });
 
     it("returns 200 with empty list for a valid but unknown UUID", async () => {
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p?passportId=${randomUUID()}`,
       );
       expect(response.status).toEqual(200);
@@ -248,17 +270,15 @@ describe("PermalinkController", () => {
           conceptDescriptions: [],
         }),
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
+      await passportRepository.save(passport);
       return passport;
     }
 
     it("synthesises config + permalink for a member of the owning org and returns the new permalink", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await seedBarePassport(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p?passportId=${passport.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
@@ -268,27 +288,21 @@ describe("PermalinkController", () => {
       expect(response.body).toHaveLength(1);
       expect(response.body[0].id).toBeDefined();
 
-      const config = await ctx
-        .getModuleRef()
-        .get(PresentationConfigurationRepository)
-        .findByReference({
-          referenceType: DigitalProductDocumentTypes.Passport,
-          referenceId: passport.id,
-        });
+      const config = await presentationConfigurationRepository.findByReference({
+        referenceType: DigitalProductDocumentTypes.Passport,
+        referenceId: passport.id,
+      });
       expect(config).toBeDefined();
 
-      const persistedPermalink = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findByPresentationConfigurationId(config!.id);
+      const persistedPermalink = await permalinkRepository.findByPresentationConfigurationId(
+        config!.id,
+      );
       expect(persistedPermalink).toBeDefined();
       expect(persistedPermalink!.id).toEqual(response.body[0].id);
     });
 
     it("returns the existing permalink without creating duplicates when it already exists", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await seedBarePassport(org.id);
       const config = PresentationConfiguration.createForPassport({
         organizationId: org.id,
@@ -298,10 +312,10 @@ describe("PermalinkController", () => {
         passportId: passport.id,
         presentationConfigurationId: config.id,
       });
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-      await ctx.getModuleRef().get(PermalinkRepository).save(existingPermalink);
+      await presentationConfigurationRepository.save(config);
+      await permalinkRepository.save(existingPermalink);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p?passportId=${passport.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
@@ -310,10 +324,7 @@ describe("PermalinkController", () => {
       expect(response.body).toHaveLength(1);
       expect(response.body[0].id).toEqual(existingPermalink.id);
 
-      const allPermalinks = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findAllByPassportId(passport.id);
+      const allPermalinks = await permalinkRepository.findAllByPassportId(passport.id);
       expect(allPermalinks).toHaveLength(1);
     });
 
@@ -321,29 +332,26 @@ describe("PermalinkController", () => {
       const orgId = randomUUID();
       const passport = await seedBarePassport(orgId);
 
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p?passportId=${passport.id}`,
       );
 
       expect(response.status).toEqual(200);
       expect(response.body).toEqual([]);
 
-      const config = await ctx
-        .getModuleRef()
-        .get(PresentationConfigurationRepository)
-        .findByReference({
-          referenceType: DigitalProductDocumentTypes.Passport,
-          referenceId: passport.id,
-        });
+      const config = await presentationConfigurationRepository.findByReference({
+        referenceType: DigitalProductDocumentTypes.Passport,
+        referenceId: passport.id,
+      });
       expect(config).toBeUndefined();
     });
 
     it("returns [] for a member of a different org and does not create rows", async () => {
       const ownerOrgId = randomUUID();
       const passport = await seedBarePassport(ownerOrgId);
-      const outsider = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
+      const outsider = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p?passportId=${passport.id}`)
         .set("Cookie", outsider.userCookie)
         .set(ORGANIZATION_ID_HEADER, outsider.org.id);
@@ -351,23 +359,18 @@ describe("PermalinkController", () => {
       expect(response.status).toEqual(200);
       expect(response.body).toEqual([]);
 
-      const config = await ctx
-        .getModuleRef()
-        .get(PresentationConfigurationRepository)
-        .findByReference({
-          referenceType: DigitalProductDocumentTypes.Passport,
-          referenceId: passport.id,
-        });
+      const config = await presentationConfigurationRepository.findByReference({
+        referenceType: DigitalProductDocumentTypes.Passport,
+        referenceId: passport.id,
+      });
       expect(config).toBeUndefined();
     });
 
     it("returns [] when the passport row is missing entirely (authenticated caller)", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const ghostPassportId = randomUUID();
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p?passportId=${ghostPassportId}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
@@ -377,17 +380,15 @@ describe("PermalinkController", () => {
     });
 
     it("synthesises only the missing permalink when the config already exists", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await seedBarePassport(org.id);
       const config = PresentationConfiguration.createForPassport({
         organizationId: org.id,
         referenceId: passport.id,
       });
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
+      await presentationConfigurationRepository.save(config);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p?passportId=${passport.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
@@ -395,20 +396,16 @@ describe("PermalinkController", () => {
       expect(response.status).toEqual(200);
       expect(response.body).toHaveLength(1);
 
-      const persistedPermalink = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findByPresentationConfigurationId(config.id);
+      const persistedPermalink = await permalinkRepository.findByPresentationConfigurationId(
+        config.id,
+      );
       expect(persistedPermalink).toBeDefined();
       expect(persistedPermalink!.id).toEqual(response.body[0].id);
 
-      const configs = await ctx
-        .getModuleRef()
-        .get(PresentationConfigurationRepository)
-        .findManyByReference({
-          referenceType: DigitalProductDocumentTypes.Passport,
-          referenceId: passport.id,
-        });
+      const configs = await presentationConfigurationRepository.findManyByReference({
+        referenceType: DigitalProductDocumentTypes.Passport,
+        referenceId: passport.id,
+      });
       expect(configs).toHaveLength(1);
       expect(configs[0].id).toEqual(config.id);
     });
@@ -421,14 +418,14 @@ describe("PermalinkController", () => {
       referenceId: randomUUID(),
       referenceType: DigitalProductDocumentTypes.Template,
     });
-    await ctx.getModuleRef().get(PresentationConfigurationRepository).save(templateConfig);
+    await presentationConfigurationRepository.save(templateConfig);
     const permalink = Permalink.create({
       passportId: fixture.passport.id,
       presentationConfigurationId: templateConfig.id,
     });
-    await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+    await permalinkRepository.save(permalink);
 
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`,
     );
 
@@ -438,9 +435,9 @@ describe("PermalinkController", () => {
   it(`/GET renders the standard view (presentationConfiguration null) for a bare permalink`, async () => {
     const fixture = await createPassportWithPermalink();
     const bare = Permalink.create({ passportId: fixture.passport.id });
-    await ctx.getRepositories().dppIdentifiableRepository.save(bare);
+    await permalinkRepository.save(bare);
 
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p/${bare.id}`,
     );
 
@@ -449,39 +446,11 @@ describe("PermalinkController", () => {
     expect(response.body.presentationConfiguration).toBeNull();
   });
 
-  it(`/GET shells`, async () => {
-    await ctx.asserts.getShells(createPassportOfOrganization);
-  });
-
-  it(`/GET submodels`, async () => {
-    await ctx.asserts.getSubmodels(createPassportOfOrganization);
-  });
-
-  it(`/GET submodel by id`, async () => {
-    await ctx.asserts.getSubmodelById(createPassportOfOrganization);
-  });
-
-  it(`/GET submodel value`, async () => {
-    await ctx.asserts.getSubmodelValue(createPassportOfOrganization);
-  });
-
-  it(`/GET submodel elements`, async () => {
-    await ctx.asserts.getSubmodelElements(createPassportOfOrganization);
-  });
-
-  it(`/GET submodel element by id`, async () => {
-    await ctx.asserts.getSubmodelElementById(createPassportOfOrganization);
-  });
-
-  it(`/GET submodel element value`, async () => {
-    await ctx.asserts.getSubmodelElementValue(createPassportOfOrganization);
-  });
-
   describe("draft passports — privacy gate", () => {
     it("returns 404 to anonymous when the passport is in draft", async () => {
       const fixture = await createPassportWithPermalink({ published: false });
 
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`,
       );
 
@@ -489,9 +458,7 @@ describe("PermalinkController", () => {
     });
 
     it("returns 200 to a member of the owning org for a draft passport", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = Passport.create({
         id: randomUUID(),
         organizationId: org.id,
@@ -509,11 +476,11 @@ describe("PermalinkController", () => {
         passportId: passport.id,
         presentationConfigurationId: config.id,
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-      await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+      await passportRepository.save(passport);
+      await presentationConfigurationRepository.save(config);
+      await permalinkRepository.save(permalink);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
@@ -523,9 +490,7 @@ describe("PermalinkController", () => {
     });
 
     it("returns 200 to a member of the owning org for a draft passport without the organization header", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = Passport.create({
         id: randomUUID(),
         organizationId: org.id,
@@ -543,11 +508,11 @@ describe("PermalinkController", () => {
         passportId: passport.id,
         presentationConfigurationId: config.id,
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-      await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+      await passportRepository.save(passport);
+      await presentationConfigurationRepository.save(config);
+      await permalinkRepository.save(permalink);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie);
 
@@ -556,10 +521,8 @@ describe("PermalinkController", () => {
     });
 
     it("returns 404 to a member of a different org for a draft passport", async () => {
-      const { org: ownerOrg } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
-      const outsider = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org: ownerOrg } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const outsider = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = Passport.create({
         id: randomUUID(),
         organizationId: ownerOrg.id,
@@ -577,11 +540,11 @@ describe("PermalinkController", () => {
         passportId: passport.id,
         presentationConfigurationId: config.id,
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-      await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+      await passportRepository.save(passport);
+      await presentationConfigurationRepository.save(config);
+      await permalinkRepository.save(permalink);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", outsider.userCookie)
         .set(ORGANIZATION_ID_HEADER, outsider.org.id);
@@ -604,7 +567,7 @@ describe("PermalinkController", () => {
         organizationId: orgId,
         environment: emptyEnvironment(),
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
+      await passportRepository.save(passport);
       return passport;
     }
 
@@ -618,7 +581,7 @@ describe("PermalinkController", () => {
         gtin: "09501101020917",
         serial: `SER-${randomUUID().slice(0, 8)}`,
       });
-      await ctx.getModuleRef().get(UniqueProductIdentifierRepository).save(upi);
+      await uniqueProductIdentifierRepository.save(upi);
       return upi;
     }
 
@@ -630,7 +593,7 @@ describe("PermalinkController", () => {
         referenceId: passport.id,
         organizationId: orgId,
       });
-      await ctx.getModuleRef().get(UniqueProductIdentifierRepository).save(upi);
+      await uniqueProductIdentifierRepository.save(upi);
       return upi;
     }
 
@@ -642,12 +605,12 @@ describe("PermalinkController", () => {
         organizationId: orgId,
         referenceId: passport.id,
       });
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
+      await presentationConfigurationRepository.save(config);
       return config;
     }
 
     function postPermalink(cookie: string, orgId: string, body: Record<string, unknown>) {
-      return request(ctx.globals().app.getHttpServer())
+      return request(app.getHttpServer())
         .post(`/${LatestApiVersionWithPrefixDto}/permalinks`)
         .set("Cookie", cookie)
         .set(ORGANIZATION_ID_HEADER, orgId)
@@ -655,8 +618,8 @@ describe("PermalinkController", () => {
     }
 
     it("rejects binding to another org's presentation config with 403", async () => {
-      const attacker = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
-      const victim = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
+      const attacker = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const victim = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const attackerPassport = await createPassportInOrg(attacker.org.id);
       const upi = await createGs1Upi(attacker.org.id, attackerPassport);
       const victimPassport = await createPassportInOrg(victim.org.id);
@@ -670,17 +633,14 @@ describe("PermalinkController", () => {
       });
 
       expect(response.status).toEqual(403);
-      const persisted = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findByPresentationConfigurationId(victimConfig.id);
+      const persisted = await permalinkRepository.findByPresentationConfigurationId(
+        victimConfig.id,
+      );
       expect(persisted).toBeUndefined();
     });
 
     it("creates a gs1-link permalink bound to a config of the same passport", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const upi = await createGs1Upi(org.id, passport);
       const config = await createConfig(org.id, passport);
@@ -699,9 +659,7 @@ describe("PermalinkController", () => {
     });
 
     it("rejects a config belonging to a different passport with 400", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const otherPassport = await createPassportInOrg(org.id);
       const upi = await createGs1Upi(org.id, passport);
@@ -718,9 +676,7 @@ describe("PermalinkController", () => {
     });
 
     it("rejects a UPI belonging to a different passport with 400", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const otherPassport = await createPassportInOrg(org.id);
       const foreignUpi = await createGs1Upi(org.id, otherPassport);
@@ -735,9 +691,7 @@ describe("PermalinkController", () => {
     });
 
     it("returns 404 when the presentation config does not exist", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const upi = await createGs1Upi(org.id, passport);
 
@@ -752,9 +706,7 @@ describe("PermalinkController", () => {
     });
 
     it("rejects a non-GS1 unique product identifier with 400 and persists nothing", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const upi = await createOpenDppUpi(org.id, passport);
 
@@ -765,17 +717,12 @@ describe("PermalinkController", () => {
       });
 
       expect(response.status).toEqual(400);
-      const persisted = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findGs1LinkByUpiId(upi.uuid);
+      const persisted = await permalinkRepository.findGs1LinkByUpiId(upi.uuid);
       expect(persisted).toBeUndefined();
     });
 
     it("creates a gs1-link permalink when presentationConfigurationId is omitted", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const upi = await createGs1Upi(org.id, passport);
 
@@ -791,9 +738,7 @@ describe("PermalinkController", () => {
     });
 
     it("binds several gs1-links to the same config (uniqueness is per UPI, not per config)", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const config = await createConfig(org.id, passport);
       const first = await createGs1Upi(org.id, passport);
@@ -831,12 +776,12 @@ describe("PermalinkController", () => {
         organizationId: orgId,
         environment: emptyEnvironment(),
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
+      await passportRepository.save(passport);
       return passport;
     }
 
     function postPermalink(cookie: string, orgId: string, body: Record<string, unknown>) {
-      return request(ctx.globals().app.getHttpServer())
+      return request(app.getHttpServer())
         .post(`/${LatestApiVersionWithPrefixDto}/permalinks`)
         .set("Cookie", cookie)
         .set(ORGANIZATION_ID_HEADER, orgId)
@@ -844,9 +789,7 @@ describe("PermalinkController", () => {
     }
 
     it("creates a bare permalink (passportId only)", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
 
       const response = await postPermalink(userCookie, org.id, {
@@ -862,15 +805,13 @@ describe("PermalinkController", () => {
     });
 
     it("creates a permalink bound to an open-dpp UPI of the same passport", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const upi = UniqueProductIdentifier.create({
         referenceId: passport.id,
         organizationId: org.id,
       });
-      await ctx.getModuleRef().get(UniqueProductIdentifierRepository).save(upi);
+      await uniqueProductIdentifierRepository.save(upi);
 
       const response = await postPermalink(userCookie, org.id, {
         kind: "open-dpp",
@@ -883,9 +824,7 @@ describe("PermalinkController", () => {
     });
 
     it("rejects a GS1-type UPI on the open-dpp kind with 400 (strict kind matching)", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const gs1Upi = UniqueProductIdentifier.createGs1({
         referenceId: passport.id,
@@ -893,7 +832,7 @@ describe("PermalinkController", () => {
         gtin: "09501101020917",
         serial: `SER-${randomUUID().slice(0, 8)}`,
       });
-      await ctx.getModuleRef().get(UniqueProductIdentifierRepository).save(gs1Upi);
+      await uniqueProductIdentifierRepository.save(gs1Upi);
 
       const response = await postPermalink(userCookie, org.id, {
         kind: "open-dpp",
@@ -905,9 +844,7 @@ describe("PermalinkController", () => {
     });
 
     it("rejects the legacy 'presentation' kind with 400", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
 
       const response = await postPermalink(userCookie, org.id, {
@@ -919,9 +856,7 @@ describe("PermalinkController", () => {
     });
 
     it("returns 404 for an unknown passport", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
       const response = await postPermalink(userCookie, org.id, {
         kind: "open-dpp",
@@ -932,8 +867,8 @@ describe("PermalinkController", () => {
     });
 
     it("returns 403 for a passport of a different org", async () => {
-      const owner = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
-      const outsider = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
+      const owner = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const outsider = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(owner.org.id);
 
       const response = await postPermalink(outsider.userCookie, outsider.org.id, {
@@ -945,9 +880,7 @@ describe("PermalinkController", () => {
     });
 
     it("creates a permalink with a vanity slug and returns 409 on a duplicate", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = await createPassportInOrg(org.id);
       const slug = `vanity-${randomUUID().slice(0, 8)}`;
 
@@ -965,6 +898,279 @@ describe("PermalinkController", () => {
       expect(first.status).toEqual(201);
       expect(first.body.slug).toEqual(slug);
       expect(second.status).toEqual(409);
+    });
+  });
+
+  describe("POST /permalinks — official flag", () => {
+    async function createPassportInOrg(orgId: string): Promise<Passport> {
+      const passport = Passport.create({
+        id: randomUUID(),
+        organizationId: orgId,
+        environment: Environment.create({
+          assetAdministrationShells: [],
+          submodels: [],
+          conceptDescriptions: [],
+        }),
+      });
+      await passportRepository.save(passport);
+      return passport;
+    }
+
+    async function publish(passport: Passport) {
+      await brandingModel.create({ organizationId: passport.organizationId });
+      passport.publish();
+      await passportRepository.save(passport);
+    }
+
+    function postPermalink(cookie: string, orgId: string, body: Record<string, unknown>) {
+      return request(app.getHttpServer())
+        .post(`/${LatestApiVersionWithPrefixDto}/permalinks`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, orgId)
+        .send(body);
+    }
+
+    async function officialIds(passportId: string) {
+      return (await permalinkRepository.findAllByPassportId(passportId))
+        .filter((permalink) => permalink.isOfficial)
+        .map((permalink) => permalink.id);
+    }
+
+    async function draftWithOfficialPermalink() {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const passport = await createPassportInOrg(org.id);
+      const first = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+      });
+      return { org, userCookie, passport, first: first.body };
+    }
+
+    it.each([undefined, false])(
+      "makes the first permalink official when makeOfficial is %s",
+      async (makeOfficial) => {
+        const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+        const passport = await createPassportInOrg(org.id);
+
+        const response = await postPermalink(userCookie, org.id, {
+          kind: "open-dpp",
+          passportId: passport.id,
+          makeOfficial,
+        });
+
+        expect(response.status).toEqual(201);
+        expect(response.body.isOfficial).toBe(true);
+      },
+    );
+
+    it("moves the flag to a new permalink on a draft by default", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+      });
+
+      expect(second.status).toEqual(201);
+      expect(second.body.isOfficial).toBe(true);
+      expect(await officialIds(passport.id)).toEqual([second.body.id]);
+    });
+
+    it("keeps the official permalink of a draft when makeOfficial is false", async () => {
+      const { org, userCookie, passport, first } = await draftWithOfficialPermalink();
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+        makeOfficial: false,
+      });
+
+      expect(second.status).toEqual(201);
+      expect(second.body.isOfficial).toBe(false);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("lets a gs1-link permalink take the flag on a draft", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+      const upi = UniqueProductIdentifier.createGs1({
+        referenceId: passport.id,
+        organizationId: org.id,
+        gtin: "09501101020917",
+        serial: `SER-${randomUUID().slice(0, 8)}`,
+      });
+      await uniqueProductIdentifierRepository.save(upi);
+
+      const response = await postPermalink(userCookie, org.id, {
+        kind: "gs1-link",
+        passportId: passport.id,
+        uniqueProductIdentifierId: upi.uuid,
+        makeOfficial: true,
+      });
+
+      expect(response.status).toEqual(201);
+      expect(response.body.isOfficial).toBe(true);
+      expect(await officialIds(passport.id)).toEqual([response.body.id]);
+    });
+
+    it("does not move the flag on a published passport", async () => {
+      const { org, userCookie, passport, first } = await draftWithOfficialPermalink();
+      await publish(passport);
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+      });
+
+      expect(second.status).toEqual(201);
+      expect(second.body.isOfficial).toBe(false);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("rejects makeOfficial true on a published passport with 409 and saves nothing", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+      await publish(passport);
+
+      const second = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+        makeOfficial: true,
+      });
+
+      expect(second.status).toEqual(409);
+      expect(await permalinkRepository.findAllByPassportId(passport.id)).toHaveLength(1);
+    });
+
+    it("rejects a makeOfficial that is not a boolean with 400", async () => {
+      const { org, userCookie, passport } = await draftWithOfficialPermalink();
+
+      const response = await postPermalink(userCookie, org.id, {
+        kind: "open-dpp",
+        passportId: passport.id,
+        makeOfficial: "yes",
+      });
+
+      expect(response.status).toEqual(400);
+    });
+  });
+
+  describe("POST /permalinks/:id/official", () => {
+    async function seedPassportWithTwoPermalinks(orgId: string) {
+      const passport = Passport.create({
+        id: randomUUID(),
+        organizationId: orgId,
+        environment: Environment.create({
+          assetAdministrationShells: [],
+          submodels: [],
+          conceptDescriptions: [],
+        }),
+      });
+      await passportRepository.save(passport);
+      const first = await permalinkApplicationService.createOpenDppPermalink({
+        passportId: passport.id,
+        organizationId: orgId,
+      });
+      const second = await permalinkApplicationService.createOpenDppPermalink({
+        passportId: passport.id,
+        organizationId: orgId,
+        makeOfficial: false,
+      });
+      return { passport, first, second };
+    }
+
+    async function changeStatus(passport: Passport, change: (passport: Passport) => void) {
+      change(passport);
+      await passportRepository.save(passport);
+    }
+
+    function postOfficial(cookie: string, orgId: string, permalinkId: string) {
+      return request(app.getHttpServer())
+        .post(`/${LatestApiVersionWithPrefixDto}/permalinks/${permalinkId}/official`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, orgId);
+    }
+
+    async function officialIds(passportId: string) {
+      return (await permalinkRepository.findAllByPassportId(passportId))
+        .filter((permalink) => permalink.isOfficial)
+        .map((permalink) => permalink.id);
+    }
+
+    it("moves the flag to the permalink on a draft", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { passport, second } = await seedPassportWithTwoPermalinks(org.id);
+
+      const response = await postOfficial(userCookie, org.id, second.id);
+
+      expect(response.status).toEqual(200);
+      expect(response.body.id).toEqual(second.id);
+      expect(response.body.isOfficial).toBe(true);
+      expect(await officialIds(passport.id)).toEqual([second.id]);
+    });
+
+    it("changes nothing when the permalink already is official", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { passport, first } = await seedPassportWithTwoPermalinks(org.id);
+
+      const response = await postOfficial(userCookie, org.id, first.id);
+
+      expect(response.status).toEqual(200);
+      expect(response.body.isOfficial).toBe(true);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("moves the flag back and forth on repeated calls", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { passport, first, second } = await seedPassportWithTwoPermalinks(org.id);
+
+      await postOfficial(userCookie, org.id, second.id);
+      const back = await postOfficial(userCookie, org.id, first.id);
+
+      expect(back.status).toEqual(200);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it.each([
+      ["published", (passport: Passport) => passport.publish()],
+      ["archived", (passport: Passport) => passport.archive()],
+    ])("returns 409 and keeps the flag when the passport is %s", async (_, change) => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { passport, first, second } = await seedPassportWithTwoPermalinks(org.id);
+      await changeStatus(passport, change);
+
+      const response = await postOfficial(userCookie, org.id, second.id);
+
+      expect(response.status).toEqual(409);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("returns 409 when the official permalink was frozen by a publish that just committed", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { passport, first, second } = await seedPassportWithTwoPermalinks(org.id);
+      await permalinkRepository.save(first.withPublishedUrl("https://frozen.example.com/p/first"));
+
+      const response = await postOfficial(userCookie, org.id, second.id);
+
+      expect(response.status).toEqual(409);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("returns 403 for a permalink of a different organization", async () => {
+      const owner = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const outsider = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { passport, first, second } = await seedPassportWithTwoPermalinks(owner.org.id);
+
+      const response = await postOfficial(outsider.userCookie, outsider.org.id, second.id);
+
+      expect(response.status).toEqual(403);
+      expect(await officialIds(passport.id)).toEqual([first.id]);
+    });
+
+    it("returns 404 for an unknown permalink", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+
+      const response = await postOfficial(userCookie, org.id, randomUUID());
+
+      expect(response.status).toEqual(404);
     });
   });
 
@@ -992,20 +1198,18 @@ describe("PermalinkController", () => {
         presentationConfigurationId: config.id,
         slug,
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-      await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+      await passportRepository.save(passport);
+      await presentationConfigurationRepository.save(config);
+      await permalinkRepository.save(permalink);
       return { passport, config, permalink };
     }
 
     it("assigns a slug as a member of the owning org", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(org.id);
       const slug = `slug-${randomUUID().slice(0, 8)}`;
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1015,21 +1219,16 @@ describe("PermalinkController", () => {
       expect(response.body.id).toEqual(permalink.id);
       expect(response.body.slug).toEqual(slug);
 
-      const refetched = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findOneOrFail(permalink.id);
+      const refetched = await permalinkRepository.findOneOrFail(permalink.id);
       expect(refetched.slug).toEqual(slug);
     });
 
     it("clears a slug when the body sends slug: null", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const initialSlug = `slug-${randomUUID().slice(0, 8)}`;
       const { permalink } = await createPassportWithPermalinkInOrg(org.id, initialSlug);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1040,12 +1239,10 @@ describe("PermalinkController", () => {
     });
 
     it("rejects an invalid slug with 400", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1055,12 +1252,10 @@ describe("PermalinkController", () => {
     });
 
     it("rejects a reserved slug with 400", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1070,14 +1265,12 @@ describe("PermalinkController", () => {
     });
 
     it("returns 409 on a duplicate slug", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const taken = `slug-${randomUUID().slice(0, 8)}`;
       await createPassportWithPermalinkInOrg(org.id, taken);
       const { permalink: target } = await createPassportWithPermalinkInOrg(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${target.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1087,13 +1280,11 @@ describe("PermalinkController", () => {
     });
 
     it("returns 403 when the requester's org does not own the passport", async () => {
-      const { org: ownerOrg } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
-      const outsider = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org: ownerOrg } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const outsider = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(ownerOrg.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", outsider.userCookie)
         .set(ORGANIZATION_ID_HEADER, outsider.org.id)
@@ -1103,10 +1294,10 @@ describe("PermalinkController", () => {
     });
 
     it("returns 401 / 403 when the request is anonymous", async () => {
-      const { org } = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .send({ slug: "anon" });
 
@@ -1114,9 +1305,7 @@ describe("PermalinkController", () => {
     });
 
     it("succeeds for an org member when the passport is in Draft", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = Passport.create({
         id: randomUUID(),
         organizationId: org.id,
@@ -1134,12 +1323,12 @@ describe("PermalinkController", () => {
         passportId: passport.id,
         presentationConfigurationId: config.id,
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-      await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+      await passportRepository.save(passport);
+      await presentationConfigurationRepository.save(config);
+      await permalinkRepository.save(permalink);
 
       const slug = `slug-${randomUUID().slice(0, 8)}`;
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1150,11 +1339,9 @@ describe("PermalinkController", () => {
     });
 
     it("returns 404 when the permalink does not exist", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${randomUUID()}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1164,12 +1351,10 @@ describe("PermalinkController", () => {
     });
 
     it("sets a baseUrl override", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1181,22 +1366,17 @@ describe("PermalinkController", () => {
       expect(typeof response.body.fallbackBaseUrl).toBe("string");
       expect(["branding", "instance"]).toContain(response.body.fallbackBaseUrlSource);
 
-      const refetched = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findOneOrFail(permalink.id);
+      const refetched = await permalinkRepository.findOneOrFail(permalink.id);
       expect(refetched.baseUrl).toEqual("https://passports.example.com");
     });
 
     it("clears a baseUrl when the body sends baseUrl: null", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink: created } = await createPassportWithPermalinkInOrg(org.id);
       const seeded = created.withBaseUrl("https://passports.example.com");
-      await ctx.getModuleRef().get(PermalinkRepository).save(seeded);
+      await permalinkRepository.save(seeded);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${created.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1207,12 +1387,10 @@ describe("PermalinkController", () => {
     });
 
     it("rejects an invalid baseUrl with 400", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1222,13 +1400,11 @@ describe("PermalinkController", () => {
     });
 
     it("updates slug and baseUrl together in one request", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { permalink } = await createPassportWithPermalinkInOrg(org.id);
       const slug = `slug-${randomUUID().slice(0, 8)}`;
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1245,9 +1421,9 @@ describe("PermalinkController", () => {
     it("uses permalink.baseUrl when set (highest precedence)", async () => {
       const fixture = await createPassportWithPermalink();
       const seeded = fixture.permalink.withBaseUrl("https://override.example.com");
-      await ctx.getModuleRef().get(PermalinkRepository).save(seeded);
+      await permalinkRepository.save(seeded);
 
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`,
       );
 
@@ -1258,7 +1434,7 @@ describe("PermalinkController", () => {
     it("falls back to OPEN_DPP_URL when neither permalink nor branding has a base URL", async () => {
       const fixture = await createPassportWithPermalink();
 
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`,
       );
 
@@ -1270,15 +1446,14 @@ describe("PermalinkController", () => {
 
   describe("GET /p — fallbackBaseUrl resolution", () => {
     async function seedBranding(organizationId: string, permalinkBaseUrl: string) {
-      const model = ctx.getModuleRef().get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name));
-      await model.create({ organizationId, permalinkBaseUrl });
+      await brandingModel.create({ organizationId, permalinkBaseUrl });
     }
 
     it("attributes to 'branding' and returns the branding value when the org has a permalinkBaseUrl", async () => {
       const fixture = await createPassportWithPermalink();
       await seedBranding(fixture.passport.organizationId, "https://branding.example.com");
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p`)
         .query({ passportId: fixture.passport.id });
 
@@ -1290,7 +1465,7 @@ describe("PermalinkController", () => {
     it("attributes to 'instance' and returns the OPEN_DPP_URL origin when branding has no permalinkBaseUrl", async () => {
       const fixture = await createPassportWithPermalink();
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p`)
         .query({ passportId: fixture.passport.id });
 
@@ -1303,9 +1478,9 @@ describe("PermalinkController", () => {
       const fixture = await createPassportWithPermalink();
       await seedBranding(fixture.passport.organizationId, "https://branding.example.com");
       const seeded = fixture.permalink.withBaseUrl("https://override.example.com");
-      await ctx.getModuleRef().get(PermalinkRepository).save(seeded);
+      await permalinkRepository.save(seeded);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p`)
         .query({ passportId: fixture.passport.id });
 
@@ -1321,19 +1496,15 @@ describe("PermalinkController", () => {
     it("freezes and persists publishedUrl on first public resolve of a published passport", async () => {
       const slug = `lazy-${randomUUID().slice(0, 8)}`;
       const fixture = await createPassportWithPermalink({ slug });
-      await ctx
-        .getModuleRef()
-        .get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name))
-        .create({ organizationId: fixture.passport.organizationId });
-      const repo = ctx.getModuleRef().get(PermalinkRepository);
-      expect((await repo.findOneOrFail(fixture.id)).publishedUrl).toBeNull();
+      await brandingModel.create({ organizationId: fixture.passport.organizationId });
+      expect((await permalinkRepository.findOneOrFail(fixture.id)).publishedUrl).toBeNull();
 
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`,
       );
 
       expect(response.status).toEqual(200);
-      const persisted = (await repo.findOneOrFail(fixture.id)).publishedUrl;
+      const persisted = (await permalinkRepository.findOneOrFail(fixture.id)).publishedUrl;
       expect(persisted).toEqual(response.body.publicUrl);
       expect(persisted).toEqual(`http://localhost:3000/p/${slug}`);
     });
@@ -1341,23 +1512,17 @@ describe("PermalinkController", () => {
     it("keeps the frozen URL even after the org branding base URL changes (immutability)", async () => {
       const slug = `imm-${randomUUID().slice(0, 8)}`;
       const fixture = await createPassportWithPermalink({ slug });
-      const brandingModel = ctx
-        .getModuleRef()
-        .get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name));
       await brandingModel.create({ organizationId: fixture.passport.organizationId });
 
-      await request(ctx.globals().app.getHttpServer()).get(
-        `/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`,
-      );
-      const repo = ctx.getModuleRef().get(PermalinkRepository);
-      const frozenUrl = (await repo.findOneOrFail(fixture.id)).publishedUrl;
+      await request(app.getHttpServer()).get(`/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`);
+      const frozenUrl = (await permalinkRepository.findOneOrFail(fixture.id)).publishedUrl;
 
       await brandingModel.updateOne(
         { organizationId: fixture.passport.organizationId },
         { $set: { permalinkBaseUrl: "https://changed.example.com" } },
       );
 
-      const response = await request(ctx.globals().app.getHttpServer()).get(
+      const response = await request(app.getHttpServer()).get(
         `/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`,
       );
 
@@ -1367,9 +1532,7 @@ describe("PermalinkController", () => {
     });
 
     it("does not freeze a draft passport's permalink on resolve", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const passport = Passport.create({
         id: randomUUID(),
         organizationId: org.id,
@@ -1387,29 +1550,23 @@ describe("PermalinkController", () => {
         passportId: passport.id,
         presentationConfigurationId: config.id,
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(config);
-      await ctx.getRepositories().dppIdentifiableRepository.save(permalink);
+      await passportRepository.save(passport);
+      await presentationConfigurationRepository.save(config);
+      await permalinkRepository.save(permalink);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .get(`/${LatestApiVersionWithPrefixDto}/p/${permalink.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
 
       expect(response.status).toEqual(200);
-      const refetched = await ctx
-        .getModuleRef()
-        .get(PermalinkRepository)
-        .findOneOrFail(permalink.id);
+      const refetched = await permalinkRepository.findOneOrFail(permalink.id);
       expect(refetched.publishedUrl).toBeNull();
     });
   });
 
   it(`/GET bundle is anonymous readable and never materializes a row`, async () => {
     const fixture = await createPassportWithPermalink();
-    const presentationConfigurationRepository = ctx
-      .getModuleRef()
-      .get(PresentationConfigurationRepository);
 
     const referenceFilter = {
       referenceType: "passport" as const,
@@ -1419,7 +1576,7 @@ describe("PermalinkController", () => {
     const countBefore = await presentationConfigurationRepository.countByReference(referenceFilter);
     expect(countBefore).toEqual(1);
 
-    const response = await request(ctx.globals().app.getHttpServer()).get(
+    const response = await request(app.getHttpServer()).get(
       `/${LatestApiVersionWithPrefixDto}/p/${fixture.id}`,
     );
 
@@ -1442,9 +1599,8 @@ describe("PermalinkController", () => {
           conceptDescriptions: [],
         }),
       });
-      await ctx.getModuleRef().get(PassportRepository).save(passport);
+      await passportRepository.save(passport);
 
-      const configRepository = ctx.getModuleRef().get(PresentationConfigurationRepository);
       const config1 = PresentationConfiguration.createForPassport({
         organizationId: orgId,
         referenceId: passport.id,
@@ -1453,12 +1609,14 @@ describe("PermalinkController", () => {
         organizationId: orgId,
         referenceId: passport.id,
       });
-      await configRepository.save(config1);
-      await configRepository.save(config2);
+      await presentationConfigurationRepository.save(config1);
+      await presentationConfigurationRepository.save(config2);
 
-      const service = ctx.getModuleRef().get(PermalinkApplicationService);
-      const [first] = await service.createPermalinksForConfigs([config1], orgId);
-      const second = await service.createOpenDppPermalink({
+      const [first] = await permalinkApplicationService.createPermalinksForConfigs(
+        [config1],
+        orgId,
+      );
+      const second = await permalinkApplicationService.createOpenDppPermalink({
         passportId: passport.id,
         organizationId: orgId,
         presentationConfigurationId: config2.id,
@@ -1467,13 +1625,11 @@ describe("PermalinkController", () => {
     }
 
     it("PATCH /permalinks/:id updates the slug for an org member", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { first } = await seedViaServiceFlow(org.id);
       const slug = `slug-${randomUUID().slice(0, 8)}`;
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/permalinks/${first.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1481,17 +1637,15 @@ describe("PermalinkController", () => {
 
       expect(response.status).toEqual(200);
       expect(response.body.slug).toEqual(slug);
-      const refetched = await ctx.getModuleRef().get(PermalinkRepository).findOneOrFail(first.id);
+      const refetched = await permalinkRepository.findOneOrFail(first.id);
       expect(refetched.slug).toEqual(slug);
     });
 
     it("POST /permalinks/:id/primary no longer exists (primary concept removed)", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { second } = await seedViaServiceFlow(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .post(`/${LatestApiVersionWithPrefixDto}/permalinks/${second.id}/primary`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
@@ -1500,17 +1654,15 @@ describe("PermalinkController", () => {
     });
 
     it("PATCH /permalinks/:id rebinds the presentation configuration (pre-freeze)", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { passport, first } = await seedViaServiceFlow(org.id);
       const newConfig = PresentationConfiguration.createForPassport({
         organizationId: org.id,
         referenceId: passport.id,
       });
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(newConfig);
+      await presentationConfigurationRepository.save(newConfig);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/permalinks/${first.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1518,17 +1670,15 @@ describe("PermalinkController", () => {
 
       expect(response.status).toEqual(200);
       expect(response.body.presentationConfigurationId).toEqual(newConfig.id);
-      const refetched = await ctx.getModuleRef().get(PermalinkRepository).findOneOrFail(first.id);
+      const refetched = await permalinkRepository.findOneOrFail(first.id);
       expect(refetched.presentationConfigurationId).toEqual(newConfig.id);
     });
 
     it("PATCH /permalinks/:id rebinds the configuration to null (standard view)", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { first } = await seedViaServiceFlow(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/permalinks/${first.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1539,18 +1689,16 @@ describe("PermalinkController", () => {
     });
 
     it("PATCH /permalinks/:id rejects rebinding to another passport's config with 400", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { first } = await seedViaServiceFlow(org.id);
       const { passport: otherPassport } = await seedViaServiceFlow(org.id);
       const foreignConfig = PresentationConfiguration.createForPassport({
         organizationId: org.id,
         referenceId: otherPassport.id,
       });
-      await ctx.getModuleRef().get(PresentationConfigurationRepository).save(foreignConfig);
+      await presentationConfigurationRepository.save(foreignConfig);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/permalinks/${first.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
@@ -1559,28 +1707,39 @@ describe("PermalinkController", () => {
       expect(response.status).toEqual(400);
     });
 
+    it("DELETE /permalinks/:id returns 409 for the passport's last permalink", async () => {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { permalink } = await createPassportWithPermalink({ organizationId: org.id });
+
+      const response = await request(app.getHttpServer())
+        .delete(`/${LatestApiVersionWithPrefixDto}/permalinks/${permalink.id}`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(409);
+      expect(await permalinkRepository.findOne(permalink.id)).toBeDefined();
+    });
+
     it("DELETE /permalinks/:id deletes a permalink for an org member", async () => {
-      const { org, userCookie } = await ctx
-        .globals()
-        .betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { second } = await seedViaServiceFlow(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .delete(`/${LatestApiVersionWithPrefixDto}/permalinks/${second.id}`)
         .set("Cookie", userCookie)
         .set(ORGANIZATION_ID_HEADER, org.id);
 
       expect(response.status).toEqual(204);
-      const gone = await ctx.getModuleRef().get(PermalinkRepository).findOne(second.id);
+      const gone = await permalinkRepository.findOne(second.id);
       expect(gone).toBeUndefined();
     });
 
     it("returns 403 for a member of a different org", async () => {
-      const { org } = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
-      const outsider = await ctx.globals().betterAuthHelper.createOrganizationAndUserWithCookie();
+      const { org } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const outsider = await betterAuthHelper.createOrganizationAndUserWithCookie();
       const { first } = await seedViaServiceFlow(org.id);
 
-      const response = await request(ctx.globals().app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(`/${LatestApiVersionWithPrefixDto}/permalinks/${first.id}`)
         .set("Cookie", outsider.userCookie)
         .set(ORGANIZATION_ID_HEADER, outsider.org.id)

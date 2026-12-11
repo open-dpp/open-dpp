@@ -31,5 +31,7 @@ export const AGENT_WEBSOCKET_URL = (() => {
 const LOCAL_STORAGE_PREFIX = "open-dpp-local";
 export const LAST_SELECTED_ORGANIZATION_ID_KEY = `${LOCAL_STORAGE_PREFIX}-last-selected-organization-id`;
 export const LAST_SELECTED_LANGUAGE = `${LOCAL_STORAGE_PREFIX}-last-language`;
+// session storage keys
+export const USER_DELETED_NOTICE_KEY = "open-dpp-session-user-deleted-notice";
 
 export const AI_INTEGRATION_ID = "ai-integration";

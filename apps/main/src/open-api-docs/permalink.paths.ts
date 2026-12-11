@@ -142,6 +142,10 @@ export const permalinkPaths = {
             [ContentType.JSON]: { schema: PermalinkPublicDtoSchema },
           },
         },
+        [HTTPCode.CONFLICT]: {
+          description:
+            "The slug or GS1 identifier is taken, or makeOfficial is true on a passport that is not a draft and already has an official permalink",
+        },
       },
       security,
     },
@@ -168,23 +172,39 @@ export const permalinkPaths = {
     delete: {
       tags: ["permalinks"],
       summary: "Deletes a permalink by id",
+      description:
+        "Deleting the official permalink makes the newest remaining one official. A published permalink and the last permalink of a passport cannot be deleted.",
       parameters: [permalinkIdParamSchema, orgaIdHeader],
       responses: {
         [HTTPCode.NO_CONTENT]: {},
+        [HTTPCode.CONFLICT]: {
+          description: "The permalink is published or the last one of its passport",
+        },
       },
       security,
     },
   },
-  "/permalinks/{id}/primary": {
+  "/permalinks/{id}/official": {
     post: {
       tags: ["permalinks"],
-      summary: "Sets a permalink as the primary permalink for its passport",
+      summary: "Makes a permalink the official one of its passport",
+      description:
+        "The official permalink is the one published to the EU registry. It can only change while the passport is a draft. Calling this on the official permalink changes nothing.",
       parameters: [permalinkIdParamSchema, orgaIdHeader],
       responses: {
         [HTTPCode.OK]: {
           content: {
             [ContentType.JSON]: { schema: PermalinkPublicDtoSchema },
           },
+        },
+        [HTTPCode.FORBIDDEN]: {
+          description: "The caller is no member of the organization that owns the permalink",
+        },
+        [HTTPCode.NOT_FOUND]: {
+          description: "The permalink does not exist",
+        },
+        [HTTPCode.CONFLICT]: {
+          description: "The passport is published or archived",
         },
       },
       security,

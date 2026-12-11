@@ -516,6 +516,14 @@
       "title": "Erstellung von Organisationen deaktiviert",
       "description": "Die Erstellung von Organisationen ist von Ihrer Administrator*in deaktiviert worden. Bitte lassen Sie sich von Ihrer Adminstrator*in oder Kolleg*in zu einer Organisation einladen."
     },
+    "verifyEmailFirst": {
+      "title": "Bitte verifizieren Sie zuerst Ihre E-Mail-Adresse",
+      "description": "Um eine Organisation zu erstellen, benötigen Sie eine verifizierte E-Mail-Adresse. Öffnen Sie den Link in der Verifizierungs-E-Mail, die wir Ihnen gesendet haben, oder fordern Sie unten eine neue an.",
+      "sentTo": "Wir haben die Verifizierungs-E-Mail an {email} gesendet.",
+      "checkAgain": "Ich habe meine Adresse verifiziert",
+      "notVerifiedYet": "Ihre E-Mail-Adresse ist noch nicht verifiziert. Öffnen Sie den Link in der Verifizierungs-E-Mail und versuchen Sie es dann erneut.",
+      "errorChecking": "Es konnte nicht geprüft werden, ob Ihre E-Mail-Adresse verifiziert ist. Bitte versuchen Sie es erneut."
+    },
     "fetchError": "Fehler beim Laden der Organisationen.",
     "fetchCurrentError": "Fehler beim Laden der aktuellen Organisation.",
     "assignedOrganizations": "Alle zugewiesenen Organisationen",
@@ -667,6 +675,10 @@
         "organizationCreationEnabled": {
           "title": "Öffentliche Erstellung von Organisationen aktiviert",
           "description": "Wenn deaktiviert, können nur Administrator*innen neue Organisationen hinzufügen."
+        },
+        "organizationCreationRequiresVerifiedEmail": {
+          "title": "Verifizierte E-Mail-Adresse für die Erstellung von Organisationen erforderlich",
+          "description": "Wenn aktiviert, müssen Benutzer*innen ihre E-Mail-Adresse verifizieren, bevor sie eine Organisation erstellen können. Administrator*innen sind ausgenommen."
         },
         "permalinkBaseUrl": {
           "title": "Produktpass URL",
@@ -932,6 +944,26 @@
     "emailChangeCurrentPasswordRequired": "Erforderlich, um diese Änderung zu bestätigen.",
     "emailChangeCurrentPasswordIncorrect": "Das eingegebene Passwort ist falsch.",
     "emailChangeRateLimited": "Zu viele Versuche zur E-Mail-Änderung. Bitte versuche es in einer Stunde erneut.",
+    "deleteAccount": {
+      "title": "Gefahrenbereich",
+      "description": "Lösche dein Konto und alles, was nur dir gehört. Organisationen und Pässe bleiben bestehen.",
+      "action": "Konto löschen",
+      "dialogTitle": "Konto löschen?",
+      "consequences": {
+        "memberships": "Deine Mitgliedschaften in Organisationen werden entfernt.",
+        "apiKeys": "Deine API-Schlüssel werden widerrufen.",
+        "dataStays": "Organisationen und Pässe bleiben bestehen.",
+        "irreversible": "Das kann nicht rückgängig gemacht werden."
+      },
+      "soleOwner": "Organisationen, deren einzige Organisationsadministrator*in du bist, bleiben ohne Organisationsadministrator*in zurück.",
+      "lastAdmin": "Wenn du die letzte Administrator*in der Instanz bist, kann niemand die Admin-Seiten öffnen, bis es wieder eine Administrator*in gibt.",
+      "password": "Dein Passwort",
+      "confirm": "Konto löschen",
+      "wrongPassword": "Das eingegebene Passwort ist falsch.",
+      "rateLimited": "Zu viele Versuche. Bitte versuche es in einer Stunde erneut.",
+      "failed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+      "deleted": "Dein Konto wurde gelöscht"
+    },
     "tabs": {
       "profile": "Profil",
       "invitations": "Einladungen",
@@ -1162,6 +1194,8 @@
       "upiConflict": "Ein GS1 Digital Link Permalink für diesen Produktidentifikator existiert bereits.",
       "slugConflict": "Dieser Kurzname wird bereits von einem anderen Permalink verwendet.",
       "createFailed": "Der Permalink konnte nicht erstellt werden. Bitte erneut versuchen.",
+      "makeOfficial": "Diesen Permalink als offiziell festlegen",
+      "firstIsOfficial": "Der erste Permalink eines Produktpasses ist immer der offizielle.",
       "submit": "Erstellen"
     },
     "edit": {
@@ -1189,9 +1223,9 @@
     },
     "list": {
       "delete": "Löschen",
-      "deletePublishedTooltip": "Veröffentlichter Permalink kann nicht gelöscht werden",
       "deleteConfirmMessage": "Soll dieser Permalink wirklich gelöscht werden?",
       "deleteConfirmHeader": "Permalink löschen",
+      "deleteOfficialSuccessor": "{url} wird zum offiziellen Permalink.",
       "deleteSuccess": "Permalink gelöscht.",
       "deleteError": "Permalink konnte nicht gelöscht werden.",
       "label": "Permalink | Permalinks",
@@ -1200,6 +1234,11 @@
       "frozenInfo": "Dieser Produktpass wurde veröffentlicht. Die veröffentlichten URLs sind eingefroren und können nicht mehr geändert werden.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Offiziell",
+      "officialTooltip": "Dieser Permalink ist die eindeutige Produktkennung, die an das EU-Register veröffentlicht wird.",
+      "makeOfficial": "Als offiziell festlegen",
+      "makeOfficialSuccess": "Offizieller Permalink geändert.",
+      "makeOfficialError": "Der offizielle Permalink konnte nicht geändert werden.",
       "createPermalink": "Permalink erstellen",
       "empty": "Keine Permalinks gefunden.",
       "actions": "Aktionen"
@@ -1215,12 +1254,10 @@
       "serial": "Seriennummer",
       "createPermalink": "Permalink erstellen",
       "delete": "Löschen",
-      "deleteLockedTooltip": "Produktidentifikatoren sind gesperrt, sobald der Pass veröffentlicht ist.",
       "deleteConfirmHeader": "Entfernen",
       "deleteConfirmMessage": "Möchten Sie diesen Produktidentifikator löschen?",
       "deleteSuccess": "Produktidentifikator gelöscht.",
       "deleteError": "Produktidentifikator konnte nicht gelöscht werden.",
-      "systemReadOnly": "System (schreibgeschützt)",
       "empty": "Keine eindeutigen Produktidentifikatoren gefunden."
     },
     "create": {

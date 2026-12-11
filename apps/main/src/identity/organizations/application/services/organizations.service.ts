@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
+import { ForbiddenError } from "@open-dpp/exception";
 import { Session } from "../../../auth/domain/session";
 import { UserRole, UserRoleType } from "../../../users/domain/user-role.enum";
 import { UsersRepository } from "../../../users/infrastructure/adapters/users.repository";
@@ -47,10 +48,7 @@ export class OrganizationsService {
     session: Session,
     userRole: UserRoleType,
   ): Promise<Organization> {
-    const settings = await this.instanceSettingsService.getSettings();
-    if (!settings.organizationCreationEnabled.value && userRole !== UserRole.ADMIN) {
-      throw new ForbiddenException("Organization creation is not enabled for this instance.");
-    }
+    await this.assertMayCreateOrganization(session, userRole);
 
     const organization = Organization.create(data);
     const createdOrganization = await this.organizationsRepository.create(
@@ -79,6 +77,27 @@ export class OrganizationsService {
 
     // BetterAuth's createOrganization already adds the session's user as owner; do not add again.
     return createdOrganization;
+  }
+
+  /**
+   * The instance settings decide who may create organizations. The email verification is
+   * read from the database, so a user who has just verified their address is let through
+   * without signing in again.
+   */
+  private async assertMayCreateOrganization(
+    session: Session,
+    userRole: UserRoleType,
+  ): Promise<void> {
+    // A failed query is passed on: it must not read as a refusal
+    const [settings, emailVerified] = await Promise.all([
+      this.instanceSettingsService.getSettings(),
+      this.usersRepository.isEmailVerified(session.userId),
+    ]);
+    if (emailVerified === null) {
+      // a session that outlived its user: nobody is left to verify an address
+      throw new ForbiddenError();
+    }
+    settings.assertMayCreateOrganization(userRole, emailVerified);
   }
 
   async updateOrganization(

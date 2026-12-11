@@ -11,6 +11,6 @@ import { Account, AccountSchema } from "./infrastructure/schemas/account.schema"
     forwardRef(() => AuthModule),
   ],
   providers: [AccountsService, AccountsRepository],
-  exports: [AccountsService],
+  exports: [AccountsService, AccountsRepository],
 })
 export class AccountsModule {}

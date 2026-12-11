@@ -516,6 +516,14 @@
       "title": "Creating organizations is disabled",
       "description": "Your administrator has disabled the ability to create organizations. Please ask your administrator or a colleague to invite you to an organization."
     },
+    "verifyEmailFirst": {
+      "title": "Verify your email address first",
+      "description": "You need a verified email address to create an organization. Open the link in the verification email we sent you, or request a new one below.",
+      "sentTo": "We sent the verification email to {email}.",
+      "checkAgain": "I have verified my address",
+      "notVerifiedYet": "Your email address is not verified yet. Open the link in the verification email, then try again.",
+      "errorChecking": "Could not check whether your email address is verified. Please try again."
+    },
     "fetchError": "Error fetching organizations.",
     "fetchCurrentError": "Error fetching current organization.",
     "assignedOrganizations": "All assigned organizations",
@@ -667,6 +675,10 @@
         "organizationCreationEnabled": {
           "title": "Public creation of organizations enabled",
           "description": "When disabled, only admins can create new organizations."
+        },
+        "organizationCreationRequiresVerifiedEmail": {
+          "title": "Verified email required to create organizations",
+          "description": "When enabled, users have to verify their email address before they can create an organization. Admins are exempt."
         },
         "permalinkBaseUrl": {
           "title": "Passport URL",
@@ -900,6 +912,26 @@
     "emailChangeCurrentPasswordRequired": "Required to confirm this change.",
     "emailChangeCurrentPasswordIncorrect": "The password you entered is incorrect.",
     "emailChangeRateLimited": "Too many email-change attempts. Please try again in an hour.",
+    "deleteAccount": {
+      "title": "Danger zone",
+      "description": "Delete your account and everything that belongs only to you. Organizations and passports stay.",
+      "action": "Delete account",
+      "dialogTitle": "Delete your account?",
+      "consequences": {
+        "memberships": "Your memberships in organizations are removed.",
+        "apiKeys": "Your API keys are revoked.",
+        "dataStays": "Organizations and passports stay.",
+        "irreversible": "This cannot be undone."
+      },
+      "soleOwner": "Organizations where you are the only owner will be left without an owner.",
+      "lastAdmin": "If you are the last instance admin, nobody can open the admin pages until another admin exists.",
+      "password": "Your password",
+      "confirm": "Delete account",
+      "wrongPassword": "The password you entered is incorrect.",
+      "rateLimited": "Too many attempts. Please try again in an hour.",
+      "failed": "Your account could not be deleted. Please try again.",
+      "deleted": "Your account was deleted"
+    },
     "tabs": {
       "profile": "Profile",
       "invitations": "Invitations",
@@ -1162,6 +1194,8 @@
       "upiConflict": "A GS1 Digital Link permalink for this product identifier already exists.",
       "slugConflict": "This short name is already in use by another permalink.",
       "createFailed": "The permalink could not be created. Please try again.",
+      "makeOfficial": "Make this the official permalink",
+      "firstIsOfficial": "The first permalink of a passport is always the official one.",
       "submit": "Create"
     },
     "edit": {
@@ -1189,9 +1223,9 @@
     },
     "list": {
       "delete": "Delete",
-      "deletePublishedTooltip": "Cannot delete a published permalink",
       "deleteConfirmMessage": "Are you sure you want to delete this permalink?",
       "deleteConfirmHeader": "Delete Permalink",
+      "deleteOfficialSuccessor": "{url} becomes the official permalink.",
       "deleteSuccess": "Permalink deleted.",
       "deleteError": "Could not delete permalink.",
       "label": "Permalink | Permalinks",
@@ -1200,6 +1234,11 @@
       "frozenInfo": "This passport has been published. The published URLs are frozen and can no longer change.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Official",
+      "officialTooltip": "This permalink is the unique product identifier published to the EU registry.",
+      "makeOfficial": "Make official",
+      "makeOfficialSuccess": "Official permalink changed.",
+      "makeOfficialError": "Could not change the official permalink.",
       "createPermalink": "Create Permalink",
       "empty": "No permalinks found.",
       "actions": "Actions"
@@ -1215,12 +1254,10 @@
       "serial": "Serial",
       "createPermalink": "Create permalink",
       "delete": "Delete",
-      "deleteLockedTooltip": "Product identifiers are locked once the passport is published.",
       "deleteConfirmHeader": "Remove",
       "deleteConfirmMessage": "Do you want to delete this product identifier?",
       "deleteSuccess": "Product identifier deleted.",
       "deleteError": "Failed to delete the product identifier.",
-      "systemReadOnly": "System (read-only)",
       "empty": "No unique product identifiers found."
     },
     "create": {

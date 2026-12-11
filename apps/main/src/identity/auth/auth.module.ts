@@ -6,6 +6,8 @@ import { OrganizationsModule } from "../organizations/organizations.module";
 import { OAuthProviderService } from "./application/services/oauth-provider.service";
 import { SessionsService } from "./application/services/sessions.service";
 import { SessionsRepository } from "./infrastructure/adapters/sessions.repository";
+import { TrustedClientGrantsRepository } from "./infrastructure/adapters/trusted-client-grants.repository";
+import { VerificationsRepository } from "./infrastructure/adapters/verifications.repository";
 import { AUTH, AuthProvider } from "./auth.provider";
 import { AuthController } from "./presentation/auth.controller";
 import { OAuthProviderController } from "./presentation/oauth-provider.controller";
@@ -18,7 +20,21 @@ import { OAuthProviderController } from "./presentation/oauth-provider.controlle
     forwardRef(() => OrganizationsModule),
   ],
   controllers: [AuthController, OAuthProviderController],
-  providers: [AuthProvider, SessionsService, SessionsRepository, OAuthProviderService],
-  exports: [SessionsService, SessionsRepository, AUTH, EnvModule],
+  providers: [
+    AuthProvider,
+    SessionsService,
+    SessionsRepository,
+    VerificationsRepository,
+    TrustedClientGrantsRepository,
+    OAuthProviderService,
+  ],
+  exports: [
+    SessionsService,
+    SessionsRepository,
+    VerificationsRepository,
+    TrustedClientGrantsRepository,
+    AUTH,
+    EnvModule,
+  ],
 })
 export class AuthModule {}
