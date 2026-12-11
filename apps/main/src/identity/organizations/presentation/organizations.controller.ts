@@ -36,7 +36,6 @@ import { UsersRepository } from "../../users/infrastructure/adapters/users.repos
 import { UserEmailDecorator } from "../../auth/presentation/decorators/user-email.decorator";
 import { InvitationPopulateDecorator } from "../application/invitation-populate-decorator";
 import { OrganizationsRepository } from "../infrastructure/adapters/organizations.repository";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { OrganizationId } from "../../auth/presentation/decorators/organization-id.decorator";
 import { MemberHasRole } from "../../auth/presentation/decorators/member-has-role.decorator";
 import { Policy } from "../../../policy/presentation/policy.decorator";
@@ -55,7 +54,7 @@ export class OrganizationsController {
 
   @Post()
   async createOrganization(
-    @Body(new ZodValidationPipe(OrganizationCreateDtoSchema)) body: OrganizationCreateDto,
+    @Body({ schema: OrganizationCreateDtoSchema }) body: OrganizationCreateDto,
     @AuthSession() session: Session,
     @UserRoleDecorator() userRole: UserRoleType,
   ): Promise<OrganizationDto> {
@@ -163,7 +162,7 @@ export class OrganizationsController {
   @Patch("members/:id/role")
   async updateMemberRole(
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(MemberRoleChangeDtoSchema)) body: MemberRoleChangeDto,
+    @Body({ schema: MemberRoleChangeDtoSchema }) body: MemberRoleChangeDto,
     @OrganizationId() organizationId: string,
   ) {
     return this.membersService.updateMemberRole(organizationId, id, body.role);

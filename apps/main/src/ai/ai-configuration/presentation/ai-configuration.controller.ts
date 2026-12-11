@@ -1,5 +1,4 @@
 import { Body, Controller, Get, Put } from "@nestjs/common";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { Session } from "../../../identity/auth/domain/session";
 import { AuthSession } from "../../../identity/auth/presentation/decorators/auth-session.decorator";
 import { OrganizationId } from "../../../identity/auth/presentation/decorators/organization-id.decorator";
@@ -21,7 +20,7 @@ export class AiConfigurationController {
   async upsertConfiguration(
     @OrganizationId() organizationId: string,
     @AuthSession() session: Session,
-    @Body(new ZodValidationPipe(AiConfigurationUpsertDtoSchema))
+    @Body({ schema: AiConfigurationUpsertDtoSchema })
     aiConfigurationUpsertDto: AiConfigurationUpsertDto,
   ) {
     let aiConfiguration = await this.aiConfigurationService.findOneByOrganizationId(organizationId);

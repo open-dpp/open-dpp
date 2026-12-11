@@ -2,7 +2,13 @@ import type { NextFunction, Request, Response } from "express";
 import { writeFileSync } from "node:fs";
 import process, { exit } from "node:process";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { ConsoleLogger, Logger, RequestMethod, VersioningType } from "@nestjs/common";
+import {
+  ConsoleLogger,
+  Logger,
+  RequestMethod,
+  StandardSchemaValidationPipe,
+  VersioningType,
+} from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { EnvService } from "@open-dpp/env";
 import {
@@ -146,6 +152,9 @@ async function bootstrap() {
     new ForbiddenExceptionFilter(),
     new ConflictErrorFilter(),
   );
+  // Validates every `@Body`, `@Query` and `@Param` that carries a `{ schema }` and hands the
+  // handler the schema's output. A spec that boots its own app has to register it as well.
+  app.useGlobalPipes(new StandardSchemaValidationPipe());
   applyBodySizeHandler(app);
   app.use("/media/upload-dpp-file/:upi", bodyParser.urlencoded({ limit: "50mb", extended: true }));
 

@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ import {
 } from "@open-dpp/exception";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../../test/utils.for.test";
 import { generateMongoConfig } from "../../../database/config";
 import { EmailService } from "../../../email/email.service";
 import { AuthModule } from "../../auth/auth.module";
@@ -84,6 +85,7 @@ describe("OrganizationsController", () => {
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
   });
 
@@ -174,6 +176,7 @@ describe("OrganizationsController", () => {
       .send({ name });
 
     expect(response.status).toEqual(400);
+    expect(response.body).toEqual(schemaValidationError([expect.stringMatching(/^name: /)]));
   });
 
   it("creates an organization for a user with an unverified email while none is required", async () => {

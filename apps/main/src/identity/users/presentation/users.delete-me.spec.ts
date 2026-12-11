@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { INestApplication } from "@nestjs/common";
-import { Logger } from "@nestjs/common";
+import { Logger, StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getConnectionToken, getModelToken, MongooseModule } from "@nestjs/mongoose";
@@ -19,6 +19,7 @@ import { ObjectId } from "mongodb";
 import type { Connection, Model } from "mongoose";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../../test/utils.for.test";
 import { generateMongoConfig } from "../../../database/config";
 import { TransactionService } from "../../../database/transaction.service";
 import { EmailService } from "../../../email/email.service";
@@ -103,6 +104,7 @@ describe("DELETE /users/me", () => {
     betterAuthHelper.init(moduleRef.get(UsersService), auth);
 
     app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     app.useGlobalFilters(
       new NotFoundInDatabaseExceptionFilter(),
       new NotFoundExceptionFilter(),
@@ -749,5 +751,6 @@ describe("DELETE /users/me", () => {
     const response = await deleteMe(cookie, "");
 
     expect(response.status).toBe(400);
+    expect(response.body).toEqual(schemaValidationError());
   });
 });

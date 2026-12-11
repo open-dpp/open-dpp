@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Mock, afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -16,6 +16,7 @@ import {
 import type { Auth } from "better-auth";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../../test/utils.for.test";
 import { generateMongoConfig } from "../../../database/config";
 import { BaseEmailTypes } from "../../../email/domain/base-email";
 import { EmailService } from "../../../email/email.service";
@@ -87,6 +88,7 @@ describe("UsersController", () => {
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
   });
 
@@ -747,6 +749,7 @@ describe("UsersController", () => {
         .send({ newEmail: "not-an-email", currentPassword: TEST_PASSWORD });
 
       expect(response.status).toBe(400);
+      expect(response.body).toEqual(schemaValidationError([expect.stringMatching(/^newEmail: /)]));
     });
 
     it("rejects a request to change to the user's current email", async () => {

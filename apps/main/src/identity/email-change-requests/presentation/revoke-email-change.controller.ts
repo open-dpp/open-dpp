@@ -1,6 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Logger, Post, Query } from "@nestjs/common";
 import { EnvService } from "@open-dpp/env";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { z } from "zod";
 import { AllowAnonymous } from "../../auth/presentation/decorators/allow-anonymous.decorator";
 import { EmailChangeRequestsService } from "../application/services/email-change-requests.service";
@@ -34,7 +33,7 @@ export class RevokeEmailChangeController {
   @HttpCode(HttpStatus.OK)
   @AllowAnonymous()
   async revoke(
-    @Body(new ZodValidationPipe(RevokeEmailChangeBodySchema)) body: RevokeEmailChangeBody,
+    @Body({ schema: RevokeEmailChangeBodySchema }) body: RevokeEmailChangeBody,
   ): Promise<RevokeResult> {
     const token = body.token;
     if (!token) {

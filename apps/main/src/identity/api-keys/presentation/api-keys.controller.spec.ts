@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -14,6 +14,7 @@ import {
 import type { Auth } from "better-auth";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../../test/utils.for.test";
 import { generateMongoConfig } from "../../../database/config";
 import { EmailService } from "../../../email/email.service";
 import { AuthModule } from "../../auth/auth.module";
@@ -66,6 +67,7 @@ describe("ApiKeysController", () => {
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
   });
 
@@ -126,7 +128,11 @@ describe("ApiKeysController", () => {
 
       expect((await createKey(cookie, { name: "" })).status).toBe(400);
       expect((await createKey(cookie, {})).status).toBe(400);
-      expect((await createKey(cookie, { name: "k", expiresInDays: 7 })).status).toBe(400);
+      const unsupportedExpiry = await createKey(cookie, { name: "k", expiresInDays: 7 });
+      expect(unsupportedExpiry.status).toBe(400);
+      expect(unsupportedExpiry.body).toEqual(
+        schemaValidationError([expect.stringMatching(/^expiresInDays: /)]),
+      );
     });
 
     it("rejects a missing or null expiry", async () => {

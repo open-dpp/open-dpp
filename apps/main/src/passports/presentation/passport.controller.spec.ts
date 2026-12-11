@@ -5,6 +5,7 @@ import {
   buildEmptyExportPayload,
   buildRichExportPayload,
 } from "../../../test/export-payload.fixtures";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { AasModule } from "../../aas/aas.module";
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { Key } from "../../aas/domain/common/key";
@@ -300,6 +301,7 @@ describe("passportController", () => {
       .set("X-OPEN-DPP-ORGANIZATION-ID", org.id)
       .send();
     expect(invalid.status).toEqual(400);
+    expect(invalid.body).toEqual(schemaValidationError([expect.any(String)]));
   });
 
   it(`/GET Get passport by id`, async () => {
