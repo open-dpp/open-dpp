@@ -269,14 +269,14 @@ importers:
         specifier: ^0.20.3
         version: 0.20.3
       '@langchain/core':
-        specifier: ^1.5.2
-        version: 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+        specifier: ^1.5.3
+        version: 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
       '@langchain/langgraph':
         specifier: ^0.4.10
-        version: 0.4.10(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod-to-json-schema@3.25.2(zod@4.6.7))
+        version: 0.4.10(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod-to-json-schema@3.25.2(zod@4.6.7))
       '@langchain/mistralai':
         specifier: ^0.2.3
-        version: 0.2.3(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
+        version: 0.2.3(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))
       '@nestjs/axios':
         specifier: ^12.0.2
         version: 12.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(axios@1.21.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0))(rxjs@7.8.2)
@@ -360,7 +360,7 @@ importers:
         version: 2.3.1
       langchain:
         specifier: ^1.6.10
-        version: 1.6.10(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0)
+        version: 1.6.10(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0)
       load-esm:
         specifier: ^1.0.3
         version: 1.0.3
@@ -1911,8 +1911,8 @@ packages:
   '@kurkle/color@0.6.6':
     resolution: {integrity: sha512-Bd1NjGyoe27ExXRIBu13YymFP6k/wFxpUkX97Z3RlofLFV43nECB2G8vETZzcZzz2Ct2oRzwYElX65lxyi5UNg==}
 
-  '@langchain/core@1.5.2':
-    resolution: {integrity: sha512-qWVSMSnLu/7VQP0vqGCO+rj62LYONOZw1Yhy7pfN7WTOhyx827FSANvexFYQs64Cq8j2dQg8GiGHcBKpnrrB2w==}
+  '@langchain/core@1.5.4':
+    resolution: {integrity: sha512-q2uxvUAa0jI/P7keD2jD+3862D34hQJca4nSYT2/hlobNsp9aW3yGsqhYUCq8QjmbVN1bwrb89JZOsXOMNh7og==}
     engines: {node: '>=20'}
 
   '@langchain/langgraph-checkpoint@0.1.3':
@@ -10086,7 +10086,7 @@ snapshots:
 
   '@kurkle/color@0.6.6': {}
 
-  '@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)':
+  '@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)':
     dependencies:
       '@cfworker/json-schema': 4.1.6
       '@standard-schema/spec': 1.1.0
@@ -10102,37 +10102,37 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint@0.1.3(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))':
+  '@langchain/langgraph-checkpoint@0.1.3(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))':
     dependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
       uuid: 10.0.0
 
-  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))':
+  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))':
     dependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
 
-  '@langchain/langgraph-sdk@0.1.10(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))':
+  '@langchain/langgraph-sdk@0.1.10(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))':
     dependencies:
       '@types/json-schema': 7.0.15
       p-queue: 6.6.2
       p-retry: 4.6.2
       uuid: 9.0.1
     optionalDependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
 
-  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))':
+  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))':
     dependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
       '@langchain/protocol': 0.0.21
       '@types/json-schema': 7.0.15
       p-queue: 9.3.0
       p-retry: 7.1.1
 
-  '@langchain/langgraph@0.4.10(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod-to-json-schema@3.25.2(zod@4.6.7))':
+  '@langchain/langgraph@0.4.10(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod-to-json-schema@3.25.2(zod@4.6.7))':
     dependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
-      '@langchain/langgraph-checkpoint': 0.1.3(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
-      '@langchain/langgraph-sdk': 0.1.10(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/langgraph-checkpoint': 0.1.3(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@langchain/langgraph-sdk': 0.1.10(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))
       uuid: 10.0.0
       zod: 3.25.76
     optionalDependencies:
@@ -10141,11 +10141,11 @@ snapshots:
       - react
       - react-dom
 
-  '@langchain/langgraph@1.7.5(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod@4.6.7)':
+  '@langchain/langgraph@1.7.5(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod@4.6.7)':
     dependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
-      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
       zod: 4.6.7
@@ -10153,9 +10153,9 @@ snapshots:
       - react
       - react-dom
 
-  '@langchain/mistralai@0.2.3(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))':
+  '@langchain/mistralai@0.2.3(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))':
     dependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
       '@mistralai/mistralai': 1.15.1
       uuid: 10.0.0
     transitivePeerDependencies:
@@ -14355,11 +14355,11 @@ snapshots:
 
   kysely@0.29.2: {}
 
-  langchain@1.6.10(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0):
+  langchain@1.6.10(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0):
     dependencies:
-      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
-      '@langchain/langgraph': 1.7.5(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod@4.6.7)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@langchain/core': 1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/langgraph': 1.7.5(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))(zod@4.6.7)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.4(@opentelemetry/api@1.9.1)(ws@8.21.0))
       langsmith: 0.14.0(@opentelemetry/api@1.9.1)(ws@8.21.0)
       zod: 4.6.7
     transitivePeerDependencies:
