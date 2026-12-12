@@ -356,8 +356,8 @@ importers:
         specifier: ^27.4.0
         version: 27.4.0(@noble/hashes@2.2.0)(supports-color@7.2.0)
       jsonata:
-        specifier: ^2.3.1
-        version: 2.3.1
+        specifier: ^2.3.2
+        version: 2.3.3
       langchain:
         specifier: ^1.6.10
         version: 1.6.10(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))(@opentelemetry/api@1.9.1)(ws@8.21.0)
@@ -6131,8 +6131,8 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  jsonata@2.3.1:
-    resolution: {integrity: sha512-ge3YNxpyy8fxBoRXTLWB1NQ5xyYOYXSLZY/j0ujoTFgUG0CmvClSgQN7umB2IKaDv6LCO6WW47/4ytxxTP0I/A==}
+  jsonata@2.3.3:
+    resolution: {integrity: sha512-F7YHWbFEsv0ar9Azybz7H//PnFeLxlTSPaHymY+UkH1CrF/KxDDFMogQuuTPzdkrn9fku/NI9K0K6rk3gb0tVQ==}
     engines: {node: '>= 8'}
 
   jsonc-parser@3.3.1:
@@ -14300,7 +14300,7 @@ snapshots:
 
   json5@2.2.3: {}
 
-  jsonata@2.3.1: {}
+  jsonata@2.3.3: {}
 
   jsonc-parser@3.3.1: {}
 
