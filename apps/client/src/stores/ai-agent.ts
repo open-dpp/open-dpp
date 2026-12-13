@@ -71,12 +71,14 @@ export const useAiAgentStore = defineStore("socket", () => {
       socket.value.on("connect_error", (err) => {
         console.error("AI agent socket connect_error:", err.message);
       });
-      socket.value.on("limitError", (err) => {
+      socket.value.on("limitError", () => {
         messages.value.pop();
         messages.value.push({
           id: Date.now(),
           sender: Sender.Bot,
-          text: err.msg,
+          // The server sends its raw error here, which can name the Organization's token numbers
+          // or the AI provider's response. Neither is for the reader of a passport.
+          text: t("presentation.chatUnavailable"),
           status: MsgStatus.Error,
         });
         isLastMessagePendingFromBot.value = false;

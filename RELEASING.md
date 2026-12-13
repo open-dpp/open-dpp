@@ -4,7 +4,7 @@ This document describes how releases are created in the `open-dpp` monorepo.
 
 ## Overview
 
-Releases are managed with [Changesets](https://github.com/changesets/changesets). Every `@open-dpp/*` workspace package is version-locked via the `fixed` group in [`.changeset/config.json`](./.changeset/config.json), so all packages always share the same version number. [`@open-dpp/dto`](./packages/dto/package.json) and [`@open-dpp/api-client`](./packages/api-client/package.json) are published to npm. Every other workspace (apps and packages) is marked `private: true` and participates in the version bump only to keep internal `workspace:*` references consistent.
+Releases are managed with [Changesets](https://github.com/changesets/changesets). Every `@open-dpp/*` workspace package is version-locked via the `fixed` group in [`.changeset/config.json`](./.changeset/config.json), so all packages always share the same version number. [`@open-dpp/dto`](./packages/dto/package.json) and [`@open-dpp/api-client`](./packages/api-client/package.json) are published to npm. Every other workspace (apps and packages) is marked `private: true` and participates in the version bump only to keep internal `workspace:*` references consistent. Changesets 3 leaves private packages out of `changeset version` by default, so the config sets `privatePackages` to `{ "version": true, "tag": false }`: they are versioned, never tagged. [`.github/scripts/release-config.test.mjs`](./.github/scripts/release-config.test.mjs) runs `changeset version` against the workspace manifests in CI and fails if a package drops out of the lock-step bump.
 
 > **Publishing guardrail:** `.changeset/config.json` sets `"access": "restricted"` as the default for all packages. `@open-dpp/api-client` and `@open-dpp/dto` opt back in to public publishing via their own `publishConfig.access: "public"`. This means any _new_ scoped package added without an explicit `publishConfig` will fail to publish (on a free npm plan) instead of being silently published to the public registry — a safety net against accidentally shipping a package that forgot to set `"private": true`. If you add a new package that _should_ be public, set `publishConfig.access: "public"` in its `package.json` explicitly.
 
@@ -29,9 +29,7 @@ flowchart TD
     J --> K[pnpm build]
     K --> L[changeset publish]
     L --> M[Publish @open-dpp/api-client<br/>+ @open-dpp/dto to npm]
-    L --> N[Create local git tags<br/>@open-dpp/api-client@X.Y.Z<br/>@open-dpp/dto@X.Y.Z]
-    N --> O[changesets/action<br/>pushes tag to origin]
-    O --> P[Push repo-wide vX.Y.Z tag<br/>post-publish step]
+    M --> P[Push repo-wide vX.Y.Z tag<br/>post-publish step]
     P --> P2[Create vX.Y.Z GitHub release<br/>with combined changelog]
     P2 --> Q[Dispatch build.yml at tag ref<br/>post-publish step]
     Q --> R[build.yml publishes<br/>ghcr.io/open-dpp/open-dpp:X.Y.Z]
@@ -110,11 +108,11 @@ The [`Release`](./.github/workflows/release.yml) workflow runs on every push to 
 - **If there are pending `.changeset/*.md` files:** the workflow opens (or updates) a PR titled **"chore: version packages"**. That PR runs `pnpm version-packages` (i.e. `changeset version`), which:
   - Consumes the pending changeset files and deletes them.
   - Bumps every `@open-dpp/*` package to the next version in lock-step.
-  - Regenerates `CHANGELOG.md` for each package using [`.changeset/changelog.cjs`](./.changeset/changelog.cjs): the `@changesets/changelog-github` formatter, which links back to the PRs and contributors, minus its "Updated dependencies" entries. Those entries only restate that the `fixed` group moved every package to the same version.
+  - Regenerates `CHANGELOG.md` for each package using [`.changeset/changelog.mjs`](./.changeset/changelog.mjs): the `@changesets/changelog-github` formatter, which links back to the PRs and contributors, minus its "Updated dependencies" entries. Those entries only restate that the `fixed` group moved every package to the same version.
 - **If the current version has no `v<version>` tag yet** (the merged version PR): the workflow publishes. See [Cutting a release](#cutting-a-release-maintainer-flow).
 - **Otherwise:** the workflow is a no-op.
 
-The workflow publishes only while `@open-dpp/api-client`'s version has no repo-wide `v<version>` tag on `origin`. The `fixed` group moves every version together, and the publishing run pushes that tag (see [Docker images](#docker-images)). Every later push leaves the `publish` input of `changesets/action` empty, so `changeset publish` does not run. Otherwise a push that closely follows a release would fail: npm can report a new version as missing for a few minutes after publishing it, so `changeset publish` would try to publish it again and fail with `E409 Cannot publish over previously staged version`. Release runs are serialized, so the next run already sees the tag.
+The workflow publishes only while `@open-dpp/api-client`'s version has no repo-wide `v<version>` tag on `origin`. The `fixed` group moves every version together, and the publishing run pushes that tag (see [Docker images](#docker-images)). Every later push leaves the `publish-script` input of `changesets/action` empty, so `changeset publish` does not run. Otherwise a push that closely follows a release would fail: npm can report a new version as missing for a few minutes after publishing it, so `changeset publish` would try to publish it again and fail with `E409 Cannot publish over previously staged version`. Release runs are serialized, so the next run already sees the tag.
 
 A publish that fails (for example during an npm outage) pushes no tag, so the next push to `main` retries it. So does a version PR merge whose Release run was cancelled while it waited behind another run (GitHub keeps only one pending run per concurrency group). To retry without waiting for a push, re-run the failed Release run.
 
@@ -141,8 +139,7 @@ sequenceDiagram
     CS->>WF: Run pnpm release
     WF->>WF: pnpm build
     WF->>NPM: changeset publish<br/>(@open-dpp/api-client + @open-dpp/dto)
-    WF->>WF: Create local tags<br/>@open-dpp/api-client@X.Y.Z<br/>@open-dpp/dto@X.Y.Z
-    CS->>GH: Push new tag to origin
+    WF->>WF: Create local tags<br/>@open-dpp/api-client@X.Y.Z<br/>@open-dpp/dto@X.Y.Z<br/>(not pushed)
     WF->>GH: Push repo-wide vX.Y.Z tag<br/>(post-publish step)
     WF->>GH: Create vX.Y.Z GitHub release<br/>(combined changelog)
     WF->>GH: Dispatch build.yml at vX.Y.Z ref<br/>(post-publish step)
@@ -161,17 +158,16 @@ sequenceDiagram
    ```bash
    pnpm build && changeset publish
    ```
-   `changeset publish` publishes `@open-dpp/api-client` and `@open-dpp/dto` to npm (using the `publishConfig.access: "public"` from each package's `package.json`) and creates local git tags `@open-dpp/api-client@<version>` and `@open-dpp/dto@<version>`. All private packages are skipped automatically. `changesets/action` then pushes the new tags to `origin` as part of its post-publish step (no manual `git push --tags` needed in CI).
+   `changeset publish` publishes `@open-dpp/api-client` and `@open-dpp/dto` to npm (using the `publishConfig.access: "public"` from each package's `package.json`) and creates local git tags `@open-dpp/api-client@<version>` and `@open-dpp/dto@<version>`. All private packages are skipped automatically. The per-package tags stay on the runner: `changesets/action` runs with `push-git-tags: false`, and only the repo-wide `v<version>` tag is pushed (see [Docker images](#docker-images)).
 5. Verify the release:
-   - New per-package tags `@open-dpp/api-client@<version>` and `@open-dpp/dto@<version>` appear on [GitHub](https://github.com/open-dpp/open-dpp/tags). Changesets creates these.
-   - A new repo-wide `v<version>` tag also appears — see [Docker images](#docker-images) below.
+   - A new repo-wide `v<version>` tag appears on [GitHub](https://github.com/open-dpp/open-dpp/tags) — see [Docker images](#docker-images) below.
    - A single [GitHub release](https://github.com/open-dpp/open-dpp/releases) `v<version>` appears — see [GitHub release](#github-release) below.
    - The new version appears on [npmjs.com/package/@open-dpp/api-client](https://www.npmjs.com/package/@open-dpp/api-client) and [npmjs.com/package/@open-dpp/dto](https://www.npmjs.com/package/@open-dpp/dto).
    - A new Docker image is published to [`ghcr.io/open-dpp/open-dpp:<version>`](https://github.com/open-dpp/open-dpp/pkgs/container/open-dpp).
 
 ## GitHub release
 
-Each version gets one GitHub release named `v<version>`, not one per published package. `changesets/action` runs with `createGithubReleases: false`, and a post-publish step in `release.yml` creates the release from the output of [`scripts/release-notes.mjs`](./scripts/release-notes.mjs). The script collects the `## <version>` section from every workspace `CHANGELOG.md` (all of `apps/`, `packages/` and `docs/`, except packages in the changeset `ignore` list), merges them under Major / Minor / Patch, and lists a changeset that targeted several packages only once. Notes from private packages such as `@open-dpp/main` and `@open-dpp/client` are included.
+Each version gets one GitHub release named `v<version>`, not one per published package. `changesets/action` runs with `create-github-releases: false` and `push-git-tags: false`, and a post-publish step in `release.yml` creates the release from the output of [`scripts/release-notes.mjs`](./scripts/release-notes.mjs). The script collects the `## <version>` section from every workspace `CHANGELOG.md` (all of `apps/`, `packages/` and `docs/`, except packages in the changeset `ignore` list), merges them under Major / Minor / Patch, and lists a changeset that targeted several packages only once. Notes from private packages such as `@open-dpp/main` and `@open-dpp/client` are included.
 
 To preview the notes for a version locally:
 
@@ -191,7 +187,7 @@ The npm release flow and the Docker build flow ([`build.yml`](./.github/workflow
 
 To give each Changesets release a corresponding version-tagged Docker image (e.g. `:0.2.0`), `release.yml` has two post-publish steps that:
 
-1. Read the released version from `changesets/action`'s `publishedPackages` output and push a repo-wide `v<version>` git tag (e.g. `v0.2.0`).
+1. Read the released version from `changesets/action`'s `published-packages` output and push a repo-wide `v<version>` git tag (e.g. `v0.2.0`).
 2. Dispatch `build.yml` via `gh workflow run build.yml --ref v<version>`. This triggers a second `build.yml` run with `github.ref = refs/tags/v<version>`, so `docker/metadata-action` picks up the ref via `type=semver,pattern={{version}}` and publishes the image as `ghcr.io/open-dpp/open-dpp:<version>`. The image is built from exactly the same commit as `:latest`, so `:latest` and `:<version>` always point at the same digest at release time.
 
 > **Why the explicit dispatch?** The tag push alone would not trigger `build.yml`. Pushes made by `GITHUB_TOKEN` (including the `git push origin v<version>` in the post-publish step) are, by design, prevented from triggering other workflow runs. Dispatching `build.yml` via the GitHub API (`gh workflow run`) bypasses that restriction. The `tags: ["v*"]` filter on `build.yml` is still honored for **manual / local** tag pushes (see escape hatch below), which are made with a human token rather than `GITHUB_TOKEN`.
@@ -200,8 +196,6 @@ To give each Changesets release a corresponding version-tagged Docker image (e.g
 
 | Tag                                 | Created by                                   | Purpose                                                                                                               |
 | ----------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `@open-dpp/api-client@<version>`    | `changeset publish`                          | Per-package git tag for the published npm package.                                                                    |
-| `@open-dpp/dto@<version>`           | `changeset publish`                          | Per-package git tag for the published npm package.                                                                    |
 | `v<version>`                        | `release.yml` post-publish step              | Repo-wide git reference for the release; carries the GitHub release and is the ref of the dispatched `build.yml` run. |
 | Docker `:<version>`                 | `build.yml` (dispatched at `v<version>` ref) | Pinnable Docker image for the release.                                                                                |
 | Docker `:latest`, `:main`, `:sha-*` | `build.yml` (every push to main)             | Rolling tags; unchanged by this flow.                                                                                 |

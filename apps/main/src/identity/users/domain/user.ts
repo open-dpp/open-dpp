@@ -164,3 +164,6 @@ export class User {
     );
   }
 }
+
+/** What the modules that store rows about a User find those rows by: their id and their email. */
+export type UserIdentity = Pick<User, "id" | "email">;

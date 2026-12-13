@@ -196,12 +196,17 @@ export class PermalinkRepository implements OnApplicationBootstrap {
     }
   }
 
-  async findOne(id: string): Promise<Permalink | undefined> {
-    return await findOne(id, this.permalinkDoc, this.fromPlainWithMigration.bind(this));
+  async findOne(id: string, options?: DbSessionOptions): Promise<Permalink | undefined> {
+    return await findOne(id, this.permalinkDoc, this.fromPlainWithMigration.bind(this), options);
   }
 
-  async findOneOrFail(id: string): Promise<Permalink> {
-    return await findOneOrFail(id, this.permalinkDoc, this.fromPlainWithMigration.bind(this));
+  async findOneOrFail(id: string, options?: DbSessionOptions): Promise<Permalink> {
+    return await findOneOrFail(
+      id,
+      this.permalinkDoc,
+      this.fromPlainWithMigration.bind(this),
+      options,
+    );
   }
 
   async findBySlug(slug: string, options?: DbSessionOptions): Promise<Permalink | undefined> {

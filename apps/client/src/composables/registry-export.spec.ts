@@ -82,11 +82,9 @@ describe("useRegistryExport", () => {
     );
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:zip");
     expect(exporting.value).toBe(false);
-    expect(mocks.addSuccessNotification).toHaveBeenCalledWith(
-      "passports.registryExport.success",
-      undefined,
-      expect.any(Number),
-    );
+    expect(mocks.addSuccessNotification).toHaveBeenCalledWith("passports.registryExport.success", {
+      duration: 10000,
+    });
     expect(mocks.logErrorWithNotification).not.toHaveBeenCalled();
   });
 

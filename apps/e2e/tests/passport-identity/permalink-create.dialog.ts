@@ -3,9 +3,11 @@ import { pickSelectOption } from "../helpers/passport";
 
 export class PermalinkCreateDialog {
   readonly submitButton: Locator;
+  readonly officialCheckbox: Locator;
 
   constructor(private readonly page: Page) {
     this.submitButton = page.getByTestId("permalink-create-submit");
+    this.officialCheckbox = page.getByTestId("permalink-create-official").getByRole("checkbox");
   }
 
   /** Picks the product identifier whose label contains this GTIN. */

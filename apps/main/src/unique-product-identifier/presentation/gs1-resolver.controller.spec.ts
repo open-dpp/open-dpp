@@ -12,6 +12,7 @@ import { createAasTestContext } from "../../aas/presentation/aas.test.context";
 import { Branding } from "../../branding/domain/branding";
 import { BrandingRepository } from "../../branding/infrastructure/branding.repository";
 import { BrandingDoc, BrandingSchema } from "../../branding/infrastructure/branding.schema";
+import { DatabaseModule } from "../../database/database.module";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -51,6 +52,7 @@ describe("Gs1ResolverController", () => {
     "/01",
     {
       imports: [
+        DatabaseModule,
         UniqueProductIdentifierModule,
         PermalinkModule,
         PresentationConfigurationsModule,

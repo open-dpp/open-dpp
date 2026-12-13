@@ -49,6 +49,17 @@ describe("traceabilityEventsService", () => {
     await dppEventModel.deleteMany({});
   });
 
+  function eventOf(userId: string, ip: string | null) {
+    return TraceabilityEventWrapper.create({
+      userId,
+      ip,
+      itemId: randomUUID(),
+      organizationId: randomUUID(),
+      type: TraceabilityEventType.OPENEPCIS,
+      data: { type: TraceabilityEventType.OPENEPCIS },
+    });
+  }
+
   it("should be defined", () => {
     expect(service).toBeDefined();
   });
@@ -259,6 +270,59 @@ describe("traceabilityEventsService", () => {
         expect(savedDoc.geolocation).toEqual(geolocation);
         expect(savedDoc.type).toBe(type);
       }
+    });
+  });
+
+  describe("findWithIpByUserId", () => {
+    it("finds the events of the user that still carry an ip, ordered by id", async () => {
+      const userId = randomUUID();
+      const first = await service.create(eventOf(userId, "203.0.113.7"));
+      const second = await service.create(eventOf(userId, "203.0.113.8"));
+      await service.create(eventOf(userId, null));
+      await service.create(eventOf(randomUUID(), "203.0.113.9"));
+
+      const found = await service.findWithIpByUserId(userId, { limit: 10 });
+
+      expect(found.map((event) => event.id)).toEqual([first.id, second.id].sort());
+      expect(found[0]).toBeInstanceOf(TraceabilityEventWrapper);
+      expect(found.map((event) => event.userId)).toEqual([userId, userId]);
+    });
+
+    it("loads at most the limit and continues after the event it is given", async () => {
+      const userId = randomUUID();
+      const stored = await Promise.all(
+        ["203.0.113.1", "203.0.113.2", "203.0.113.3"].map((ip) =>
+          service.create(eventOf(userId, ip)),
+        ),
+      );
+      const ids = stored.map((event) => event.id).sort();
+
+      const firstPage = await service.findWithIpByUserId(userId, { limit: 2 });
+      const secondPage = await service.findWithIpByUserId(userId, { limit: 2, afterId: ids[1] });
+
+      expect(firstPage.map((event) => event.id)).toEqual(ids.slice(0, 2));
+      expect(secondPage.map((event) => event.id)).toEqual(ids.slice(2));
+    });
+  });
+
+  describe("updateAll", () => {
+    it("persists every event as it is now and changes nothing else of the stored event", async () => {
+      const userId = randomUUID();
+      const changed = await service.create(eventOf(userId, "203.0.113.7"));
+      const untouched = await service.create(eventOf(userId, "203.0.113.8"));
+      const before = await dppEventModel.findById(changed.id).lean();
+
+      await service.updateAll([changed.withoutIp()]);
+
+      // not even updatedAt: the event carries its own
+      expect(await dppEventModel.findById(changed.id).lean()).toEqual({ ...before, ip: null });
+      expect(await dppEventModel.findById(untouched.id).lean()).toEqual(
+        expect.objectContaining({ ip: "203.0.113.8" }),
+      );
+    });
+
+    it("writes nothing without events", async () => {
+      await expect(service.updateAll([])).resolves.toBeUndefined();
     });
   });
 

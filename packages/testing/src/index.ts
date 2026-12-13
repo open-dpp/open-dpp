@@ -10,6 +10,7 @@ export * from "./fixtures/permalinks/permalinks.factory";
 export * from "./fixtures/permalinks/permalink-public.factory";
 export * from "./fixtures/templates/templates.factory";
 export * from "./fixtures/organizations/invitations.factory";
+export * from "./fixtures/users/users.factory";
 export * from "./fixtures/activity-history/activity.factory";
 export * from "./fixtures/unique-product-identifier/unique-product-identifier.factory";
 export * from "./fixtures/unique-product-identifier/unique-product-identifier-create-request.factory";

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type {
-  PagingParamsDto,
+  DigitalProductDocumentStatusDtoType,
   PermalinkPublicDto,
   PresentationConfigurationDto,
 } from "@open-dpp/dto";
@@ -17,9 +17,10 @@ import { useRoute, useRouter } from "vue-router";
 import PermalinkCreateDialog from "../../components/permalinks/PermalinkCreateDialog.vue";
 import PermalinkEditDialog from "../../components/permalinks/PermalinkEditDialog.vue";
 import DataCarrier from "../../components/permalinks/DataCarrier.vue";
-import TablePagination from "../../components/pagination/TablePagination.vue";
 import { useDigitalProductDocument } from "../../composables/digital-product-document";
-import { usePagination } from "../../composables/pagination";
+import { useOfficialPermalink } from "../../composables/official-permalink";
+import { usePassportPermalinks } from "../../composables/passport-permalinks";
+import { usePermalinkDeleteRules } from "../../composables/permalink-delete-rules";
 import { useUniqueProductIdentifiers } from "../../composables/unique-product-identifiers";
 import apiClient from "../../lib/api-client";
 import { DigitalProductDocumentType } from "../../lib/digital-product-document";
@@ -39,8 +40,6 @@ const { fetchById: fetchPassportById } = useDigitalProductDocument(
 
 const passportId = computed(() => String(route.params.passportId));
 
-const permalinks = ref<PermalinkPublicDto[]>([]);
-const loading = ref(false);
 const createDialogVisible = ref(false);
 
 const preselectedUpiId = ref(
@@ -56,33 +55,8 @@ function changeQueryParams(newQuery: Record<string, string | undefined>) {
   });
 }
 
-async function fetchCallback(pagingParams: PagingParamsDto) {
-  loading.value = true;
-  try {
-    const response = await apiClient.dpp.passports.getPermalinks(passportId.value, pagingParams);
-    const items = (response.data?.result ?? []) as PermalinkPublicDto[];
-    const cursor = response.data?.paging_metadata?.cursor ?? null;
-    permalinks.value = items;
-    return { paging_metadata: { cursor }, result: items };
-  } finally {
-    loading.value = false;
-  }
-}
-
-const {
-  hasPrevious,
-  hasNext,
-  currentPage,
-  previousPage,
-  resetCursor,
-  nextPage,
-  reloadCurrentPage,
-} = usePagination({
-  initialCursor: route.query.cursor ? String(route.query.cursor) : undefined,
-  limit: 10,
-  fetchCallback,
-  changeQueryParams,
-});
+const { permalinks, loading, loadPermalinks } = usePassportPermalinks(passportId);
+const { isLastPermalink, deleteMessage } = usePermalinkDeleteRules(permalinks);
 
 const editDialogVisible = ref(false);
 const selectedPermalink = ref<PermalinkPublicDto | null>(null);
@@ -90,21 +64,29 @@ const selectedPermalink = ref<PermalinkPublicDto | null>(null);
 const qrDialogVisible = ref(false);
 const qrPermalink = ref<PermalinkPublicDto | null>(null);
 
-const passportIsPublished = ref(false);
+const passportStatus = ref<DigitalProductDocumentStatusDtoType>();
+const passportIsPublished = computed(
+  () => passportStatus.value === DigitalProductDocumentStatusDto.Published,
+);
+const passportIsDraft = computed(
+  () => passportStatus.value === DigitalProductDocumentStatusDto.Draft,
+);
 
 async function loadPassportStatus() {
   const passport = await fetchPassportById(passportId.value);
-  passportIsPublished.value =
-    passport?.lastStatusChange.currentStatus === DigitalProductDocumentStatusDto.Published;
+  passportStatus.value = passport?.lastStatusChange.currentStatus;
 }
 
-const { upis, fetchUniqueProductIdentifiers } = useUniqueProductIdentifiers();
+const { canMakeOfficial, makeOfficial } = useOfficialPermalink({
+  isDraft: passportIsDraft,
+  onChanged: loadPermalinks,
+});
 
-const UPI_PICKER_LIMIT = 1000;
+const { upis, loadUniqueProductIdentifiers } = useUniqueProductIdentifiers(passportId);
 
 async function loadUpis() {
   try {
-    await fetchUniqueProductIdentifiers(passportId.value, { limit: UPI_PICKER_LIMIT });
+    await loadUniqueProductIdentifiers();
   } catch (e) {
     errorHandlingStore.logErrorWithNotification(t("permalink.create.loadFailed"), e);
   }
@@ -136,7 +118,7 @@ async function openCreateDialog() {
 
 async function onPermalinkCreated(_permalink: PermalinkPublicDto) {
   createDialogVisible.value = false;
-  await Promise.all([reloadCurrentPage(), loadUpis()]);
+  await Promise.all([loadPermalinks(), loadUpis()]);
 }
 
 function openEditDialog(permalink: PermalinkPublicDto) {
@@ -146,7 +128,7 @@ function openEditDialog(permalink: PermalinkPublicDto) {
 
 async function onPermalinkUpdated(_permalink: PermalinkPublicDto) {
   editDialogVisible.value = false;
-  await reloadCurrentPage();
+  await loadPermalinks();
 }
 
 function openQrDialog(permalink: PermalinkPublicDto) {
@@ -155,19 +137,12 @@ function openQrDialog(permalink: PermalinkPublicDto) {
 }
 
 function canDelete(permalink: PermalinkPublicDto): boolean {
-  return permalink.publishedUrl == null;
-}
-
-function deleteTooltip(permalink: PermalinkPublicDto): string {
-  if (permalink.publishedUrl != null) {
-    return t("permalink.list.deletePublishedTooltip");
-  }
-  return t("permalink.list.delete");
+  return permalink.publishedUrl == null && !isLastPermalink(permalink);
 }
 
 async function onDelete(permalink: PermalinkPublicDto) {
   confirm.require({
-    message: t("permalink.list.deleteConfirmMessage"),
+    message: deleteMessage(permalink, t("permalink.list.deleteConfirmMessage")),
     header: t("permalink.list.deleteConfirmHeader"),
     icon: "pi pi-info-circle",
     rejectLabel: t("common.cancel"),
@@ -177,7 +152,7 @@ async function onDelete(permalink: PermalinkPublicDto) {
       try {
         await apiClient.dpp.permalinks.delete(permalink.id);
         notificationStore.addSuccessNotification(t("permalink.list.deleteSuccess"));
-        await reloadCurrentPage();
+        await loadPermalinks();
       } catch (e) {
         errorHandlingStore.logErrorWithNotification(t("permalink.list.deleteError"), e);
       }
@@ -193,7 +168,7 @@ function kindLabel(kind: string): string {
 }
 
 onMounted(async () => {
-  await Promise.all([loadPassportStatus().catch(() => undefined), nextPage()]);
+  await Promise.all([loadPassportStatus().catch(() => undefined), loadPermalinks()]);
   if (preselectedUpiId.value) {
     await openCreateDialog();
     changeQueryParams({ createForUpi: undefined });
@@ -218,7 +193,7 @@ onMounted(async () => {
       data-testid="permalink-data-table"
       paginator
       :rows="10"
-      :rows-per-page-options="[10]"
+      :always-show-paginator="false"
     >
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -237,6 +212,13 @@ onMounted(async () => {
             <span :data-testid="`permalink-kind-${data.id}`">
               {{ kindLabel(data.kind) }}
             </span>
+            <Tag
+              v-if="data.isOfficial"
+              severity="success"
+              :value="t('permalink.list.official')"
+              :title="t('permalink.list.officialTooltip')"
+              :data-testid="`permalink-official-badge-${data.id}`"
+            />
           </div>
         </template>
       </Column>
@@ -258,6 +240,16 @@ onMounted(async () => {
         <template #body="{ data }">
           <div class="flex gap-1">
             <Button
+              v-if="canMakeOfficial(data)"
+              icon="pi pi-star"
+              severity="secondary"
+              :aria-label="t('permalink.list.makeOfficial')"
+              :title="t('permalink.list.makeOfficial')"
+              :data-testid="`permalink-make-official-btn-${data.id}`"
+              @click="makeOfficial(data)"
+            />
+
+            <Button
               icon="pi pi-qrcode"
               severity="info"
               :aria-label="t('common.qrCode')"
@@ -276,28 +268,17 @@ onMounted(async () => {
             />
 
             <Button
+              v-if="canDelete(data)"
               icon="pi pi-trash"
               severity="danger"
               :aria-label="t('permalink.list.delete')"
+              :title="t('permalink.list.delete')"
               :data-testid="`permalink-delete-btn-${data.id}`"
-              :disabled="!canDelete(data)"
-              :title="deleteTooltip(data)"
               @click="onDelete(data)"
             />
           </div>
         </template>
       </Column>
-
-      <template #paginatorcontainer>
-        <TablePagination
-          :current-page="currentPage"
-          :has-previous="hasPrevious"
-          :has-next="hasNext"
-          @reset-cursor="resetCursor"
-          @previous-page="previousPage"
-          @next-page="nextPage"
-        />
-      </template>
     </DataTable>
 
     <PermalinkCreateDialog
@@ -306,6 +287,8 @@ onMounted(async () => {
       :upis="linkableUpis"
       :configs="configs"
       :preselected-upi-id="preselectedUpiId"
+      :is-draft="passportIsDraft"
+      :is-first-permalink="permalinks.length === 0"
       @created="onPermalinkCreated"
     />
 

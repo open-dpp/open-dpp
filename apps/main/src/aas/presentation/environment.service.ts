@@ -1394,7 +1394,10 @@ export class EnvironmentService {
     });
   }
 
-  async copyEnvironment(environment: Environment): Promise<Environment> {
+  async copyEnvironment(
+    environment: Environment,
+    options?: { displayNameSuffix?: string },
+  ): Promise<Environment> {
     const submodelsCopy: Submodel[] = [];
     for (const submodelId of environment.submodels) {
       const submodel = await this.findSubmodelByIdOrFail(environment, submodelId);
@@ -1403,7 +1406,10 @@ export class EnvironmentService {
         submodelsCopy.push(copy.value);
       }
     }
-    const aasCopy = (await this.getFirstAssetAdministrationShell(environment)).copy(submodelsCopy);
+    const aasCopy = (await this.getFirstAssetAdministrationShell(environment)).copy(
+      submodelsCopy,
+      options?.displayNameSuffix,
+    );
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {

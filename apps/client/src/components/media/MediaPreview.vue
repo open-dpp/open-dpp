@@ -55,8 +55,14 @@ watch(
 
 <template>
   <div
-    class="relative flex h-full min-h-[160px] w-full items-center justify-center overflow-hidden rounded border border-gray-200 bg-gray-50"
+    class="relative flex min-h-[160px] w-full items-center justify-center overflow-hidden rounded border border-gray-200 bg-gray-50"
+    data-testid="media-preview"
   >
+    <!--
+      The box has no height class of its own: the caller passes one (`h-48`, `h-full`, ...). A
+      second height utility here would compete with it, and the order of the stylesheet would
+      decide which one wins.
+    -->
     <div v-if="loading" class="mx-auto my-auto">
       <RingLoader />
     </div>

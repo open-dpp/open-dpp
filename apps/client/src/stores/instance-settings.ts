@@ -9,6 +9,18 @@ import { useUserStore } from "./user";
 
 const ORGANIZATION_ID_PLACEHOLDER = "{organizationId}";
 
+/** What the instance lets the signed-in user do about creating an organization. */
+export const OrganizationCreationAccess = {
+  ALLOWED: "allowed",
+  /** Open to the user as soon as their email address is verified. */
+  NEEDS_VERIFIED_EMAIL: "needs-verified-email",
+  /** Closed to everybody but admins. */
+  DISABLED: "disabled",
+} as const;
+
+export type OrganizationCreationAccessType =
+  (typeof OrganizationCreationAccess)[keyof typeof OrganizationCreationAccess];
+
 export interface FetchPublicSettingsOptions {
   errorMessage?: string;
 }
@@ -57,11 +69,22 @@ export const useInstanceSettingsStore = defineStore("instance-settings", () => {
    */
   const signupEnabled = computed(() => settings.value?.signupEnabled ?? loadFailed.value);
 
-  const canCreateOrganization = computed(
-    () =>
-      (settings.value?.organizationCreationEnabled ?? false) ||
-      userStore.user.role === UserRoleDto.ADMIN,
-  );
+  /**
+   * Admins may always create organizations. Everybody else needs the instance to allow it and,
+   * where the instance asks for it, a verified email address; the server enforces both.
+   */
+  const organizationCreationAccess = computed<OrganizationCreationAccessType>(() => {
+    if (userStore.user.role === UserRoleDto.ADMIN) {
+      return OrganizationCreationAccess.ALLOWED;
+    }
+    if (!settings.value?.organizationCreationEnabled) {
+      return OrganizationCreationAccess.DISABLED;
+    }
+    if (settings.value.organizationCreationRequiresVerifiedEmail && !userStore.me?.emailVerified) {
+      return OrganizationCreationAccess.NEEDS_VERIFIED_EMAIL;
+    }
+    return OrganizationCreationAccess.ALLOWED;
+  });
 
   const usageManagementUrl = computed(() => {
     const url = settings.value?.usageManagementUrl;
@@ -86,7 +109,7 @@ export const useInstanceSettingsStore = defineStore("instance-settings", () => {
   return {
     settings,
     signupEnabled,
-    canCreateOrganization,
+    organizationCreationAccess,
     usageManagementUrl,
     legalLinks,
     consentRequired,

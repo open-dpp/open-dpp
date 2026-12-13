@@ -16,6 +16,7 @@ import {
   PresentationConfigurationDoc,
   PresentationConfigurationSchema,
 } from "../../presentation-configurations/infrastructure/presentation-configuration.schema";
+import { PassportPermalinks } from "../domain/passport-permalinks";
 import { Permalink } from "../domain/permalink";
 import { PermalinkRepository } from "./permalink.repository";
 import { PermalinkDoc, PermalinkSchema } from "./permalink.schema";
@@ -160,6 +161,76 @@ describe("PermalinkRepository", () => {
 
       expect(saved.organizationId).toBe(organizationId);
       expect((await repository.findOneOrFail(frozen.id)).organizationId).toBe(organizationId);
+    });
+  });
+
+  describe("official flag", () => {
+    const url = "https://passports.example.com/p/widget";
+
+    function permalinkCollection() {
+      return module.get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name)).collection;
+    }
+
+    async function saveOfficial(passportId: string) {
+      return await repository.save(Permalink.create({ passportId }).withOfficial());
+    }
+
+    it("persists the flag of a new permalink", async () => {
+      const saved = await saveOfficial(randomUUID());
+
+      expect(saved.isOfficial).toBe(true);
+      expect((await repository.findOneOrFail(saved.id)).isOfficial).toBe(true);
+    });
+
+    it("persists the flag of a new permalink that is saved frozen", async () => {
+      const permalink = Permalink.create({ passportId: randomUUID() })
+        .withOfficial()
+        .withPublishedUrl(url);
+
+      await repository.save(permalink);
+
+      expect((await repository.findOneOrFail(permalink.id)).isOfficial).toBe(true);
+    });
+
+    it("reads a document without the field as not official", async () => {
+      const permalink = await repository.save(Permalink.create({ passportId: randomUUID() }));
+      await permalinkCollection().updateOne(
+        { _id: permalink.id as any },
+        { $unset: { isOfficial: "" } },
+      );
+
+      expect((await repository.findOneOrFail(permalink.id)).isOfficial).toBe(false);
+    });
+
+    it("rejects a second official permalink for the same passport", async () => {
+      const passportId = randomUUID();
+      await saveOfficial(passportId);
+
+      await expect(saveOfficial(passportId)).rejects.toThrow(/duplicate key/i);
+    });
+
+    it("allows one official permalink per passport", async () => {
+      await saveOfficial(randomUUID());
+
+      await expect(saveOfficial(randomUUID())).resolves.toBeDefined();
+    });
+
+    it("moves the flag by saving the domain changes in order", async () => {
+      const passportId = randomUUID();
+      const first = await saveOfficial(passportId);
+      const second = await repository.save(Permalink.create({ passportId }));
+      const changes = PassportPermalinks.create(passportId, true, [first, second]).makeOfficial(
+        second.id,
+      );
+
+      await connection.transaction(async (session) => {
+        for (const permalink of changes) {
+          await repository.save(permalink, { session });
+        }
+      });
+
+      expect((await repository.findOneOrFail(first.id)).isOfficial).toBe(false);
+      expect((await repository.findOneOrFail(second.id)).isOfficial).toBe(true);
     });
   });
 

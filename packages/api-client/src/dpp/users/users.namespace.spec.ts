@@ -46,3 +46,11 @@ describe("UsersNamespace api keys", () => {
     expect(axios.delete).toHaveBeenCalledWith("/users/me/api-keys/key-1");
   });
 });
+
+describe("UsersNamespace deletion of the signed-in User", () => {
+  it("deleteMe() calls DELETE /users/me with the password in the body", async () => {
+    const { ns, axios } = makeNamespace();
+    await ns.deleteMe({ password: "secret" });
+    expect(axios.delete).toHaveBeenCalledWith("/users/me", { data: { password: "secret" } });
+  });
+});

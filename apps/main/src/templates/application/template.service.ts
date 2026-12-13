@@ -5,6 +5,7 @@ import { EnvironmentService, UserContext } from "../../aas/presentation/environm
 import { BulkImportConfigService } from "../../bulk-import/application/services/bulk-import-config.service";
 import { TransactionService } from "../../database/transaction.service";
 import { PresentationConfigurationRepository } from "../../presentation-configurations/infrastructure/presentation-configuration.repository";
+import { PresentationConfiguration } from "../../presentation-configurations/domain/presentation-configuration";
 import { Template } from "../domain/template";
 import { TemplateRepository } from "../infrastructure/template.repository";
 import {
@@ -16,6 +17,8 @@ import { ActivityRepository } from "../../activity-history/infrastructure/activi
 import { handleDppStatusChangeRequest } from "../../digital-product-document/domain/digital-product-document-status";
 import { DigitalProductDocumentStatusChangedActivity } from "../../activity-history/domain/activities/digital-product-document-status-changed.activity";
 import { PresentationConfigurationService } from "../../presentation-configurations/application/services/presentation-configuration.service";
+
+const COPY_SUFFIX = " (Copy)";
 
 @Injectable()
 export class TemplateService {
@@ -65,6 +68,49 @@ export class TemplateService {
       }
     });
     return template;
+  }
+
+  /**
+   * Creates an independent draft copy of a template: new ids for the AAS and submodels,
+   * a "(Copy)" suffix on the display name and a copy of the template's presentation configurations.
+   */
+  async copyTemplate(
+    id: string,
+    organizationId: string,
+    subject: SubjectAttributes,
+  ): Promise<Template> {
+    const source =
+      await this.digitalProductDocumentService.loadDigitalProductDocumentAndCheckOwnership(
+        id,
+        subject,
+        organizationId,
+      );
+    const environment = await this.environmentService.copyEnvironment(source.environment, {
+      displayNameSuffix: COPY_SUFFIX,
+    });
+    const copy = Template.create({ organizationId, environment });
+
+    return await this.transactionService.withTransaction(async (options) => {
+      const persisted = await this.templateRepository.save(copy, options);
+      const sourceConfigs = await this.presentationConfigurationRepository.findManyByReference(
+        { referenceType: DigitalProductDocumentTypes.Template, referenceId: source.id },
+        options,
+      );
+      for (const config of sourceConfigs) {
+        await this.presentationConfigurationRepository.save(
+          PresentationConfiguration.create({
+            organizationId,
+            referenceId: persisted.id,
+            referenceType: DigitalProductDocumentTypes.Template,
+            label: config.label,
+            elementDesign: config.elementDesign,
+            defaultComponents: config.defaultComponents,
+          }),
+          options,
+        );
+      }
+      return persisted;
+    });
   }
 
   async deleteTemplate(id: string, organizationId: string, subject: SubjectAttributes) {
