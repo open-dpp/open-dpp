@@ -7,7 +7,8 @@ import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import { generateMongoConfig } from "../../database/config";
-import { MediaDbSchema, MediaDoc } from "./media.schema";
+import { MediaModule } from "../media.module";
+import { MediaDoc } from "./media.schema";
 import { MediaService } from "./media.service";
 
 // S3 is replaced by an in-memory object store; file processing and MongoDB are real.
@@ -67,9 +68,8 @@ describe("MediaService with a passport field in MongoDB", () => {
           useFactory: (configService: EnvService) => generateMongoConfig(configService),
           inject: [EnvService],
         }),
-        MongooseModule.forFeature([{ name: MediaDoc.name, schema: MediaDbSchema }]),
+        MediaModule,
       ],
-      providers: [MediaService],
     }).compile();
 
     service = module.get(MediaService);
@@ -134,8 +134,8 @@ describe("MediaService with a passport field in MongoDB", () => {
     const findOneOrFail = service.findOneOrFail.bind(service);
     const readBeforeReplacement = vi
       .spyOn(service, "findOneOrFail")
-      .mockImplementationOnce(async (id) => {
-        const read = await findOneOrFail(id);
+      .mockImplementationOnce(async (id, options) => {
+        const read = await findOneOrFail(id, options);
         await uploadToField(uniqueProductIdentifier, "user-b");
         return read;
       });

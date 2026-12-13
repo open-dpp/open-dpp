@@ -7,6 +7,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
+import { PolicyKeyList } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
   ForbiddenExceptionFilter,
@@ -18,6 +19,7 @@ import { Auth } from "better-auth";
 import sharp from "sharp";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { expectUsageToEqualRecount, registerEmptyUsageSources } from "../../../test/usage.for.test";
 import { generateMongoConfig } from "../../database/config";
 import { EmailService } from "../../email/email.service";
 import { AuthModule } from "../../identity/auth/auth.module";
@@ -28,9 +30,9 @@ import { OrganizationsModule } from "../../identity/organizations/organizations.
 import { UsersService } from "../../identity/users/application/services/users.service";
 import { UsersModule } from "../../identity/users/users.module";
 import { Media } from "../domain/media";
-import { MediaDbSchema, MediaDoc } from "../infrastructure/media.schema";
+import { PolicyManagementService } from "../../policy/application/services/policy-management.service";
 import { MediaService } from "../infrastructure/media.service";
-import { MediaController } from "./media.controller";
+import { MediaModule } from "../media.module";
 
 // S3 is replaced by an in-memory object store; everything else (sharp, file-type, DOMPurify,
 // MongoDB) is real.
@@ -120,24 +122,17 @@ describe("MediaController", () => {
           }),
           inject: [EnvService],
         }),
-        MongooseModule.forFeature([
-          {
-            name: MediaDoc.name,
-            schema: MediaDbSchema,
-          },
-        ]),
         AuthModule,
         OrganizationsModule,
         UsersModule,
+        MediaModule,
       ],
       providers: [
-        MediaService,
         {
           provide: APP_GUARD,
           useClass: AuthGuard,
         },
       ],
-      controllers: [MediaController],
     })
       .overrideProvider(EmailService)
       .useValue({
@@ -153,6 +148,8 @@ describe("MediaController", () => {
       new ForbiddenExceptionFilter(),
     );
     betterAuthHelper.init(module.get<UsersService>(UsersService), module.get<Auth>(AUTH));
+    // The passport module is not part of this test, so an Organization has no passports.
+    registerEmptyUsageSources(module, [PolicyKeyList.PASSPORT_CREATE_LIMIT]);
     await app.init();
 
     const { org, user, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
@@ -544,6 +541,68 @@ describe("MediaController", () => {
       expect(info.body).toMatchObject({ id: first.body.mediaId, mimeType: "application/pdf" });
       const file = await download(`/media/dpp/${upi}/manual/download`).expect(200);
       expect(file.body).toEqual(MINIMAL_PDF);
+    });
+  });
+
+  describe("the media storage limit", () => {
+    const MEGABYTE = 1024 * 1024;
+    const { MEDIA_STORAGE_LIMIT } = PolicyKeyList;
+
+    /** A PDF of exactly `bytes` bytes. PDFs are stored unchanged. */
+    function pdfOfSize(bytes: number): Buffer {
+      const head = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%");
+      const tail = Buffer.from("\n%%EOF\n");
+      return Buffer.concat([head, Buffer.alloc(bytes - head.length - tail.length, "x"), tail]);
+    }
+
+    /** An Organization of its own, so the files of the other tests do not count. */
+    async function organizationWithLimit(megabytes: number) {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const policyManagement = module.get(PolicyManagementService, { strict: false });
+      await policyManagement.ensureDefaultPolicies(org.id);
+      await policyManagement.setLimits(org.id, { [MEDIA_STORAGE_LIMIT]: megabytes });
+      const uploadPdf = (bytes: number) =>
+        request(app.getHttpServer())
+          .post("/media/upload")
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id)
+          .attach("file", pdfOfSize(bytes), {
+            filename: "file.pdf",
+            contentType: "application/pdf",
+          });
+      return { organizationId: org.id, userCookie, uploadPdf };
+    }
+
+    it("accepts the file that fills the storage and answers 429 for the next one", async () => {
+      const { organizationId, uploadPdf } = await organizationWithLimit(1);
+      await uploadPdf(MEGABYTE).expect(201);
+
+      // This app has no PolicyGuard, so the refusal comes from the transaction of the upload.
+      const refused = await uploadPdf(1000);
+
+      expect(refused.status).toBe(429);
+      expect(refused.body).toEqual({
+        error: "limit_exceeded",
+        message: "Limit exceeded",
+        key: MEDIA_STORAGE_LIMIT,
+        limit: 1,
+        used: 1,
+      });
+      await expectUsageToEqualRecount(module, organizationId, MEDIA_STORAGE_LIMIT, 1);
+    });
+
+    it("frees the bytes of a file that is deleted", async () => {
+      const { organizationId, userCookie, uploadPdf } = await organizationWithLimit(1);
+      const uploaded = await uploadPdf(MEGABYTE).expect(201);
+
+      await request(app.getHttpServer())
+        .delete(`/media/${uploaded.body.mediaId}`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
+        .expect(200);
+
+      await expectUsageToEqualRecount(module, organizationId, MEDIA_STORAGE_LIMIT, 0);
+      await uploadPdf(1000).expect(201);
     });
   });
 });

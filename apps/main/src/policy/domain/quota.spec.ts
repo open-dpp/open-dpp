@@ -132,3 +132,50 @@ describe("quota.withLimit", () => {
     expect(() => quota.withLimit(1.5)).toThrow(ValueError);
   });
 });
+
+describe("quota usage", () => {
+  const lastSetBack = new Date("2026-01-15T00:00:00.000Z");
+  const quota = Quota.loadFromDb({
+    key: PolicyKeyList.AI_TOKEN_QUOTA,
+    organizationId: "org1",
+    limit: 100,
+    count: 50,
+    period: "month",
+    lastSetBack,
+  });
+
+  it("returns a new quota with the incremented usage", () => {
+    const incremented = quota.withIncrement(7);
+
+    expect(incremented.getCount()).toBe(57);
+    expect(incremented.getLastReset()).toEqual(lastSetBack);
+  });
+
+  it("leaves the original untouched when it is incremented", () => {
+    quota.withIncrement(7);
+
+    expect(quota.getCount()).toBe(50);
+  });
+
+  it("records usage beyond the cap, because it is already spent", () => {
+    expect(quota.withIncrement(500).getCount()).toBe(550);
+  });
+
+  it("returns a new quota that starts over at the given time", () => {
+    const now = new Date("2026-02-01T08:00:00.000Z");
+
+    const reset = quota.withReset(now);
+
+    expect(reset.getCount()).toBe(0);
+    expect(reset.getLastReset()).toEqual(now);
+    expect(reset.getLimit()).toBe(100);
+    expect(reset.getPeriod()).toBe("month");
+  });
+
+  it("leaves the original untouched when it is reset", () => {
+    quota.withReset(new Date("2026-02-01T08:00:00.000Z"));
+
+    expect(quota.getCount()).toBe(50);
+    expect(quota.getLastReset()).toEqual(lastSetBack);
+  });
+});

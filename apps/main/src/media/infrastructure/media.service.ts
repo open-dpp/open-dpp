@@ -4,17 +4,20 @@ import type { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { MEDIA_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
+import { MEDIA_UPLOAD_MIME_TYPES, PolicyKeyList } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
 import { ConflictError, NotFoundInDatabaseException } from "@open-dpp/exception";
 import _ from "lodash";
 import { S3Error, Client as S3Client } from "minio";
 import type { MediaFileProps } from "../domain/media";
 import type { ProcessedMediaUpload } from "./media-upload/media-upload-processor";
-import { isDuplicateKeyErrorOnField, isRejectedWrite } from "../../lib/mongo-errors";
+import { DbSessionOptions } from "../../database/query-options";
+import { TransactionService } from "../../database/transaction.service";
+import { isDuplicateKeyErrorOnField } from "../../lib/mongo-errors";
 import { findPageByCursor } from "../../lib/repositories";
 import { Pagination } from "../../pagination/pagination";
 import { PagingResult } from "../../pagination/paging-result";
+import { PolicyService } from "../../policy/infrastructure/policy.service";
 import { Media } from "../domain/media";
 import { detectMediaProcessor } from "./media-upload/media-upload-processor";
 import { MediaDoc } from "./media.schema";
@@ -31,7 +34,7 @@ function isMissingObjectError(error: unknown) {
   return error instanceof S3Error && MISSING_OBJECT_ERROR_CODES.has(error.code ?? "");
 }
 
-/** How many replacements of a file a download or a delete of its media follows before it gives up. */
+/** How many replacements of a file a download of its media follows before it gives up. */
 const MAX_FOLLOWED_REPLACEMENTS = 3;
 
 /** Where an object is stored in the bucket. */
@@ -66,6 +69,27 @@ function isDuplicatePassportFieldError(error: unknown) {
   return isDuplicateKeyErrorOnField(error, "uniqueProductIdentifier");
 }
 
+/**
+ * The bytes each Organization gains (positive) or loses (negative) when `added` media are stored
+ * and `removed` media go. A replaced file counts as removed and its replacement as added, so the
+ * Organization of the media is left with the difference.
+ */
+function storageChanges(
+  added: readonly Media[],
+  removed: readonly Media[],
+): ReadonlyMap<string, number> {
+  const changes = new Map<string, number>();
+  const change = (organizationId: string, bytes: number) =>
+    changes.set(organizationId, (changes.get(organizationId) ?? 0) + bytes);
+  for (const media of added) {
+    change(media.ownedByOrganizationId, media.size);
+  }
+  for (const media of removed) {
+    change(media.ownedByOrganizationId, -media.size);
+  }
+  return changes;
+}
+
 export interface UploadMediaOptions {
   /** Types the file may have; detected from its content. Defaults to the media upload types. */
   readonly allowedMimeTypes?: readonly string[];
@@ -89,6 +113,8 @@ export class MediaService {
     configService: EnvService,
     @InjectModel(MediaDoc.name)
     mediaDoc: Model<MediaDoc>,
+    private readonly transactionService: TransactionService,
+    private readonly policyService: PolicyService,
   ) {
     this.configService = configService;
     this.mediaDoc = mediaDoc;
@@ -136,36 +162,57 @@ export class MediaService {
   }
 
   /**
-   * Deletes the media, then the object of its file. A replacement can give the media another
-   * object after it was read here. The media is therefore deleted only while it still points to
-   * the object that was read; otherwise it is read again, so that the object removed in the end
-   * is the one the deleted media pointed to and no replacement stays behind without a media.
-   * This repeats for up to `MAX_FOLLOWED_REPLACEMENTS` replacements.
+   * Deletes the media and frees its bytes of the storage Usage in one transaction, then removes
+   * the object of its file. A replacement can give the media another object after it was read
+   * here. MongoDB then aborts this transaction, and it runs again against the replacement, so
+   * the object removed in the end is the one the deleted media pointed to and the bytes freed
+   * are those of its file. As a second guard, the media is deleted only while it still points to
+   * the object that was read; otherwise the delete answers with a conflict.
    */
   async deleteFileById(id: string): Promise<void> {
-    await this.deleteMediaFollowingReplacements(id, MAX_FOLLOWED_REPLACEMENTS);
+    const deleted = await this.transactionService.withTransaction(async (options) => {
+      const media = await this.findOneOrFail(id, options);
+      await this.changeStorageUsage(storageChanges([], [media]), options);
+      const { deletedCount } = await this.mediaDoc.deleteOne(
+        { _id: id, bucket: media.bucket, objectName: media.objectName },
+        options,
+      );
+      if (deletedCount === 0) {
+        throw new ConflictError(
+          `Media ${id} could not be deleted, because its file was replaced at the same time`,
+        );
+      }
+      return media;
+    });
+    await this.removeUnusedObjects([deleted]);
   }
 
-  private async deleteMediaFollowingReplacements(
-    id: string,
-    replacementsLeft: number,
+  /**
+   * Moves the storage Usage of each Organization by the bytes it gains or loses. It runs before
+   * the media are written, in their transaction. Gaining bytes is refused with a
+   * `LimitExceededError` once the storage of the Organization is full.
+   */
+  private async changeStorageUsage(
+    changes: ReadonlyMap<string, number>,
+    options: DbSessionOptions,
   ): Promise<void> {
-    const media = await this.findOneOrFail(id);
-    const { deletedCount } = await this.mediaDoc.deleteOne({
-      _id: id,
-      bucket: media.bucket,
-      objectName: media.objectName,
-    });
-    if (deletedCount > 0) {
-      await this.removeUnusedObjects([media]);
-      return;
+    for (const [organizationId, bytes] of changes) {
+      if (bytes > 0) {
+        await this.policyService.raiseUsage(
+          organizationId,
+          PolicyKeyList.MEDIA_STORAGE_LIMIT,
+          bytes,
+          options,
+        );
+      } else if (bytes < 0) {
+        await this.policyService.lowerUsage(
+          organizationId,
+          PolicyKeyList.MEDIA_STORAGE_LIMIT,
+          -bytes,
+          options,
+        );
+      }
     }
-    if (replacementsLeft === 0) {
-      throw new ConflictError(
-        `Media ${id} could not be deleted, because its file kept being replaced`,
-      );
-    }
-    await this.deleteMediaFollowingReplacements(id, replacementsLeft - 1);
   }
 
   /** How a media describes a file that was just processed and stored in the bucket. */
@@ -206,39 +253,44 @@ export class MediaService {
   }
 
   /**
-   * Removes the object of a media whose save failed, but only if the media itself was refused, so
-   * that nothing was written. Any other failure leaves open whether the media was written: the
-   * database can apply a write after the connection was lost. The object then stays, because an
-   * unused object is better than a media that points to a missing file.
+   * Runs the transaction that stores the media of a file that is already in the bucket. If the
+   * transaction fails, nothing of it was stored, so the object is removed again. Only a failed
+   * commit leaves open whether the media was written: the database can apply a commit after the
+   * connection was lost. The object then stays, because an unused object is better than a media
+   * that points to a missing file.
+   *
+   * A failure that `mayRunAgain` accepts runs the whole transaction once more first.
    */
-  private async removeObjectOfFailedSave(mediaId: string, object: StoredObject, error: unknown) {
-    if (!isRejectedWrite(error)) {
-      this.logger.warn(
-        `Saving media ${mediaId} failed with an unknown outcome, keeping object ${objectKey(object)}`,
-      );
-      return;
-    }
-    await this.removeUnusedObjects([object]);
-  }
-
-  /**
-   * Removes the further media of a passport field. It runs after the replacement is saved, so a
-   * failure is only logged. Returns the media that may still exist.
-   */
-  private async removeDuplicateMedia(duplicates: readonly Media[]): Promise<readonly Media[]> {
-    if (duplicates.length === 0) {
-      return [];
-    }
-    const ids = duplicates.map((duplicate) => duplicate.id);
+  private async storeMediaOfObject<T>(
+    object: StoredObject,
+    store: (options: DbSessionOptions) => Promise<T>,
+    mayRunAgain: (error: unknown) => boolean = () => false,
+  ): Promise<T> {
+    let reachedCommit = false;
+    const runTransaction = () =>
+      this.transactionService.withTransaction(async (options) => {
+        // MongoDB can run the transaction more than once
+        reachedCommit = false;
+        const stored = await store(options);
+        reachedCommit = true;
+        return stored;
+      });
     try {
-      await this.mediaDoc.deleteMany({ _id: { $in: ids } });
-      return [];
+      return await runTransaction().catch((error: unknown) => {
+        if (reachedCommit || !mayRunAgain(error)) {
+          throw error;
+        }
+        return runTransaction();
+      });
     } catch (error) {
-      this.logger.error(
-        `Failed to remove further media ${ids.join(", ")} of a passport field, keeping their objects`,
-        error,
-      );
-      return duplicates;
+      if (reachedCommit) {
+        this.logger.warn(
+          `Storing the media of object ${objectKey(object)} failed with an unknown outcome, keeping the object`,
+        );
+      } else {
+        await this.removeUnusedObjects([object]);
+      }
+      throw error;
     }
   }
 
@@ -258,7 +310,6 @@ export class MediaService {
     // Processed first: a rejected file must not touch the media it was meant to replace.
     const processor = await detectMediaProcessor(buffer);
     const processed = await processor.process(buffer, MEDIA_UPLOAD_MIME_TYPES);
-    const found = await this.findDppFiles(dataFieldId, uniqueProductIdentifier);
     // Every upload gets its own object, so the file the field has now stays until the save.
     const stored = await this.uploadFile(
       this.bucketNameDefault,
@@ -275,8 +326,14 @@ export class MediaService {
       ownedByOrganizationId,
       file: this.describeStoredFile(originalFilename, processed, stored),
     };
-    const { media, replaced } = await this.saveToPassportField(upload, found);
-    await this.removeReplacedMedia(replaced);
+    const { media, replaced } = await this.storeMediaOfObject(
+      upload.file,
+      (options) => this.saveToPassportField(upload, options),
+      // A duplicate key aborts the transaction, so the whole of it runs again, once.
+      isDuplicatePassportFieldError,
+    );
+    // Before each upload got its own key, all media of a field shared one object.
+    await this.removeUnusedObjects(replaced);
     return media;
   }
 
@@ -294,55 +351,35 @@ export class MediaService {
   }
 
   /**
-   * Saves the upload into the media found for its field. Another upload can create the media of
-   * the field after it was read; the unique index then rejects this one, and the upload replaces
-   * the file of that media instead, once. The object is only removed when the upload fails.
+   * Saves the upload into the media of its field, in the transaction of the caller. Only that
+   * media stays: the unique index allows no further media of a field, so they remain only where
+   * the index could not be built, and are removed here. The storage Usage moves with it, by the
+   * new file minus every file that goes.
+   *
+   * Another upload can create the media of the field after it was read. This transaction is then
+   * aborted and runs again, which finds that media and replaces its file instead: MongoDB does
+   * so itself for a write conflict, and the caller does for the duplicate key of the unique index.
    */
   private async saveToPassportField(
     upload: PassportFieldUpload,
-    found: readonly Media[],
-    mayRetry = true,
+    options: DbSessionOptions,
   ): Promise<SavedPassportFieldUpload> {
-    const media = this.withUploadedFile(upload, found[0]);
-    try {
-      await this.save(media);
-      return { media, replaced: found };
-    } catch (error) {
-      if (mayRetry && isDuplicatePassportFieldError(error)) {
-        return this.saveToCurrentMediaOfField(upload);
-      }
-      await this.removeObjectOfFailedSave(media.id, upload.file, error);
-      throw error;
-    }
-  }
-
-  /**
-   * Reads the field again after the index rejected a new media for it, and saves the upload into
-   * the media found now.
-   */
-  private async saveToCurrentMediaOfField(upload: PassportFieldUpload) {
-    const current = await this.findDppFiles(
+    const found = await this.findDppFiles(
       upload.dataFieldId,
       upload.uniqueProductIdentifier,
-    ).catch(async (error: unknown) => {
-      // The rejected media was not written, so no media points to the object.
-      await this.removeUnusedObjects([upload.file]);
-      throw error;
-    });
-    return this.saveToPassportField(upload, current, false);
-  }
-
-  /**
-   * Removes the further media of the field and the objects of the files the upload replaced.
-   * Before each upload got its own key, all media of a field shared one object. An object stays
-   * while a media that may still exist points to it.
-   */
-  private async removeReplacedMedia(replaced: readonly Media[]) {
-    // Only the media just saved stays. The unique index allows no further media of a field; they
-    // remain only where the index could not be built.
-    const [, ...duplicates] = replaced;
-    const remaining = await this.removeDuplicateMedia(duplicates);
-    await this.removeUnusedObjects(_.differenceBy(replaced, remaining, objectKey));
+      options,
+    );
+    const [existing, ...duplicates] = found;
+    const media = this.withUploadedFile(upload, existing);
+    await this.changeStorageUsage(storageChanges([media], found), options);
+    await this.save(media, options);
+    if (duplicates.length > 0) {
+      await this.mediaDoc.deleteMany(
+        { _id: { $in: duplicates.map((duplicate) => duplicate.id) } },
+        options,
+      );
+    }
+    return { media, replaced: found };
   }
 
   async uploadMedia(
@@ -372,7 +409,10 @@ export class MediaService {
       uniqueProductIdentifier: null,
       dataFieldId: null,
     });
-    await this.save(media);
+    await this.storeMediaOfObject(media, async (transaction) => {
+      await this.changeStorageUsage(storageChanges([media], []), transaction);
+      await this.save(media, transaction);
+    });
     return media;
   }
 
@@ -459,7 +499,7 @@ export class MediaService {
     });
   }
 
-  async save(media: Media) {
+  async save(media: Media, options?: DbSessionOptions) {
     const dataModelDoc = await this.mediaDoc.findOneAndUpdate(
       { _id: media.id },
       {
@@ -485,6 +525,7 @@ export class MediaService {
         new: true, // Return the updated document
         upsert: true, // Create a new document if none found
         runValidators: true,
+        session: options?.session,
       },
     );
     return this.convertToDomain(dataModelDoc);
@@ -498,8 +539,8 @@ export class MediaService {
     return docs.map((d) => this.convertToDomain(d));
   }
 
-  async findOneOrFail(id: string) {
-    const mediaDocument = await this.mediaDoc.findById(id);
+  async findOneOrFail(id: string, options?: DbSessionOptions) {
+    const mediaDocument = await this.mediaDoc.findById(id, null, options);
     if (!mediaDocument) {
       throw new NotFoundInDatabaseException(Media.name);
     }
@@ -512,11 +553,15 @@ export class MediaService {
    * one of several and every download opens that one; the migration that builds the index keeps
    * that one as well.
    */
-  private async findDppFiles(dataFieldId: string, uniqueProductIdentifier: string) {
+  private async findDppFiles(
+    dataFieldId: string,
+    uniqueProductIdentifier: string,
+    options?: DbSessionOptions,
+  ) {
     const mediaDocuments = await this.mediaDoc.find(
       { dataFieldId, uniqueProductIdentifier },
       null,
-      { sort: { _id: 1 } },
+      { sort: { _id: 1 }, session: options?.session },
     );
     return mediaDocuments.map((mediaDocument) => this.convertToDomain(mediaDocument));
   }
@@ -552,18 +597,23 @@ export class MediaService {
    * @param organizationId The organization ID
    * @returns The total storage usage in bytes
    */
-  async calculateOrganizationStorageUsage(organizationId: string): Promise<number> {
-    const result = await this.mediaDoc.aggregate([
-      {
-        $match: { ownedByOrganizationId: organizationId },
-      },
-      {
-        $group: {
-          _id: null,
-          totalSize: { $sum: "$size" },
+  async calculateOrganizationStorageUsage(
+    organizationId: string,
+    options?: DbSessionOptions,
+  ): Promise<number> {
+    const result = await this.mediaDoc
+      .aggregate([
+        {
+          $match: { ownedByOrganizationId: organizationId },
         },
-      },
-    ]);
+        {
+          $group: {
+            _id: null,
+            totalSize: { $sum: "$size" },
+          },
+        },
+      ])
+      .session(options?.session ?? null);
     return result.length > 0 ? result[0].totalSize : 0;
   }
 }

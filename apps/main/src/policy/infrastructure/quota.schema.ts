@@ -1,8 +1,10 @@
 import type { QuotaPeriod } from "../domain/quota";
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { PolicyDoc } from "./policy.schema";
+import { POLICY_INDEX, PolicyDoc } from "./policy.schema";
 
-@Schema({ collection: "quotas", timestamps: true })
+export const QUOTAS_COLLECTION = "quotas";
+
+@Schema({ collection: QUOTAS_COLLECTION, timestamps: true })
 export class QuotaDoc extends PolicyDoc {
   @Prop({ required: true })
   count: number;
@@ -15,3 +17,5 @@ export class QuotaDoc extends PolicyDoc {
 }
 
 export const QuotaSchema = SchemaFactory.createForClass(QuotaDoc);
+
+QuotaSchema.index(POLICY_INDEX.fields, POLICY_INDEX.options);

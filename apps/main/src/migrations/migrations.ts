@@ -5,6 +5,7 @@ import { DropUnusedMediaIndexMigration } from "./scripts/20261127142621-drop-unu
 import { UniquePassportFieldMediaMigration } from "./scripts/20261129172857-unique-passport-field-media";
 import { CreateSessionIndexesMigration } from "./scripts/20261130093941-create-session-indexes";
 import { SetOfficialPermalinksMigration } from "./scripts/20261202113000-set-official-permalinks";
+import { SeedUsageCountsMigration } from "./scripts/20261213153206-seed-usage-counts";
 
 export const MIGRATION_CLASSES: Type<Migration>[] = [
   AlignOrganizationSlugsMigration,
@@ -12,4 +13,5 @@ export const MIGRATION_CLASSES: Type<Migration>[] = [
   UniquePassportFieldMediaMigration,
   CreateSessionIndexesMigration,
   SetOfficialPermalinksMigration,
+  SeedUsageCountsMigration,
 ];

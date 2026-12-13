@@ -4,10 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Logger } from "@nestjs/common";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
-import { MEDIA_UPLOAD_MIME_TYPES, ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
+import {
+  MEDIA_UPLOAD_MIME_TYPES,
+  ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES,
+  PolicyKeyList,
+} from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
 import { ConflictError, NotFoundInDatabaseException, ValueError } from "@open-dpp/exception";
 import { Error as MongooseError, mongo } from "mongoose";
+import { DbSessionOptions } from "../../database/query-options";
+import { TransactionService } from "../../database/transaction.service";
+import { LimitExceededError } from "../../policy/domain/limit-exceeded.error";
+import { PolicyService } from "../../policy/infrastructure/policy.service";
 import { Media } from "../domain/media";
 import { MediaDoc } from "./media.schema";
 
@@ -78,6 +86,20 @@ describe("MediaService", () => {
     deleteOne: vi.fn<any>(),
   };
 
+  /** What the work of a transaction gets. The mocked model ignores it. */
+  const transactionOptions: DbSessionOptions = {};
+  type TransactionWork = (options: DbSessionOptions) => Promise<unknown>;
+  /** Runs the work once, as a transaction that commits. MongoDB itself is covered by
+   * media.service.usage.spec.ts and media.service.passport-field.spec.ts. */
+  const committingTransaction = async (work: TransactionWork) => work(transactionOptions);
+  const mockTransactionService = {
+    withTransaction: vi.fn<(work: TransactionWork) => Promise<unknown>>(committingTransaction),
+  };
+  const mockPolicyService = {
+    raiseUsage: vi.fn<any>(),
+    lowerUsage: vi.fn<any>(),
+  };
+
   beforeEach(async () => {
     vi.clearAllMocks();
 
@@ -97,6 +119,8 @@ describe("MediaService", () => {
           provide: getModelToken(MediaDoc.name),
           useValue: mockMediaModel,
         },
+        { provide: TransactionService, useValue: mockTransactionService },
+        { provide: PolicyService, useValue: mockPolicyService },
       ],
     }).compile();
 
@@ -106,6 +130,10 @@ describe("MediaService", () => {
   afterEach(() => {
     // Puts back what `vi.spyOn` replaced; the `vi.fn` mocks above are untouched.
     vi.restoreAllMocks();
+    // `vi.clearAllMocks` keeps queued `...Once` results; a test that fails early leaves them.
+    mockTransactionService.withTransaction.mockReset().mockImplementation(committingTransaction);
+    mockPolicyService.raiseUsage.mockReset();
+    mockPolicyService.lowerUsage.mockReset();
   });
 
   it("should be defined", () => {
@@ -480,50 +508,44 @@ describe("MediaService", () => {
     });
 
     it.each([
-      // The database can still apply the update after the client stopped waiting for the answer.
+      // The server may have applied the write, but only inside the transaction that is aborted.
       ["the connection is lost during the save", new mongo.MongoNetworkError("connection reset")],
-      // The driver reports the error of its retry, although the first attempt may be stored.
       [
-        "the database answers the retried save with an error",
-        new mongo.MongoServerError({
-          errmsg: "not primary",
-          code: 10107,
-          errorLabels: ["RetryableWriteError"],
-        }),
+        "the database answers the save with an error",
+        new mongo.MongoServerError({ errmsg: "not primary", code: 10107 }),
       ],
-    ])("keeps the new object when %s", async (_, saveError) => {
-      mockMediaModel.find.mockResolvedValue([{ ...validMediaDoc, _id: "existing" }]);
-      mockProcess.mockResolvedValue(processedPdf);
-      mockS3Client.bucketExists.mockResolvedValue(true);
-      mockS3Client.putObject.mockResolvedValue({ etag: "new-etag", versionId: "v2" });
-      mockMediaModel.findOneAndUpdate.mockRejectedValue(saveError);
-      mockS3Client.removeObject.mockResolvedValue(undefined);
-      const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    ])(
+      "removes the new object when %s, because the transaction stored nothing",
+      async (_, saveError) => {
+        mockMediaModel.find.mockResolvedValue([{ ...validMediaDoc, _id: "existing" }]);
+        mockProcess.mockResolvedValue(processedPdf);
+        mockS3Client.bucketExists.mockResolvedValue(true);
+        mockS3Client.putObject.mockResolvedValue({ etag: "new-etag", versionId: "v2" });
+        mockMediaModel.findOneAndUpdate.mockRejectedValue(saveError);
+        mockS3Client.removeObject.mockResolvedValue(undefined);
 
-      await expect(
-        service.uploadFileOfProductPassport(
-          "new.pdf",
-          Buffer.from("test"),
-          "field-id",
-          "upid",
-          "replacer",
-          "org-id",
-        ),
-      ).rejects.toBe(saveError);
+        await expect(
+          service.uploadFileOfProductPassport(
+            "new.pdf",
+            Buffer.from("test"),
+            "field-id",
+            "upid",
+            "replacer",
+            "org-id",
+          ),
+        ).rejects.toBe(saveError);
 
-      const newObjectName = mockS3Client.putObject.mock.calls[0][1];
-      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining(`default-bucket/${newObjectName}`),
-      );
-    });
+        const newObjectName = mockS3Client.putObject.mock.calls[0][1];
+        expect(mockS3Client.removeObject.mock.calls).toEqual([["default-bucket", newObjectName]]);
+      },
+    );
 
-    it("keeps the new object when the written media cannot be converted", async () => {
+    it("removes the new object when the written media cannot be converted", async () => {
       mockMediaModel.find.mockResolvedValue([]);
       mockProcess.mockResolvedValue(processedPdf);
       mockS3Client.bucketExists.mockResolvedValue(true);
       mockS3Client.putObject.mockResolvedValue({ etag: "etag", versionId: "v1" });
-      // `convertToDomain` fails on what the update returns, after the media was written.
+      // `convertToDomain` fails on what the update returns, which aborts the transaction.
       mockMediaModel.findOneAndUpdate.mockResolvedValue(null);
       mockS3Client.removeObject.mockResolvedValue(undefined);
 
@@ -538,7 +560,69 @@ describe("MediaService", () => {
         ),
       ).rejects.toThrow(TypeError);
 
+      const newObjectName = mockS3Client.putObject.mock.calls[0][1];
+      expect(mockS3Client.removeObject.mock.calls).toEqual([["default-bucket", newObjectName]]);
+    });
+
+    it("keeps the new object when the commit fails, because the media may be stored", async () => {
+      // The database can still apply the commit after the client stopped waiting for the answer.
+      const commitError = new mongo.MongoNetworkError("connection reset");
+      mockTransactionService.withTransaction.mockImplementationOnce(
+        async (work: TransactionWork) => {
+          await work(transactionOptions);
+          throw commitError;
+        },
+      );
+      mockMediaModel.find.mockResolvedValue([{ ...validMediaDoc, _id: "existing" }]);
+      mockProcess.mockResolvedValue(processedPdf);
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.putObject.mockResolvedValue({ etag: "new-etag", versionId: "v2" });
+      mockMediaModel.findOneAndUpdate.mockResolvedValue(validMediaDoc);
+      mockS3Client.removeObject.mockResolvedValue(undefined);
+      const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+      await expect(
+        service.uploadFileOfProductPassport(
+          "new.pdf",
+          Buffer.from("test"),
+          "field-id",
+          "upid",
+          "replacer",
+          "org-id",
+        ),
+      ).rejects.toBe(commitError);
+
+      const newObjectName = mockS3Client.putObject.mock.calls[0][1];
+      // Neither the new object nor the one the media may still point to is removed.
       expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining(`default-bucket/${newObjectName}`),
+      );
+    });
+
+    it("removes the new object and saves nothing when the storage of the organization is full", async () => {
+      const refusal = new LimitExceededError({ key: "MEDIA_STORAGE_LIMIT", limit: 1, used: 1 });
+      mockPolicyService.raiseUsage.mockRejectedValue(refusal);
+      mockMediaModel.find.mockResolvedValue([]);
+      mockProcess.mockResolvedValue(processedPdf);
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.putObject.mockResolvedValue({ etag: "etag", versionId: "v1" });
+      mockS3Client.removeObject.mockResolvedValue(undefined);
+
+      await expect(
+        service.uploadFileOfProductPassport(
+          "file.pdf",
+          Buffer.from("test"),
+          "field-id",
+          "upid",
+          "user-id",
+          "org-id",
+        ),
+      ).rejects.toBe(refusal);
+
+      const newObjectName = mockS3Client.putObject.mock.calls[0][1];
+      expect(mockMediaModel.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(mockS3Client.removeObject.mock.calls).toEqual([["default-bucket", newObjectName]]);
     });
 
     it("reports the save error when the new object cannot be removed either", async () => {
@@ -633,16 +717,17 @@ describe("MediaService", () => {
       expect(mockMediaModel.find).toHaveBeenCalledWith(
         { dataFieldId: "field-id", uniqueProductIdentifier: "upid" },
         null,
-        { sort: { _id: 1 } },
+        expect.objectContaining({ sort: { _id: 1 } }),
       );
       expect(mockMediaModel.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: "existing" },
         expect.anything(),
         expect.anything(),
       );
-      expect(mockMediaModel.deleteMany).toHaveBeenCalledWith({
-        _id: { $in: ["duplicate-1", "duplicate-2"] },
-      });
+      expect(mockMediaModel.deleteMany).toHaveBeenCalledWith(
+        { _id: { $in: ["duplicate-1", "duplicate-2"] } },
+        transactionOptions,
+      );
       expect(mockMediaModel.findOneAndUpdate.mock.invocationCallOrder[0]).toBeLessThan(
         mockMediaModel.deleteMany.mock.invocationCallOrder[0],
       );
@@ -652,7 +737,8 @@ describe("MediaService", () => {
       ]);
     });
 
-    it("keeps a saved replacement and removes its previous object when further media cannot be removed", async () => {
+    it("fails the upload and removes only the new object when further media cannot be removed", async () => {
+      const databaseError = new Error("database unavailable");
       mockMediaModel.find.mockResolvedValue([
         { ...validMediaDoc, _id: "existing" },
         { ...validMediaDoc, _id: "duplicate-1", objectName: "folder/upid/field-id-1" },
@@ -661,58 +747,56 @@ describe("MediaService", () => {
       mockS3Client.bucketExists.mockResolvedValue(true);
       mockS3Client.putObject.mockResolvedValue({ etag: "etag", versionId: "v1" });
       mockMediaModel.findOneAndUpdate.mockResolvedValue({ ...validMediaDoc, _id: "existing" });
-      mockMediaModel.deleteMany.mockRejectedValue(new Error("database unavailable"));
+      mockMediaModel.deleteMany.mockRejectedValue(databaseError);
       mockS3Client.removeObject.mockResolvedValue(undefined);
-      const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
-      const result = await service.uploadFileOfProductPassport(
-        "new.pdf",
-        Buffer.from("test"),
-        "field-id",
-        "upid",
-        "replacer",
-        "org-id",
-      );
+      await expect(
+        service.uploadFileOfProductPassport(
+          "new.pdf",
+          Buffer.from("test"),
+          "field-id",
+          "upid",
+          "replacer",
+          "org-id",
+        ),
+      ).rejects.toBe(databaseError);
 
-      expect(result.id).toBe("existing");
-      expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("duplicate-1"),
-        expect.objectContaining({ message: "database unavailable" }),
-      );
-      // The further media may still exist, so the object it points to stays.
-      expect(mockS3Client.removeObject.mock.calls).toEqual([
-        ["default-bucket", "folder/upid/field-id"],
-      ]);
-      errorSpy.mockRestore();
+      // The transaction is aborted, so every media still points to the object it had.
+      const newObjectName = mockS3Client.putObject.mock.calls[0][1];
+      expect(mockS3Client.removeObject.mock.calls).toEqual([["default-bucket", newObjectName]]);
     });
 
-    it("keeps the previous object when a further media that points to it cannot be removed", async () => {
+    it("moves the storage usage by the new file minus every file that goes, before it saves", async () => {
       mockMediaModel.find.mockResolvedValue([
-        { ...validMediaDoc, _id: "existing" },
-        { ...validMediaDoc, _id: "duplicate-1", objectName: "folder/upid/field-id-1" },
-        // Before each upload got its own key, all media of a field shared one object.
-        { ...validMediaDoc, _id: "duplicate-2" },
+        { ...validMediaDoc, _id: "existing", size: 4 },
+        { ...validMediaDoc, _id: "duplicate-1", size: 3, ownedByOrganizationId: "other-org" },
       ]);
       mockProcess.mockResolvedValue(processedPdf);
       mockS3Client.bucketExists.mockResolvedValue(true);
       mockS3Client.putObject.mockResolvedValue({ etag: "etag", versionId: "v1" });
       mockMediaModel.findOneAndUpdate.mockResolvedValue({ ...validMediaDoc, _id: "existing" });
-      mockMediaModel.deleteMany.mockRejectedValue(new Error("database unavailable"));
+      mockMediaModel.deleteMany.mockResolvedValue({ deletedCount: 1 });
       mockS3Client.removeObject.mockResolvedValue(undefined);
-      const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
-      const result = await service.uploadFileOfProductPassport(
+      await service.uploadFileOfProductPassport(
         "new.pdf",
         Buffer.from("test"),
         "field-id",
         "upid",
         "replacer",
-        "org-id",
+        "uploader-org",
       );
 
-      expect(result.id).toBe("existing");
-      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
-      errorSpy.mockRestore();
+      // "processed" has 9 bytes and replaces 4 bytes of the organization that owns the media.
+      expect(mockPolicyService.raiseUsage.mock.calls).toEqual([
+        ["org-id", PolicyKeyList.MEDIA_STORAGE_LIMIT, 5, transactionOptions],
+      ]);
+      expect(mockPolicyService.lowerUsage.mock.calls).toEqual([
+        ["other-org", PolicyKeyList.MEDIA_STORAGE_LIMIT, 3, transactionOptions],
+      ]);
+      expect(mockPolicyService.raiseUsage.mock.invocationCallOrder[0]).toBeLessThan(
+        mockMediaModel.findOneAndUpdate.mock.invocationCallOrder[0],
+      );
     });
 
     it("stores the processed file, checked against the media upload types", async () => {
@@ -1023,8 +1107,6 @@ describe("MediaService", () => {
   });
 
   describe("deleteFileById", () => {
-    const replacedMediaDoc = { ...validMediaDoc, objectName: "folder/upid/field-id-new" };
-
     // `vi.clearAllMocks` keeps queued `...Once` results; a test that fails early leaves them.
     afterEach(() => {
       mockMediaModel.findById.mockReset();
@@ -1052,11 +1134,14 @@ describe("MediaService", () => {
       finishDelete({ deletedCount: 1 });
       await deletion;
 
-      expect(mockMediaModel.deleteOne).toHaveBeenCalledWith({
-        _id: "media-id",
-        bucket: validMediaDoc.bucket,
-        objectName: validMediaDoc.objectName,
-      });
+      expect(mockMediaModel.deleteOne).toHaveBeenCalledWith(
+        {
+          _id: "media-id",
+          bucket: validMediaDoc.bucket,
+          objectName: validMediaDoc.objectName,
+        },
+        transactionOptions,
+      );
       expect(mockS3Client.removeObject).toHaveBeenCalledTimes(1);
       expect(mockS3Client.removeObject).toHaveBeenCalledWith(
         validMediaDoc.bucket,
@@ -1064,51 +1149,36 @@ describe("MediaService", () => {
       );
     });
 
-    it("deletes the media with its new file when the file was replaced after the media was read", async () => {
-      mockMediaModel.findById
-        .mockResolvedValueOnce(validMediaDoc)
-        .mockResolvedValueOnce(replacedMediaDoc);
-      mockMediaModel.deleteOne
-        .mockResolvedValueOnce({ deletedCount: 0 })
-        .mockResolvedValueOnce({ deletedCount: 1 });
+    it("frees the bytes of the media before it deletes it", async () => {
+      mockMediaModel.findById.mockResolvedValue(validMediaDoc);
+      mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 1 });
       mockS3Client.removeObject.mockResolvedValue(undefined);
 
       await service.deleteFileById("media-id");
 
-      expect(mockMediaModel.deleteOne).toHaveBeenLastCalledWith({
-        _id: "media-id",
-        bucket: replacedMediaDoc.bucket,
-        objectName: replacedMediaDoc.objectName,
-      });
-      // The replaced object is the replacement's to remove.
-      expect(mockS3Client.removeObject).toHaveBeenCalledTimes(1);
-      expect(mockS3Client.removeObject).toHaveBeenCalledWith(
-        replacedMediaDoc.bucket,
-        replacedMediaDoc.objectName,
+      expect(mockPolicyService.lowerUsage.mock.calls).toEqual([
+        ["org-id", PolicyKeyList.MEDIA_STORAGE_LIMIT, validMediaDoc.size, transactionOptions],
+      ]);
+      expect(mockPolicyService.lowerUsage.mock.invocationCallOrder[0]).toBeLessThan(
+        mockMediaModel.deleteOne.mock.invocationCallOrder[0],
       );
     });
 
-    it("reports a media that was deleted in the meantime as not found", async () => {
-      mockMediaModel.findById.mockResolvedValueOnce(validMediaDoc).mockResolvedValueOnce(null);
+    it("reports a conflict and keeps the file when the media no longer points to the file it read", async () => {
+      mockMediaModel.findById.mockResolvedValue(validMediaDoc);
       mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 0 });
+
+      await expect(service.deleteFileById("media-id")).rejects.toBeInstanceOf(ConflictError);
+      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+    });
+
+    it("reports a media that does not exist as not found", async () => {
+      mockMediaModel.findById.mockResolvedValue(null);
 
       await expect(service.deleteFileById("media-id")).rejects.toBeInstanceOf(
         NotFoundInDatabaseException,
       );
-      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
-    });
-
-    it("reports a conflict when the file is replaced again and again", async () => {
-      let reads = 0;
-      mockMediaModel.findById.mockImplementation(async () => ({
-        ...validMediaDoc,
-        objectName: `folder/upid/field-id-${reads++}`,
-      }));
-      mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 0 });
-
-      await expect(service.deleteFileById("media-id")).rejects.toBeInstanceOf(ConflictError);
-      // The file it read first and three replacements, then it gives up.
-      expect(mockMediaModel.deleteOne).toHaveBeenCalledTimes(4);
+      expect(mockMediaModel.deleteOne).not.toHaveBeenCalled();
       expect(mockS3Client.removeObject).not.toHaveBeenCalled();
     });
 
@@ -1118,6 +1188,21 @@ describe("MediaService", () => {
       mockMediaModel.deleteOne.mockRejectedValue(databaseError);
 
       await expect(service.deleteFileById("media-id")).rejects.toBe(databaseError);
+      expect(mockS3Client.removeObject).not.toHaveBeenCalled();
+    });
+
+    it("keeps the file when the commit of the delete fails", async () => {
+      const commitError = new mongo.MongoNetworkError("connection reset");
+      mockTransactionService.withTransaction.mockImplementationOnce(
+        async (work: TransactionWork) => {
+          await work(transactionOptions);
+          throw commitError;
+        },
+      );
+      mockMediaModel.findById.mockResolvedValue(validMediaDoc);
+      mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 1 });
+
+      await expect(service.deleteFileById("media-id")).rejects.toBe(commitError);
       expect(mockS3Client.removeObject).not.toHaveBeenCalled();
     });
 

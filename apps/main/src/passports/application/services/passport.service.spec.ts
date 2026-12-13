@@ -29,6 +29,7 @@ import { UsersModule } from "../../../identity/users/users.module";
 import { Permalink } from "../../../permalink/domain/permalink";
 import { PermalinkRepository } from "../../../permalink/infrastructure/permalink.repository";
 import { PermalinkModule } from "../../../permalink/permalink.module";
+import { PolicyModule } from "../../../policy/policy.module";
 import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationRepository } from "../../../presentation-configurations/infrastructure/presentation-configuration.repository";
 import { PresentationConfigurationsModule } from "../../../presentation-configurations/presentation-configurations.module";
@@ -86,6 +87,7 @@ describe("passportService", () => {
         OrganizationsModule,
         PresentationConfigurationsModule,
         PermalinkModule,
+        PolicyModule,
       ],
       providers: [
         PassportService,
