@@ -189,7 +189,7 @@ export class PassportService {
     // Passports no longer auto-mint a canonical OPEN_DPP_UUID UPI: media keys on the
     // passport and public access resolves through permalinks, so no identifier is needed.
     const persist = async (txOptions: DbSessionOptions) => {
-      await this.countNewPassport(organizationId, txOptions);
+      await this.takePlaceOfPassportLimit(organizationId, txOptions);
       const persisted = await this.passportRepository.save(passport, txOptions);
       const snapshotConfigs =
         await this.presentationConfigurationService.snapshotTemplateConfigsToPassport(
@@ -223,12 +223,19 @@ export class PassportService {
    * every other new passport.
    */
   async persistImportedPassport(passport: Passport, options: DbSessionOptions): Promise<void> {
-    await this.countNewPassport(passport.organizationId, options);
+    await this.takePlaceOfPassportLimit(passport.organizationId, options);
     await this.passportRepository.save(passport, options);
   }
 
-  /** Takes a place of the passport limit. It comes first, so a refusal writes nothing. */
-  private async countNewPassport(organizationId: string, options: DbSessionOptions): Promise<void> {
+  /**
+   * Raises the Usage of the passport limit by the new passport. It comes first in the
+   * transaction, so a refusal writes nothing of the passport. An environment that was stored for
+   * the passport before the transaction stays behind.
+   */
+  private async takePlaceOfPassportLimit(
+    organizationId: string,
+    options: DbSessionOptions,
+  ): Promise<void> {
     await this.policyService.raiseUsage(
       organizationId,
       PolicyKeyList.PASSPORT_CREATE_LIMIT,
@@ -272,8 +279,10 @@ export class PassportService {
           1,
           { session },
         );
+        // The passport was read before the transaction. If another request deleted it since,
+        // this fails and the place is not freed a second time.
+        await this.passportRepository.deleteByIdOrFail(passport.id, { session });
         await this.environmentService.deleteEnvironment(passport.getEnvironment(), { session });
-        await this.passportRepository.deleteById(passport.id, { session });
         await this.permalinkRepository.deleteGs1LinksByUpiIds(
           upis.map((upi) => upi.uuid),
           { session },

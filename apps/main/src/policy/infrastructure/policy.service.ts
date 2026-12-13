@@ -48,19 +48,15 @@ export class PolicyService {
   ) {}
 
   async isLimitReached(orgaId: string, key: PolicyKey): Promise<LimitAndValue> {
-    const limit = await this.getLimit(orgaId, key);
-
-    return {
-      limit: limit.getLimit(),
-      used: limit.getUsed(),
-    };
+    return utilizationOf(await this.getOrCreateLimit(orgaId, key));
   }
 
   /**
-   * The limit with its stored Usage. A document that is missing or has no Usage is recounted and
-   * stored first, in a transaction, so that a write that runs at the same time is not lost.
+   * The limit with its stored Usage. A document that is missing is created from a Recount, and
+   * one that has no Usage yet gets it from a Recount. Both are stored first, in a transaction,
+   * so that a write that runs at the same time is not lost.
    */
-  async getLimit(organizationId: string, key: PolicyKey): Promise<Limit> {
+  async getOrCreateLimit(organizationId: string, key: PolicyKey): Promise<Limit> {
     getLimitRule(key);
 
     const stored = await this.limitRepository.findOneByOrganizationIdAndKey(organizationId, key);
@@ -100,7 +96,7 @@ export class PolicyService {
     options: DbSessionOptions,
   ): Promise<void> {
     const limit = await this.loadCountedLimit(organizationId, key, options);
-    if (amount > limit.getCount()) {
+    if (limit.wouldDropBelowZero(amount)) {
       this.logger.warn(
         `The usage of ${key} for organization ${organizationId} has drifted: lowering ${limit.getCount()} by ${amount} stops at 0`,
       );
@@ -130,15 +126,25 @@ export class PolicyService {
       key,
       options,
     );
-    const count = await this.usageSources.count(organizationId, key, options);
-    const recounted = stored
-      ? stored.withRecountedUsage(count)
-      : this.createDefaultLimit(organizationId, key, count);
+    const recounted = await this.recounted(stored, organizationId, key, options);
 
     return {
       limit: await this.limitRepository.update(recounted, options),
       previousCount: stored && !stored.needsRecount() ? stored.getCount() : undefined,
     };
+  }
+
+  /** The stored limit, or a new one with the default cap, with the Usage of the source data. */
+  private async recounted(
+    stored: Limit | undefined,
+    organizationId: string,
+    key: PolicyKey,
+    options: DbSessionOptions,
+  ): Promise<Limit> {
+    const count = await this.usageSources.count(organizationId, key, options);
+    return stored
+      ? stored.withRecountedUsage(count)
+      : this.createDefaultLimit(organizationId, key, count);
   }
 
   /**
@@ -161,10 +167,7 @@ export class PolicyService {
       return stored;
     }
 
-    const count = await this.usageSources.count(organizationId, key, options);
-    return stored
-      ? stored.withRecountedUsage(count)
-      : this.createDefaultLimit(organizationId, key, count);
+    return await this.recounted(stored, organizationId, key, options);
   }
 
   /**
@@ -211,13 +214,7 @@ export class PolicyService {
   }
 
   async isQuotaExceeded(orgaId: string, key: PolicyKey): Promise<LimitAndValue> {
-    const quota = await this.getOrCreateQuota(orgaId, key);
-
-    return {
-      limit: quota.getLimit(),
-      used: quota.getCount(),
-      reset: quota.getNextReset(),
-    };
+    return utilizationOf(await this.getOrCreateQuota(orgaId, key));
   }
 
   /** `count` is the Usage at this moment, taken from a Recount. */
@@ -249,19 +246,15 @@ export class PolicyService {
     let result: PolicyRuleUtilization | null = null;
 
     for (const key of keys) {
-      const rule = PolicyDefinitions[key];
+      const policy =
+        PolicyDefinitions[key].type === "limit"
+          ? await this.getOrCreateLimit(organizationId, key)
+          : await this.getOrCreateQuota(organizationId, key);
 
-      let limitAndValue: LimitAndValue;
-      if (rule.type === "limit") {
-        limitAndValue = await this.isLimitReached(organizationId, key);
-      } else {
-        limitAndValue = await this.isQuotaExceeded(organizationId, key);
-      }
-
-      if (limitAndValue.limit !== 0 && limitAndValue.used >= limitAndValue.limit) {
+      if (policy.isReached()) {
         result = {
           key,
-          ...limitAndValue,
+          ...utilizationOf(policy),
         };
       }
     }
@@ -281,10 +274,19 @@ export class PolicyService {
       const stored =
         (await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key, options)) ??
         this.createDefaultQuota(organizationId, key);
-      const now = new Date();
-      const current = stored.needsReset(now) ? stored.withReset(now) : stored;
-
-      return await this.quotaRepository.update(current.withIncrement(amount), options);
+      return await this.quotaRepository.update(
+        stored.withResetIfDue(new Date()).withIncrement(amount),
+        options,
+      );
     });
   }
+}
+
+/** What the API tells about a policy: its cap, the Usage and, for a quota, the next reset. */
+function utilizationOf(policy: Limit | Quota): LimitAndValue {
+  return {
+    limit: policy.getLimit(),
+    used: policy.getUsed(),
+    ...(policy instanceof Quota ? { reset: policy.getNextReset() } : {}),
+  };
 }

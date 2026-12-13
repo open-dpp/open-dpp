@@ -257,7 +257,7 @@ export class BulkImportRunService implements OnApplicationBootstrap {
     } catch (error) {
       // Another request took the last place after the check above; the row fails the same way.
       if (error instanceof LimitExceededError) {
-        throw passportLimitExceeded(error.details);
+        throw passportLimitExceededError(error.details);
       }
       throw error;
     }
@@ -276,13 +276,13 @@ export class BulkImportRunService implements OnApplicationBootstrap {
     ]);
 
     if (exceeded) {
-      throw passportLimitExceeded(exceeded);
+      throw passportLimitExceededError(exceeded);
     }
   }
 }
 
 /** The error of a row whose passport could not be created because the limit is reached. */
-function passportLimitExceeded(utilization: { used: number; limit: number }): ValueError {
+function passportLimitExceededError(utilization: { used: number; limit: number }): ValueError {
   return new ValueError(
     `Passport limit exceeded: ${utilization.used}/${utilization.limit} passports used. No further passports can be created.`,
   );

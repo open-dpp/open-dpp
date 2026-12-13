@@ -75,11 +75,6 @@ export class Limit extends Policy {
     return this.getCount() / getLimitRule(this.getKey()).countPerLimitUnit;
   }
 
-  /** A limit of 0 means unlimited, so it is never reached. */
-  isReached(): boolean {
-    return this.getLimit() !== 0 && this.getUsed() >= this.getLimit();
-  }
-
   /**
    * Refuses once the cap is reached. It looks at the Usage before the change, so the one write
    * that pushes the Usage over the cap is still accepted.
@@ -99,6 +94,14 @@ export class Limit extends Policy {
     this.assertNotReached();
 
     return this.withCount(this.getCount() + amount);
+  }
+
+  /**
+   * True when lowering by `amount` would leave less than nothing. More goes than was counted,
+   * so the Usage has drifted from the source data.
+   */
+  wouldDropBelowZero(amount: number): boolean {
+    return amount > this.getCount();
   }
 
   /** Never refuses and stops at 0. */

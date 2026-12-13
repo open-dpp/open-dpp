@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
-import { PolicyManagementService } from "../../../policy/application/services/policy-management.service";
-import { OrganizationsRepository } from "./adapters/organizations.repository";
+import { PolicyManagementService } from "../../../../policy/application/services/policy-management.service";
+import { OrganizationsRepository } from "../../infrastructure/adapters/organizations.repository";
 
 /**
  * Gives every Organization the policy documents it does not have yet. It lives here rather than

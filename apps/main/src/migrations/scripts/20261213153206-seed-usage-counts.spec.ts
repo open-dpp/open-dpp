@@ -8,6 +8,7 @@ import { EnvModule, EnvService } from "@open-dpp/env";
 import { ObjectId } from "mongodb";
 import { expectMigrationToBeIdempotent } from "../../../test/utils.for.test";
 import { generateMongoConfig } from "../../database/config";
+import { MEMBER_COLLECTION } from "../../identity/organizations/infrastructure/schemas/member.schema";
 import { MEDIA_COLLECTION } from "../../media/infrastructure/media.schema";
 import { PASSPORT_COLLECTION } from "../../passports/infrastructure/passport.schema";
 import { LIMITS_COLLECTION } from "../../policy/infrastructure/limit.schema";
@@ -17,7 +18,6 @@ import { SeedUsageCountsMigration } from "./20261213153206-seed-usage-counts";
 const { PASSPORT_CREATE_LIMIT, MEDIA_STORAGE_LIMIT, ORGANIZATION_MEMBER_LIMIT, AI_TOKEN_QUOTA } =
   PolicyKeyList;
 const POLICY_INDEX_KEY = { organizationId: 1, key: 1 };
-const MEMBER_COLLECTION = "member";
 
 describe("SeedUsageCountsMigration", () => {
   let module: TestingModule;

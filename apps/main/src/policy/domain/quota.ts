@@ -76,8 +76,13 @@ export class Quota extends Policy {
     }
   }
 
-  isExceeded() {
-    return this.count >= this.getLimit();
+  getUsed(): number {
+    return this.count;
+  }
+
+  /** The quota as it is, or started over if its period has elapsed at `now`. */
+  withResetIfDue(now: Date): Quota {
+    return this.needsReset(now) ? this.withReset(now) : this;
   }
 
   /** Starts the Usage over for the period that `now` lies in. */

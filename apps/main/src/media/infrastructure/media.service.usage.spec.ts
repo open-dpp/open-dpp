@@ -94,7 +94,7 @@ describe("MediaService and the usage of the media storage limit", () => {
   /** An Organization with a stored Usage of 0 and the given cap in MB (0 means unlimited). */
   async function organizationWithLimit(megabytes: number): Promise<string> {
     const organizationId = randomUUID();
-    await policyService.getLimit(organizationId, MEDIA_STORAGE_LIMIT);
+    await policyService.getOrCreateLimit(organizationId, MEDIA_STORAGE_LIMIT);
     await policyManagement.setLimits(organizationId, { [MEDIA_STORAGE_LIMIT]: megabytes });
     return organizationId;
   }
