@@ -7,6 +7,8 @@ import { MongooseModule } from "@nestjs/mongoose";
 import { EnvModule, EnvService } from "@open-dpp/env";
 
 import { generateMongoConfig } from "../../database/config";
+import { DatabaseModule } from "../../database/database.module";
+import { TransactionService } from "../../database/transaction.service";
 import { ActivityRepository } from "./activity.repository";
 import { ActivityDbSchema, ActivityDoc } from "./activity.schema";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
@@ -28,11 +30,13 @@ import { ActivityTypes } from "../domain/activities/activity-types";
 describe("activityRepository", () => {
   let activityRepository: ActivityRepository;
   let module: TestingModule;
+  let transactionService: TransactionService;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        DatabaseModule,
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({
@@ -53,6 +57,7 @@ describe("activityRepository", () => {
     await module.init();
 
     activityRepository = module.get<ActivityRepository>(ActivityRepository);
+    transactionService = module.get(TransactionService);
   });
 
   it("should save a activities", async () => {
@@ -151,6 +156,78 @@ describe("activityRepository", () => {
     expect(foundEvent2).toBeUndefined();
   });
 
+  const submodel = Submodel.create({
+    idShort: "submodelIdShort",
+  });
+  const createActivity = (id: string = randomUUID(), idShort = "prop1", createdAt = new Date()) => {
+    return SubmodelElementModifiedActivity.create({
+      digitalProductDocumentId: id,
+      submodel: submodel.withTracking(
+        ChangeTracker.fromChanges([
+          PropertyValueChanged.create({
+            path: IdShortPath.create({ path: idShort }),
+            valueType: DataTypeDef.String,
+            oldValue: "oldValue",
+            newValue: "newValue",
+          }),
+        ]),
+      ),
+      createdAt,
+      correlationId: randomUUID(),
+    });
+  };
+
+  describe("createMany", () => {
+    it("rolls back activities with the change they record", async () => {
+      const activity = createActivity();
+      const abort = new Error("abort change");
+
+      await expect(
+        transactionService.withTransaction(async (options) => {
+          await activityRepository.createMany([activity], options);
+          throw abort;
+        }),
+      ).rejects.toBe(abort);
+
+      expect(await activityRepository.findOne(activity.header.id)).toBeUndefined();
+    });
+
+    it("writes the same activity once when a write conflict retries the transaction", async () => {
+      const removed = createActivity();
+      const contested = createActivity();
+      const activity = createActivity();
+      await activityRepository.createMany([removed, contested]);
+
+      let attempts = 0;
+      await transactionService.withTransaction(async (options) => {
+        attempts++;
+        await activityRepository.deleteByAggregateId(removed.header.aggregateId, options);
+        await activityRepository.createMany([activity], options);
+        if (attempts === 1) {
+          // Delete outside the transaction after its snapshot, forcing the next delete to retry.
+          await activityRepository.deleteByAggregateId(contested.header.aggregateId);
+        }
+        await activityRepository.deleteByAggregateId(contested.header.aggregateId, options);
+      });
+
+      expect(attempts).toBe(2);
+      const history = await activityRepository.findByAggregateId(activity.header.aggregateId);
+      expect(history.items).toEqual([activity]);
+    });
+
+    it("reports a duplicate but still inserts later activities outside a transaction", async () => {
+      const existing = createActivity();
+      const next = createActivity();
+      await activityRepository.createMany([existing]);
+
+      await expect(activityRepository.createMany([existing, next])).rejects.toMatchObject({
+        code: 11000,
+      });
+
+      expect(await activityRepository.findOne(next.header.id)).toEqual(next);
+    });
+  });
+
   describe("should find activities", () => {
     const date1 = new Date("2022-01-01T00:00:00.000Z");
     const date2 = new Date("2022-02-01T00:00:00.000Z");
@@ -159,28 +236,7 @@ describe("activityRepository", () => {
     const date5 = new Date("2022-03-03T00:00:00.000Z");
     const date6 = new Date("2022-04-03T00:00:00.000Z");
 
-    const submodelIdShort = "submodelIdShort";
     const passportId = randomUUID();
-    const submodel = Submodel.create({
-      idShort: submodelIdShort,
-    });
-    const createActivity = (id: string, idShort: string, createdAt: Date) => {
-      return SubmodelElementModifiedActivity.create({
-        digitalProductDocumentId: id,
-        submodel: submodel.withTracking(
-          ChangeTracker.fromChanges([
-            PropertyValueChanged.create({
-              path: IdShortPath.create({ path: idShort }),
-              valueType: DataTypeDef.String,
-              oldValue: "oldValue",
-              newValue: "newValue",
-            }),
-          ]),
-        ),
-        createdAt,
-        correlationId: randomUUID(),
-      });
-    };
     const event1 = createActivity(passportId, "prop1", date1);
 
     const event2 = createActivity(passportId, "prop2", date2);
