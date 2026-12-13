@@ -409,9 +409,9 @@ export class MediaService {
       uniqueProductIdentifier: null,
       dataFieldId: null,
     });
-    await this.storeMediaOfObject(media, async (transaction) => {
-      await this.changeStorageUsage(storageChanges([media], []), transaction);
-      await this.save(media, transaction);
+    await this.storeMediaOfObject(media, async (sessionOptions) => {
+      await this.changeStorageUsage(storageChanges([media], []), sessionOptions);
+      await this.save(media, sessionOptions);
     });
     return media;
   }

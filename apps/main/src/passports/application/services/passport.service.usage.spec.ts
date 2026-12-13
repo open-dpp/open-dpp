@@ -6,6 +6,7 @@ import { MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { PolicyKeyList } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
+import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { expectUsageToEqualRecount } from "../../../../test/usage.for.test";
 import { SubjectAttributes } from "../../../aas/domain/security/subject-attributes";
 import { EnvironmentService } from "../../../aas/presentation/environment.service";
@@ -142,6 +143,54 @@ describe("PassportService and the usage of the passport limit", () => {
 
     await expectUsage(organizationId, 1);
     expect(await passportRepository.findOne(kept.id)).toBeDefined();
+  });
+
+  it("frees the place once when a passport is deleted twice at the same time", async () => {
+    const organizationId = await organizationWithLimit(5);
+    await createBlankPassport(organizationId);
+    const deleted = await createBlankPassport(organizationId);
+
+    const outcomes = await Promise.allSettled([
+      service.deletePassport(deleted.id, organizationId, subject),
+      service.deletePassport(deleted.id, organizationId, subject),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(1);
+    const [refusal] = outcomes.filter((outcome) => outcome.status === "rejected");
+    expect(refusal.reason).toBeInstanceOf(NotFoundInDatabaseException);
+    await expectUsage(organizationId, 1);
+  });
+
+  it("counts a passport that bulk import creates from a template in its own transaction", async () => {
+    const organizationId = await organizationWithLimit(5);
+    const template = Template.create({
+      organizationId,
+      environment: await environmentService.createEnvironment(
+        { assetAdministrationShells: [{}] },
+        true,
+      ),
+    });
+    await templateRepository.save(template);
+
+    await transactions.withTransaction((options) =>
+      service.createPassportFromTemplate(organizationId, template.id, subject, options),
+    );
+
+    await expectUsage(organizationId, 1);
+  });
+
+  it("counts nothing when the transaction of bulk import fails after the passport was created", async () => {
+    const organizationId = await organizationWithLimit(5);
+    const environment = await blankEnvironment();
+
+    await expect(
+      transactions.withTransaction(async (options) => {
+        await service.createAndPersistPassport(organizationId, environment, undefined, options);
+        throw new Error("the product link could not be saved");
+      }),
+    ).rejects.toThrow("the product link could not be saved");
+
+    await expectUsage(organizationId, 0);
   });
 
   it("refuses a passport once the limit is reached and stores nothing of it", async () => {

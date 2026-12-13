@@ -172,6 +172,39 @@ describe("quota usage", () => {
     expect(reset.getPeriod()).toBe("month");
   });
 
+  it("starts over only when its period has elapsed", () => {
+    const stillInJanuary = new Date(2026, 0, 20);
+    const inFebruary = new Date(2026, 1, 1);
+    const monthly = Quota.loadFromDb({
+      key: PolicyKeyList.AI_TOKEN_QUOTA,
+      organizationId: "org1",
+      limit: 100,
+      count: 50,
+      period: "month",
+      lastSetBack: new Date(2026, 0, 15),
+    });
+
+    expect(monthly.withResetIfDue(stillInJanuary).getCount()).toBe(50);
+    expect(monthly.withResetIfDue(inFebruary).getCount()).toBe(0);
+    expect(monthly.withResetIfDue(inFebruary).getLastReset()).toEqual(inFebruary);
+  });
+
+  it("is reached once the usage equals the cap, and never while the cap is 0", () => {
+    const quotaWith = (cap: number, count: number) =>
+      Quota.loadFromDb({
+        key: PolicyKeyList.AI_TOKEN_QUOTA,
+        organizationId: "org1",
+        limit: cap,
+        count,
+        period: "month",
+        lastSetBack,
+      });
+
+    expect(quotaWith(100, 99).isReached()).toBe(false);
+    expect(quotaWith(100, 100).isReached()).toBe(true);
+    expect(quotaWith(0, 100).isReached()).toBe(false);
+  });
+
   it("leaves the original untouched when it is reset", () => {
     quota.withReset(new Date("2026-02-01T08:00:00.000Z"));
 

@@ -70,11 +70,12 @@ export class LimitRepository {
       new this.limitDoc();
 
     limitDoc.set({
-      _schemaVersion: PolicyDocSchemaVersion.v1_1_0,
       key: limit.getKey(),
       organizationId: limit.getOrganizationId(),
       limit: limit.getLimit(),
-      ...(limit.needsRecount() ? {} : { count: limit.getCount() }),
+      ...(limit.needsRecount()
+        ? { _schemaVersion: PolicyDocSchemaVersion.v1_0_0 }
+        : { _schemaVersion: PolicyDocSchemaVersion.v1_1_0, count: limit.getCount() }),
     });
 
     return this.convertToDomain(await limitDoc.save({ session: options?.session }));

@@ -37,7 +37,7 @@ export class PolicyManagementService {
           rule.key,
         );
         if (!limit) {
-          await this.policyService.getLimit(organizationId, rule.key);
+          await this.policyService.getOrCreateLimit(organizationId, rule.key);
         }
       }
     }

@@ -6,7 +6,10 @@ import { MemberRole } from "../../domain/member-role.enum";
 
 export type MemberDocument = HydratedDocument<Member>;
 
-@Schema({ collection: "member", autoCreate: process.env.NODE_ENV === "test" })
+/** better-auth creates and names this collection. */
+export const MEMBER_COLLECTION = "member";
+
+@Schema({ collection: MEMBER_COLLECTION, autoCreate: process.env.NODE_ENV === "test" })
 export class Member {
   @Prop({ type: SchemaTypes.ObjectId, required: true })
   _id: Types.ObjectId;

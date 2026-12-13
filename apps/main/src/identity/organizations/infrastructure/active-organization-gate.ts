@@ -1,8 +1,7 @@
 import type { Collection, Db } from "mongodb";
 import { Types } from "mongoose";
 import { idFilter } from "../../lib/better-auth-id";
-
-const MEMBER_COLLECTION = "member";
+import { MEMBER_COLLECTION } from "./schemas/member.schema";
 
 interface MemberRow {
   userId: Types.ObjectId | string;

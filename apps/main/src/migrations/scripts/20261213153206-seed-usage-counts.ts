@@ -4,15 +4,13 @@ import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/mongoose";
 import { type PolicyKey, PolicyKeyList } from "@open-dpp/dto";
 import _ from "lodash";
+import { MEMBER_COLLECTION } from "../../identity/organizations/infrastructure/schemas/member.schema";
 import { MEDIA_COLLECTION } from "../../media/infrastructure/media.schema";
 import { PASSPORT_COLLECTION } from "../../passports/infrastructure/passport.schema";
 import { LIMITS_COLLECTION } from "../../policy/infrastructure/limit.schema";
 import { POLICY_INDEX, PolicyDocSchemaVersion } from "../../policy/infrastructure/policy.schema";
 import { QUOTAS_COLLECTION } from "../../policy/infrastructure/quota.schema";
 import { Migration } from "../domain/migration";
-
-/** The collection better-auth keeps the Members in. */
-const MEMBER_COLLECTION = "member";
 
 const BULK_WRITE_SIZE = 1000;
 

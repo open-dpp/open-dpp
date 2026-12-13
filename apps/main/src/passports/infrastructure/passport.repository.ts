@@ -1,6 +1,7 @@
 import type { Model as MongooseModel } from "mongoose";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
+import { NotFoundInDatabaseException } from "@open-dpp/exception";
 
 import { DbSessionOptions } from "../../database/query-options";
 import { DigitalProductDocumentStatus } from "../../digital-product-document/domain/digital-product-document-status";
@@ -116,5 +117,13 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
 
   async deleteById(id: string, options?: DbSessionOptions): Promise<void> {
     await this.passportDoc.findByIdAndDelete(id, options);
+  }
+
+  /** Fails if no passport with this id is left, because another request deleted it first. */
+  async deleteByIdOrFail(id: string, options?: DbSessionOptions): Promise<void> {
+    const deleted = await this.passportDoc.findByIdAndDelete(id, options);
+    if (!deleted) {
+      throw new NotFoundInDatabaseException(this.passportDoc.modelName);
+    }
   }
 }

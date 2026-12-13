@@ -122,9 +122,26 @@ describe("limit", () => {
       expect(passports(5, 9).withUsageLoweredBy(1).getCount()).toBe(8);
     });
 
+    it("tells when more would go than was counted, which means the usage has drifted", () => {
+      expect(passports(5, 1).wouldDropBelowZero(3)).toBe(true);
+      expect(passports(5, 3).wouldDropBelowZero(3)).toBe(false);
+    });
+
     it("rejects an amount that is not a whole, non-negative number", () => {
       expect(() => passports(5, 3).withUsageLoweredBy(-1)).toThrow(ValueError);
       expect(() => passports(5, 3).withUsageLoweredBy(0.5)).toThrow(ValueError);
+    });
+  });
+
+  describe("reaching the cap", () => {
+    it("is reached once the usage equals the cap", () => {
+      expect(passports(5, 4).isReached()).toBe(false);
+      expect(passports(5, 5).isReached()).toBe(true);
+      expect(passports(5, 6).isReached()).toBe(true);
+    });
+
+    it("is never reached while the cap is 0, which means unlimited", () => {
+      expect(passports(0, 1000).isReached()).toBe(false);
     });
   });
 

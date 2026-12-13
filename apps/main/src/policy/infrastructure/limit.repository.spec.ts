@@ -192,6 +192,9 @@ describe("limitRepository", () => {
 
     expect(updated.getLimit()).toBe(9);
     expect(updated.needsRecount()).toBe(true);
+    // the version tells that the document has no usage yet
+    const document = await model.findOne({ organizationId }).lean();
+    expect(document?._schemaVersion).toBe(PolicyDocSchemaVersion.v1_0_0);
   });
 
   it("should return undefined when no limit is stored", async () => {
