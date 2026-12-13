@@ -20,6 +20,7 @@ import { BulkImportConfig } from "../../domain/bulk-import-config";
 import { FieldMapping } from "../../domain/field-mapping";
 import { JsonTransformer } from "../../domain/json-transformer";
 import { BulkImportProductLink } from "../../domain/bulk-import-product-link";
+import { LimitExceededError } from "../../../policy/domain/limit-exceeded.error";
 import { BulkImportRun } from "../../domain/bulk-import-run";
 import { BulkImportRunItem } from "../../domain/bulk-import-run-item";
 import { BulkImportRunService } from "./bulk-import-run.service";
@@ -384,6 +385,51 @@ describe("BulkImportRunService", () => {
     expect(item.status).toEqual("failed");
     expect(item.error).toContain("Passport limit exceeded: 10/10");
     expect(run.failedCount).toEqual(1);
+    expect(run.status).toEqual(BulkImportRunStatusDto.CompletedWithErrors);
+  });
+
+  it("gives a row the same error when another request takes the last place while its passport is created", async () => {
+    const {
+      service,
+      configRepository,
+      runRepository,
+      runItemRepository,
+      productLinkRepository,
+      passportService,
+    } = buildFakes();
+    const config = buildConfig();
+    const run = BulkImportRun.create({
+      bulkImportConfigId: config.id,
+      organizationId: config.organizationId,
+      subject: SubjectAttributes.create({ userRole: UserRole.USER }),
+      userId: randomUUID(),
+      totalCount: 1,
+    });
+    const item = BulkImportRunItem.create({
+      runId: run.id,
+      rowIndex: 0,
+      inputData: { sku: "4711", weightKg: 12 },
+      externalId: "4711",
+    });
+
+    configRepository.findOneOrFail.mockResolvedValue(config);
+    runRepository.findOneOrFail.mockResolvedValue(run);
+    runItemRepository.findAllByRunId.mockResolvedValue(
+      PagingResult.create({ pagination: Pagination.create({}), items: [item] }),
+    );
+    productLinkRepository.findOne.mockResolvedValue(undefined);
+    // The check before the transaction still saw a free place; the transaction did not.
+    passportService.createPassportFromTemplate.mockRejectedValue(
+      new LimitExceededError({ key: PolicyKeyList.PASSPORT_CREATE_LIMIT, used: 10, limit: 10 }),
+    );
+
+    await (service as any).processRun(run.id);
+
+    expect(productLinkRepository.save).not.toHaveBeenCalled();
+    expect(item.status).toEqual("failed");
+    expect(item.error).toEqual(
+      "Passport limit exceeded: 10/10 passports used. No further passports can be created.",
+    );
     expect(run.status).toEqual(BulkImportRunStatusDto.CompletedWithErrors);
   });
 

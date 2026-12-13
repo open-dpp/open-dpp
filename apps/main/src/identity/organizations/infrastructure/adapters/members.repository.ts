@@ -42,11 +42,11 @@ export class MembersRepository {
     return MemberMapper.toDomain(document);
   }
 
-  async deleteById(id: string): Promise<void> {
+  async deleteById(id: string, options?: DbSessionOptions): Promise<void> {
     if (!ObjectId.isValid(id)) {
       return;
     }
-    await this.memberModel.deleteOne({ _id: new ObjectId(id) });
+    await this.memberModel.deleteOne({ _id: new ObjectId(id) }, options);
   }
 
   /** Ends every membership of a user. Their organizations stay. */
@@ -68,7 +68,7 @@ export class MembersRepository {
     return documents.map((doc) => MemberMapper.toDomain(doc));
   }
 
-  async countByOrganizationId(organizationId: string): Promise<number> {
+  async countByOrganizationId(organizationId: string, options?: DbSessionOptions): Promise<number> {
     // The schema types organizationId as ObjectId, so a non-ObjectId id can never
     // match — return early instead of letting Mongoose throw a CastError.
     if (!Types.ObjectId.isValid(organizationId)) {
@@ -78,14 +78,14 @@ export class MembersRepository {
     const filter = {
       organizationId: { $eq: new Types.ObjectId(organizationId) },
     };
-    return await this.memberModel.countDocuments(filter as any);
+    return await this.memberModel.countDocuments(filter as any, options);
   }
 
-  async findByUserId(userId: string): Promise<Member[]> {
+  async findByUserId(userId: string, options?: DbSessionOptions): Promise<Member[]> {
     const filter = {
       userId: idFilter(userId),
     };
-    const documents = await this.memberModel.find(filter as any);
+    const documents = await this.memberModel.find(filter as any, null, options);
     return documents.map((doc) => MemberMapper.toDomain(doc));
   }
 

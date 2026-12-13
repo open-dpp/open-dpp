@@ -1,13 +1,14 @@
-import { forwardRef, Inject, Injectable } from "@nestjs/common";
-import { PolicyKeyList, type PolicyKey } from "@open-dpp/dto";
+import { Injectable, Logger } from "@nestjs/common";
+import { type PolicyKey } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import { ValueError } from "@open-dpp/exception";
+import { DbSessionOptions } from "../../database/query-options";
+import { TransactionService } from "../../database/transaction.service";
 import { Limit } from "../domain/limit";
-import { PolicyDefinitions, PolicyQuotaRule } from "../domain/policy-rules";
+import { getLimitRule, getQuotaRule, PolicyDefinitions } from "../domain/policy-rules";
 import { Quota } from "../domain/quota";
-import { LimitEvaluatorService } from "./limit-evaluator.service";
 import { LimitRepository } from "./limit.repository";
 import { QuotaRepository } from "./quota.repository";
+import { UsageSourceRegistry } from "./usage-source.registry";
 
 interface PolicyRuleUtilization {
   key: string;
@@ -22,58 +23,195 @@ export interface LimitAndValue {
   reset?: Date;
 }
 
+export interface RecountResult {
+  /** The limit with the recounted Usage, as it is stored now. */
+  limit: Limit;
+  /** The Usage that was stored before, or undefined if none was. */
+  previousCount: number | undefined;
+}
+
+/**
+ * Reads and changes the Usage of an Organization. The Usage is stored on the policy document, so
+ * answering a request counts nothing: only a document that is missing or has no Usage yet is
+ * recounted from the source data.
+ */
 @Injectable()
 export class PolicyService {
-  private readonly envService: EnvService;
-  private readonly limitEvaluatorService: LimitEvaluatorService;
+  private readonly logger = new Logger(PolicyService.name);
 
   constructor(
     private readonly limitRepository: LimitRepository,
     private readonly quotaRepository: QuotaRepository,
-    envService: EnvService,
-    @Inject(forwardRef(() => LimitEvaluatorService))
-    limitEvaluatorService: LimitEvaluatorService,
-  ) {
-    this.envService = envService;
-    this.limitEvaluatorService = limitEvaluatorService;
-  }
+    private readonly envService: EnvService,
+    private readonly usageSources: UsageSourceRegistry,
+    private readonly transactionService: TransactionService,
+  ) {}
 
   async isLimitReached(orgaId: string, key: PolicyKey): Promise<LimitAndValue> {
-    let limit = await this.limitRepository.findOneByOrganizationIdAndKey(orgaId, key);
-    if (!limit) {
-      limit = await this.limitRepository.update(this.createDefaultLimit(orgaId, key));
-    }
-
-    const used = await this.limitEvaluatorService.getCurrent(orgaId, key);
+    const limit = await this.getLimit(orgaId, key);
 
     return {
       limit: limit.getLimit(),
-      used,
+      used: limit.getUsed(),
     };
   }
 
+  /**
+   * The limit with its stored Usage. A document that is missing or has no Usage is recounted and
+   * stored first, in a transaction, so that a write that runs at the same time is not lost.
+   */
+  async getLimit(organizationId: string, key: PolicyKey): Promise<Limit> {
+    getLimitRule(key);
+
+    const stored = await this.limitRepository.findOneByOrganizationIdAndKey(organizationId, key);
+    if (stored && !stored.needsRecount()) {
+      return stored;
+    }
+
+    return await this.transactionService.withTransaction(async (options) =>
+      this.limitRepository.update(
+        await this.loadCountedLimit(organizationId, key, options),
+        options,
+      ),
+    );
+  }
+
+  /**
+   * Raises the Usage in the transaction of the caller, before the caller writes its record. It
+   * refuses with a `LimitExceededError` once the limit is reached, which is the check that
+   * decides: when two transactions change the same Usage, MongoDB aborts one of them, and it is
+   * run again against the Usage the other one stored.
+   */
+  async raiseUsage(
+    organizationId: string,
+    key: PolicyKey,
+    amount: number,
+    options: DbSessionOptions,
+  ): Promise<void> {
+    const limit = await this.loadCountedLimit(organizationId, key, options);
+    await this.limitRepository.update(limit.withUsageRaisedBy(amount), options);
+  }
+
+  /** Lowers the Usage in the transaction of the caller, before the caller removes its record. */
+  async lowerUsage(
+    organizationId: string,
+    key: PolicyKey,
+    amount: number,
+    options: DbSessionOptions,
+  ): Promise<void> {
+    const limit = await this.loadCountedLimit(organizationId, key, options);
+    if (amount > limit.getCount()) {
+      this.logger.warn(
+        `The usage of ${key} for organization ${organizationId} has drifted: lowering ${limit.getCount()} by ${amount} stops at 0`,
+      );
+    }
+    await this.limitRepository.update(limit.withUsageLoweredBy(amount), options);
+  }
+
+  /**
+   * Recomputes the Usage of a limit from the source data and stores it. It runs in the
+   * transaction of the caller, where it sees the caller's own writes, or in its own.
+   */
+  async recount(
+    organizationId: string,
+    key: PolicyKey,
+    options?: DbSessionOptions,
+  ): Promise<RecountResult> {
+    getLimitRule(key);
+
+    if (!options) {
+      return await this.transactionService.withTransaction((ownOptions) =>
+        this.recount(organizationId, key, ownOptions),
+      );
+    }
+
+    const stored = await this.limitRepository.findOneByOrganizationIdAndKey(
+      organizationId,
+      key,
+      options,
+    );
+    const count = await this.usageSources.count(organizationId, key, options);
+    const recounted = stored
+      ? stored.withRecountedUsage(count)
+      : this.createDefaultLimit(organizationId, key, count);
+
+    return {
+      limit: await this.limitRepository.update(recounted, options),
+      previousCount: stored && !stored.needsRecount() ? stored.getCount() : undefined,
+    };
+  }
+
+  /**
+   * The limit as the transaction sees it, with a Usage. A document that is missing or has no
+   * Usage gets it from a Recount, which the caller stores together with its change.
+   */
+  private async loadCountedLimit(
+    organizationId: string,
+    key: PolicyKey,
+    options: DbSessionOptions,
+  ): Promise<Limit> {
+    getLimitRule(key);
+
+    const stored = await this.limitRepository.findOneByOrganizationIdAndKey(
+      organizationId,
+      key,
+      options,
+    );
+    if (stored && !stored.needsRecount()) {
+      return stored;
+    }
+
+    const count = await this.usageSources.count(organizationId, key, options);
+    return stored
+      ? stored.withRecountedUsage(count)
+      : this.createDefaultLimit(organizationId, key, count);
+  }
+
+  /**
+   * The quota, started over if its period has elapsed. The reset runs in a transaction, so it
+   * cannot overwrite tokens that are recorded at the same time.
+   */
   async getQuota(organizationId: string, key: PolicyKey): Promise<Quota | undefined> {
-    this.getQuotaRule(key);
+    getQuotaRule(key);
 
     const quota = await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key);
-    if (!quota) {
-      return undefined;
+    if (!quota?.needsReset(new Date())) {
+      return quota;
     }
 
-    const now = new Date();
-    if (quota.needsReset(now)) {
-      quota.reset();
-      return await this.quotaRepository.update(quota);
+    return await this.transactionService.withTransaction(async (options) => {
+      const current = await this.quotaRepository.findOneByOrganizationIdAndKey(
+        organizationId,
+        key,
+        options,
+      );
+      const now = new Date();
+      if (!current?.needsReset(now)) {
+        return current;
+      }
+      return await this.quotaRepository.update(current.withReset(now), options);
+    });
+  }
+
+  /**
+   * The quota of the Organization, created from the default if it has none. It is created in a
+   * transaction, so that two requests that need it at the same time end up with the same one.
+   */
+  async getOrCreateQuota(organizationId: string, key: PolicyKey): Promise<Quota> {
+    const quota = await this.getQuota(organizationId, key);
+    if (quota) {
+      return quota;
     }
 
-    return quota;
+    return await this.transactionService.withTransaction(
+      async (options) =>
+        (await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key, options)) ??
+        (await this.quotaRepository.update(this.createDefaultQuota(organizationId, key), options)),
+    );
   }
 
   async isQuotaExceeded(orgaId: string, key: PolicyKey): Promise<LimitAndValue> {
-    let quota = await this.getQuota(orgaId, key);
-    if (!quota) {
-      quota = await this.quotaRepository.update(this.createDefaultQuota(orgaId, key));
-    }
+    const quota = await this.getOrCreateQuota(orgaId, key);
 
     return {
       limit: quota.getLimit(),
@@ -82,11 +220,13 @@ export class PolicyService {
     };
   }
 
-  createDefaultLimit(organizationId: string, key: PolicyKey): Limit {
+  /** `count` is the Usage at this moment, taken from a Recount. */
+  createDefaultLimit(organizationId: string, key: PolicyKey, count: number): Limit {
     return Limit.create({
-      key,
+      key: getLimitRule(key).key,
       organizationId,
       limit: this.getDefaultLimit(key),
+      count,
     });
   }
 
@@ -95,7 +235,7 @@ export class PolicyService {
       key,
       organizationId,
       limit: this.getDefaultLimit(key),
-      period: this.getQuotaRule(key).period,
+      period: getQuotaRule(key).period,
     });
   }
 
@@ -103,16 +243,6 @@ export class PolicyService {
     const rule = PolicyDefinitions[key];
 
     return this.envService.get(rule.defaultlimit);
-  }
-
-  private getQuotaRule(key: PolicyKey): PolicyQuotaRule {
-    const rule = PolicyDefinitions[key];
-
-    if (rule.type !== "quota") {
-      throw new ValueError(`Policy ${PolicyKeyList[key]} is not a quota rule`);
-    }
-
-    return rule as PolicyQuotaRule;
   }
 
   async enforce(organizationId: string, keys: PolicyKey[]): Promise<PolicyRuleUtilization | null> {
@@ -130,7 +260,7 @@ export class PolicyService {
 
       if (limitAndValue.limit !== 0 && limitAndValue.used >= limitAndValue.limit) {
         result = {
-          key: PolicyKeyList[key],
+          key,
           ...limitAndValue,
         };
       }
@@ -139,14 +269,22 @@ export class PolicyService {
     return result;
   }
 
+  /**
+   * Records Usage of a quota that is already spent, so it never refuses. It runs in its own
+   * transaction: of several increments at the same time none is lost, and none is overwritten by
+   * the reset of a period.
+   */
   async incrementQuota(organizationId: string, key: PolicyKey, amount: number = 1): Promise<Quota> {
-    let quota = await this.getQuota(organizationId, key);
-    if (!quota) {
-      quota = this.createDefaultQuota(organizationId, key);
-      await this.quotaRepository.update(quota);
-    }
+    getQuotaRule(key);
 
-    quota.increment(amount);
-    return await this.quotaRepository.update(quota);
+    return await this.transactionService.withTransaction(async (options) => {
+      const stored =
+        (await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key, options)) ??
+        this.createDefaultQuota(organizationId, key);
+      const now = new Date();
+      const current = stored.needsReset(now) ? stored.withReset(now) : stored;
+
+      return await this.quotaRepository.update(current.withIncrement(amount), options);
+    });
   }
 }

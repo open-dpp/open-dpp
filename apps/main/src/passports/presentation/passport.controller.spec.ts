@@ -62,12 +62,14 @@ import { Passport } from "../domain/passport";
 import { PassportRepository } from "../infrastructure/passport.repository";
 import { PassportDoc, PassportSchema } from "../infrastructure/passport.schema";
 import { PassportsModule } from "../passports.module";
+import { PolicyManagementService } from "../../policy/application/services/policy-management.service";
+import { expectUsageToEqualRecount } from "../../../test/usage.for.test";
 import { PassportController } from "./passport.controller";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
 } from "../../digital-product-document/domain/digital-product-document-status";
-import { DigitalProductDocumentStatusModificationMethodDto } from "@open-dpp/dto";
+import { DigitalProductDocumentStatusModificationMethodDto, PolicyKeyList } from "@open-dpp/dto";
 
 describe("passportController", () => {
   const basePathV1 = `/v1/passports`;
@@ -1467,5 +1469,83 @@ describe("passportController", () => {
 
   afterAll(() => {
     vi.restoreAllMocks();
+  });
+
+  describe("the passport limit", () => {
+    const { PASSPORT_CREATE_LIMIT } = PolicyKeyList;
+
+    async function organizationWithLimit(limit: number) {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const policyManagement = ctx.getModuleRef().get(PolicyManagementService, { strict: false });
+      await policyManagement.ensureDefaultPolicies(org.id);
+      await policyManagement.setLimits(org.id, { [PASSPORT_CREATE_LIMIT]: limit });
+      const authorized = (call: request.Test) =>
+        call.set("Cookie", userCookie).set(ORGANIZATION_ID_HEADER, org.id);
+      const createBlankPassport = () =>
+        authorized(request(app.getHttpServer()).post(basePathV2)).send({
+          environment: { assetAdministrationShells: [{}] },
+        });
+      return { organizationId: org.id, authorized, createBlankPassport };
+    }
+
+    const expectUsage = (organizationId: string, expected: number) =>
+      expectUsageToEqualRecount(
+        ctx.getModuleRef(),
+        organizationId,
+        PASSPORT_CREATE_LIMIT,
+        expected,
+      );
+
+    it("creates exactly one of five passports that are created at the same time with one place left", async () => {
+      const { organizationId, createBlankPassport } = await organizationWithLimit(5);
+      for (let created = 0; created < 4; created++) {
+        await createBlankPassport().expect(201);
+      }
+
+      // This app has no PolicyGuard, so every refusal comes from the transaction of a create.
+      const responses = await Promise.all(Array.from({ length: 5 }, () => createBlankPassport()));
+
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        201, 429, 429, 429, 429,
+      ]);
+      for (const refused of responses.filter((response) => response.status === 429)) {
+        expect(refused.body).toEqual({
+          error: "limit_exceeded",
+          message: "Limit exceeded",
+          key: PASSPORT_CREATE_LIMIT,
+          limit: 5,
+          used: 5,
+        });
+      }
+      await expectUsage(organizationId, 5);
+    });
+
+    it("counts an imported passport and frees its place when it is deleted", async () => {
+      const { app } = ctx.globals();
+      const { organizationId, authorized, createBlankPassport } = await organizationWithLimit(2);
+      const created = await createBlankPassport().expect(201);
+      const exported = await authorized(
+        request(app.getHttpServer()).get(`${basePathV2}/${created.body.id}/export`),
+      ).expect(200);
+
+      const imported = await authorized(
+        request(app.getHttpServer()).post(`${basePathV2}/import`),
+      ).send(exported.body);
+
+      expect(imported.status).toEqual(201);
+      await expectUsage(organizationId, 2);
+      const refused = await authorized(
+        request(app.getHttpServer()).post(`${basePathV2}/import`),
+      ).send(exported.body);
+      expect(refused.status).toEqual(429);
+      expect(refused.body).toMatchObject({ error: "limit_exceeded", key: PASSPORT_CREATE_LIMIT });
+
+      await authorized(
+        request(app.getHttpServer()).delete(`${basePathV2}/${imported.body.id}`),
+      ).expect(204);
+
+      await expectUsage(organizationId, 1);
+    });
   });
 });

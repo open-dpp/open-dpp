@@ -1,9 +1,11 @@
 // Must stay the first import: it enables the OAuth Provider before the auth module validates env.
 import "./trusted-client.test-env";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PolicyKeyList } from "@open-dpp/dto";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { BetterAuthHelper, BetterAuthOrganization } from "../../../../../test/better-auth-helper";
+import { registerEmptyUsageSources } from "../../../../../test/usage.for.test";
 import { PolicyManagementService } from "../../../../policy/application/services/policy-management.service";
 import { PolicyModule } from "../../../../policy/policy.module";
 import { ApiKeysModule } from "../../../api-keys/api-keys.module";
@@ -53,6 +55,11 @@ describe("AuthGuard with Trusted Client access tokens", () => {
     usersService = testApp.moduleRef.get(UsersService);
     user = (await betterAuthHelper.createUser()).user;
     organization = await betterAuthHelper.createOrganization(user.id);
+    // These apps have neither passports nor media, so nothing counts them.
+    registerEmptyUsageSources(testApp.moduleRef, [
+      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      PolicyKeyList.MEDIA_STORAGE_LIMIT,
+    ]);
     await testApp.moduleRef
       .get<PolicyManagementService>(PolicyManagementService)
       .ensureDefaultPolicies(organization.id);

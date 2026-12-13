@@ -13,9 +13,9 @@ export type QuotaCreateDbProps = QuotaCreateProps & {
 };
 
 export class Quota extends Policy {
-  private period: QuotaPeriod;
-  private count: number;
-  private lastSetBack: Date;
+  private readonly period: QuotaPeriod;
+  private readonly count: number;
+  private readonly lastSetBack: Date;
 
   protected constructor(
     key: PolicyKey,
@@ -80,17 +80,25 @@ export class Quota extends Policy {
     return this.count >= this.getLimit();
   }
 
-  reset() {
-    this.count = 0;
-    this.lastSetBack = new Date();
+  /** Starts the Usage over for the period that `now` lies in. */
+  withReset(now: Date): Quota {
+    return new Quota(this.getKey(), this.getLimit(), this.getOrganizationId(), 0, this.period, now);
   }
 
   getPeriod() {
     return this.period;
   }
 
-  increment(amount: number = 1): void {
-    this.count += amount;
+  /** Records Usage that is already spent, so it never refuses, not even beyond the cap. */
+  withIncrement(amount: number = 1): Quota {
+    return new Quota(
+      this.getKey(),
+      this.getLimit(),
+      this.getOrganizationId(),
+      this.count + amount,
+      this.period,
+      this.lastSetBack,
+    );
   }
 
   getCount() {

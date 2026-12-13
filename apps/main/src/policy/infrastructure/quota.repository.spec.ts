@@ -53,10 +53,7 @@ describe("quotaRepository", () => {
 
   it("should save a quota with its counter and period and read it back", async () => {
     const organizationId = randomUUID();
-    const quota = newQuota(organizationId);
-    quota.increment(3);
-
-    await quotaRepository.update(quota);
+    await quotaRepository.update(newQuota(organizationId).withIncrement(3));
 
     const found = await quotaRepository.findOneByOrganizationIdAndKeyOrFail(
       organizationId,
@@ -73,8 +70,7 @@ describe("quotaRepository", () => {
     const quota = newQuota(organizationId);
 
     await quotaRepository.update(quota);
-    quota.increment(7);
-    await quotaRepository.update(quota);
+    await quotaRepository.update(quota.withIncrement(7));
 
     const all = await quotaRepository.findAllByOrganizationId(organizationId);
     expect(all).toHaveLength(1);
@@ -83,12 +79,10 @@ describe("quotaRepository", () => {
 
   it("should persist a reset counter", async () => {
     const organizationId = randomUUID();
-    const quota = newQuota(organizationId);
-    quota.increment(9);
+    const quota = newQuota(organizationId).withIncrement(9);
     await quotaRepository.update(quota);
 
-    quota.reset();
-    await quotaRepository.update(quota);
+    await quotaRepository.update(quota.withReset(new Date()));
 
     const found = await quotaRepository.findOneByOrganizationIdAndKeyOrFail(
       organizationId,

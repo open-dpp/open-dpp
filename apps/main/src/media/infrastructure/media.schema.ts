@@ -7,7 +7,9 @@ export const MediaSchemaVersion = {
 
 export type MediaSchemaVersion_TYPE = (typeof MediaSchemaVersion)[keyof typeof MediaSchemaVersion];
 
-@Schema({ collection: "media" })
+export const MEDIA_COLLECTION = "media";
+
+@Schema({ collection: MEDIA_COLLECTION })
 export class MediaDoc extends Document {
   @Prop({
     default: MediaSchemaVersion.v1_0_0,

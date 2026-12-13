@@ -114,8 +114,11 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     );
   }
 
-  async countByOrganizationId(organizationId: string): Promise<number> {
-    return await this.passportDoc.countDocuments({ organizationId }).exec();
+  async countByOrganizationId(organizationId: string, options?: DbSessionOptions): Promise<number> {
+    return await this.passportDoc
+      .countDocuments({ organizationId })
+      .session(options?.session ?? null)
+      .exec();
   }
 
   async findByIds(ids: string[]): Promise<Map<string, Passport>> {
