@@ -11,6 +11,7 @@ import { Key } from "../../aas/domain/common/key";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Reference } from "../../aas/domain/common/reference";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Property } from "../../aas/domain/submodel-base/property";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
@@ -677,6 +678,20 @@ describe("passportController", () => {
 
   it(`/GET download activities`, async () => {
     await ctx.asserts.downloadActivities(createPassport);
+  });
+
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const passport = Passport.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(passport);
+      return passport.id;
+    },
   });
 
   describe("/POST export-to-registry", () => {

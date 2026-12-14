@@ -8,12 +8,17 @@ import {
   DigitalProductDocumentStatusChangeDbSchema,
   DigitalProductDocumentStatusChangeDoc,
 } from "../../digital-product-document/infrastructure/digital-product-document-status-change-db.schema";
+import {
+  EuSemanticDbSchema,
+  EuSemanticDoc,
+} from "../../digital-product-document/infrastructure/eu-semantic-db.schema";
 
 export const TemplateDocVersion = {
   v1_0_0: "1.0.0",
   v1_1_0: "1.1.0",
   v1_2_0: "1.2.0",
   v1_3_0: "1.3.0",
+  v1_4_0: "1.4.0",
 } as const;
 type TemplateDocVersionType = (typeof TemplateDocVersion)[keyof typeof TemplateDocVersion];
 
@@ -43,6 +48,9 @@ export class TemplateDoc extends Document<string> {
 
   @Prop({ type: DigitalProductDocumentStatusChangeDbSchema, required: true })
   lastStatusChange: DigitalProductDocumentStatusChangeDoc;
+
+  @Prop({ type: EuSemanticDbSchema, required: false })
+  euSemantic?: EuSemanticDoc;
 }
 
 export const TemplateSchema = SchemaFactory.createForClass(TemplateDoc);

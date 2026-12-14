@@ -183,6 +183,7 @@
     "numberField": "Zahlenfeld",
     "timezone": "Zeitzone",
     "type": "Typ",
+    "value": "Wert",
     "error": "{method} @:common.failed"
   },
   "languages": {

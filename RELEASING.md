@@ -221,6 +221,19 @@ git tag "v$version"
 git push origin "v$version"
 ```
 
+## Demo deployment
+
+The demo instance (`demo.open-dpp.de`) runs the latest release. It is deployed from the private `open-dpp/cloud-deployment` repository, not from this one:
+
+1. The `build.yml` run that `release.yml` dispatches at the `v<version>` tag publishes `ghcr.io/open-dpp/open-dpp:<version>`. Its last job, `trigger-demo-deploy`, then sends a `deploy-demo` event to `cloud-deployment`. The job runs only for `v*` tag refs, so a merge to `main` or a pull request does not deploy.
+2. `cloud-deployment` looks up the latest GitHub release of this repository, pins the digest of that version's image for demo and commits it. Flux rolls it out.
+
+So merging the "chore: version packages" PR is what updates demo, a few minutes after the release is published.
+
+The event carries no version. `cloud-deployment` always deploys the latest GitHub release, so rebuilding an older tag cannot downgrade demo, and a draft or prerelease is never deployed.
+
+`trigger-demo-deploy` authenticates with the `DEPLOY_REPO_TOKEN` repository secret and fails if `cloud-deployment` rejects the event.
+
 ## Required repository secrets and variables
 
 These are configured on the `open-dpp/open-dpp` repository:
@@ -231,6 +244,7 @@ These are configured on the `open-dpp/open-dpp` repository:
 | `GITHUB_TOKEN`              | secret   | Provided automatically by Actions. Requires `contents: write`, `pull-requests: write`, and `actions: write` (for dispatching `build.yml` at the release tag), already set in `release.yml`. |
 | `CHANGESET_BOT_CLIENT_ID`   | variable | Client ID of the `open-dpp-changeset-bot` GitHub App that commits changesets to Renovate PRs. The `Renovate changeset` workflow is skipped while it is unset.                               |
 | `CHANGESET_BOT_PRIVATE_KEY` | secret   | Private key of the same App.                                                                                                                                                                |
+| `DEPLOY_REPO_TOKEN`         | secret   | Token to send `repository_dispatch` events to `open-dpp/cloud-deployment` (**Contents: read and write** there). Used by `trigger-demo-deploy`, see [Demo deployment](#demo-deployment).     |
 
 If `NPM_TOKEN` is missing or expired, the `Release` job will fail at the publish step. Rotate the token in npm, update the GitHub secret, and re-run the failed job.
 
@@ -259,6 +273,7 @@ git push --follow-tags
 - **A Renovate PR has no changeset** — expected when it changes only the lockfile or files outside the workspace packages (see [Renovate dependency updates](#renovate-dependency-updates)). Otherwise check the `Renovate changeset` run on the PR. If it was skipped, `CHANGESET_BOT_CLIENT_ID` is not set.
 - **Renovate stopped rebasing a PR** — Renovate treats a PR as edited once someone other than itself commits to it. The changeset bot is exempt through `gitIgnoredAuthors` in [`renovate.json5`](./renovate.json5). If the bot's commits no longer match that pattern (for example because the App was renamed), update the pattern. A maintainer's commit stops rebasing by design; tick the rebase checkbox in the PR description to let Renovate take over again.
 - **The Release run failed at the publish step** — fix the cause and re-run the failed Release run. The next push to `main` also retries it, because the version still has no `v<version>` tag. If npm has the version but the run failed before pushing the tag, the retry can hit `E409` for a few minutes. Push the tag yourself instead (see [Docker images](#docker-images)). Once the `v<version>` tag exists, a re-run skips every post-publish step, so finish them yourself: create the GitHub release if it is missing (see [GitHub release](#github-release)), and if the workflow pushed the tag, dispatch the Docker build with `gh workflow run build.yml --ref v<version>` (a tag you push yourself triggers it already).
+- **A release did not reach demo** — look at the `trigger-demo-deploy` job of the release's `build.yml` run, and at the `Deploy to Environment` run it started in `cloud-deployment`. A failed `trigger-demo-deploy` notifies nobody, because the build is started by `github-actions[bot]`, so check the Actions tab. Once the cause is fixed, re-run `trigger-demo-deploy`, which sends a new event. If you finished the release by hand, the Docker build may have ended before the GitHub release existed. `cloud-deployment` deploys the latest GitHub release, so demo then stays on the previous one: create the release, then re-run `trigger-demo-deploy` (see [Demo deployment](#demo-deployment)).
 - **Release PR has no version bumps** — the changesets targeted only private packages. Target `@open-dpp/api-client` (or any member of the `fixed` group) so the bump actually happens.
 - **`changeset publish` skipped a package** — expected if it is not `@open-dpp/api-client` or `@open-dpp/dto`. Everything else is `private: true` and intentionally not published.
 - **npm publish failed with 401 / 403** — `NPM_TOKEN` is missing, expired, or lacks publish rights to the `@open-dpp` scope. Rotate it and re-run the job.

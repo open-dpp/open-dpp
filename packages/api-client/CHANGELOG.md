@@ -1,5 +1,17 @@
 # @open-dpp/api-client
 
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1434](https://github.com/open-dpp/open-dpp/pull/1434) [`a109a0f`](https://github.com/open-dpp/open-dpp/commit/a109a0f7d3fbecc16a9ecd15f921e3ecdd51d72c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `msw` ^3.0.9 → ^3.0.10 (dev)
+
 ## 7.12.1
 
 No changes in this release.

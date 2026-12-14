@@ -3,6 +3,7 @@ import {
   EnvironmentJsonSchema,
   ExtendedEnvironmentJsonSchema,
 } from "../aas/environment-json-schema";
+import { EuSemanticDtoSchema } from "./eu-semantic.dto";
 
 export const DateTimeSchema = z.union([z.iso.datetime(), z.date()]);
 
@@ -63,6 +64,7 @@ export const DigitalProductDocumentDtoSchema = z.object({
   createdAt: DateTimeSchema,
   updatedAt: DateTimeSchema,
   lastStatusChange: DigitalProductDocumentStatusChangeDtoSchema,
+  euSemantic: EuSemanticDtoSchema.optional(),
 });
 
 export type DigitalProductDocumentDto = z.infer<typeof DigitalProductDocumentDtoSchema>;
