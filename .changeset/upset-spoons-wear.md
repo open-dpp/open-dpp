@@ -14,6 +14,7 @@ Passports and templates can hold multi-language text fields, based on the Multi-
 
 - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
 - Edit its texts in the field editor or directly in a table cell.
+- The Value column of the editor's element tree shows its text.
 - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
 - The activity history lists the changed texts per language.
 

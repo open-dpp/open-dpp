@@ -550,6 +550,35 @@ describe("aasEditor composable", () => {
       return editor;
     }
 
+    const multiLanguage = (idShort: string, value: { language: string; text: string }[]) => ({
+      ...property(idShort, "String", null),
+      modelType: AasSubmodelElements.MultiLanguageProperty,
+      value,
+    });
+
+    it.each([
+      {
+        texts: [
+          { language: "de", text: "Zerbrechlich" },
+          { language: "en", text: "Fragile" },
+        ],
+        expected: "Fragile",
+      },
+      { texts: [{ language: "de", text: "Zerbrechlich" }], expected: "Zerbrechlich" },
+      {
+        texts: [
+          { language: "en", text: " " },
+          { language: "de", text: "Zerbrechlich" },
+        ],
+        expected: "Zerbrechlich",
+      },
+      { texts: [], expected: undefined },
+    ])("shows one text of a multi-language property: $expected", async ({ texts, expected }) => {
+      const { findTreeNodeByKey } = await initWithElements([multiLanguage("Handling", texts)]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Handling`)?.data.value).toBe(expected);
+    });
+
     it("formats the value of a property like the table editor does", async () => {
       const { findTreeNodeByKey } = await initWithElements([
         property("Text", DataTypeDef.String, "Hello"),

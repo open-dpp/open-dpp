@@ -9,6 +9,7 @@ import {
   type DataTypeDefType,
   type DeletePolicyDto,
   type FileRequestDto,
+  MultiLanguagePropertyJsonSchema,
   type MultiLanguagePropertyRequestDto,
   KeyTypes,
   KeyTypesEnum,
@@ -407,10 +408,18 @@ export function useAasEditor({
     });
   }
 
-  // Only a Property has a value to show in the tree. Same formatting as in the table editor,
-  // but a missing value shows nothing instead of "N/A". A blank string counts as missing,
-  // because a blank Double would otherwise be formatted as "0".
+  // Only a Property and a multi-language property have a value to show in the tree. A Property
+  // is formatted as in the table editor, but a missing value shows nothing instead of "N/A". A
+  // blank string counts as missing, because a blank Double would otherwise be formatted as "0".
   function getDisplayValue(submodelElement: SubmodelElementSharedResponseDto): string | undefined {
+    if (submodelElement.modelType === AasSubmodelElements.MultiLanguageProperty) {
+      const { value } = MultiLanguagePropertyJsonSchema.pick({ value: true }).parse(
+        submodelElement,
+      );
+      // A blank text must not hide a filled one of another language.
+      const filled = value.filter(({ text }) => text.trim() !== "");
+      return makeLanguageText(filled).toDisplayText(selectedLanguage) || undefined;
+    }
     if (submodelElement.modelType !== AasSubmodelElements.Property) {
       return undefined;
     }
