@@ -1,5 +1,293 @@
 # @open-dpp/main
 
+## 7.12.3
+
+### Patch Changes
+
+- [#1314](https://github.com/open-dpp/open-dpp/pull/1314) [`8077396`](https://github.com/open-dpp/open-dpp/commit/8077396d176351c8729ec78078d20adce433568c) Thanks [@florianBieck](https://github.com/florianBieck)! - The backend now shuts down cleanly when its container is stopped. On `SIGTERM` (`docker stop`, a redeploy) or `SIGINT` it stops taking new requests, finishes the HTTP requests that are still running, closes its MongoDB connection and exits with code 0. Until now the signal never reached the backend inside the image: Docker waited for the whole grace period and then killed it.
+  
+  What operators may notice about stopping:
+  
+  - While it shuts down, the backend refuses new connections. A request that arrives on a connection that is already open, for example from the pool of a reverse proxy, gets `503 Service Unavailable`.
+  - AI chat connections are closed right away, so an answer that is still being generated is lost.
+  - A request that is still running when the grace period ends is cut off, as before. A connection that was busy when the signal arrived can stay open for up to 6 seconds after its last response (HTTP keep-alive) and delays the exit by that long. Raise `stop_grace_period` if your requests can take longer than a few seconds.
+  - If you start the image with your own command, run `/startup.sh` directly and not through `sh -c`: with a shell in front, the signal does not reach the backend.
+  
+  The backend also checks its routes at startup. It logs a warning for every route whose pattern overlaps an earlier one (8 at the moment); they describe the existing routing and need no action. Two handlers on the same route stop the start with an error.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1433](https://github.com/open-dpp/open-dpp/pull/1433) [`68e79bd`](https://github.com/open-dpp/open-dpp/commit/68e79bd2afe4c7ae51d4a30a713666ff5d3e9586) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.6 → ^2.3.7 (dev)
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.2 → ^1.5.4
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `form-data` ^4.0.6 → ^4.0.7
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.1 → ^2.3.3
+
+- [#1439](https://github.com/open-dpp/open-dpp/pull/1439) [`da963b8`](https://github.com/open-dpp/open-dpp/commit/da963b8a547fda15f5fd64387a61cbd417dc90ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.10 → ^1.6.11
+
+## 7.12.1
+
+### Patch Changes
+
+- [#1405](https://github.com/open-dpp/open-dpp/pull/1405) [`c094af1`](https://github.com/open-dpp/open-dpp/commit/c094af10ee1a35280d49613cd6f866e03d680a81) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.3 → ^9.2.4 (dev)
+
+- [#1409](https://github.com/open-dpp/open-dpp/pull/1409) [`7858fb0`](https://github.com/open-dpp/open-dpp/commit/7858fb0c9e9e7c4f698517e9f219fda3a52e161f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.3 → ^10.6.4
+
+## 7.12.0
+
+### Minor Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`fdb835d`](https://github.com/open-dpp/open-dpp/commit/fdb835dcd62663fa769068fb1d3d766b7ccd2795) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance can require a verified email address before a user creates an organization. Sign-up sends the verification email but does not wait for it, so until now a user with an unconfirmed or made-up address could set up organizations straight away.
+  
+  The new instance setting "Verified email required to create organizations" is off by default, so existing instances behave as before. An admin turns it on on the instance settings page, or the operator sets `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` to `"true"` or `"false"`, which locks the setting on that page.
+  
+  While it is on:
+  
+  - `POST /organizations` answers `403 Forbidden` with the message "You must verify your email address before you can create an organization." to a user whose email address is not verified, whether the request carries a session cookie, an api key or an access token.
+  - The create-organization page shows that user how to verify their address, with a button that sends the verification email again, instead of the form. The link in that email leads back to the page.
+  - A user who verifies their address can create an organization right away, without signing in again.
+  - Admins are exempt, as they are from the "Public creation of organizations enabled" setting. Users invited to an existing organization are not affected.
+  
+  `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
+
+### Patch Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`b55baeb`](https://github.com/open-dpp/open-dpp/commit/b55baebbd95da4d6a7acdff61c512bb0565a263f) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance setting that an environment variable overrides keeps its stored value. Until now, saving any other setting on the instance settings page wrote the variable's value into the database, so it stayed in force after the variable was removed. This affected `OPEN_DPP_INSTANCE_SIGNUP_ENABLED`, `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED` and `OPEN_DPP_PERMALINK_BASE_URL`.
+
+## 7.11.0
+
+### Minor Changes
+
+- [#1362](https://github.com/open-dpp/open-dpp/pull/1362) [`6dd2502`](https://github.com/open-dpp/open-dpp/commit/6dd2502ddc6339803179e74003f68222761199d5) Thanks [@florianBieck](https://github.com/florianBieck)! - Users can delete their own account in the new "Danger zone" of the profile and the guest profile, after confirming with their password. The deletion is immediate and irreversible: it removes the user, their sessions, memberships, API keys, Trusted Client tokens, pending email change, password-reset links, the invitations they sent or received and the guest access granted to them, and it clears the IP address of their traceability events. Organizations, passports, templates and media stay, also when the user was their only owner. `DELETE /api/v2/users/me` (body `{ password }`) accepts only a browser session and allows three tries per hour. better-auth's `/admin/remove-user` is now blocked, because it left memberships and working API keys behind.
+
+## 7.10.1
+
+### Patch Changes
+
+- [#1364](https://github.com/open-dpp/open-dpp/pull/1364) [`9dc3813`](https://github.com/open-dpp/open-dpp/commit/9dc381344e10ed73d1d156b297325a0bdd0fd1bc) Thanks [@mr42](https://github.com/mr42)! - Every passport with permalinks now has exactly one official permalink, which is published to the EU registry as its unique product identifier and shown in the passport QR code dialog. While a passport is a draft, you can choose it when creating a permalink or move it in the permalink list; from publication on it is fixed. The last permalink of a passport can no longer be deleted.
+
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+### Patch Changes
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.1 → ^1.5.2
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.0 → ^2.3.1
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.2 → ^10.6.3
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1367](https://github.com/open-dpp/open-dpp/pull/1367) [`5ad04eb`](https://github.com/open-dpp/open-dpp/commit/5ad04eb6bb30ddb928ca8a8d520b9d4fbf61db96) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.4 → ^2.3.6 (dev)
+
+- [#1369](https://github.com/open-dpp/open-dpp/pull/1369) [`e2039ea`](https://github.com/open-dpp/open-dpp/commit/e2039ea0fdf7a640143a23121ec8d38dfe04be9d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.0 → ^9.2.3 (dev)
+
+- [#1371](https://github.com/open-dpp/open-dpp/pull/1371) [`1b63b00`](https://github.com/open-dpp/open-dpp/commit/1b63b00f403d816b5aa515e76f2b516d45a3e861) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.8 → ^1.6.10
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+### Patch Changes
+
+- [#1356](https://github.com/open-dpp/open-dpp/pull/1356) [`07c20cf`](https://github.com/open-dpp/open-dpp/commit/07c20cf9656b83ebf94a12c080515c17f96e5340) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.1 → ^10.6.2
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1340](https://github.com/open-dpp/open-dpp/pull/1340) [`60e5792`](https://github.com/open-dpp/open-dpp/commit/60e57928590049880da4496789f2a0963b9c98b1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `sharp` ^0.35.5 → ^0.35.6
+
+- [#1344](https://github.com/open-dpp/open-dpp/pull/1344) [`a601aad`](https://github.com/open-dpp/open-dpp/commit/a601aad50f0707c6a52dd0f3495cdbf7057d25df) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/dto: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/env: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/exception: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/permission: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/testing: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+
+- [#1345](https://github.com/open-dpp/open-dpp/pull/1345) [`5f83a1b`](https://github.com/open-dpp/open-dpp/commit/5f83a1be973df8cb0bf0b4acac15591cf1d34c88) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/body-parser` ^1.19.6 → ^2.2.0 (dev)
+
+- [#1346](https://github.com/open-dpp/open-dpp/pull/1346) [`956ecf7`](https://github.com/open-dpp/open-dpp/commit/956ecf7d35b04ff04b255e3ed31748f254959bcb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/jsdom` ^27.0.0 → ^30.0.0 (dev)
+
+- [#1347](https://github.com/open-dpp/open-dpp/pull/1347) [`0c01f57`](https://github.com/open-dpp/open-dpp/commit/0c01f5730fc209b89f8b490c3216f862eb0606c5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/nodemailer` ^6.4.24 → ^8.0.2 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+### Patch Changes
+
+- [#1305](https://github.com/open-dpp/open-dpp/pull/1305) [`1299b65`](https://github.com/open-dpp/open-dpp/commit/1299b650c83f7f08edaf8c07046638d459447e23) Thanks [@Hentra](https://github.com/Hentra)! - Expired sessions, expired organization invitations and revoked guest accesses are now deleted from the database by TTL indexes. Accepted, rejected and canceled organization invitations are deleted at the latest when they would have expired. A one-time migration also adds indexes on the session token and user, so looking up a session no longer scans the whole collection.
+
+## 7.6.1
+
+### Patch Changes
+
+- [#1315](https://github.com/open-dpp/open-dpp/pull/1315) [`a166b5a`](https://github.com/open-dpp/open-dpp/commit/a166b5a5169086f905f546ac4b7a1309a2ec2588) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/main: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/testing: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+
+## 7.6.0
+
+## 7.5.3
+
+### Patch Changes
+
+- [#1279](https://github.com/open-dpp/open-dpp/pull/1279) [`9f957b1`](https://github.com/open-dpp/open-dpp/commit/9f957b13c8fef258be64f7936a8328cbe94a98fe) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@rspack/core` ^2.3.3 → ^2.3.4 (dev)
+
+- [#1280](https://github.com/open-dpp/open-dpp/pull/1280) [`3dbe4d8`](https://github.com/open-dpp/open-dpp/commit/3dbe4d81fd376a53c926bdd48d391c56cf3ef6e0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.6 → ^26.6.10 (dev)
+
+- [#1281](https://github.com/open-dpp/open-dpp/pull/1281) [`f222538`](https://github.com/open-dpp/open-dpp/commit/f222538ef273338ca7adb85f31d3f945543e972a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@langchain/core` ^1.5.0 → ^1.5.1
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1283](https://github.com/open-dpp/open-dpp/pull/1283) [`067c9c3`](https://github.com/open-dpp/open-dpp/commit/067c9c3cb690fd2c1d128b6bd643b94c99d9b551) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `dompurify` ^3.4.18 → ^3.5.0
+  - @open-dpp/main: `dompurify` ^3.4.18 → ^3.5.0
+
+- [#1284](https://github.com/open-dpp/open-dpp/pull/1284) [`3ce2c4a`](https://github.com/open-dpp/open-dpp/commit/3ce2c4a36e4059550bd072a0a90d6286589bd3fb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `express` ^5.2.1 → ^5.3.0
+
+- [#1285](https://github.com/open-dpp/open-dpp/pull/1285) [`b923b14`](https://github.com/open-dpp/open-dpp/commit/b923b1490c9642a3a06e95742ab59f21b21c482d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `langchain` ^1.4.4 → ^1.6.8
+
+- [#1289](https://github.com/open-dpp/open-dpp/pull/1289) [`02a5b5a`](https://github.com/open-dpp/open-dpp/commit/02a5b5a88dd5cf17f4d35b6edf94fc698f7a6848) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.0 → ^12.6.2
+
+- [#1290](https://github.com/open-dpp/open-dpp/pull/1290) [`2007964`](https://github.com/open-dpp/open-dpp/commit/20079646e538154d5dfa6936ac90b9354176771c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `nodemailer` ^10.2.1 → ^10.6.1
+
+- [#1295](https://github.com/open-dpp/open-dpp/pull/1295) [`809ee9b`](https://github.com/open-dpp/open-dpp/commit/809ee9bb170ad575f356ffdacbf8ec235e7b6f16) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.10 → ^26.6.11 (dev)
+
+- [#1296](https://github.com/open-dpp/open-dpp/pull/1296) [`9472b2f`](https://github.com/open-dpp/open-dpp/commit/9472b2fd745679149dddb749f794bd431e88b888) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/mongoose` ^12.0.1 → ^12.0.2
+  - @open-dpp/testing: `@nestjs/mongoose` ^12.0.1 → ^12.0.2
+
+- [#1297](https://github.com/open-dpp/open-dpp/pull/1297) [`aade005`](https://github.com/open-dpp/open-dpp/commit/aade005f559cf6027b644d9a91d89e4d49f2ea3b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/swagger` ^12.1.2 → ^12.1.3
+
+- [#1300](https://github.com/open-dpp/open-dpp/pull/1300) [`347b15c`](https://github.com/open-dpp/open-dpp/commit/347b15c9e13f08ce801e1715f9cec66b01c15252) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.16 → ^12.0.17 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/env: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/testing: `@nestjs/core` ^12.6.2 → ^12.6.3
+
+- [#1302](https://github.com/open-dpp/open-dpp/pull/1302) [`29e24a8`](https://github.com/open-dpp/open-dpp/commit/29e24a86aed4034b08170c07356999bac626d4f9) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `jsonata` ^2.2.2 → ^2.3.0
+
 ## 7.5.2
 
 ### Patch Changes

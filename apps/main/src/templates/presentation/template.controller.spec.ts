@@ -32,6 +32,7 @@ import { MemberRole } from "../../identity/organizations/domain/member-role.enum
 import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { DateTime } from "../../lib/date-time";
 import { encodeCursor } from "../../pagination/pagination";
+import { PresentationConfiguration } from "../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationRepository } from "../../presentation-configurations/infrastructure/presentation-configuration.repository";
 import { PresentationConfigurationsModule } from "../../presentation-configurations/presentation-configurations.module";
 import { OfficialTemplatesImportService } from "../application/services/official-templates-import.service";
@@ -488,6 +489,79 @@ describe("templateController", () => {
     expect(importResponse.body.environment).toBeDefined();
     expect(importResponse.body.environment.assetAdministrationShells).toHaveLength(1);
     expect(importResponse.body.environment.submodels).toHaveLength(2);
+  });
+
+  describe("/POST copy template", () => {
+    it("creates an independent draft copy of the template", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      expect(response.body.id).not.toEqual(template.id);
+      expect(response.body.organizationId).toEqual(org.id);
+      expect(response.body.environment.assetAdministrationShells).toHaveLength(1);
+      expect(response.body.environment.assetAdministrationShells[0]).not.toEqual(
+        template.environment.assetAdministrationShells[0],
+      );
+      expect(response.body.environment.submodels).toHaveLength(2);
+      expect(response.body.environment.submodels).not.toEqual(
+        expect.arrayContaining(template.environment.submodels),
+      );
+      expect(response.body.lastStatusChange.currentStatus).toEqual(
+        DigitalProductDocumentStatus.Draft,
+      );
+    });
+
+    it("copies an archived template as a draft", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id, undefined, undefined, true);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      expect(response.body.lastStatusChange.currentStatus).toEqual(
+        DigitalProductDocumentStatus.Draft,
+      );
+    });
+
+    it("copies the presentation configurations of the template", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id);
+      const presentationConfigurationRepository = ctx
+        .getModuleRef()
+        .get(PresentationConfigurationRepository);
+      await presentationConfigurationRepository.save(
+        PresentationConfiguration.create({
+          organizationId: org.id,
+          referenceId: template.id,
+          referenceType: DigitalProductDocumentTypes.Template,
+          label: "custom label",
+        }),
+      );
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      const configs = await presentationConfigurationRepository.findManyByReference({
+        referenceType: DigitalProductDocumentTypes.Template,
+        referenceId: response.body.id,
+      });
+      expect(configs.map((c) => c.label)).toEqual(["custom label"]);
+    });
   });
 
   it("/POST import template with invalid data returns 400", async () => {

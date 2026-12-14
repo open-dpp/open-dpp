@@ -34,4 +34,5 @@ echo "Runtime configuration generated:"
 echo "API_URL: ${API_URL}"
 echo "Config file written to: ${FILE_LOCATION}"
 
-node "${OPEN_DPP_BACKEND_MAIN}"
+# exec: node replaces this shell, so the SIGTERM of `docker stop` reaches the backend.
+exec node "${OPEN_DPP_BACKEND_MAIN}"

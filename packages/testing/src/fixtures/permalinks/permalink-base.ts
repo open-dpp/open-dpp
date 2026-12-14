@@ -25,6 +25,7 @@ export function buildPermalinkCore(
         ? (params.gs1DataAttributes as Gs1DataAttributes | null)
         : gs1DataAttributesPlainFactory.build()
       : null,
+    isOfficial: false,
     createdAt: now,
     updatedAt: now,
   };

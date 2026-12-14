@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
   return {
     listUpis: vi.fn(),
     createUpi: vi.fn(),
+    createInternalUpi: vi.fn(),
     deleteUpi: vi.fn(),
     routerPush: vi.fn(),
   };
@@ -22,6 +23,7 @@ vi.mock("../lib/api-client", () => ({
       uniqueProductIdentifiers: {
         list: mocks.listUpis,
         create: mocks.createUpi,
+        createInternal: mocks.createInternalUpi,
         delete: mocks.deleteUpi,
       },
       passports: {
@@ -61,7 +63,7 @@ describe("useUniqueProductIdentifiers", () => {
     const Harness = defineComponent({
       name: "use-unique-product-identifiers-harness",
       setup() {
-        const api = useUniqueProductIdentifiers();
+        const api = useUniqueProductIdentifiers("passport-1");
         return { api };
       },
       template: "<div></div>",
@@ -75,8 +77,8 @@ describe("useUniqueProductIdentifiers", () => {
     };
   }
 
-  it("fetchUniqueProductIdentifiers calls list, sets upis ref, toggles loading, returns data", async () => {
-    const { upis, loading, fetchUniqueProductIdentifiers } = mountHarness();
+  it("loadUniqueProductIdentifiers loads all identifiers of the passport and toggles loading", async () => {
+    const { upis, loading, loadUniqueProductIdentifiers } = mountHarness();
 
     const upisItems = [
       {
@@ -98,24 +100,20 @@ describe("useUniqueProductIdentifiers", () => {
       return { data: { paging_metadata: { cursor: "next-cursor" }, result: upisItems } };
     });
 
-    const pagingParams = { limit: 10, cursor: undefined };
-    const result = await fetchUniqueProductIdentifiers("passport-1", pagingParams);
+    await loadUniqueProductIdentifiers();
 
-    expect(mocks.listUpis).toHaveBeenCalledWith("passport-1", pagingParams);
+    expect(mocks.listUpis).toHaveBeenCalledWith("passport-1");
     expect(capturedLoading).toBe(true);
     expect(loading.value).toBe(false);
     expect(upis.value).toEqual(upisItems);
-    expect(result).toEqual({ paging_metadata: { cursor: "next-cursor" }, result: upisItems });
   });
 
-  it("fetchUniqueProductIdentifiers resets loading to false even on rejection", async () => {
-    const { loading, fetchUniqueProductIdentifiers } = mountHarness();
+  it("loadUniqueProductIdentifiers resets loading to false even on rejection", async () => {
+    const { loading, loadUniqueProductIdentifiers } = mountHarness();
 
     mocks.listUpis.mockRejectedValueOnce(new Error("network error"));
 
-    await expect(
-      fetchUniqueProductIdentifiers("passport-1", { limit: 10, cursor: undefined }),
-    ).rejects.toThrow("network error");
+    await expect(loadUniqueProductIdentifiers()).rejects.toThrow("network error");
     expect(loading.value).toBe(false);
   });
 
@@ -162,5 +160,13 @@ describe("useUniqueProductIdentifiers", () => {
 
     await expect(deleteUpi("uuid-1")).rejects.toThrow("delete error");
     expect(loading.value).toBe(false);
+  });
+
+  it("createInternalUpi creates an identifier for the passport", async () => {
+    const { createInternalUpi } = mountHarness();
+    mocks.createInternalUpi.mockResolvedValueOnce({ data: { uuid: "uuid-3" } });
+
+    await expect(createInternalUpi()).resolves.toEqual({ uuid: "uuid-3" });
+    expect(mocks.createInternalUpi).toHaveBeenCalledWith({ referenceId: "passport-1" });
   });
 });

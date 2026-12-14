@@ -17,6 +17,7 @@ import {
 import { createAasTestContext } from "../../aas/presentation/aas.test.context";
 import { BrandingRepository } from "../../branding/infrastructure/branding.repository";
 import { BrandingDoc, BrandingSchema } from "../../branding/infrastructure/branding.schema";
+import { DatabaseModule } from "../../database/database.module";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -70,6 +71,7 @@ describe("CarrierExportController", () => {
     "/v2/p",
     {
       imports: [
+        DatabaseModule,
         PermalinkModule,
         PresentationConfigurationsModule,
         InstanceSettingsModule,

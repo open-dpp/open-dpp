@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { toTypedSchema } from "@vee-validate/zod";
-import { useToast } from "primevue/usetoast";
 import { useForm } from "vee-validate";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -14,6 +13,7 @@ import { useIndexStore } from "../../stores";
 import { useOrganizationsStore } from "../../stores/organizations.ts";
 import { useStatusStore } from "../../stores/status.ts";
 import { useInstanceSettingsStore } from "../../stores/instance-settings.ts";
+import { useNotificationStore } from "../../stores/notification.ts";
 
 const indexStore = useIndexStore();
 const organizationsStore = useOrganizationsStore();
@@ -21,7 +21,7 @@ const statusStore = useStatusStore();
 const instanceSettingsStore = useInstanceSettingsStore();
 const route = useRoute();
 const { t } = useI18n();
-const toast = useToast();
+const notificationStore = useNotificationStore();
 
 const rememberMe = ref<boolean>(false);
 const loading = ref<boolean>(false);
@@ -67,11 +67,7 @@ const signin = handleSubmit(async (values) => {
     );
 
     if (error) {
-      toast.add({
-        severity: "error",
-        summary: t("auth.signin.error"),
-        life: 5000,
-      });
+      notificationStore.addErrorNotification(t("auth.signin.error"));
       resetField("password");
       return;
     }
@@ -91,11 +87,7 @@ const signin = handleSubmit(async (values) => {
       indexStore.selectOrganization(null);
     }
   } catch {
-    toast.add({
-      severity: "error",
-      summary: t("auth.signin.error"),
-      life: 5000,
-    });
+    notificationStore.addErrorNotification(t("auth.signin.error"));
     resetField("password");
   } finally {
     loading.value = false;

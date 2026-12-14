@@ -1,5 +1,144 @@
 # @open-dpp/testing
 
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+No changes in this release.
+
+## 7.12.1
+
+No changes in this release.
+
+## 7.12.0
+
+No changes in this release.
+
+## 7.11.0
+
+No changes in this release.
+
+## 7.10.1
+
+### Patch Changes
+
+- [#1364](https://github.com/open-dpp/open-dpp/pull/1364) [`9dc3813`](https://github.com/open-dpp/open-dpp/commit/9dc381344e10ed73d1d156b297325a0bdd0fd1bc) Thanks [@mr42](https://github.com/mr42)! - Every passport with permalinks now has exactly one official permalink, which is published to the EU registry as its unique product identifier and shown in the passport QR code dialog. While a passport is a draft, you can choose it when creating a permalink or move it in the permalink list; from publication on it is fixed. The last permalink of a passport can no longer be deleted.
+
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+No changes in this release.
+
+## 7.8.1
+
+No changes in this release.
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+No changes in this release.
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1344](https://github.com/open-dpp/open-dpp/pull/1344) [`a601aad`](https://github.com/open-dpp/open-dpp/commit/a601aad50f0707c6a52dd0f3495cdbf7057d25df) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/dto: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/env: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/exception: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/permission: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/testing: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
+## 7.6.1
+
+### Patch Changes
+
+- [#1315](https://github.com/open-dpp/open-dpp/pull/1315) [`a166b5a`](https://github.com/open-dpp/open-dpp/commit/a166b5a5169086f905f546ac4b7a1309a2ec2588) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/main: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/testing: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+
+## 7.6.0
+
+## 7.5.3
+
+### Patch Changes
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1289](https://github.com/open-dpp/open-dpp/pull/1289) [`02a5b5a`](https://github.com/open-dpp/open-dpp/commit/02a5b5a88dd5cf17f4d35b6edf94fc698f7a6848) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.0 → ^12.6.2
+
+- [#1296](https://github.com/open-dpp/open-dpp/pull/1296) [`9472b2f`](https://github.com/open-dpp/open-dpp/commit/9472b2fd745679149dddb749f794bd431e88b888) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/mongoose` ^12.0.1 → ^12.0.2
+  - @open-dpp/testing: `@nestjs/mongoose` ^12.0.1 → ^12.0.2
+
+- [#1300](https://github.com/open-dpp/open-dpp/pull/1300) [`347b15c`](https://github.com/open-dpp/open-dpp/commit/347b15c9e13f08ce801e1715f9cec66b01c15252) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.16 → ^12.0.17 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/env: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/testing: `@nestjs/core` ^12.6.2 → ^12.6.3
+
 ## 7.5.2
 
 ### Patch Changes

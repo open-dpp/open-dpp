@@ -7,6 +7,7 @@ import { paginationParams } from "./handlers/pagination";
 import {
   carrierExportSettings,
   gs1LinkCreateRequest,
+  officialPermalink,
   openDppCreateRequest,
   permalink1,
   permalink2,
@@ -64,6 +65,17 @@ describe("permalinks", () => {
         permalinkUpdateRequest,
       );
       expect(response.data).toEqual(updatedPermalink);
+    });
+
+    it("should make a permalink official", async () => {
+      const response = await sdk.dpp.permalinks.makeOfficial(permalink1.id);
+      expect(response.status).toEqual(200);
+      expect(response.data).toEqual(officialPermalink);
+    });
+
+    it("should encode the id when making a permalink official", async () => {
+      const response = await sdk.dpp.permalinks.makeOfficial(permalinkIdWithSlash);
+      expect(response.data).toEqual(officialPermalink);
     });
 
     it("should delete a permalink", async () => {

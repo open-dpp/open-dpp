@@ -38,6 +38,7 @@ const {
   fetchTemplates,
   importingOfficialTemplates,
   importOfficialTemplates,
+  copyTemplate,
 } = useTemplates();
 
 const { deleteDPD, publishWithConfirmation, restore, archive } = useDigitalProductDocument(
@@ -104,6 +105,10 @@ async function onArchiveButtonClicked(item: DigitalProductDocumentDto) {
 async function onRestoreButtonClicked(item: DigitalProductDocumentDto) {
   await restore(item.id);
   await reloadCurrentPage();
+}
+
+async function onCopyButtonClicked(item: DigitalProductDocumentDto) {
+  await copyTemplate(item.id);
 }
 
 async function onFilterChange(applyChange: () => Promise<void>) {
@@ -184,6 +189,14 @@ onMounted(async () => {
         :aria-label="t('common.view')"
         :title="t('common.view')"
         @click="goToItem(item)"
+      />
+      <Button
+        icon="pi pi-copy"
+        severity="secondary"
+        :aria-label="t('common.copyTemplate')"
+        :title="t('common.copyTemplate')"
+        data-cy="copy-template"
+        @click="onCopyButtonClicked(item)"
       />
       <Button
         icon="pi pi-download"

@@ -27,6 +27,7 @@ export interface ITemplateComposables {
   ) => Promise<PagingResult>;
   importingOfficialTemplates: Ref<boolean>;
   importOfficialTemplates: () => Promise<void>;
+  copyTemplate: (id: string) => Promise<void>;
 }
 
 export function useTemplates(): ITemplateComposables {
@@ -68,6 +69,18 @@ export function useTemplates(): ITemplateComposables {
     }
   };
 
+  const copyTemplate = async (id: string) => {
+    try {
+      const response = await apiClient.dpp.templates.copy(id);
+      if (response.status === HTTPCode.CREATED) {
+        notificationStore.addSuccessNotification(t("templates.copySuccess"));
+        await router.push(`${route.path}/${response.data.id}`);
+      }
+    } catch (error) {
+      errorHandlingStore.logErrorWithNotification(t("templates.copyError"), error);
+    }
+  };
+
   const importOfficialTemplates = async () => {
     importingOfficialTemplates.value = true;
     try {
@@ -99,5 +112,6 @@ export function useTemplates(): ITemplateComposables {
     loading,
     importingOfficialTemplates,
     importOfficialTemplates,
+    copyTemplate,
   };
 }

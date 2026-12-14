@@ -4,12 +4,8 @@ import type {
   PresentationConfigurationDto,
   UniqueProductIdentifierListItemDto,
 } from "@open-dpp/dto";
-import { PermalinkKind, UniqueProductIdentifierType } from "@open-dpp/dto";
-import { isAxiosError } from "axios";
-import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useErrorHandlingStore } from "../../stores/error.handling";
-import apiClient from "../../lib/api-client";
+import { usePermalinkCreateDialog } from "../../composables/permalink-create-dialog";
 import Gs1DataAttributesField from "./Gs1DataAttributesField.vue";
 
 const model = defineModel<boolean>("visible");
@@ -19,6 +15,8 @@ const props = defineProps<{
   upis: UniqueProductIdentifierListItemDto[];
   configs: PresentationConfigurationDto[];
   preselectedUpiId?: string;
+  isDraft?: boolean;
+  isFirstPermalink?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -26,99 +24,35 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const errorHandlingStore = useErrorHandlingStore();
 
-const selectedUpiId = ref<string | undefined>(props.preselectedUpiId);
-const slug = ref<string>("");
-const baseUrl = ref<string>("");
-const gs1DataAttributes = ref<Record<string, string>>({});
-const gs1AttributesValid = ref(true);
-
-const conflictError = ref<string | null>(null);
-const busy = ref(false);
-
-const selectedUpi = computed(() => props.upis.find((upi) => upi.uuid === selectedUpiId.value));
-const isGs1 = computed(() => selectedUpi.value?.type === UniqueProductIdentifierType.GS1);
-
-const kindLabel = computed(() =>
-  isGs1.value ? t("permalink.list.kindGs1Link") : t("permalink.list.kindPresentation"),
-);
-
-const canSubmit = computed(() => !busy.value && (!isGs1.value || gs1AttributesValid.value));
-
-function upiLabel(upi: UniqueProductIdentifierListItemDto): string {
-  if (upi.type === UniqueProductIdentifierType.GS1) {
-    const parts: string[] = [];
-    if (upi.gtin) parts.push(upi.gtin);
-    if (upi.batch) parts.push(upi.batch);
-    if (upi.serial) parts.push(upi.serial);
-    return parts.length > 0 ? parts.join(" / ") : upi.uuid;
-  }
-  return upi.uuid;
-}
-
-watch(
-  () => props.preselectedUpiId,
-  (upiId) => {
-    if (upiId) selectedUpiId.value = upiId;
-  },
-);
-
-function trimToNull(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed.length === 0 ? null : trimmed;
-}
-
-async function submit() {
-  if (!canSubmit.value) return;
-  conflictError.value = null;
-  busy.value = true;
-  try {
-    const body = isGs1.value
-      ? {
-          kind: PermalinkKind.GS1_LINK,
-          passportId: props.passportId,
-          uniqueProductIdentifierId: selectedUpiId.value as string,
-          presentationConfigurationId: null,
-          baseUrl: trimToNull(baseUrl.value),
-          gs1DataAttributes:
-            Object.keys(gs1DataAttributes.value).length > 0 ? gs1DataAttributes.value : null,
-        }
-      : {
-          kind: PermalinkKind.OPEN_DPP,
-          passportId: props.passportId,
-          uniqueProductIdentifierId: selectedUpiId.value ?? null,
-          // ponytail: config select hidden (#684) — auto-target last created config
-          presentationConfigurationId: props.configs.at(-1)?.id ?? null,
-          slug: trimToNull(slug.value),
-          baseUrl: trimToNull(baseUrl.value),
-        };
-
-    const response = await apiClient.dpp.permalinks.create(body);
-    emit("created", response.data as PermalinkPublicDto);
+const {
+  selectedUpiId,
+  slug,
+  baseUrl,
+  gs1DataAttributes,
+  gs1AttributesValid,
+  conflictError,
+  busy,
+  isGs1,
+  kindLabel,
+  isOfficialChoiceOffered,
+  isOfficialChoiceLocked,
+  makeOfficial,
+  canSubmit,
+  upiLabel,
+  submit,
+} = usePermalinkCreateDialog({
+  passportId: () => props.passportId,
+  upis: () => props.upis,
+  configs: () => props.configs,
+  preselectedUpiId: () => props.preselectedUpiId,
+  isDraft: () => props.isDraft,
+  isFirstPermalink: () => props.isFirstPermalink,
+  onCreated: (permalink) => {
+    emit("created", permalink);
     model.value = false;
-    resetForm();
-  } catch (e: unknown) {
-    const status = isAxiosError(e) ? e.response?.status : undefined;
-    if (status === 409) {
-      conflictError.value = isGs1.value
-        ? t("permalink.create.upiConflict")
-        : t("permalink.create.slugConflict");
-    } else {
-      errorHandlingStore.logErrorWithNotification(t("permalink.create.createFailed"), e);
-    }
-  } finally {
-    busy.value = false;
-  }
-}
-
-function resetForm() {
-  selectedUpiId.value = undefined;
-  slug.value = "";
-  baseUrl.value = "";
-  gs1DataAttributes.value = {};
-  conflictError.value = null;
-}
+  },
+});
 
 function cancel() {
   model.value = false;
@@ -202,6 +136,31 @@ function cancel() {
           data-testid="permalink-create-gs1-data-attributes"
           @update:valid="gs1AttributesValid = $event"
         />
+      </div>
+
+      <div v-if="isOfficialChoiceOffered" class="flex flex-col gap-2">
+        <div class="flex items-center gap-2">
+          <Checkbox
+            v-model="makeOfficial"
+            input-id="permalink-create-official"
+            data-testid="permalink-create-official"
+            binary
+            :disabled="busy || isOfficialChoiceLocked"
+          />
+          <label
+            for="permalink-create-official"
+            class="text-sm leading-6 font-medium text-gray-900"
+          >
+            {{ t("permalink.create.makeOfficial") }}
+          </label>
+        </div>
+        <small class="text-gray-500" data-testid="permalink-create-official-hint">
+          {{
+            isOfficialChoiceLocked
+              ? t("permalink.create.firstIsOfficial")
+              : t("permalink.list.officialTooltip")
+          }}
+        </small>
       </div>
     </div>
 

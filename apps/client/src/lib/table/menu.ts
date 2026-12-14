@@ -19,6 +19,7 @@ import type {
   OpenDrawerCallback,
 } from "../../composables/aas-drawer.ts";
 import { ColumnEditorKey, EditorMode } from "../../composables/aas-drawer.ts";
+import { EMPTY_FILE_CONTENT_TYPE } from "../submodel-element.ts";
 import { columnKindOf, isGroupColumn, type Column } from "./columns.ts";
 
 const translatePrefix = "aasEditor";
@@ -153,7 +154,7 @@ function buildColumnTypeMenuItem(
         openDrawer({
           ...sharedDrawerProps,
           type: ColumnEditorKey,
-          data: { modelType: type, contentType: "application/octet-stream" },
+          data: { modelType: type, contentType: EMPTY_FILE_CONTENT_TYPE },
           callback: async (colData: FileRequestDto) => createFn({ modelType: type, ...colData }),
         });
       },

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ForbiddenException } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { Test, TestingModule } from "@nestjs/testing";
+import { ForbiddenError } from "@open-dpp/exception";
 import { Session } from "../../../auth/domain/session";
+import { User } from "../../../users/domain/user";
 import { UsersRepository } from "../../../users/infrastructure/adapters/users.repository";
 import { Member } from "../../domain/member";
 import { MemberRole } from "../../domain/member-role.enum";
@@ -33,7 +34,8 @@ describe("OrganizationsService", () => {
   };
 
   const mockUsersRepository = {
-    findOneById: vi.fn(),
+    findOneById: vi.fn<(id: string) => Promise<User | null>>(),
+    isEmailVerified: vi.fn<(id: string) => Promise<boolean | null>>(),
   };
 
   const mockInstanceSettingsService = {
@@ -86,6 +88,7 @@ describe("OrganizationsService", () => {
     }).compile();
 
     service = module.get<OrganizationsService>(OrganizationsService);
+    mockUsersRepository.isEmailVerified.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -136,7 +139,7 @@ describe("OrganizationsService", () => {
 
     const userRole = UserRole.USER;
     await expect(service.createOrganization(organization, session, userRole)).rejects.toThrow(
-      new ForbiddenException("Organization creation is not enabled for this instance."),
+      new ForbiddenError("Organization creation is not enabled for this instance."),
     );
 
     await service.createOrganization(organization, session, UserRole.ADMIN);
@@ -151,6 +154,70 @@ describe("OrganizationsService", () => {
     await service.createOrganization(organization, session, userRole);
 
     expect(mockOrganizationsRepository.create).toHaveBeenCalledTimes(2);
+  });
+
+  // Which combination of role, settings and verification may create is tested on
+  // InstanceSettings.assertMayCreateOrganization; these tests cover what the service adds.
+  describe("createOrganization while a verified email is required", () => {
+    const VERIFY_EMAIL_FIRST =
+      "You must verify your email address before you can create an organization.";
+    const session = { userId: "user1" } as Session;
+
+    beforeEach(() => {
+      mockInstanceSettingsService.getSettings.mockResolvedValue(
+        InstanceSettings.create({ organizationCreationRequiresVerifiedEmail: { value: true } }),
+      );
+      mockOrganizationsRepository.create.mockResolvedValue(
+        Organization.create({ name: "Test Organization", metadata: {} }),
+      );
+    });
+
+    it("refuses a user whose email is not verified, and creates nothing", async () => {
+      mockUsersRepository.isEmailVerified.mockResolvedValue(false);
+
+      await expect(
+        service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER),
+      ).rejects.toThrow(new ForbiddenError(VERIFY_EMAIL_FIRST));
+
+      expect(mockUsersRepository.isEmailVerified).toHaveBeenCalledWith("user1");
+      expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+    });
+
+    it("lets a user with a verified email create an organization", async () => {
+      mockUsersRepository.isEmailVerified.mockResolvedValue(true);
+
+      await service.createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER);
+
+      expect(mockOrganizationsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Acme" }),
+        "user1",
+      );
+    });
+
+    it("refuses a session whose user no longer exists, without asking for a verification", async () => {
+      mockUsersRepository.isEmailVerified.mockResolvedValue(null);
+
+      const refusal = await service
+        .createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER)
+        .catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(ForbiddenError);
+      expect((refusal as ForbiddenError).message).not.toBe(VERIFY_EMAIL_FIRST);
+      expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it("passes a failed lookup of the user on instead of refusing", async () => {
+      mockUsersRepository.isEmailVerified.mockRejectedValue(new Error("The read failed"));
+
+      const failure = await service
+        .createOrganization({ name: "Acme", metadata: {} }, session, UserRole.USER)
+        .catch((error: unknown) => error);
+
+      expect(failure).not.toBeInstanceOf(ForbiddenError);
+      expect(failure).toEqual(new Error("The read failed"));
+      expect(mockOrganizationsRepository.create).not.toHaveBeenCalled();
+    });
   });
 
   it("should seed the default policies for a newly created organization", async () => {

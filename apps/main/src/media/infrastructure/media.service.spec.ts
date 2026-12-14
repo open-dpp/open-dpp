@@ -6,11 +6,7 @@ import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { MEDIA_UPLOAD_MIME_TYPES, ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import {
-  ConcurrentModificationError,
-  NotFoundInDatabaseException,
-  ValueError,
-} from "@open-dpp/exception";
+import { ConflictError, NotFoundInDatabaseException, ValueError } from "@open-dpp/exception";
 import { Error as MongooseError, mongo } from "mongoose";
 import { Media } from "../domain/media";
 import { MediaDoc } from "./media.schema";
@@ -1110,9 +1106,7 @@ describe("MediaService", () => {
       }));
       mockMediaModel.deleteOne.mockResolvedValue({ deletedCount: 0 });
 
-      await expect(service.deleteFileById("media-id")).rejects.toBeInstanceOf(
-        ConcurrentModificationError,
-      );
+      await expect(service.deleteFileById("media-id")).rejects.toBeInstanceOf(ConflictError);
       // The file it read first and three replacements, then it gives up.
       expect(mockMediaModel.deleteOne).toHaveBeenCalledTimes(4);
       expect(mockS3Client.removeObject).not.toHaveBeenCalled();

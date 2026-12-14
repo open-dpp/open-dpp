@@ -55,5 +55,7 @@ USER node
 
 EXPOSE 3000
 
-# Start the server using the production build
-CMD ["sh", "-c", "/startup.sh"]
+# Start the server using the production build. No `sh -c` in front: that shell would stay
+# PID 1 and keep the SIGTERM of `docker stop` to itself, so the backend could never shut down
+# cleanly. startup.sh ends in `exec node`, which makes the backend PID 1.
+CMD ["/startup.sh"]

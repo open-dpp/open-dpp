@@ -1224,6 +1224,24 @@ describe("environmentService", () => {
     expect(copy.submodels).toHaveLength(1);
   });
 
+  it("should append the display name suffix to the copied shell", async () => {
+    const shell = AssetAdministrationShell.create({
+      displayName: [LanguageText.create({ language: "en", text: "Name" })],
+    });
+    await aasRepository.save(shell);
+    const environment = Environment.create({ assetAdministrationShells: [shell.id] });
+
+    const copy = await environmentService.copyEnvironment(environment, {
+      displayNameSuffix: " (Copy)",
+    });
+
+    const copiedShell = await aasRepository.findOneOrFail(copy.assetAdministrationShells[0]);
+    expect(copiedShell.displayName.map((d) => d.text)).toEqual(["Name (Copy)"]);
+    expect((await aasRepository.findOneOrFail(shell.id)).displayName.map((d) => d.text)).toEqual([
+      "Name",
+    ]);
+  });
+
   async function createEnvironmentWithList() {
     const digitalProductDocumentId = randomUUID();
     const correlationId = randomUUID();

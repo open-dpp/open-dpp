@@ -6,7 +6,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { MEDIA_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import { ConcurrentModificationError, NotFoundInDatabaseException } from "@open-dpp/exception";
+import { ConflictError, NotFoundInDatabaseException } from "@open-dpp/exception";
 import _ from "lodash";
 import { S3Error, Client as S3Client } from "minio";
 import type { MediaFileProps } from "../domain/media";
@@ -161,7 +161,7 @@ export class MediaService {
       return;
     }
     if (replacementsLeft === 0) {
-      throw new ConcurrentModificationError(
+      throw new ConflictError(
         `Media ${id} could not be deleted, because its file kept being replaced`,
       );
     }

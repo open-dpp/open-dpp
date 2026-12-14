@@ -257,6 +257,12 @@ describe("apiClient", () => {
       expect(response.data).toEqual(template1);
     });
 
+    it("should copy template", async () => {
+      const response = await sdk.dpp.templates.copy(template1.id);
+      expect(response.status).toEqual(201);
+      expect(response.data).toEqual(template2);
+    });
+
     it("should delete template", async () => {
       const response = await sdk.dpp.templates.deleteById(template1.id);
       expect(response.status).toEqual(204);
