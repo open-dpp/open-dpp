@@ -1,5 +1,56 @@
 # @open-dpp/main
 
+## 7.12.3
+
+### Patch Changes
+
+- [#1314](https://github.com/open-dpp/open-dpp/pull/1314) [`8077396`](https://github.com/open-dpp/open-dpp/commit/8077396d176351c8729ec78078d20adce433568c) Thanks [@florianBieck](https://github.com/florianBieck)! - The backend now shuts down cleanly when its container is stopped. On `SIGTERM` (`docker stop`, a redeploy) or `SIGINT` it stops taking new requests, finishes the HTTP requests that are still running, closes its MongoDB connection and exits with code 0. Until now the signal never reached the backend inside the image: Docker waited for the whole grace period and then killed it.
+  
+  What operators may notice about stopping:
+  
+  - While it shuts down, the backend refuses new connections. A request that arrives on a connection that is already open, for example from the pool of a reverse proxy, gets `503 Service Unavailable`.
+  - AI chat connections are closed right away, so an answer that is still being generated is lost.
+  - A request that is still running when the grace period ends is cut off, as before. A connection that was busy when the signal arrived can stay open for up to 6 seconds after its last response (HTTP keep-alive) and delays the exit by that long. Raise `stop_grace_period` if your requests can take longer than a few seconds.
+  - If you start the image with your own command, run `/startup.sh` directly and not through `sh -c`: with a shell in front, the signal does not reach the backend.
+  
+  The backend also checks its routes at startup. It logs a warning for every route whose pattern overlaps an earlier one (8 at the moment); they describe the existing routing and need no action. Two handlers on the same route stop the start with an error.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1433](https://github.com/open-dpp/open-dpp/pull/1433) [`68e79bd`](https://github.com/open-dpp/open-dpp/commit/68e79bd2afe4c7ae51d4a30a713666ff5d3e9586) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.6 → ^2.3.7 (dev)
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.2 → ^1.5.4
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `form-data` ^4.0.6 → ^4.0.7
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.1 → ^2.3.3
+
+- [#1439](https://github.com/open-dpp/open-dpp/pull/1439) [`da963b8`](https://github.com/open-dpp/open-dpp/commit/da963b8a547fda15f5fd64387a61cbd417dc90ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.10 → ^1.6.11
+
+## 7.12.1
+
+### Patch Changes
+
+- [#1405](https://github.com/open-dpp/open-dpp/pull/1405) [`c094af1`](https://github.com/open-dpp/open-dpp/commit/c094af10ee1a35280d49613cd6f866e03d680a81) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.3 → ^9.2.4 (dev)
+
+- [#1409](https://github.com/open-dpp/open-dpp/pull/1409) [`7858fb0`](https://github.com/open-dpp/open-dpp/commit/7858fb0c9e9e7c4f698517e9f219fda3a52e161f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.3 → ^10.6.4
+
 ## 7.12.0
 
 ### Minor Changes
