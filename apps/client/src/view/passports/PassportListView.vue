@@ -5,7 +5,8 @@ import {
   DigitalProductDocumentStatusDto,
   type PagingParamsDto,
 } from "@open-dpp/dto";
-import { onMounted, ref, useTemplateRef } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef } from "vue";
+import { createReusableTemplate } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import BulkImportLaunchDialog from "../../components/bulk-import/BulkImportLaunchDialog.vue";
@@ -23,6 +24,7 @@ import DigitalProductDocumentStatusChangeMenu from "../../components/digital-pro
 import { useDigitalProductDocument } from "../../composables/digital-product-document.ts";
 import { DigitalProductDocumentType } from "../../lib/digital-product-document.ts";
 import { useNotificationStore } from "../../stores/notification.ts";
+import { simHidesPassports } from "./onboarding-prototype/onboarding-prototype.ts";
 
 const route = useRoute();
 const router = useRouter();
@@ -39,6 +41,17 @@ function changeQueryParams(newQuery: Record<string, string | undefined>) {
 }
 
 const { passports, loading, fetchPassports } = usePassports();
+
+// PROTOTYPE (onboarding): `?variant=0..E&sim=…` mounts onboarding variants around this list.
+// Dev builds only; without `?variant=` the page is unchanged.
+const OnboardingPrototype = import.meta.env.DEV
+  ? defineAsyncComponent(() => import("./onboarding-prototype/OnboardingPrototype.vue"))
+  : null;
+const prototypeActive = computed(() => !!OnboardingPrototype && route.query.variant !== undefined);
+const prototypeHidesPassports = computed(
+  () => prototypeActive.value && simHidesPassports(route.query.sim),
+);
+const [DefineTable, ReuseTable] = createReusableTemplate();
 
 const { deleteDPD, publishWithConfirmation, restore, archive, fetchById } =
   useDigitalProductDocument(DigitalProductDocumentType.Passport);
@@ -177,13 +190,15 @@ onMounted(async () => {
 </script>
 
 <template>
+  <DefineTable>
   <DigitalProductDocumentTable
     key="passports-list"
+    data-onboarding="passport-table"
     :has-previous="hasPrevious"
     :has-next="hasNext"
     :current-page="currentPage"
-    :total-count="totalCount"
-    :items="passports ? passports.result : []"
+    :total-count="prototypeHidesPassports ? 0 : totalCount"
+    :items="prototypeHidesPassports ? [] : passports ? passports.result : []"
     :loading="loading"
     :title="t('passports.label', 2)"
     @reset-cursor="resetCursor"
@@ -204,7 +219,7 @@ onMounted(async () => {
       />
     </template>
     <template #headerActions>
-      <Button :label="t('common.add')" @click="newPassport" />
+      <Button :label="t('common.add')" data-onboarding="add-passport" @click="newPassport" />
       <FileUpload
         mode="basic"
         :auto="true"
@@ -230,6 +245,7 @@ onMounted(async () => {
       <Button
         icon="pi pi-qrcode"
         severity="info"
+        data-onboarding="qr"
         :aria-label="t('common.qrCode')"
         :title="t('common.qrCode')"
         @click="showQrCode(item)"
@@ -266,6 +282,18 @@ onMounted(async () => {
       />
     </template>
   </DigitalProductDocumentTable>
+  </DefineTable>
+  <component
+    :is="OnboardingPrototype"
+    v-if="prototypeActive"
+    :items="passports ? passports.result : []"
+    :total-count="totalCount"
+    @new-passport="newPassport"
+    @show-qr="showQrCode"
+  >
+    <template #table><ReuseTable /></template>
+  </component>
+  <ReuseTable v-else />
   <PassportCreateDialog ref="createDialog" />
   <PassportRegistryExportDialog ref="registryExportDialog" />
   <BulkImportLaunchDialog
