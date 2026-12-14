@@ -575,6 +575,20 @@ describe("aasEditor composable", () => {
       expect(findTreeNodeByKey(`${submodel1.idShort}.Empty`)?.data.value).toBeUndefined();
     });
 
+    it("shows nothing for a property with a blank value", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("BlankNumber", DataTypeDef.Double, ""),
+        property("SpacesNumber", DataTypeDef.Double, "  "),
+        property("BlankText", DataTypeDef.String, ""),
+      ]);
+
+      for (const idShort of ["BlankNumber", "SpacesNumber", "BlankText"]) {
+        const node = findTreeNodeByKey(`${submodel1.idShort}.${idShort}`);
+        expect(node).toBeDefined();
+        expect(node?.data.value).toBeUndefined();
+      }
+    });
+
     it("shows nothing for elements that are not properties", async () => {
       const { findTreeNodeByKey, submodels } = await initWithElements([collection("Group", [])]);
 

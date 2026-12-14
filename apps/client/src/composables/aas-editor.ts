@@ -405,7 +405,8 @@ export function useAasEditor({
   }
 
   // Only a Property has a value to show in the tree. Same formatting as in the table editor,
-  // but a missing value shows nothing instead of "N/A".
+  // but a missing value shows nothing instead of "N/A". A blank string counts as missing,
+  // because a blank Double would otherwise be formatted as "0".
   function getDisplayValue(submodelElement: SubmodelElementSharedResponseDto): string | undefined {
     if (submodelElement.modelType !== AasSubmodelElements.Property) {
       return undefined;
@@ -413,7 +414,7 @@ export function useAasEditor({
     const { value, valueType } = PropertyJsonSchema.pick({ value: true, valueType: true }).parse(
       submodelElement,
     );
-    if (value === null || value === undefined) {
+    if (value === null || value === undefined || value.trim() === "") {
       return undefined;
     }
     return formatPropertyValue(value, valueType, selectedLanguage);
