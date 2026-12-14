@@ -88,7 +88,7 @@
     "@open-dpp/exception": "workspace:*",
     "@open-dpp/permission": "workspace:*",
     "@open-dpp/testing": "workspace:*",
-    "@rspack/core": "^2.3.6",
+    "@rspack/core": "^2.3.7",
     "@tsconfig/node-lts": "^26.0.1",
     "@tsconfig/node-ts": "^23.6.5",
     "@types/archiver": "^7.0.0",
