@@ -1,5 +1,9 @@
 # @open-dpp/client
 
+## 7.12.3
+
+No changes in this release.
+
 ## 7.12.2
 
 ### Patch Changes
