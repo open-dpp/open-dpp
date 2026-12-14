@@ -1,5 +1,11 @@
 # @open-dpp/docs
 
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
 ## 7.13.0
 
 ### Minor Changes
