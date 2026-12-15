@@ -70,5 +70,5 @@
     "vitest": "^4.1.12",
     "vue-tsc": "^3.4.1"
   },
-  "packageManager": "pnpm@11.29.0"
+  "packageManager": "pnpm@11.29.1"
 }
