@@ -102,6 +102,9 @@ export const brandingPaths = {
             [ContentType.WEBP]: {
               schema: { type: "string", format: "binary" },
             },
+            [ContentType.SVG]: {
+              schema: { type: "string", format: "binary" },
+            },
           },
         },
         [HTTPCode.NOT_FOUND]: {
