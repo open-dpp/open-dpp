@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@open-dpp/testing": "workspace:*",
-    "@rollup/plugin-typescript": "^12.3.1",
+    "@rollup/plugin-typescript": "^12.4.0",
     "@types/node": "^26.6.11",
     "msw": "^3.0.10",
     "rollup": "^4.69.3",
