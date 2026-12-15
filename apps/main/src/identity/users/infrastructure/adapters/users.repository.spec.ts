@@ -1,9 +1,10 @@
 import type { INestApplication } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import { Language } from "@open-dpp/dto";
 import { ObjectId } from "mongodb";
@@ -48,6 +49,7 @@ describe("UsersRepository", () => {
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => generateMongoConfig(configService),
@@ -58,7 +60,7 @@ describe("UsersRepository", () => {
       ],
     })
       .overrideProvider(EmailService)
-      .useValue({ send: jest.fn() })
+      .useValue({ send: vi.fn() })
       .compile();
 
     app = module.createNestApplication();
@@ -159,6 +161,60 @@ describe("UsersRepository", () => {
     it("returns null for a valid-but-nonexistent ObjectId", async () => {
       const result = await repository.findOneById(new ObjectId().toString());
       expect(result).toBeNull();
+    });
+  });
+
+  describe("existsById", () => {
+    it("is true for a user that exists", async () => {
+      const seeded = await seedUser();
+
+      expect(await repository.existsById(seeded.id)).toBe(true);
+    });
+
+    it("is false for an id that is no ObjectId and for one that no user has", async () => {
+      expect(await repository.existsById("invalid-id")).toBe(false);
+      expect(await repository.existsById(new ObjectId().toString())).toBe(false);
+    });
+
+    it("passes a failed query on instead of reporting the user as missing", async () => {
+      const seeded = await seedUser();
+      const userModel = module.get<Model<UserSchema>>(getModelToken(UserSchema.name));
+      vi.spyOn(userModel, "exists").mockRejectedValueOnce(new Error("The read failed"));
+
+      await expect(repository.existsById(seeded.id)).rejects.toThrow("The read failed");
+    });
+  });
+
+  describe("isEmailVerified", () => {
+    async function markEmailVerified(user: User) {
+      const userModel = module.get<Model<UserSchema>>(getModelToken(UserSchema.name));
+      await userModel.updateOne({ _id: new ObjectId(user.id) }, { $set: { emailVerified: true } });
+    }
+
+    it("is false for a user who has not verified their email address", async () => {
+      const seeded = await seedUser();
+
+      expect(await repository.isEmailVerified(seeded.id)).toBe(false);
+    });
+
+    it("is true once the email address is verified", async () => {
+      const seeded = await seedUser();
+      await markEmailVerified(seeded);
+
+      expect(await repository.isEmailVerified(seeded.id)).toBe(true);
+    });
+
+    it("is null for an id that is no ObjectId and for one that no user has", async () => {
+      expect(await repository.isEmailVerified("invalid-id")).toBeNull();
+      expect(await repository.isEmailVerified(new ObjectId().toString())).toBeNull();
+    });
+
+    it("passes a failed query on instead of reporting the user as missing or unverified", async () => {
+      const seeded = await seedUser();
+      const userModel = module.get<Model<UserSchema>>(getModelToken(UserSchema.name));
+      vi.spyOn(userModel, "findOne").mockRejectedValueOnce(new Error("The read failed"));
+
+      await expect(repository.isEmailVerified(seeded.id)).rejects.toThrow("The read failed");
     });
   });
 

@@ -1,13 +1,10 @@
 <script lang="ts" setup>
 import {
   type BulkImportConfigDto,
-  type DigitalProductDocumentStatusDtoType,
-  type PagingParamsDto,
   type DigitalProductDocumentDto,
   DigitalProductDocumentStatusDto,
+  type PagingParamsDto,
 } from "@open-dpp/dto";
-import { AxiosError } from "axios";
-import { useToast } from "primevue/usetoast";
 import { onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -15,20 +12,21 @@ import BulkImportLaunchDialog from "../../components/bulk-import/BulkImportLaunc
 import BulkImportWizard from "../../components/bulk-import/BulkImportWizard.vue";
 import DigitalProductDocumentTable from "../../components/digital-product-document/DigitalProductDocumentTable.vue";
 import PassportCreateDialog from "../../components/passport/PassportCreateDialog.vue";
+import PassportRegistryExportDialog from "../../components/passport/PassportRegistryExportDialog.vue";
 import { useExportImport } from "../../composables/export-import";
 import { usePagination } from "../../composables/pagination";
 import { usePassports } from "../../composables/passports";
-import apiClient from "../../lib/api-client";
 import axiosIns from "../../lib/axios";
-import { useErrorHandlingStore } from "../../stores/error.handling";
-import { useDigitalProductDocumentFilter } from "../../composables/digital-product-document-filter.ts";
+import DigitalProductDocumentFilterBar from "../../components/digital-product-document/DigitalProductDocumentFilterBar.vue";
+import { useDigitalProductDocumentListFilter } from "../../composables/digital-product-document-list-filter.ts";
 import DigitalProductDocumentStatusChangeMenu from "../../components/digital-product-document/DigitalProductDocumentStatusChangeMenu.vue";
 import { useDigitalProductDocument } from "../../composables/digital-product-document.ts";
 import { DigitalProductDocumentType } from "../../lib/digital-product-document.ts";
+import { useNotificationStore } from "../../stores/notification.ts";
 
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
+const notificationStore = useNotificationStore();
 const { t } = useI18n();
 
 function changeQueryParams(newQuery: Record<string, string | undefined>) {
@@ -42,14 +40,23 @@ function changeQueryParams(newQuery: Record<string, string | undefined>) {
 
 const { passports, loading, fetchPassports } = usePassports();
 
-const { deleteDPD, publish, restore, archive } = useDigitalProductDocument(
-  DigitalProductDocumentType.Passport,
-);
+const { deleteDPD, publishWithConfirmation, restore, archive, fetchById } =
+  useDigitalProductDocument(DigitalProductDocumentType.Passport);
 
-const { status, changeStatus } = useDigitalProductDocumentFilter();
+const {
+  status,
+  templateIds,
+  period,
+  filter,
+  hasActiveFilters,
+  setStatus,
+  setTemplateIds,
+  setPeriod,
+  reset,
+} = useDigitalProductDocumentListFilter({ withTemplateIds: true });
 
 function fetchCallback(pagingParams: PagingParamsDto) {
-  return fetchPassports(pagingParams, status.value ? { status: [status.value] } : undefined);
+  return fetchPassports(pagingParams, filter.value);
 }
 
 const {
@@ -69,8 +76,7 @@ const {
 });
 
 const createDialog = useTemplateRef("createDialog");
-
-const errorHandlingStore = useErrorHandlingStore();
+const registryExportDialog = useTemplateRef("registryExportDialog");
 
 const {
   importing,
@@ -84,12 +90,7 @@ const {
   importFn: async (json) => {
     await axiosIns.post("/passports/import", json);
     await resetCursor();
-    toast.add({
-      severity: "success",
-      summary: t("notifications.success"),
-      detail: t("common.importSuccess"),
-      life: 5000,
-    });
+    notificationStore.addSuccessNotification(t("common.importSuccess"));
   },
   filenamePrefix: "passport",
   exportErrorKey: "common.exportFailed",
@@ -98,6 +99,10 @@ const {
 
 function newPassport() {
   createDialog.value?.open();
+}
+
+function openRegistryExport() {
+  registryExportDialog.value?.open();
 }
 
 const bulkImportLaunchDialog = useTemplateRef("bulkImportLaunchDialog");
@@ -127,40 +132,16 @@ async function showQrCode(item: DigitalProductDocumentDto) {
   qrCodeDialogVisible.value = true;
 }
 
-function forwardToPresentationErrorMessage(e: unknown): string {
-  if (e instanceof AxiosError) {
-    if (!e.response) return t("dpp.forwardToPresentationErrorNetwork");
-    if (e.response.status === 404) return t("dpp.forwardToPresentationError404");
-    if (e.response.status === 403) return t("dpp.forwardToPresentationError403");
-  }
-  return t("dpp.forwardToPresentationError");
-}
-
-async function resolvePermalink(item: DigitalProductDocumentDto): Promise<string> {
-  const { data } = await apiClient.dpp.permalinks.getByPassport(item.id);
-  const first = data[0];
-  if (!first) {
-    throw new Error(`No permalink found for passport ${item.id}`);
-  }
-  return first.slug ?? first.id;
-}
-
-async function forwardToPresentationChat(item: DigitalProductDocumentDto) {
-  try {
-    const permalink = await resolvePermalink(item);
-    await router.push(`/p/${permalink}/chat`);
-  } catch (e) {
-    errorHandlingStore.logErrorWithNotification(forwardToPresentationErrorMessage(e), e);
-  }
+function isArchived(item: DigitalProductDocumentDto) {
+  return item.lastStatusChange.currentStatus === DigitalProductDocumentStatusDto.Archived;
 }
 
 async function onDeleteButtonClicked(item: DigitalProductDocumentDto) {
   await deleteDPD(item.id, reloadCurrentPage);
 }
 
-async function onPublishButtonClicked(item: DigitalProductDocumentDto) {
-  await publish(item.id);
-  await reloadCurrentPage();
+function onPublishButtonClicked(item: DigitalProductDocumentDto) {
+  publishWithConfirmation(item.id, reloadCurrentPage);
 }
 
 async function onArchiveButtonClicked(item: DigitalProductDocumentDto) {
@@ -173,15 +154,20 @@ async function onRestoreButtonClicked(item: DigitalProductDocumentDto) {
   await reloadCurrentPage();
 }
 
-async function onPublishFromQrDialog() {
-  if (qrCodeDialogItem.value) {
-    await publish(qrCodeDialogItem.value.id);
+function onPublishFromQrDialog() {
+  const item = qrCodeDialogItem.value;
+  if (!item) return;
+  publishWithConfirmation(item.id, async () => {
     await reloadCurrentPage();
-  }
+    // The dialog holds its own copy of the item, so refresh it to drop the draft warning.
+    try {
+      qrCodeDialogItem.value = (await fetchById(item.id)) ?? qrCodeDialogItem.value;
+    } catch {}
+  });
 }
 
-async function onSelectedStatusChange(newStatus: DigitalProductDocumentStatusDtoType | undefined) {
-  await changeStatus(newStatus);
+async function onFilterChange(applyChange: () => Promise<void>) {
+  await applyChange();
   await resetCursor();
 }
 
@@ -203,9 +189,20 @@ onMounted(async () => {
     @reset-cursor="resetCursor"
     @next-page="nextPage"
     @previous-page="previousPage"
-    :selected-status="status"
-    @update:selected-status="onSelectedStatusChange"
   >
+    <template #filters>
+      <DigitalProductDocumentFilterBar
+        show-templates
+        :status="status"
+        :template-ids="templateIds"
+        :period="period"
+        :has-active-filters="hasActiveFilters"
+        @update:status="(value) => onFilterChange(() => setStatus(value))"
+        @update:template-ids="(value) => onFilterChange(() => setTemplateIds(value))"
+        @update:period="(value) => onFilterChange(() => setPeriod(value))"
+        @reset="onFilterChange(reset)"
+      />
+    </template>
     <template #headerActions>
       <Button :label="t('common.add')" @click="newPassport" />
       <FileUpload
@@ -222,6 +219,12 @@ onMounted(async () => {
         severity="secondary"
         @click="openBulkImportLaunch"
       />
+      <Button
+        :label="t('passports.registryExport.button')"
+        severity="secondary"
+        data-cy="registry-export-open"
+        @click="openRegistryExport"
+      />
     </template>
     <template #actions="{ item, goToItem }">
       <Button
@@ -232,7 +235,7 @@ onMounted(async () => {
         @click="showQrCode(item)"
       />
       <Button
-        v-if="status !== DigitalProductDocumentStatusDto.Archived"
+        v-if="!isArchived(item)"
         icon="pi pi-pencil"
         severity="primary"
         :aria-label="t('common.edit')"
@@ -240,7 +243,7 @@ onMounted(async () => {
         @click="goToItem(item)"
       />
       <Button
-        v-if="status === DigitalProductDocumentStatusDto.Archived"
+        v-if="isArchived(item)"
         icon="pi pi-eye"
         severity="primary"
         :aria-label="t('common.view')"
@@ -264,6 +267,7 @@ onMounted(async () => {
     </template>
   </DigitalProductDocumentTable>
   <PassportCreateDialog ref="createDialog" />
+  <PassportRegistryExportDialog ref="registryExportDialog" />
   <BulkImportLaunchDialog
     ref="bulkImportLaunchDialog"
     @use-existing="onUseExistingBulkImportConfig"

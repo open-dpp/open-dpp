@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect } from "@jest/globals";
+import { describe, expect, it } from "vitest";
 import { PermalinkKind } from "@open-dpp/dto";
 import request from "supertest";
 import { Environment } from "../../aas/domain/environment";
@@ -12,6 +12,7 @@ import { createAasTestContext } from "../../aas/presentation/aas.test.context";
 import { Branding } from "../../branding/domain/branding";
 import { BrandingRepository } from "../../branding/infrastructure/branding.repository";
 import { BrandingDoc, BrandingSchema } from "../../branding/infrastructure/branding.schema";
+import { DatabaseModule } from "../../database/database.module";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -51,6 +52,7 @@ describe("Gs1ResolverController", () => {
     "/01",
     {
       imports: [
+        DatabaseModule,
         UniqueProductIdentifierModule,
         PermalinkModule,
         PresentationConfigurationsModule,

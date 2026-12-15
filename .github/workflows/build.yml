@@ -20,16 +20,16 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     env:
-      NODE_VERSION: 24
+      NODE_VERSION: 26
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -43,12 +43,66 @@ jobs:
       - name: Check formatting
         run: pnpm run format:check
 
+      # Rspack transpiles with swc. `nest build` type-checks only the backend's
+      # production sources (fork-ts-checker, tsconfig.build.json); this covers
+      # the spec files, every workspace package and the client.
+      - name: Type-check
+        run: pnpm run check-ts
+
+      - name: Test CI scripts
+        run: node --test ".github/scripts/*.test.mjs"
+
+  changeset:
+    # PR author, not github.actor: the actor is whoever pushed last, which on a
+    # Renovate PR can be a maintainer or the changeset bot.
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.user.login != 'renovate[bot]'
+      && github.head_ref != 'changeset-release/main'
+      && !contains(github.event.pull_request.labels.*.name, 'dependencies')
+    runs-on: ubuntu-latest
+    env:
+      NODE_VERSION: 26
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Require a changeset
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -uo pipefail
+
+          # Exits non-zero when a workspace package changed since the ref and no
+          # changeset covers it. An empty changeset counts as covering it, which
+          # is the escape hatch for changes that need no release note.
+          if pnpm changeset status --since="origin/$BASE_REF"; then
+            exit 0
+          fi
+
+          echo "::error::This pull request changes a workspace package but adds no changeset. Run 'pnpm changeset' to describe the change for the CHANGELOG, or 'pnpm changeset --empty' if it needs no release note, then commit the generated .changeset/*.md file. See CONTRIBUTING.md#changesets."
+          exit 1
+
   test:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     env:
-      NODE_VERSION: 24
+      NODE_VERSION: 26
       # Common
       OPEN_DPP_PORT: "3000"
       OPEN_DPP_URL: "http://dpp.example.de"
@@ -61,16 +115,13 @@ jobs:
       # AI
       OPEN_DPP_MISTRAL_API_KEY: "your-mistral-key"
       # S3
-      OPEN_DPP_S3_ENDPOINT: "minio"
+      OPEN_DPP_S3_ENDPOINT: "rustfs"
       OPEN_DPP_S3_PORT: "9000"
       OPEN_DPP_S3_SSL: "false"
-      OPEN_DPP_S3_ACCESS_KEY: "minioadmin"
-      OPEN_DPP_S3_SECRET_KEY: "test-minio-password"
+      OPEN_DPP_S3_ACCESS_KEY: "rustfsadmin"
+      OPEN_DPP_S3_SECRET_KEY: "test-rustfs-password"
       OPEN_DPP_S3_DEFAULT_BUCKET: "dpp"
       OPEN_DPP_S3_PROFILE_PICTURE_BUCKET: "profile-pictures"
-      # ClamAV
-      OPEN_DPP_CLAMAV_URL: "http://clamav-rest"
-      OPEN_DPP_CLAMAV_PORT: "9000"
       # Mail
       OPEN_DPP_MAIL_HOST: "localhost"
       OPEN_DPP_MAIL_PORT: "8026"
@@ -92,7 +143,7 @@ jobs:
     steps:
       # Step 1: Checkout code
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Step 2: Install pnpm
       - name: Install pnpm
@@ -100,7 +151,7 @@ jobs:
 
       # Step 3: Set up Node.js
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -117,11 +168,7 @@ jobs:
       - name: Build project
         run: pnpm build
 
-      # Step 7: Build testing support package
-      - name: Build project
-        run: cd packages/testing && pnpm build
-
-      # Step 8: Run tests
+      # Step 7: Run tests
       - name: Run tests
         run: pnpm test:ci
 
@@ -141,7 +188,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Prepare
         run: |
@@ -299,16 +346,23 @@ jobs:
           fi
           docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}${{ matrix.image_suffix }}:${{ steps.meta.outputs.version }}
 
+  # Demo follows releases: only the build of a `v<version>` tag, which
+  # release.yml dispatches after publishing, asks cloud-deployment to deploy.
+  # The event carries no version, because cloud-deployment deploys the latest
+  # GitHub release. See RELEASING.md#demo-deployment.
   trigger-demo-deploy:
     needs: merge
-    if: github.ref == 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - name: Send repository_dispatch to cloud-deployment
         env:
           GH_TOKEN: ${{ secrets.DEPLOY_REPO_TOKEN }}
+        # --fail-with-body: a rejected event (for example an expired token)
+        # fails the job. Without it curl exits 0 and the job passes.
         run: |
           curl -L \
+          --fail-with-body \
           -X POST \
           -H "Accept: application/vnd.github+json" \
           -H "Authorization: Bearer $GH_TOKEN" \

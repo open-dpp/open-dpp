@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, jest } from "@jest/globals";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AasSubmodelElements, DataTypeDef } from "@open-dpp/dto";
 import { IdShortPath } from "../../common/id-short-path";
 import { LanguageText } from "../../common/language-text";
@@ -368,17 +368,17 @@ describe("NestedTableExtension", () => {
 
   it("should delete row from table3", () => {
     const { submodel, ability } = createSubmodelWithNestedTable();
-    submodel.deleteRow(
-      IdShortPath.create({
-        path: "table1.row1.table2.row11.table3",
+    const table3Path = IdShortPath.create({ path: "table1.row1.table2.row11.table3" });
+    submodel.addRow(table3Path, { ability });
+    submodel.deleteRow(table3Path, "row111", { ability, onDelete: () => {} });
+    const table3OfRow11 = submodel.findSubmodelElementOrFail(table3Path);
+    expect(table3OfRow11.getSubmodelElements()).toHaveLength(1);
+    expect(() =>
+      submodel.deleteRow(table3Path, table3OfRow11.getSubmodelElements()[0].idShort, {
+        ability,
+        onDelete: () => {},
       }),
-      "row111",
-      { ability, onDelete: () => {} },
-    );
-    const table3OfRow11 = submodel.findSubmodelElementOrFail(
-      IdShortPath.create({ path: "table1.row1.table2.row11.table3" }),
-    );
-    expect(table3OfRow11.getSubmodelElements()).toHaveLength(0);
+    ).toThrow("The last row of a table cannot be deleted");
     const table3OfRow21 = submodel.findSubmodelElementOrFail(
       IdShortPath.create({ path: "table1.row2.table2.row21.table3" }),
     );
@@ -439,8 +439,8 @@ describe("NestedTableExtension", () => {
       Property.create({ idShort: "subCol1", valueType: DataTypeDef.String }),
       { ability },
     );
-    const onMoveMock = jest.fn();
-    const deleteColumnMock = jest.fn();
+    const onMoveMock = vi.fn();
+    const deleteColumnMock = vi.fn();
     submodel.deleteColumnFromGroup(table3Path, "group1", "subCol1", {
       ability,
       onMove: onMoveMock,
@@ -487,7 +487,7 @@ describe("NestedTableExtension", () => {
 
   it("should move top-level column into group in table3 and propagate to all instances", () => {
     const { submodel, ability } = createSubmodelWithGroupInTable3();
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
 
     submodel.moveColumnToGroup(table3Path, "col1", "group1", { ability, onMove: onMoveMock });
     for (const [index, row] of getAllTable3Rows(submodel).entries()) {

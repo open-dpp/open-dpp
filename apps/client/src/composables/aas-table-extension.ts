@@ -23,6 +23,7 @@ import { EditorMode } from "./aas-drawer.ts";
 import { formatPropertyValue } from "../lib/property-value.ts";
 import type { Column, FlatColumn, Row, RowContext, Value } from "../lib/table/columns.ts";
 import {
+  clearableFields,
   convertDataToColumns,
   convertDataToRows,
   convertRowToRequestDto,
@@ -30,6 +31,8 @@ import {
   isGroupColumn,
   resolveFieldValue,
   setFieldValue,
+  withEmptyFileContentType,
+  withEmptyValues,
 } from "../lib/table/columns.ts";
 import type { ColumnMenuOptions, RowMenuOptions, TableMenuDeps } from "../lib/table/menu.ts";
 import {
@@ -56,6 +59,7 @@ interface AasTableExtensionProps {
   disableRowCreation?: boolean;
   disableColumnCreation?: boolean;
   disableRowDeletion?: boolean;
+  disableRowValueEditing?: boolean;
   disableColumnDeletion?: boolean;
   disableColumnEditing?: boolean;
   /**
@@ -106,6 +110,7 @@ export function useAasTableExtension({
   disableColumnCreation,
   disableRowCreation,
   disableRowDeletion,
+  disableRowValueEditing,
   disableColumnDeletion,
   disableColumnEditing,
   timezone,
@@ -362,6 +367,66 @@ export function useAasTableExtension({
     );
   }
 
+  /**
+   * Resets the values of one row to empty through the regular value endpoints. Cells that open
+   * a nested table are skipped: they hold a row count, not a value of their own.
+   */
+  async function onClearRow(rowIndex: number) {
+    const errorMessage = translate(`${translateTablePrefix}.errorEditEntries`);
+    const idShort = rows.value[rowIndex]?.idShort;
+    const fields = clearableFields(
+      flatColumns.value.map((column) => column.field),
+      rowsContext.value[rowIndex] ?? {},
+    );
+    try {
+      const saved = await tableMutations.saveRows(
+        rowsWithClearedRow(idShort, fields),
+        mutationDeps,
+        errorMessage,
+      );
+      if (saved) {
+        clearRowInTable(idShort, fields);
+      } else {
+        errorHandlingStore.logErrorWithNotification(errorMessage);
+      }
+    } catch (e) {
+      errorHandlingStore.logErrorWithNotification(errorMessage, e);
+    }
+  }
+
+  /** The rows to save: the table as it is, with `fields` of the row `idShort` emptied. */
+  function rowsWithClearedRow(idShort: Value | undefined, fields: string[]) {
+    const contexts = contextsWithClearedRow(idShort, fields);
+    return rows.value.map((row) =>
+      convertRowToRequestDto(
+        row.idShort === idShort ? withEmptyValues(row, fields) : row,
+        contexts,
+      ),
+    );
+  }
+
+  /**
+   * Empties `fields` of the row `idShort` in the table. The row is found by its idShort, not by
+   * its index: other row actions may have moved it while the save was running.
+   */
+  function clearRowInTable(idShort: Value | undefined, fields: string[]) {
+    const row = rows.value.find((candidate) => candidate.idShort === idShort);
+    if (row) {
+      fields.forEach((field) => setFieldValue(row, field, null));
+    }
+    rowsContext.value = contextsWithClearedRow(idShort, fields);
+  }
+
+  /**
+   * The row contexts for emptying `fields` of the row `idShort`: the File cells among them get
+   * the content type of an empty file.
+   */
+  function contextsWithClearedRow(idShort: Value | undefined, fields: string[]): RowContext[] {
+    return rowsContext.value.map((context) =>
+      context.idShort === idShort ? withEmptyFileContentType(context, fields) : context,
+    );
+  }
+
   const menuDeps: TableMenuDeps = {
     translate,
     openDrawer,
@@ -371,6 +436,7 @@ export function useAasTableExtension({
     errorHandlingStore,
     disableRowCreation,
     disableRowDeletion,
+    disableRowValueEditing,
     disableColumnCreation,
     disableColumnDeletion,
     disableColumnEditing,
@@ -385,6 +451,7 @@ export function useAasTableExtension({
     onCreateGroupFromColumn,
     onAddRow,
     onRemoveRow,
+    onClearRow,
   };
 
   function buildColumnMenu(options: ColumnMenuOptions) {
@@ -397,7 +464,7 @@ export function useAasTableExtension({
   }
 
   function buildRowMenu(options: RowMenuOptions) {
-    rowMenu.value = computeRowMenu(options, rows.value.length, menuDeps);
+    rowMenu.value = computeRowMenu(options, rows.value.length, columns.value.length, menuDeps);
   }
 
   async function save() {

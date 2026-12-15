@@ -1,3 +1,4 @@
+import type { DbSessionOptions } from "../../../../database/query-options";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model, Types } from "mongoose";
@@ -48,6 +49,11 @@ export class MembersRepository {
     await this.memberModel.deleteOne({ _id: new ObjectId(id) });
   }
 
+  /** Ends every membership of a user. Their organizations stay. */
+  async deleteAllByUserId(userId: string, options?: DbSessionOptions): Promise<void> {
+    await this.memberModel.deleteMany({ userId: idFilter(userId) }, options);
+  }
+
   async findByOrganizationId(organizationId: string): Promise<Member[]> {
     // The schema types organizationId as ObjectId, so a non-ObjectId id can never
     // match — return early instead of letting Mongoose throw a CastError.
@@ -60,6 +66,19 @@ export class MembersRepository {
     };
     const documents = await this.memberModel.find(filter as any);
     return documents.map((doc) => MemberMapper.toDomain(doc));
+  }
+
+  async countByOrganizationId(organizationId: string): Promise<number> {
+    // The schema types organizationId as ObjectId, so a non-ObjectId id can never
+    // match — return early instead of letting Mongoose throw a CastError.
+    if (!Types.ObjectId.isValid(organizationId)) {
+      return 0;
+    }
+    // Better Auth stores organizationId as ObjectId
+    const filter = {
+      organizationId: { $eq: new Types.ObjectId(organizationId) },
+    };
+    return await this.memberModel.countDocuments(filter as any);
   }
 
   async findByUserId(userId: string): Promise<Member[]> {

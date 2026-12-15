@@ -1,4 +1,4 @@
-import { DigitalProductDocumentStatusDto, TemplateDtoSchema } from "@open-dpp/dto";
+import { DigitalProductDocumentStatusDto, EditingModeDto, TemplateDtoSchema } from "@open-dpp/dto";
 import type { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { Factory } from "fishery";
@@ -17,4 +17,5 @@ export const templatesPlainFactory = Factory.define<z.infer<typeof TemplateDtoSc
     currentStatus: DigitalProductDocumentStatusDto.Draft,
     previousStatus: null,
   },
+  editingMode: EditingModeDto.Full,
 }));

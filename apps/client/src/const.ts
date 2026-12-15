@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-mutable-exports
 export let API_URL = import.meta.env.VITE_API_ROOT as string;
 async function fetchConfig() {
   if (!API_URL) {
@@ -12,7 +11,6 @@ async function fetchConfig() {
     }
   }
 }
-// eslint-disable-next-line antfu/no-top-level-await
 await fetchConfig();
 
 export const MARKETPLACE_URL = API_URL; // import.meta.env.VITE_MARKETPLACE_ROOT;
@@ -33,5 +31,7 @@ export const AGENT_WEBSOCKET_URL = (() => {
 const LOCAL_STORAGE_PREFIX = "open-dpp-local";
 export const LAST_SELECTED_ORGANIZATION_ID_KEY = `${LOCAL_STORAGE_PREFIX}-last-selected-organization-id`;
 export const LAST_SELECTED_LANGUAGE = `${LOCAL_STORAGE_PREFIX}-last-language`;
+// session storage keys
+export const USER_DELETED_NOTICE_KEY = "open-dpp-session-user-deleted-notice";
 
 export const AI_INTEGRATION_ID = "ai-integration";

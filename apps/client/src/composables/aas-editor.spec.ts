@@ -3,7 +3,6 @@ import {
   type AssetAdministrationShellResponseDto,
   AssetKind,
   DataTypeDef,
-  DigitalProductDocumentStatusDto,
   KeyTypes,
   Language,
   MemberRoleDto,
@@ -21,6 +20,7 @@ import type { AasEditorProps, IAasEditor } from "./aas-editor.ts";
 import { useAasEditor } from "./aas-editor.ts";
 import {
   allPermissionsPlainAllow,
+  propertyOutputPlainFactory,
   securityPlainFactory,
   submodelCarbonFootprintPlainFactory,
   submodelDesignOfProductPlainFactory,
@@ -58,6 +58,7 @@ const mocks = vi.hoisted(() => {
     getSubmodels: vi.fn(),
     modifySubmodel: vi.fn(),
     modifySubmodelElement: vi.fn(),
+    modifyValueOfSubmodelElement: vi.fn(),
     moveSubmodel: vi.fn(),
     moveSubmodelElement: vi.fn(),
     logErrorNotification: vi.fn(),
@@ -82,6 +83,7 @@ vi.mock("../lib/api-client", () => ({
           createSubmodelElement: mocks.createSubmodelElement,
           createSubmodelElementAtIdShortPath: mocks.createSubmodelElementAtIdShortPath,
           modifySubmodelElement: mocks.modifySubmodelElement,
+          modifyValueOfSubmodelElement: mocks.modifyValueOfSubmodelElement,
           moveSubmodelElement: mocks.moveSubmodelElement,
           deleteSubmodelElementById: mocks.deleteSubmodelElementById,
         },
@@ -205,7 +207,7 @@ describe("aasEditor composable", () => {
 
   const selectedLanguage = Language["en"];
   const mockOpenConfirm = vi.fn();
-  const status = DigitalProductDocumentStatusDto.Draft;
+  const isReadOnly = false;
 
   it("should return displayName", async () => {
     const submodelsResponse = {
@@ -236,7 +238,7 @@ describe("aasEditor composable", () => {
       selectedLanguage,
       openConfirm: mockOpenConfirm,
       translate,
-      status,
+      isReadOnly,
     });
     await init();
     expect(mocks.getShells).toHaveBeenCalledWith(aasWrapperId, {
@@ -276,7 +278,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
     await init();
     openAssetAdministrationShellEditor();
@@ -340,7 +342,7 @@ describe("aasEditor composable", () => {
       selectedLanguage,
       openConfirm: mockOpenConfirm,
       translate,
-      status,
+      isReadOnly,
     });
     await init();
 
@@ -359,12 +361,14 @@ describe("aasEditor composable", () => {
       edit: { visible: true, enabled: true, tooltip: "common.edit" },
       create: { visible: true, enabled: true, tooltip: "common.add" },
       delete: { visible: true, enabled: true, tooltip: "common.remove" },
+      move: { visible: true, enabled: true, tooltip: "common.move" },
     };
     const actionsOfLeaveNode = {
       read: { visible: true, enabled: true, tooltip: "common.view" },
       edit: { visible: true, enabled: true, tooltip: "common.edit" },
       create: { visible: false, enabled: true, tooltip: "common.add" },
       delete: { visible: true, enabled: true, tooltip: "common.remove" },
+      move: { visible: true, enabled: true, tooltip: "common.move" },
     };
     const missingPermissionsMsg = "aasEditor.security.missingPermission";
     const actionsOfParentWithoutPermissions = {
@@ -380,6 +384,7 @@ describe("aasEditor composable", () => {
       },
       create: { visible: true, enabled: false, tooltip: missingPermissionsMsg },
       delete: { visible: true, enabled: false, tooltip: missingPermissionsMsg },
+      move: { visible: false, enabled: false, tooltip: missingPermissionsMsg },
     };
 
     const withoutChildren = (value: any) => omit(value, "children");
@@ -444,6 +449,7 @@ describe("aasEditor composable", () => {
           SubmodelElementCollectionJsonSchema.parse(submodel1.submodelElements[0]).value[0],
         ).value[0],
         type: "aasEditor.textField",
+        value: "Fabrikvordenker:in ER28-0652",
         actions: actionsOfLeaveNode,
       },
     };
@@ -491,6 +497,268 @@ describe("aasEditor composable", () => {
       },
     };
     expect(withoutChildren(actualListProp)).toEqual(expectedListProp);
+  });
+
+  describe("display value of tree nodes", () => {
+    const property = (idShort: string, valueType: string, value: string | null) => ({
+      ...propertyOutputPlainFactory.build({ idShort, value }),
+      modelType: AasSubmodelElements.Property,
+      valueType,
+    });
+
+    const collection = (idShort: string, value: unknown[]) => ({
+      ...SubmodelElementCollectionJsonSchema.parse({
+        modelType: AasSubmodelElements.SubmodelElementCollection,
+        idShort,
+        value,
+      }),
+      modelType: AasSubmodelElements.SubmodelElementCollection,
+    });
+
+    async function initWithElements(
+      elementsOfReadableSubmodel: unknown[],
+      elementsOfUnreadableSubmodel: unknown[] = [],
+    ) {
+      const readable = { ...submodel1, submodelElements: elementsOfReadableSubmodel };
+      const unreadable = { ...submodel2, submodelElements: elementsOfUnreadableSubmodel };
+      mocks.getSubmodels.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [readable, unreadable] },
+        status: HTTPCode.OK,
+      });
+      mocks.getShells.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [assetAdministrationShell1] },
+        status: HTTPCode.OK,
+      });
+      mocks.asSubject.mockReturnValue({
+        userRole: UserRoleDto.USER,
+        memberRole: MemberRoleDto.MEMBER,
+      });
+      const editor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+      });
+      await editor.init();
+      return editor;
+    }
+
+    it("formats the value of a property like the table editor does", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("Text", DataTypeDef.String, "Hello"),
+        property("Number", DataTypeDef.Double, "1234.5"),
+        property("Flag", DataTypeDef.Boolean, "true"),
+      ]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Text`)?.data.value).toBe("Hello");
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Number`)?.data.value).toBe("1,234.5");
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Flag`)?.data.value).toBe("true");
+    });
+
+    it("shows the value of a property nested in a collection", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        collection("Group", [property("Nested", DataTypeDef.String, "deep")]),
+      ]);
+
+      expect(findTreeNodeByKey("Group.Nested")?.data.value).toBe("deep");
+    });
+
+    it("shows nothing for a property without a value", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("Empty", DataTypeDef.String, null),
+      ]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Empty`)?.data.value).toBeUndefined();
+    });
+
+    it("shows nothing for a property with a blank value", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("BlankNumber", DataTypeDef.Double, ""),
+        property("SpacesNumber", DataTypeDef.Double, "  "),
+        property("BlankText", DataTypeDef.String, ""),
+      ]);
+
+      for (const idShort of ["BlankNumber", "SpacesNumber", "BlankText"]) {
+        const node = findTreeNodeByKey(`${submodel1.idShort}.${idShort}`);
+        expect(node).toBeDefined();
+        expect(node?.data.value).toBeUndefined();
+      }
+    });
+
+    it("shows nothing for elements that are not properties", async () => {
+      const { findTreeNodeByKey, submodels } = await initWithElements([collection("Group", [])]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Group`)?.data.value).toBeUndefined();
+      expect(submodels.value[0].data.value).toBeUndefined();
+    });
+
+    it("shows nothing for a property the user is not allowed to read", async () => {
+      const { findTreeNodeByKey } = await initWithElements(
+        [],
+        [property("Secret", DataTypeDef.String, "classified")],
+      );
+
+      expect(findTreeNodeByKey(`${submodel2.idShort}.Secret`)?.data.value).toBeUndefined();
+    });
+  });
+
+  it("hides structural actions (create/delete) but keeps edit reachable when isEditingRestrictedToData is true", async () => {
+    const response = {
+      paging_metadata: { cursor: null },
+      result: [submodel1, submodel2],
+    };
+    mocks.getSubmodels.mockResolvedValue({
+      data: response,
+      status: HTTPCode.OK,
+    });
+    mocks.getShells.mockResolvedValue({
+      data: { paging_metadata: { cursor: null }, result: [assetAdministrationShell1] },
+      status: HTTPCode.OK,
+    });
+    mocks.asSubject.mockReturnValue({
+      userRole: UserRoleDto.USER,
+      memberRole: MemberRoleDto.MEMBER,
+    });
+
+    const { init, findTreeNodeByKey } = mountHarness({
+      id: aasWrapperId,
+      aasNamespace: apiClient.dpp.templates.aas,
+      changeQueryParams,
+      errorHandlingStore,
+      selectedLanguage,
+      openConfirm: mockOpenConfirm,
+      translate,
+      isReadOnly,
+      isEditingRestrictedToData: true,
+    });
+    await init();
+
+    // submodel1's policy grants full permissions, so any remaining restriction here is
+    // solely the effect of isEditingRestrictedToData, not a permission gap. Create/delete/move
+    // are hidden (not just disabled), so their tooltip value is never actually rendered — it
+    // falls through to the normal label rather than a "restricted" message, since nothing needs
+    // it. Move is structural (like create/delete) even though it shares edit's permission gate.
+    const restrictedActions = {
+      read: { visible: true, enabled: true, tooltip: "common.view" },
+      edit: { visible: true, enabled: true, tooltip: "common.edit" },
+      create: { visible: false, enabled: false, tooltip: "common.add" },
+      delete: { visible: false, enabled: false, tooltip: "common.remove" },
+      move: { visible: false, enabled: false, tooltip: "common.move" },
+    };
+
+    const submodelNode = findTreeNodeByKey(submodel1.id)!;
+    expect(submodelNode.data.actions).toEqual(restrictedActions);
+
+    const leafNode = findTreeNodeByKey("Design_V01.Author.AuthorName")!;
+    expect(leafNode.data.actions).toEqual(restrictedActions);
+  });
+
+  it("routes Property/File value edits through modifyValueOfSubmodelElement when isEditingRestrictedToData is true, but leaves container edits on the full endpoint", async () => {
+    const response = {
+      paging_metadata: { cursor: null },
+      result: [submodel1, submodel2],
+    };
+    mocks.getSubmodels.mockResolvedValue({ data: response, status: HTTPCode.OK });
+    mocks.asSubject.mockReturnValue({
+      userRole: UserRoleDto.USER,
+      memberRole: MemberRoleDto.MEMBER,
+    });
+
+    const { init, selectTreeNode, editorVNode } = mountHarness({
+      id: aasWrapperId,
+      aasNamespace: apiClient.dpp.templates.aas,
+      changeQueryParams,
+      errorHandlingStore,
+      selectedLanguage,
+      openConfirm: mockOpenConfirm,
+      translate,
+      isReadOnly,
+      isEditingRestrictedToData: true,
+    });
+    await init();
+
+    // Property: only `value` is extracted from the full form submission.
+    selectTreeNode("Design_V01.Author.AuthorName");
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+    await editorVNode.value!.props.callback!({ idShort: "AuthorName", value: "New Name" });
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+      aasWrapperId,
+      submodel1.id,
+      "Design_V01.Author.AuthorName",
+      "New Name",
+    );
+    expect(mocks.modifySubmodelElement).not.toHaveBeenCalled();
+
+    // File: `value` and `contentType` are extracted, other metadata dropped.
+    selectTreeNode("Design_V01.AdditionalInformation.FileProp");
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+    await editorVNode.value!.props.callback!({
+      idShort: "FileProp",
+      value: "new/path",
+      contentType: "application/pdf",
+    });
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+      aasWrapperId,
+      submodel1.id,
+      "Design_V01.AdditionalInformation.FileProp",
+      { value: "new/path", contentType: "application/pdf" },
+    );
+
+    // Container (SubmodelElementCollection): no leaf value — stays on the full endpoint.
+    selectTreeNode(`${submodel2.idShort}.ProductCarbonFootprint_A4`);
+    mocks.modifySubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+    await editorVNode.value!.props.callback!({ idShort: "ProductCarbonFootprint_A4" });
+    expect(mocks.modifySubmodelElement).toHaveBeenCalledWith(
+      aasWrapperId,
+      submodel2.id,
+      "ProductCarbonFootprint_A4",
+      { idShort: "ProductCarbonFootprint_A4" },
+    );
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledTimes(2);
+  });
+
+  // The backend reads a missing value as "leave the file as it is", so a removal has to
+  // arrive as an explicit null on the value endpoint too.
+  it("sends a removed file as an explicit empty value when isEditingRestrictedToData is true", async () => {
+    mocks.getSubmodels.mockResolvedValue({
+      data: { paging_metadata: { cursor: null }, result: [submodel1, submodel2] },
+      status: HTTPCode.OK,
+    });
+    mocks.asSubject.mockReturnValue({
+      userRole: UserRoleDto.USER,
+      memberRole: MemberRoleDto.MEMBER,
+    });
+    const { init, selectTreeNode, editorVNode } = mountHarness({
+      id: aasWrapperId,
+      aasNamespace: apiClient.dpp.templates.aas,
+      changeQueryParams,
+      errorHandlingStore,
+      selectedLanguage,
+      openConfirm: mockOpenConfirm,
+      translate,
+      isReadOnly,
+      isEditingRestrictedToData: true,
+    });
+    await init();
+
+    selectTreeNode("Design_V01.AdditionalInformation.FileProp");
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+    await editorVNode.value!.props.callback!({
+      idShort: "FileProp",
+      value: null,
+      contentType: "application/octet-stream",
+    });
+
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+      aasWrapperId,
+      submodel1.id,
+      "Design_V01.AdditionalInformation.FileProp",
+      { value: null, contentType: "application/octet-stream" },
+    );
   });
 
   it.each([
@@ -571,7 +839,7 @@ describe("aasEditor composable", () => {
       selectedLanguage,
       openConfirm: mockOpenConfirm,
       translate,
-      status,
+      isReadOnly,
     });
     await init();
     selectTreeNode(keyToSelect);
@@ -623,7 +891,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
       await init();
       await createSubmodel();
@@ -729,7 +997,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
 
       const data = { idShort: "newProperty", valueType };
@@ -776,7 +1044,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
 
       const data = { idShort: "newProperty" };
@@ -827,7 +1095,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
 
       const expectedRequestBody = {
@@ -894,7 +1162,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
 
       const data = {
@@ -943,7 +1211,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         translate,
         openConfirm: mockOpenConfirm,
-        status,
+        isReadOnly,
       });
 
       const data = {
@@ -1000,7 +1268,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: openAutoConfirm,
         translate,
-        status,
+        isReadOnly,
       });
       await init();
       mocks.deleteSubmodelById.mockResolvedValueOnce({
@@ -1034,7 +1302,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: openAutoConfirm,
         translate,
-        status,
+        isReadOnly,
       });
       await init();
       mocks.deleteSubmodelElementById.mockResolvedValueOnce({
@@ -1081,7 +1349,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
       await init();
 
@@ -1122,7 +1390,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
       });
       await init();
 
@@ -1186,7 +1454,7 @@ describe("aasEditor composable", () => {
         selectedLanguage,
         openConfirm: mockOpenConfirm,
         translate,
-        status,
+        isReadOnly,
         onAfterMove,
       });
       await init();
@@ -1216,7 +1484,7 @@ describe("aasEditor composable", () => {
           selectedLanguage,
           openConfirm: mockOpenConfirm,
           translate,
-          status,
+          isReadOnly,
         });
       await init();
 

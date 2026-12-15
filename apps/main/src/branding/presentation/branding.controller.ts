@@ -11,7 +11,7 @@ import {
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
 import { MediaService } from "../../media/infrastructure/media.service";
-import { streamMedia } from "../../media/presentation/media-response.util";
+import { sendMediaFile } from "../../media/presentation/media-response";
 import { Branding } from "../domain/branding";
 import { BrandingRepository } from "../infrastructure/branding.repository";
 
@@ -93,7 +93,7 @@ export class BrandingController {
         return;
       }
       const stream = await this.mediaService.getFilestreamOfMedia(media);
-      streamMedia(res, media, stream);
+      sendMediaFile(res, { media, stream });
     } catch (error) {
       if (!isExpectedLogoLookupError(error)) {
         throw error;

@@ -1,51 +1,60 @@
 import type { MediaService } from "./media.service";
 import { Buffer } from "node:buffer";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Logger } from "@nestjs/common";
 import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
+import { MEDIA_UPLOAD_MIME_TYPES, ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
 import { Media } from "../domain/media";
 import { MediaDoc } from "./media.schema";
 
-// Mocks setup
-const mockMinioInstance = {
-  bucketExists: jest.fn<any>(),
-  putObject: jest.fn<any>(),
-  getObject: jest.fn<any>(),
-  removeObject: jest.fn<any>(),
+// `vi.mock` is hoisted above the imports, so its factories may only use what `vi.hoisted` declares.
+const { mockS3Client, mockDetectMediaProcessor, mockProcess } = vi.hoisted(() => {
+  const mockProcess = vi.fn<any>();
+  return {
+    mockS3Client: {
+      bucketExists: vi.fn<any>(),
+      putObject: vi.fn<any>(),
+      getObject: vi.fn<any>(),
+      removeObject: vi.fn<any>(),
+    },
+    mockProcess,
+    // Every upload gets a processor whose `process` is `mockProcess`.
+    mockDetectMediaProcessor: vi.fn<any>(async () => ({ process: mockProcess })),
+  };
+});
+
+vi.mock("minio", () => ({
+  // `new Client(...)` needs a constructible implementation, not an arrow function.
+  Client: vi.fn(function () {
+    return mockS3Client;
+  }),
+}));
+
+// Detection, sanitizing and re-encoding are covered by media-upload-processor.spec.ts.
+vi.mock("./media-upload/media-upload-processor", () => ({
+  detectMediaProcessor: mockDetectMediaProcessor,
+}));
+
+const processedPdf = {
+  buffer: Buffer.from("processed"),
+  mimeType: "application/pdf",
+  fileExtension: "pdf",
 };
-
-const mockMinioClient = jest.fn(() => mockMinioInstance);
-
-jest.unstable_mockModule("minio", () => ({
-  Client: mockMinioClient,
-}));
-
-jest.unstable_mockModule("sharp", () => ({
-  default: jest.fn(() => ({
-    webp: jest.fn(() => ({
-      toBuffer: jest.fn<any>().mockResolvedValue(Buffer.from("processed-image")),
-    })),
-  })),
-}));
-
-const mockFileTypeFromBuffer = jest.fn<any>();
-jest.unstable_mockModule("./file-type-util", () => ({
-  fileTypeFromBuffer: mockFileTypeFromBuffer,
-}));
 
 describe("MediaService", () => {
   let service: MediaService;
   let MediaServiceClass: typeof MediaService;
 
   const mockConfigService = {
-    get: jest.fn((key: string) => {
+    get: vi.fn((key: string) => {
       const config: Record<string, any> = {
         OPEN_DPP_S3_ENDPOINT: "localhost",
         OPEN_DPP_S3_PORT: 9000,
         OPEN_DPP_S3_SSL: false,
-        OPEN_DPP_S3_ACCESS_KEY: "minio",
-        OPEN_DPP_S3_SECRET_KEY: "minio123",
+        OPEN_DPP_S3_ACCESS_KEY: "test-access-key",
+        OPEN_DPP_S3_SECRET_KEY: "test-secret-key",
         OPEN_DPP_S3_DEFAULT_BUCKET: "default-bucket",
         OPEN_DPP_S3_PROFILE_PICTURE_BUCKET: "profile-bucket",
       };
@@ -54,15 +63,14 @@ describe("MediaService", () => {
   };
 
   const mockMediaModel = {
-    find: jest.fn<any>(),
-    deleteMany: jest.fn<any>(),
-    findOneAndUpdate: jest.fn<any>(),
-    findById: jest.fn<any>(),
-    deleteOne: jest.fn<any>(),
+    find: vi.fn<any>(),
+    findOneAndUpdate: vi.fn<any>(),
+    findById: vi.fn<any>(),
+    deleteOne: vi.fn<any>(),
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     if (!MediaServiceClass) {
       const module = await import("./media.service");
@@ -86,6 +94,11 @@ describe("MediaService", () => {
     service = module.get(MediaServiceClass);
   });
 
+  afterEach(() => {
+    // Puts back what `vi.spyOn` replaced; the `vi.fn` mocks above are untouched.
+    vi.restoreAllMocks();
+  });
+
   it("should be defined", () => {
     expect(service).toBeDefined();
   });
@@ -99,8 +112,8 @@ describe("MediaService", () => {
 
   describe("uploadFile", () => {
     it("should upload file successfully", async () => {
-      mockMinioInstance.bucketExists.mockResolvedValue(true);
-      mockMinioInstance.putObject.mockResolvedValue({ etag: "etag123", versionId: "v1" });
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.putObject.mockResolvedValue({ etag: "etag123", versionId: "v1" });
 
       const result = await service.uploadFile(
         "bucket",
@@ -111,25 +124,17 @@ describe("MediaService", () => {
         "text/plain",
       );
 
-      expect(mockMinioInstance.bucketExists).toHaveBeenCalledWith("bucket");
-      expect(mockMinioInstance.putObject).toHaveBeenCalled();
+      expect(mockS3Client.bucketExists).toHaveBeenCalledWith("bucket");
+      expect(mockS3Client.putObject).toHaveBeenCalled();
       expect(result.location.objectName).toBe("file.txt");
       expect(result.info.etag).toBe("etag123");
     });
 
     it("should throw if bucket does not exist", async () => {
-      mockMinioInstance.bucketExists.mockResolvedValue(false);
+      mockS3Client.bucketExists.mockResolvedValue(false);
       await expect(
         service.uploadFile("bucket", Buffer.from("test"), "file", [], 4, "text/plain"),
       ).rejects.toThrow("Bucket bucket does not exist");
-    });
-  });
-
-  describe("processImageBuffer", () => {
-    it("should process image using sharp", async () => {
-      const buffer = Buffer.from("raw");
-      const processed = await service.processImageBuffer(buffer);
-      expect(processed.toString()).toBe("processed-image");
     });
   });
 
@@ -155,30 +160,67 @@ describe("MediaService", () => {
 
   describe("uploadMedia", () => {
     it("should upload media", async () => {
-      mockFileTypeFromBuffer.mockResolvedValue({ mime: "application/pdf", ext: "pdf" });
-      mockMinioInstance.bucketExists.mockResolvedValue(true);
-      mockMinioInstance.putObject.mockResolvedValue({ etag: "etag" });
+      const upload = Buffer.from("test");
+      mockProcess.mockResolvedValue(processedPdf);
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.putObject.mockResolvedValue({ etag: "etag" });
       mockMediaModel.findOneAndUpdate.mockResolvedValue(validMediaDoc);
 
-      const result = await service.uploadMedia("file.pdf", Buffer.from("test"), "uid", "oid");
-      expect(mockMinioInstance.putObject).toHaveBeenCalled();
+      const result = await service.uploadMedia("file.pdf", upload, "uid", "oid");
+
+      expect(mockDetectMediaProcessor).toHaveBeenCalledWith(upload);
+      expect(mockProcess).toHaveBeenCalledWith(upload, MEDIA_UPLOAD_MIME_TYPES);
+      expect(mockS3Client.putObject).toHaveBeenCalledWith(
+        "default-bucket",
+        expect.stringMatching(/^product-passport-files\//),
+        processedPdf.buffer,
+        processedPdf.buffer.length,
+        { "Content-Type": "application/pdf" },
+      );
       expect(mockMediaModel.findOneAndUpdate).toHaveBeenCalled();
       expect(result).toBeInstanceOf(Media);
+    });
+
+    it("checks the file against the given types and stores it in the given folders", async () => {
+      const upload = Buffer.from("logo");
+      mockProcess.mockResolvedValue({
+        buffer: Buffer.from("<svg/>"),
+        mimeType: "image/svg+xml",
+        fileExtension: "svg",
+      });
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.putObject.mockResolvedValue({ etag: "etag" });
+      mockMediaModel.findOneAndUpdate.mockResolvedValue(validMediaDoc);
+
+      await service.uploadMedia("logo.svg", upload, "uid", "oid", {
+        allowedMimeTypes: ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES,
+        remoteFolders: ["organization-profile-pictures"],
+      });
+
+      expect(mockDetectMediaProcessor).toHaveBeenCalledWith(upload);
+      expect(mockProcess).toHaveBeenCalledWith(upload, ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES);
+      expect(mockS3Client.putObject).toHaveBeenCalledWith(
+        "default-bucket",
+        expect.stringMatching(/^organization-profile-pictures\//),
+        Buffer.from("<svg/>"),
+        6,
+        { "Content-Type": "image/svg+xml" },
+      );
     });
   });
 
   describe("getFileStream", () => {
     it("should return stream", async () => {
-      mockMinioInstance.bucketExists.mockResolvedValue(true);
+      mockS3Client.bucketExists.mockResolvedValue(true);
       const streamMock = "stream";
-      mockMinioInstance.getObject.mockResolvedValue(streamMock);
+      mockS3Client.getObject.mockResolvedValue(streamMock);
 
       const result = await service.getFileStream("bucket", "file");
       expect(result).toBe(streamMock);
     });
 
     it("should throw if bucket does not exist", async () => {
-      mockMinioInstance.bucketExists.mockResolvedValue(false);
+      mockS3Client.bucketExists.mockResolvedValue(false);
       await expect(service.getFileStream("bucket", "file")).rejects.toThrow();
     });
   });
@@ -186,8 +228,8 @@ describe("MediaService", () => {
   describe("getFilestreamById", () => {
     it("should return stream and media", async () => {
       mockMediaModel.findById.mockResolvedValue(validMediaDoc);
-      mockMinioInstance.bucketExists.mockResolvedValue(true);
-      mockMinioInstance.getObject.mockResolvedValue("stream");
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.getObject.mockResolvedValue("stream");
 
       const result = await service.getFilestreamById("id");
       expect(result.stream).toBe("stream");
@@ -197,8 +239,8 @@ describe("MediaService", () => {
 
   describe("getFilestreamOfMedia", () => {
     it("should return stream", async () => {
-      mockMinioInstance.bucketExists.mockResolvedValue(true);
-      mockMinioInstance.getObject.mockResolvedValue("stream");
+      mockS3Client.bucketExists.mockResolvedValue(true);
+      mockS3Client.getObject.mockResolvedValue("stream");
       const media = Media.loadFromDb({ ...validMediaDoc, id: "id" } as any);
 
       const result = await service.getFilestreamOfMedia(media);
@@ -256,29 +298,31 @@ describe("MediaService", () => {
   describe("deleteFileById", () => {
     it("should remove object from storage and delete from db", async () => {
       mockMediaModel.findById.mockResolvedValue(validMediaDoc);
-      mockMinioInstance.removeObject.mockResolvedValue(undefined);
+      mockS3Client.removeObject.mockResolvedValue(undefined);
       mockMediaModel.deleteOne.mockResolvedValue(undefined);
 
       await service.deleteFileById("media-id");
 
-      expect(mockMinioInstance.removeObject).toHaveBeenCalledWith(
+      expect(mockS3Client.removeObject).toHaveBeenCalledWith(
         validMediaDoc.bucket,
         validMediaDoc.objectName,
       );
       expect(mockMediaModel.deleteOne).toHaveBeenCalledWith({ _id: "media-id" });
     });
-  });
 
-  describe("findAllByOrganizationId", () => {
-    it("should return array of domain objects", async () => {
-      mockMediaModel.find.mockResolvedValue([validMediaDoc]);
-      const result = await service.findAllByOrganizationId("org-id");
-      expect(result).toHaveLength(1);
-      expect(result[0]).toBeInstanceOf(Media);
-      expect(mockMediaModel.find).toHaveBeenCalledWith(
-        { ownedByOrganizationId: "org-id" },
-        expect.anything(),
-      );
+    it("should log a failed storage delete through the Logger and keep the record", async () => {
+      const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const storageError = new Error("storage unavailable");
+      mockMediaModel.findById.mockResolvedValue(validMediaDoc);
+      mockS3Client.removeObject.mockRejectedValue(storageError);
+
+      await service.deleteFileById("media-id");
+
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("media-id"), storageError);
+      expect(consoleSpy).not.toHaveBeenCalled();
+      expect(mockMediaModel.deleteOne).not.toHaveBeenCalled();
     });
   });
 });

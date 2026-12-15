@@ -1,6 +1,10 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import {
   DigitalProductDocumentStatusDto,
+  GuestAccessInvitationDtoSchema,
+  GuestAccessResponseDtoSchema,
+  GuestRoleDto,
   InvitationStatusDto,
   MeDtoSchema,
   SubmodelElementSchema,
@@ -35,7 +39,8 @@ import {
   bulkImportRun1Interrupted,
   bulkImportRunItem1,
 } from "./handlers/bulk-import";
-import { passport1, passport2 } from "./handlers/passports";
+import { guestAccessOrganizationId, pendingGuestAccess } from "./handlers/guest-access";
+import { passport1, passport2, passportFilterParams } from "./handlers/passports";
 import { template1, template2 } from "./handlers/templates";
 
 import { server } from "./msw.server";
@@ -78,6 +83,69 @@ describe("apiClient", () => {
       sdk.setActiveOrganizationId(activeOrganization.id);
       const response = await sdk.dpp.organizations.changeMemberRole(randomUUID(), "owner");
       expect(response.status).toEqual(200);
+    });
+  });
+
+  describe("guest access", () => {
+    function createOwnerSdk() {
+      const sdk = new OpenDppClient({ dpp: { baseURL } });
+      sdk.setActiveOrganizationId(guestAccessOrganizationId);
+      return sdk;
+    }
+
+    it("should invite a guest via POST /guest-accesses", async () => {
+      const response = await createOwnerSdk().dpp.guestAccess.invite({
+        kind: "Direct",
+        email: "authority@example.com",
+        guestRole: GuestRoleDto.MARKET_SURVEILLANCE,
+      });
+      expect(response.status).toEqual(201);
+      expect(response.data.email).toEqual("authority@example.com");
+      expect(response.data.guestRole).toEqual(GuestRoleDto.MARKET_SURVEILLANCE);
+      expect(GuestAccessResponseDtoSchema.safeParse(response.data).success).toBe(true);
+    });
+
+    it("should list the guest accesses via GET /guest-accesses", async () => {
+      const response = await createOwnerSdk().dpp.guestAccess.getAll();
+      expect(response.data).toEqual([pendingGuestAccess]);
+    });
+
+    it("should change the role via PATCH /guest-accesses/:id/role", async () => {
+      const response = await createOwnerSdk().dpp.guestAccess.changeRole(pendingGuestAccess.id, {
+        guestRole: GuestRoleDto.SUPPLIER,
+      });
+      expect(response.status).toEqual(200);
+      expect(response.data.id).toEqual(pendingGuestAccess.id);
+      expect(response.data.guestRole).toEqual(GuestRoleDto.SUPPLIER);
+    });
+
+    it("should revoke via POST /guest-accesses/:id/revoke", async () => {
+      const response = await createOwnerSdk().dpp.guestAccess.revoke(pendingGuestAccess.id);
+      expect(response.data.status).toEqual("Revoked");
+      expect(GuestAccessResponseDtoSchema.safeParse(response.data).success).toBe(true);
+    });
+
+    it("should get the invitation without an organization via GET /guest-accesses/:id/invitation", async () => {
+      const sdk = new OpenDppClient({ dpp: { baseURL } });
+      const response = await sdk.dpp.guestAccess.getInvitation(pendingGuestAccess.id);
+      expect(response.data.organizationName).toEqual("ACME GmbH");
+      expect(response.data.guestRole).toEqual(pendingGuestAccess.guestRole);
+      expect(GuestAccessInvitationDtoSchema.safeParse(response.data).success).toBe(true);
+    });
+
+    it("should accept without an organization via POST /guest-accesses/:id/accept", async () => {
+      const sdk = new OpenDppClient({ dpp: { baseURL } });
+      const response = await sdk.dpp.guestAccess.accept(pendingGuestAccess.id);
+      expect(response.data.status).toEqual("Accepted");
+      expect(response.data.acceptedByUserId).toEqual("user-1");
+      expect(GuestAccessResponseDtoSchema.safeParse(response.data).success).toBe(true);
+    });
+
+    it("should send the owner requests only with the active organization", async () => {
+      const sdk = new OpenDppClient({ dpp: { baseURL } });
+      await expect(sdk.dpp.guestAccess.getAll()).rejects.toMatchObject({
+        response: { status: 403 },
+      });
     });
   });
 
@@ -128,6 +196,34 @@ describe("apiClient", () => {
       expect(MeDtoSchema.safeParse(response.data).success).toBe(true);
     });
 
+    it("should resend the verification email without a body via POST /users/me/resend-verification-email", async () => {
+      const sdk = new OpenDppClient({
+        dpp: { baseURL },
+      });
+      const response = await sdk.dpp.users.resendMyVerificationEmail();
+      expect(response.status).toEqual(200);
+      expect(response.data.email).toEqual(meResponse.user.email);
+    });
+
+    it("should resend the verification email with the path to return to", async () => {
+      const sdk = new OpenDppClient({
+        dpp: { baseURL },
+      });
+      const response = await sdk.dpp.users.resendMyVerificationEmail({
+        callbackPath: "/accept-guest-access/access-1",
+      });
+      expect(response.status).toEqual(200);
+    });
+
+    it("should not resend the verification email to a path outside the application", async () => {
+      const sdk = new OpenDppClient({
+        dpp: { baseURL },
+      });
+      await expect(
+        sdk.dpp.users.resendMyVerificationEmail({ callbackPath: "https://evil.example.com" }),
+      ).rejects.toMatchObject({ response: { status: 422 } });
+    });
+
     it("should cancel the pending email change via DELETE /users/me/email-change", async () => {
       const sdk = new OpenDppClient({
         dpp: { baseURL },
@@ -161,6 +257,12 @@ describe("apiClient", () => {
       expect(response.data).toEqual(template1);
     });
 
+    it("should copy template", async () => {
+      const response = await sdk.dpp.templates.copy(template1.id);
+      expect(response.status).toEqual(201);
+      expect(response.data).toEqual(template2);
+    });
+
     it("should delete template", async () => {
       const response = await sdk.dpp.templates.deleteById(template1.id);
       expect(response.status).toEqual(204);
@@ -189,6 +291,14 @@ describe("apiClient", () => {
       expect(response.data.result).toEqual([passport1, passport2]);
     });
 
+    it("should get all passports with template and period filters", async () => {
+      const response = await sdk.dpp.passports.getAll({
+        pagination: paginationParams,
+        filter: { ...filterParams, ...passportFilterParams },
+      });
+      expect(response.data.result).toEqual([passport1, passport2]);
+    });
+
     it("should create passport", async () => {
       let response = await sdk.dpp.passports.create({ templateId: "temp" });
       expect(response.data).toEqual(passport1);
@@ -200,6 +310,15 @@ describe("apiClient", () => {
       });
 
       expect(response.data).toEqual(passport1);
+    });
+
+    it("should export passports to registry as zip", async () => {
+      const response = await sdk.dpp.passports.exportToRegistry(passportFilterParams);
+      expect(response.status).toEqual(200);
+      expect(response.headers["content-type"]).toEqual("application/zip");
+      expect(response.headers["content-disposition"]).toEqual(
+        'attachment; filename="eu-registry-export.zip"',
+      );
     });
 
     it("should delete passport", async () => {
@@ -559,6 +678,20 @@ describe("apiClient", () => {
         submodelCarbonFootprintElement0.idShort,
         { PCFCalculationMethod: "GHG" },
       );
+      expect(response.data).toEqual(SubmodelElementSchema.parse(propertyToAdd));
+    });
+
+    it("should modify value of submodel element with a bare scalar payload (not wrapped in an object)", async () => {
+      // Regression test: a raw string payload (e.g. a Property's value) must still be
+      // sent as valid, correctly quoted JSON — axios does not JSON.stringify a bare
+      // scalar body unless the request explicitly declares a JSON content-type.
+      const response = await sdk.dpp[appIdentifiable].aas.modifyValueOfSubmodelElement(
+        aasWrapperId,
+        btoa(submodelCarbonFootprintResponse.id),
+        submodelCarbonFootprintElement0.idShort,
+        "a bare scalar value",
+      );
+      expect(response.status).toEqual(200);
       expect(response.data).toEqual(SubmodelElementSchema.parse(propertyToAdd));
     });
   });

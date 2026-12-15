@@ -15,20 +15,20 @@ permissions:
   id-token: write
 
 env:
-  NODE_VERSION: 24
+  NODE_VERSION: 26
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pnpm
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
@@ -36,7 +36,52 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Publish only while the current version has no release tag, which in
+      # practice is the push that merges the "chore: version packages" PR. Any
+      # other push to main would re-run `changeset publish`, and right after a
+      # release npm can still report the new version as unpublished, so it
+      # tries again and fails with E409. Release runs are serialized, so the
+      # next run already sees the tag the publishing run pushed. A publish that
+      # failed, or whose run was cancelled while pending, left no tag, so the
+      # next push retries it. The fixed group moves every version together, so
+      # api-client stands in for all of them.
+      - name: Decide whether to publish
+        id: plan
+        run: |
+          set -euo pipefail
+
+          version=$(jq -r .version packages/api-client/package.json)
+          # --exit-code: 0 = tag exists, 2 = no such tag, anything else = error.
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null || status=$?
+          case "$status" in
+            0) unreleased=false ;;
+            2) unreleased=true ;;
+            *) echo "::error::Could not look up tag v$version on origin (git exit $status)" >&2; exit 1 ;;
+          esac
+
+          # The files @changesets/read treats as changesets.
+          pending=$(find .changeset -maxdepth 1 -type f -name '*.md' ! -name '.*' ! -iname README.md \
+            ! -name AGENTS.md ! -name CLAUDE.md ! -name GEMINI.md | wc -l)
+
+          # changesets/action never publishes while changesets are pending: it
+          # opens the version PR instead, and still reads `publish-script` to
+          # word that PR's description ("merge this and the packages will be
+          # published"). An empty `publish-script` makes it skip publishing.
+          if [ "$unreleased" = true ] || [ "$pending" -gt 0 ]; then
+            publish='pnpm release'
+          else
+            publish=''
+          fi
+
+          echo "Version $version (unreleased=$unreleased), $pending pending changeset(s), publish='$publish'"
+          {
+            echo "unreleased=$unreleased"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Guard against burned npm versions
+        if: steps.plan.outputs.unreleased == 'true'
         run: |
           set -euo pipefail
 
@@ -83,20 +128,25 @@ jobs:
 
       - name: Create Release Pull Request or Publish
         id: changesets
-        uses: changesets/action@6a0a831ff30acef54f2c6aa1cbbc1096b066edaf # v1.7.0
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        # The token comes from the `github-token` input, which defaults to the
+        # workflow token. v2 rejects a GITHUB_TOKEN env var that differs from it.
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: "chore: version packages"
-          commit: "chore: version packages"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm version-packages
+          publish-script: ${{ steps.plan.outputs.publish }}
+          pr-title: "chore: version packages"
+          commit-message: "chore: version packages"
+          # One combined `v<version>` tag and release are created below instead
+          # of one per published package. `changeset publish` still creates the
+          # per-package tags locally; they are not pushed.
+          create-github-releases: false
+          push-git-tags: false
 
       - name: Push repo-wide version tag
         id: version-tag
         if: steps.changesets.outputs.published == 'true'
         env:
-          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.publishedPackages }}
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
         run: |
           set -euo pipefail
           version=$(jq -r '.[0].version' <<< "$PUBLISHED_PACKAGES")
@@ -118,6 +168,21 @@ jobs:
             git push origin "$tag"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version-tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists, skipping."
+            exit 0
+          fi
+          node scripts/release-notes.mjs "${RELEASE_TAG#v}" > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
 
       - name: Trigger versioned Docker build
         if: steps.changesets.outputs.published == 'true'

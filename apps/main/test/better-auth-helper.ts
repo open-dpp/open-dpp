@@ -1,6 +1,7 @@
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
 import { User as BetterAuthUser } from "better-auth";
+import { ObjectId } from "mongodb";
 import { UsersService } from "../src/identity/users/application/services/users.service";
 import { UserRoleType } from "../src/identity/users/domain/user-role.enum";
 
@@ -70,7 +71,16 @@ export class BetterAuthHelper {
     return cookie;
   }
 
-  async createUser(userData?: { role?: UserRoleType; email?: string; preferredLanguage?: string }) {
+  /**
+   * Signs a user up. The email address is verified unless `emailVerified` is false, e.g. to test
+   * what happens before the verification (the verification mail is sent in both cases).
+   */
+  async createUser(userData?: {
+    role?: UserRoleType;
+    email?: string;
+    preferredLanguage?: string;
+    emailVerified?: boolean;
+  }) {
     const userEmail = userData?.email ?? `${randomUUID()}@test.test`;
     if (!this.auth) {
       throw new Error("No auth setup");
@@ -81,6 +91,8 @@ export class BetterAuthHelper {
       name: "First Last",
       email: userEmail,
       password: this.defaultPassword,
+      // test users accept the terms, so they sign up whether or not legal links are configured
+      termsAccepted: true,
       ...(userData?.preferredLanguage !== undefined
         ? { preferredLanguage: userData.preferredLanguage }
         : {}),
@@ -88,7 +100,9 @@ export class BetterAuthHelper {
     const data = await this.auth.api.signUpEmail({
       body,
     });
-    await this.usersService.setUserEmailVerified(data.user.email, true);
+    if (userData?.emailVerified !== false) {
+      await this.usersService.setUserEmailVerified(data.user.email, true);
+    }
     if (userData?.role) {
       await this.usersService.setUserRole(data.user.id, userData.role);
     }
@@ -120,7 +134,7 @@ export class BetterAuthHelper {
     const dataOrg = (await (this.auth.api as any).createOrganization({
       body: {
         name: "My Organization",
-        slug: randomUUID(),
+        slug: new ObjectId().toHexString(),
         userId,
         keepCurrentActiveOrganization: false,
         logo: "org-image-media-id",

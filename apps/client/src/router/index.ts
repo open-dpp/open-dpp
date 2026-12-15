@@ -10,6 +10,7 @@ import { AUTH_ROUTES } from "./routes/auth";
 import { MEDIA_ROUTES } from "./routes/media";
 import { ORGANIZATION_ROUTES } from "./routes/organizations";
 import { PRESENTATION_ROUTES } from "./routes/presentation/presentation";
+import { resolveAuthRedirect } from "./auth-guard.ts";
 import { toRaw } from "vue";
 
 // const MODE = import.meta.env.MODE;
@@ -87,6 +88,18 @@ export const routes: RouteRecordRaw[] = [
       onlyAnonymous: false,
     },
   },
+  {
+    // Not public: someone who is not signed in is sent to the sign in and comes back here
+    path: "/accept-guest-access/:id",
+    name: "AcceptGuestAccess",
+    props: true,
+    component: () => import("../view/organizations/AcceptGuestAccessView.vue"),
+    meta: {
+      layout: "none",
+      public: false,
+      onlyAnonymous: false,
+    },
+  },
   ...AUTH_ROUTES,
   ...ORGANIZATION_ROUTES,
   ...MEDIA_ROUTES,
@@ -126,17 +139,9 @@ router.beforeEach(async (to, from) => {
   const { data: session } = await authClient.getSession();
   const isSignedIn = session !== null;
 
-  if (isSignedIn && to.meta?.onlyAnonymous) {
-    return "/";
-  }
-  if (!isSignedIn && !to.meta?.public) {
-    const fullRedirectUrl = encodeURIComponent(window.location.origin + to.fullPath);
-    return {
-      name: "Signin",
-      query: {
-        redirect: fullRedirectUrl,
-      },
-    };
+  const authRedirect = resolveAuthRedirect(to, isSignedIn, window.location.origin);
+  if (authRedirect) {
+    return authRedirect;
   }
 
   const { organizations } = useOrganizationsStore();

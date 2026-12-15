@@ -8,6 +8,8 @@ import type {
   DeletePolicyDto,
   DigitalProductDocumentStatusDtoType,
   DigitalProductDocumentStatusModificationDto,
+  EuSemanticFilterParamsDto,
+  ImportOfficialTemplatesResultDto,
   MoveSubmodelDto,
   MoveSubmodelElementDto,
   ReorderColumnDto,
@@ -30,12 +32,12 @@ import type {
 import {
   AllApiVersions,
   DigitalProductDocumentStatusModificationDtoSchema,
+  ImportOfficialTemplatesResultDtoSchema,
   Populates,
   TemplateCreateDtoSchema,
-  TemplateDtoSchema,
-  TemplatePaginationDtoSchema,
 } from "@open-dpp/dto";
 import type { MemberRoleType } from "../../identity/organizations/domain/member-role.enum";
+import { toTemplateDto, toTemplatePaginationDto } from "./template-dto.mapper";
 import type { UserRoleType } from "../../identity/users/domain/user-role.enum";
 import {
   Body,
@@ -119,7 +121,8 @@ import { MemberRoleDecorator } from "../../identity/auth/presentation/decorators
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
 import { UserRoleDecorator } from "../../identity/auth/presentation/decorators/user-role.decorator";
 import { Pagination } from "../../pagination/pagination";
-import { PagingResult } from "../../pagination/paging-result";
+import { Period } from "../../time/period";
+import { OfficialTemplatesImportService } from "../application/services/official-templates-import.service";
 import { TemplateService } from "../application/template.service";
 import { Template } from "../domain/template";
 import { TemplateRepository } from "../infrastructure/template.repository";
@@ -129,6 +132,7 @@ import {
   ApiDownloadActivities,
   ApiGetActivities,
   EndDateQueryParam,
+  EuSemanticQueryParams,
   LimitQueryParam,
   PopulateQueryParam,
   StartDateQueryParam,
@@ -153,6 +157,7 @@ export class TemplateController
     private readonly templateRepository: TemplateRepository,
     private readonly templateService: TemplateService,
     private readonly aasSerializationService: AasSerializationService,
+    private readonly officialTemplatesImportService: OfficialTemplatesImportService,
   ) {}
 
   @ApiGetShells()
@@ -960,10 +965,12 @@ export class TemplateController
     body: DigitalProductDocumentStatusModificationDto,
   ): Promise<TemplateDto> {
     const subject = SubjectAttributes.create({ userRole, memberRole });
-    return this.templateService.modifyTemplateStatus(correlationId, organizationId, id, body, {
-      subject,
-      userId,
-    });
+    return toTemplateDto(
+      await this.templateService.modifyTemplateStatus(correlationId, organizationId, id, body, {
+        subject,
+        userId,
+      }),
+    );
   }
 
   @ApiGetActivities()
@@ -1033,7 +1040,18 @@ export class TemplateController
   ): Promise<TemplateDto> {
     const environment = await this.environmentService.createEnvironment(body.environment, true);
     const template = Template.create({ organizationId, environment });
-    return TemplateDtoSchema.parse((await this.templateRepository.save(template)).toPlain());
+    return toTemplateDto(await this.templateRepository.save(template));
+  }
+
+  @Post("/:id/copy")
+  async copyTemplate(
+    @OrganizationId() organizationId: string,
+    @IdParam() id: string,
+    @UserRoleDecorator() userRole: UserRoleType,
+    @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
+  ): Promise<TemplateDto> {
+    const subject = SubjectAttributes.create({ userRole, memberRole });
+    return toTemplateDto(await this.templateService.copyTemplate(id, organizationId, subject));
   }
 
   @Get("/:id/export")
@@ -1050,9 +1068,7 @@ export class TemplateController
         subject,
         organizationId,
       );
-    const exportedTemplate = await this.aasSerializationService.exportTemplate(template, subject);
-
-    return exportedTemplate;
+    return await this.aasSerializationService.exportTemplate(template, subject);
   }
 
   @Post("/import")
@@ -1065,7 +1081,17 @@ export class TemplateController
         await this.templateRepository.save(t, options);
       },
     );
-    return TemplateDtoSchema.parse(template.toPlain());
+    return toTemplateDto(template);
+  }
+
+  @Post("/import-official")
+  @HttpCode(HttpStatus.OK)
+  async importOfficialTemplates(
+    @OrganizationId() organizationId: string,
+  ): Promise<ImportOfficialTemplatesResultDto> {
+    const result =
+      await this.officialTemplatesImportService.importOfficialTemplates(organizationId);
+    return ImportOfficialTemplatesResultDtoSchema.parse(result);
   }
 
   @Get()
@@ -1074,24 +1100,30 @@ export class TemplateController
     @CursorQueryParam() cursor: string | undefined,
     @PopulateQueryParam() populate: string[],
     @StatusQueryParam() status: DigitalProductDocumentStatusDtoType[] | undefined,
+    @StartDateQueryParam() startDate: string | undefined,
+    @EndDateQueryParam() endDate: string | undefined,
+    @EuSemanticQueryParams() euSemantic: EuSemanticFilterParamsDto,
     @OrganizationId() organizationId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
   ): Promise<TemplatePaginationDto> {
     const pagination = Pagination.create({ limit, cursor });
-    let pagingResult: PagingResult<any> = await this.templateRepository.findAllByOrganizationId(
-      organizationId,
-      { pagination, ...(status ? { filter: { status } } : {}) },
-    );
+    const period =
+      startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
+    const templates = await this.templateRepository.findAllByOrganizationId(organizationId, {
+      pagination,
+      filter: { status, period, euSemantic },
+    });
     const subject = SubjectAttributes.create({ userRole, memberRole });
-    if (populate.includes(Populates.assetAdministrationShells) && pagingResult.items.length > 0) {
-      pagingResult = await this.environmentService.populateEnvironmentForPagingResult(
-        pagingResult,
-        { assetAdministrationShells: true, submodels: false, ignoreMissing: false },
-        subject,
-      );
-    }
-    return TemplatePaginationDtoSchema.parse(pagingResult.toPlain());
+    const pagingResult =
+      populate.includes(Populates.assetAdministrationShells) && templates.items.length > 0
+        ? await this.environmentService.populateEnvironmentForPagingResult(
+            templates,
+            { assetAdministrationShells: true, submodels: false, ignoreMissing: false },
+            subject,
+          )
+        : templates;
+    return toTemplatePaginationDto(pagingResult);
   }
 
   @Get(":id")
@@ -1108,6 +1140,6 @@ export class TemplateController
         subject,
         organizationId,
       );
-    return TemplateDtoSchema.parse(template.toPlain());
+    return toTemplateDto(template);
   }
 }

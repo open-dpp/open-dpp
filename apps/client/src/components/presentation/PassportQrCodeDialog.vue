@@ -1,15 +1,12 @@
 <script lang="ts" setup>
-import type { PermalinkPublicDto } from "@open-dpp/api-client";
 import {
   DigitalProductDocumentStatusDto,
   type DigitalProductDocumentStatusDtoType,
 } from "@open-dpp/dto";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import apiClient from "../../lib/api-client";
-import { ArrowTopRightOnSquareIcon } from "@heroicons/vue/16/solid";
-import { useClipboard, useWindowSize } from "@vueuse/core";
-import { useToast } from "primevue/usetoast";
+import { useOfficialPassportPermalink } from "../../composables/official-passport-permalink";
+import DataCarrier from "../permalinks/DataCarrier.vue";
 
 const model = defineModel<boolean>("visible");
 const props = defineProps<{
@@ -17,35 +14,15 @@ const props = defineProps<{
   status?: DigitalProductDocumentStatusDtoType;
 }>();
 const emit = defineEmits<{ (e: "publish"): void }>();
-const permalinks = ref<PermalinkPublicDto[] | undefined>(undefined);
 const { t } = useI18n();
 
 const isDraft = computed(() => props.status === DigitalProductDocumentStatusDto.Draft);
 const isArchived = computed(() => props.status === DigitalProductDocumentStatusDto.Archived);
 
-watch(
-  [() => props.passportId, model],
-  async ([passportId, visible]) => {
-    if (!passportId || !visible) return;
-    const result = await apiClient.dpp.permalinks.getByPassport(String(passportId));
-    permalinks.value = result.data;
-  },
-  { immediate: true },
-);
-
-const toast = useToast();
-
-const link = computed(() => permalinks.value?.at(-1)?.publicUrl);
-
-const { width: windowWidth, height: windowHeight } = useWindowSize();
-const { copy } = useClipboard();
-
-async function onCopy() {
-  if (link.value) {
-    await copy(link.value); // copies source.value
-    toast.add({ severity: "success", summary: t("common.clipboardSuccess"), life: 3000 });
-  }
-}
+const { officialPermalink } = useOfficialPassportPermalink({
+  passportId: () => props.passportId,
+  visible: model,
+});
 </script>
 
 <template>
@@ -77,35 +54,12 @@ async function onCopy() {
       >
         <span class="flex-1 text-sm">{{ t("qrCodeDialog.archivedWarning") }}</span>
       </div>
-      <QrCode :size="Math.min(windowHeight, windowWidth) * 0.55" v-if="link" :link="link" />
-      <div v-if="link" class="flex flex-row gap-1 px-4 py-4 text-blue-600 sm:px-6">
-        <a
-          :href="link"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="mt-2 text-xl font-semibold"
-        >
-          {{ link }}
-        </a>
-        <ArrowTopRightOnSquareIcon class="mt-auto w-5" />
-      </div>
-      <div
-        v-if="!permalinks || !permalinks[0]"
-        class="flex w-full flex-col items-center justify-center gap-5 p-10"
-      >
+      <DataCarrier v-if="officialPermalink" :permalink="officialPermalink" presentation />
+      <div v-else class="flex w-full flex-col items-center justify-center gap-5 p-10">
         <span>
           {{ t("permalink.notfound") }}
         </span>
       </div>
     </div>
-    <template #footer>
-      <Button
-        :label="t('common.copy')"
-        variant="outlined"
-        severity="secondary"
-        @click="onCopy"
-        autofocus
-      />
-    </template>
   </Dialog>
 </template>

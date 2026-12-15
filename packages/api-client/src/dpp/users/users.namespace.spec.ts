@@ -1,10 +1,11 @@
+import { describe, expect, it, vi } from "vitest";
 import { UsersNamespace } from "./users.namespace";
 
 function makeNamespace() {
-  const get = jest.fn().mockResolvedValue({ data: {} });
-  const post = jest.fn().mockResolvedValue({ data: {} });
-  const patch = jest.fn().mockResolvedValue({ data: {} });
-  const axiosDelete = jest.fn().mockResolvedValue({ data: undefined });
+  const get = vi.fn().mockResolvedValue({ data: {} });
+  const post = vi.fn().mockResolvedValue({ data: {} });
+  const patch = vi.fn().mockResolvedValue({ data: {} });
+  const axiosDelete = vi.fn().mockResolvedValue({ data: undefined });
   const axios = { get, post, patch, delete: axiosDelete } as any;
   return { ns: new UsersNamespace(axios), axios };
 }
@@ -43,5 +44,13 @@ describe("UsersNamespace api keys", () => {
     const { ns, axios } = makeNamespace();
     await ns.deleteApiKey("key-1");
     expect(axios.delete).toHaveBeenCalledWith("/users/me/api-keys/key-1");
+  });
+});
+
+describe("UsersNamespace deletion of the signed-in User", () => {
+  it("deleteMe() calls DELETE /users/me with the password in the body", async () => {
+    const { ns, axios } = makeNamespace();
+    await ns.deleteMe({ password: "secret" });
+    expect(axios.delete).toHaveBeenCalledWith("/users/me", { data: { password: "secret" } });
   });
 });

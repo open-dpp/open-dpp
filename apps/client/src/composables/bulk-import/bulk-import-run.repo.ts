@@ -7,12 +7,14 @@ import { useI18n } from "vue-i18n";
 import { useNotificationStore } from "../../stores/notification.ts";
 import { useErrorHandlingStore } from "../../stores/error.handling.ts";
 import apiClient from "../../lib/api-client.ts";
+import { useLimitNotification } from "../limit-notification.ts";
 import type { BulkImportRunCreateDto, BulkImportRunDto } from "@open-dpp/dto";
 
 export function useBulkImportRunRepo() {
   const notificationStore = useNotificationStore();
   const errorHandlingStore = useErrorHandlingStore();
   const { t } = useI18n();
+  const { notifyIfLimitReached } = useLimitNotification();
 
   const fetchRunsForConfig = async (configId: string) => {
     try {
@@ -35,10 +37,12 @@ export function useBulkImportRunRepo() {
       notificationStore.addSuccessNotification(t("integrations.bulkImport.triggerRunSuccess"));
       return response.data;
     } catch (error) {
-      errorHandlingStore.logErrorWithNotification(
-        t("integrations.bulkImport.errorTriggerRun"),
-        error,
-      );
+      if (!notifyIfLimitReached(error)) {
+        errorHandlingStore.logErrorWithNotification(
+          t("integrations.bulkImport.errorTriggerRun"),
+          error,
+        );
+      }
       return undefined;
     }
   };
@@ -52,10 +56,12 @@ export function useBulkImportRunRepo() {
       notificationStore.addSuccessNotification(t("integrations.bulkImport.triggerRunSuccess"));
       return response.data;
     } catch (error) {
-      errorHandlingStore.logErrorWithNotification(
-        t("integrations.bulkImport.errorTriggerRun"),
-        error,
-      );
+      if (!notifyIfLimitReached(error)) {
+        errorHandlingStore.logErrorWithNotification(
+          t("integrations.bulkImport.errorTriggerRun"),
+          error,
+        );
+      }
       return undefined;
     }
   };

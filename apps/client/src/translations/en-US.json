@@ -1,6 +1,7 @@
 {
   "validation": {
-    "required": "Required"
+    "required": "Required",
+    "passwordMismatch": "Passwords do not match"
   },
   "common": {
     "refresh": "Refresh",
@@ -15,6 +16,7 @@
     "untitled": "Untitled",
     "actions": "Actions",
     "clipboardSuccess": "Copied to clipboard.",
+    "clipboardError": "Could not copy to the clipboard.",
     "edit": "Edit",
     "qrCode": "QR code",
     "add": "Add",
@@ -68,6 +70,7 @@
     "openChat": "Open chat",
     "exportPassport": "Export passport",
     "exportTemplate": "Export template",
+    "copyTemplate": "Copy template",
     "exportFailed": "Failed to export passport.",
     "importFailed": "Failed to import passport.",
     "importSuccess": "Passport imported successfully.",
@@ -99,8 +102,13 @@
     "security": {
       "unknownRole": "Unknown role",
       "missingPermission": "Missing permissions",
-      "inheritedPermission": "Inherits permissions of parent node",
-      "overriddenPermission": "Overrides permissions of parent node",
+      "readOnlyTooltip": "This document is read-only and cannot be modified.",
+      "editingRestrictedTooltip": "This passport allows data changes only. Its template controls the structure.",
+      "inheritedPermission": "Inherited permissions",
+      "overriddenPermission": "Overridden permissions",
+      "inheritedFromParent": "Inherited from parent node {object}",
+      "rolesWithoutReadThroughPublic": "These roles cannot read this object, because they inherit the permissions of the public role, and that role does not allow Read: {roles}. If a role should still be able to read, switch the setting for this role to \"Overridden permissions\" and grant the read permission.",
+      "inheritedFromPublic": "Inherited from the public",
       "permissions": "Permissions",
       "edit": "Edit",
       "delete": "Delete",
@@ -132,6 +140,7 @@
       "addColumnEnd": "@:common.add @:aasEditor.table.column to the end",
       "addRowAbove": "@:common.add @:aasEditor.table.row above",
       "addRowBelow": "@:common.add @:aasEditor.table.row below",
+      "clearRowValues": "Clear row values",
       "editColumn": "@:common.edit @:aasEditor.table.column",
       "addFieldAsColumn": "@:common.add {field} as @:aasEditor.table.column",
       "errorAddColumn": "@.capitalize:common.failed to @.lower:common.add @:aasEditor.table.column",
@@ -172,6 +181,7 @@
     "numberField": "Number field",
     "timezone": "Timezone",
     "type": "Type",
+    "value": "Value",
     "error": "{method} @:common.failed"
   },
   "languages": {
@@ -180,7 +190,10 @@
   },
   "pagination": {
     "footer": "Showing: {from} - {to}, Count: {count}",
-    "footerWithTotal": "Showing: {from} - {to} of {total}"
+    "footerWithTotal": "Showing: {from} - {to} of {total}",
+    "firstPage": "First page",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
   },
   "language": {
     "all": "Available languages",
@@ -329,6 +342,7 @@
       "label": "Bulk Import",
       "newConfig": "New configuration",
       "editConfig": "Edit configuration",
+      "configId": "Config ID",
       "template": "Template",
       "idField": "ID field",
       "runHistory": "Run history",
@@ -446,6 +460,47 @@
     "monthlyView": "Monthly view",
     "yearlyView": "Yearly view"
   },
+  "guestAccess": {
+    "title": "Guests",
+    "description": "External people such as repairers, recyclers or authorities who may see selected product passport data. Guests can only read and see nothing else of your organization.",
+    "invite": "Invite guest",
+    "email": "Email address",
+    "role": "Role",
+    "status": {
+      "label": "Status",
+      "Pending": "Invited",
+      "Accepted": "Accepted",
+      "Revoked": "Revoked"
+    },
+    "inviteSuccess": "The invitation has been sent.",
+    "inviteError": "The guest could not be invited. Check whether this email address already has access or belongs to a member.",
+    "changeRole": "Change role",
+    "changeRoleError": "The role could not be changed.",
+    "revoke": "Revoke access",
+    "revokeError": "The access could not be revoked.",
+    "revokeDialog": {
+      "header": "Revoke guest access",
+      "message": "Do you really want to revoke the access of {email}? The guest can no longer see data of your organization."
+    },
+    "errorLoading": "The guests could not be loaded.",
+    "accept": {
+      "title": "Accept guest access",
+      "organization": "Organization",
+      "readOnly": "As a guest you can only read selected product passport data. You cannot see or change anything else of the organization.",
+      "accept": "Accept access",
+      "accepted": "You have access now. Scan the QR code of a product of the organization that added you as a guest. If you are signed in, you can now see the data that has been released for your role.",
+      "revoked": "This invitation is no longer valid.",
+      "unavailable": "This invitation is not available for your account. Sign in with the email address the invitation was sent to and make sure that the address is verified.",
+      "verifyEmail": "Please verify your email address first. We sent a verification link to {email}. Click it and you will come back to this page to accept the access.",
+      "resend": "Send the verification email again",
+      "resent": "The verification email was sent again.",
+      "checkAgain": "I have verified my address",
+      "errorResending": "The verification email could not be sent.",
+      "errorLoading": "The invitation could not be loaded.",
+      "errorAccepting": "The access could not be accepted."
+    },
+    "empty": "No guests invited yet."
+  },
   "members": {
     "members": "Members"
   },
@@ -460,6 +515,14 @@
     "organizationCreationDisabled": {
       "title": "Creating organizations is disabled",
       "description": "Your administrator has disabled the ability to create organizations. Please ask your administrator or a colleague to invite you to an organization."
+    },
+    "verifyEmailFirst": {
+      "title": "Verify your email address first",
+      "description": "You need a verified email address to create an organization. Open the link in the verification email we sent you, or request a new one below.",
+      "sentTo": "We sent the verification email to {email}.",
+      "checkAgain": "I have verified my address",
+      "notVerifiedYet": "Your email address is not verified yet. Open the link in the verification email, then try again.",
+      "errorChecking": "Could not check whether your email address is verified. Please try again."
     },
     "fetchError": "Error fetching organizations.",
     "fetchCurrentError": "Error fetching current organization.",
@@ -529,12 +592,43 @@
       "title": "Configure organization",
       "branding": "Branding"
     },
+    "usage": {
+      "title": "Usage quotas",
+      "manage": "Manage usage",
+      "setLimitsDialog": {
+        "title": "Set usage limits",
+        "nullIsUnlimited": "A value of 0 will make the limit be unlimited."
+      },
+      "policy": {
+        "AI_TOKEN_QUOTA": {
+          "title": "AI Token limit",
+          "unit": "Tokens",
+          "description": "Limits how many AI tokens the organization can consume each month before AI features are blocked."
+        },
+        "MEDIA_STORAGE_LIMIT": {
+          "title": "Media storage limit",
+          "unit": "MB",
+          "description": "Limits the total size of media files the organization can store, measured in MB."
+        },
+        "PASSPORT_CREATE_LIMIT": {
+          "title": "Passport limit",
+          "unit": "Pass | Passes",
+          "description": "Limits the total number of passports the organization can create."
+        },
+        "ORGANIZATION_MEMBER_LIMIT": {
+          "title": "Team member limit",
+          "unit": "Member | Members",
+          "description": "Limits the total number of members in an organization."
+        }
+      }
+    },
     "admin": {
       "title": "Administration",
       "organizations": "All organizations",
       "users": "All users",
       "settings": "Settings",
       "emailNotVerified": "Email not verified",
+      "lastLogin": "Last active",
       "inviteUserDialog": {
         "title": "Create user",
         "create": "Create",
@@ -581,6 +675,10 @@
         "organizationCreationEnabled": {
           "title": "Public creation of organizations enabled",
           "description": "When disabled, only admins can create new organizations."
+        },
+        "organizationCreationRequiresVerifiedEmail": {
+          "title": "Verified email required to create organizations",
+          "description": "When enabled, users have to verify their email address before they can create an organization. Admins are exempt."
         },
         "permalinkBaseUrl": {
           "title": "Passport URL",
@@ -669,6 +767,8 @@
     "select": "Select passport",
     "label": "Passport | Passports",
     "create": "Create passport",
+    "publishConfirm": "Publish this product passport? Once published, it becomes accessible to the public through its permanent link, not only to members of your organization. Its permalinks and product identifiers are then fixed and can no longer be changed or deleted.",
+    "errorCreate": "Failed to create the product passport",
     "errorDelete": "Failed to delete the product passport",
     "errorFetch": "Failed to load the product passport",
     "errorLoading": "We couldn't load this passport. Please try again.",
@@ -677,8 +777,33 @@
     "loading": "Loading passport…",
     "delete": "Are you sure you want to delete the product passport? Once deleted, it will no longer be available.",
     "errorModifyStatus": "Failed to modify passport status",
+    "restrictedEditingTag": "Restricted editing",
     "blank": "Blank",
-    "fromTemplate": "From template"
+    "fromTemplate": "From template",
+    "registryExport": {
+      "button": "Export to EU registry",
+      "title": "Export to EU registry",
+      "description": "Exports the published passports as ZIP with files for the EU registry (max. 100 passports per file). Passports that cannot be exported are listed in failed-passports.json inside the ZIP.",
+      "productGroup": "Product group",
+      "batteries": "Batteries",
+      "filters": "Passports",
+      "onlyStatus": "Only passports with the status \"{status}\" are exported.",
+      "export": "Export",
+      "success": "The export was downloaded. Check failed-passports.json in the ZIP, if it exists.",
+      "noMatch": "No published passports match these filters.",
+      "error": "The export failed."
+    }
+  },
+  "filter": {
+    "status": "Status",
+    "templates": "Templates",
+    "createdBetween": "Created between",
+    "selectPeriod": "Select period",
+    "clear": "Clear filters"
+  },
+  "editingMode": {
+    "readOnlyTooltip": "Published and archived templates cannot be changed. Create a new template to make changes.",
+    "dataOnlyTooltip": "This passport was created from a published template. You can edit its values, but its structure, security and layout are managed by the template."
   },
   "status": {
     "withStatus": "with status",
@@ -692,7 +817,10 @@
   },
   "templates": {
     "label": "Passport templates",
+    "copySuccess": "Template copied.",
+    "copyError": "Failed to copy the template",
     "create": "Create passport template",
+    "publishConfirm": "Publish this passport template? Publishing marks it as final, so every passport created from it follows the same fixed structure and stays consistent. The template can then no longer be changed, and passports created from it only allow editing their data values.",
     "errorDelete": "Failed to delete the passport template",
     "errorFetch": "Failed to load the passport template",
     "errorLoading": "We couldn't load this template. Please try again.",
@@ -704,7 +832,12 @@
     "createdAt": "Created at",
     "updatedAt": "Updated at",
     "select": "Select template",
-    "errorFetchList": "Failed to load templates"
+    "selectMultiple": "Select templates",
+    "errorFetchList": "Failed to load templates",
+    "importOfficial": "Import official templates",
+    "importOfficialSuccess": "Imported {imported} official template(s).",
+    "importOfficialPartialFailure": "Imported {imported} official template(s), {failed} failed.",
+    "importOfficialError": "Failed to import official templates."
   },
   "actions": {
     "member": {
@@ -719,9 +852,24 @@
   "user": {
     "admin": "Admin",
     "public": "Public",
+    "guestRoles": {
+      "Repairer": "Repairer",
+      "Recycler": "Recycler",
+      "MarketSurveillance": "Market surveillance authority",
+      "IndependentOperator": "Independent operator",
+      "Supplier": "Supplier"
+    },
+    "guestRoleDescriptions": {
+      "Repairer": "Provides professional repair or maintenance services for a product, whether within the manufacturer's distribution system or independently.",
+      "Recycler": "Collects, processes and recovers reusable materials and applies a decontamination process.",
+      "MarketSurveillance": "Authority designated by a Member State to carry out market surveillance in its territory.",
+      "IndependentOperator": "Independent of the manufacturer and directly or indirectly involved in refurbishing, repairing, maintaining or repurposing products. Includes waste management operators, refurbishers, repairers, manufacturers or distributors of repair equipment, tools or spare parts, publishers of technical information, and providers of inspection, testing or training.",
+      "Supplier": "Supplies materials, components or parts that are used to manufacture the product."
+    },
     "profile": "Your profile",
     "personalInformation": "Personal information",
     "logout": "Logout",
+    "backToPassport": "Back to passport",
     "firstName": "First name",
     "lastName": "Last name",
     "language": "Language",
@@ -764,6 +912,26 @@
     "emailChangeCurrentPasswordRequired": "Required to confirm this change.",
     "emailChangeCurrentPasswordIncorrect": "The password you entered is incorrect.",
     "emailChangeRateLimited": "Too many email-change attempts. Please try again in an hour.",
+    "deleteAccount": {
+      "title": "Danger zone",
+      "description": "Delete your account and everything that belongs only to you. Organizations and passports stay.",
+      "action": "Delete account",
+      "dialogTitle": "Delete your account?",
+      "consequences": {
+        "memberships": "Your memberships in organizations are removed.",
+        "apiKeys": "Your API keys are revoked.",
+        "dataStays": "Organizations and passports stay.",
+        "irreversible": "This cannot be undone."
+      },
+      "soleOwner": "Organizations where you are the only owner will be left without an owner.",
+      "lastAdmin": "If you are the last instance admin, nobody can open the admin pages until another admin exists.",
+      "password": "Your password",
+      "confirm": "Delete account",
+      "wrongPassword": "The password you entered is incorrect.",
+      "rateLimited": "Too many attempts. Please try again in an hour.",
+      "failed": "Your account could not be deleted. Please try again.",
+      "deleted": "Your account was deleted"
+    },
     "tabs": {
       "profile": "Profile",
       "invitations": "Invitations",
@@ -793,7 +961,6 @@
       "revokeSuccess": "API key revoked",
       "revokeError": "Could not revoke the API key",
       "createError": "Could not create the API key",
-      "copyError": "Could not copy the key to the clipboard",
       "loadError": "Could not load your API keys",
       "empty": "No API keys yet"
     }
@@ -823,7 +990,8 @@
       "message": "If this file appears in product passports, it will be removed from them. Still delete?"
     },
     "deleteSuccess": "Successfully deleted file",
-    "deleteFailure": "Failed to delete file"
+    "deleteFailure": "Failed to delete file",
+    "loadFailure": "Failed to load media"
   },
   "file": {
     "type": "File type",
@@ -833,6 +1001,7 @@
     "actions": "Actions",
     "uploadSuccess": "File uploaded successfully.",
     "uploadError": "An unexpected error occurred while uploading the file. Please try again.",
+    "uploadInvalid": "This file cannot be uploaded. Its file type is not supported, the file is invalid, or it is larger than {maxSizeMb} MB.",
     "change": "Change file",
     "download": "Download file",
     "downloadError": "The file could not be loaded. Please try again.",
@@ -860,7 +1029,15 @@
       "alreadyAMember": "Already a member?",
       "ctaSignIn": "Sign in now",
       "error": "Sign up failed.",
-      "disabled": "Signup is currently disabled. Please contact your administrator."
+      "disabled": "Signup is currently disabled. Please contact your administrator.",
+      "oauthContinueError": "Could not continue to the application that sent you here. Please sign up or sign in again.",
+      "settingsError": "The signup settings could not be loaded. Please try again.",
+      "consent": {
+        "termsAndPrivacy": "I accept the {terms} and have read the {privacy}.",
+        "termsOnly": "I accept the {terms}.",
+        "privacyOnly": "I have read the {privacy}.",
+        "required": "Please confirm to sign up."
+      }
     },
     "passwordResetRequest": {
       "title": "Request password reset",
@@ -905,9 +1082,10 @@
   "api": {
     "error": {
       "limit": {
-        "MODEL_CREATE_CAP": "Model limit of {limit} has been reached.",
-        "MEDIA_STORAGE_CAP": "Storage limit of {limit} MB has been reached.",
-        "AI_TOKEN_QUOTA": "Monthly token limit of {limit} has been reached."
+        "PASSPORT_CREATE_LIMIT": "Passport limit of {limit} has been reached.",
+        "MEDIA_STORAGE_LIMIT": "Storage limit of {limit} MB has been reached.",
+        "AI_TOKEN_QUOTA": "Monthly token limit of {limit} has been reached.",
+        "ORGANIZATION_MEMBER_LIMIT": "Team member limit of {limit} has been reached. Remove a member or raise your limit to invite more people."
       }
     }
   },
@@ -932,6 +1110,9 @@
     "productpass": "Product passport",
     "askQuestion": "Ask your question...",
     "answerPending": "Processing answer...",
+    "chatUnavailable": "The AI chat is currently unavailable.",
+    "aiChatDisclaimer": "Answers are generated by an AI system. Please do not enter any personal data.",
+    "aiChatPrivacyHint": "Learn more in the {privacy}.",
     "loadPassportMediaError": "Failed to load product images.",
     "loadPassportError": "Failed to load product passport.",
     "loadSubmodelsError": "Failed to load submodels.",
@@ -1013,6 +1194,8 @@
       "upiConflict": "A GS1 Digital Link permalink for this product identifier already exists.",
       "slugConflict": "This short name is already in use by another permalink.",
       "createFailed": "The permalink could not be created. Please try again.",
+      "makeOfficial": "Make this the official permalink",
+      "firstIsOfficial": "The first permalink of a passport is always the official one.",
       "submit": "Create"
     },
     "edit": {
@@ -1040,9 +1223,9 @@
     },
     "list": {
       "delete": "Delete",
-      "deletePublishedTooltip": "Cannot delete a published permalink",
       "deleteConfirmMessage": "Are you sure you want to delete this permalink?",
       "deleteConfirmHeader": "Delete Permalink",
+      "deleteOfficialSuccessor": "{url} becomes the official permalink.",
       "deleteSuccess": "Permalink deleted.",
       "deleteError": "Could not delete permalink.",
       "label": "Permalink | Permalinks",
@@ -1051,6 +1234,11 @@
       "frozenInfo": "This passport has been published. The published URLs are frozen and can no longer change.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Official",
+      "officialTooltip": "This permalink is the unique product identifier published to the EU registry.",
+      "makeOfficial": "Make official",
+      "makeOfficialSuccess": "Official permalink changed.",
+      "makeOfficialError": "Could not change the official permalink.",
       "createPermalink": "Create Permalink",
       "empty": "No permalinks found.",
       "actions": "Actions"
@@ -1066,12 +1254,10 @@
       "serial": "Serial",
       "createPermalink": "Create permalink",
       "delete": "Delete",
-      "deleteLockedTooltip": "Product identifiers are locked once the passport is published.",
       "deleteConfirmHeader": "Remove",
       "deleteConfirmMessage": "Do you want to delete this product identifier?",
       "deleteSuccess": "Product identifier deleted.",
       "deleteError": "Failed to delete the product identifier.",
-      "systemReadOnly": "System (read-only)",
       "empty": "No unique product identifiers found."
     },
     "create": {
@@ -1153,12 +1339,27 @@
     "aiRequired": "Select an AI.",
     "valueRequired": "Value is required."
   },
-  "permalinkQrCode": {
+  "dataCarrier": {
+    "image": {
+      "alt": "Data carrier for {url}"
+    },
     "digitalLink": {
       "label": "GS1 Digital Link"
     },
     "elementString": {
       "label": "GS1 element string"
-    }
+    },
+    "download": {
+      "svg": "Download SVG",
+      "png": "Download PNG"
+    },
+    "loadError": "The data carrier could not be loaded.",
+    "downloadError": "The data carrier could not be downloaded."
+  },
+  "legal": {
+    "navigationLabel": "Legal",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service",
+    "imprint": "Imprint"
   }
 }

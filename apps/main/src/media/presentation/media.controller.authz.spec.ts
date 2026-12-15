@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import { NotFoundException } from "@nestjs/common";
 import { HEADERS_METADATA } from "@nestjs/common/constants";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
@@ -15,21 +15,21 @@ const SESSION = { userId: "u-1" } as never;
 
 function makeRes() {
   const res: Record<string, unknown> = { headersSent: false };
-  res.setHeader = jest.fn();
-  res.status = jest.fn(() => res);
-  res.json = jest.fn(() => res);
-  res.destroy = jest.fn();
+  res.setHeader = vi.fn();
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.destroy = vi.fn();
   return res as never;
 }
 
 function make(isMember: boolean) {
   const filesService = {
-    findOneOrFail: jest.fn<any>(async () => MEDIA),
-    getFilestreamOfMedia: jest.fn<any>(async () => ({ pipe: jest.fn(), on: jest.fn() })),
-    deleteFileById: jest.fn<any>(async () => undefined),
+    findOneOrFail: vi.fn<any>(async () => MEDIA),
+    getFilestreamOfMedia: vi.fn<any>(async () => ({ pipe: vi.fn(), on: vi.fn() })),
+    deleteFileById: vi.fn<any>(async () => undefined),
   };
   const membersService = {
-    isMemberOfOrganization: jest.fn<any>(async () => isMember),
+    isMemberOfOrganization: vi.fn<any>(async () => isMember),
   };
   const controller = new MediaController(filesService as never, membersService as never);
   return { controller, filesService, membersService };
@@ -47,7 +47,7 @@ describe("MediaController bare /media/:id — membership gate (cross-org IDOR)",
       const { controller, filesService } = make(false);
       const res = makeRes();
       await controller.streamFile("m-1", SESSION, res);
-      expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+      expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
       expect(filesService.getFilestreamOfMedia).not.toHaveBeenCalled();
     });
 
@@ -79,7 +79,7 @@ describe("MediaController bare /media/:id — membership gate (cross-org IDOR)",
     filesService.findOneOrFail.mockRejectedValue(new NotFoundInDatabaseException("Media"));
     const res = makeRes();
     await controller.streamFile("missing", SESSION, res);
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
     expect(filesService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -89,7 +89,7 @@ describe("MediaController bare /media/:id — membership gate (cross-org IDOR)",
       const res = makeRes();
       await controller.streamFile("m-1", SESSION, res);
       expect(filesService.getFilestreamOfMedia).toHaveBeenCalled();
-      expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalledWith(404);
+      expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalledWith(404);
     });
 
     it("info returns the public projection", async () => {
@@ -114,7 +114,7 @@ describe("MediaController bare /media/:id — operational failures are not maske
 
     await expect(controller.streamFile("m-1", SESSION, res)).rejects.toThrow("connection lost");
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
     expect(filesService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -125,7 +125,7 @@ describe("MediaController bare /media/:id — operational failures are not maske
 
     await expect(controller.streamFile("m-1", SESSION, res)).rejects.toThrow("timeout");
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
     expect(filesService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -138,7 +138,7 @@ describe("MediaController bare /media/:id — operational failures are not maske
       "Bucket does not exist",
     );
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
   });
 
   it("info rethrows database failures from the media lookup instead of a NotFoundException", async () => {

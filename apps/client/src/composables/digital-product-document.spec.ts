@@ -42,6 +42,7 @@ vi.mock("../lib/api-client", () => ({
         modifyStatus: mocks.modifyStatus,
         getActivities: mocks.getActivities,
       },
+      templates: {},
     },
   },
 }));
@@ -186,6 +187,27 @@ describe("passports", () => {
 
       await expect(fetchById("any-id")).rejects.toThrow("Unexpected status 204");
     });
+  });
+
+  it("should publish only after the confirmation is accepted", async () => {
+    const { publishWithConfirmation } = mountHarness(DigitalProductDocumentType.Passport);
+    mocks.modifyStatus.mockResolvedValue({ data: {}, status: HTTPCode.OK });
+    const onPublished = vi.fn();
+    let options: ConfirmationOptions | undefined;
+    mocks.confirm.mockImplementation((data: ConfirmationOptions) => {
+      options = data;
+    });
+
+    publishWithConfirmation("p1", onPublished);
+
+    expect(options?.message).toBe("passports.publishConfirm");
+    expect(mocks.modifyStatus).not.toHaveBeenCalled();
+
+    await options!.accept!();
+    expect(mocks.modifyStatus).toHaveBeenCalledWith("p1", {
+      method: DigitalProductDocumentStatusModificationMethodDto.Publish,
+    });
+    expect(onPublished).toHaveBeenCalled();
   });
 
   it("should delete passport", async () => {

@@ -1,6 +1,6 @@
 import type { TestingModule } from "@nestjs/testing";
 import { Test } from "@nestjs/testing";
-import { expect, jest } from "@jest/globals";
+import { type Mocked, afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import {
@@ -17,6 +17,7 @@ import {
   SubmodelJsonSchema,
   UserRoleDto,
 } from "@open-dpp/dto";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import { ForbiddenError, ValueError } from "@open-dpp/exception";
 import {
@@ -99,12 +100,12 @@ import { MoveSubmodelBaseObserver } from "./event-bus/move-submodel-base-observe
 import { DeleteSubmodelBaseObserver } from "./event-bus/delete-submodel-base-observer";
 import { EmailService } from "../../email/email.service";
 
-const moveObserver: jest.Mocked<MoveSubmodelBaseObserver> = {
-  onMove: jest.fn<MoveSubmodelBaseObserver["onMove"]>(),
+const moveObserver: Mocked<MoveSubmodelBaseObserver> = {
+  onMove: vi.fn<MoveSubmodelBaseObserver["onMove"]>(),
 };
 
-const deleteObserver: jest.Mocked<DeleteSubmodelBaseObserver> = {
-  onDelete: jest.fn<DeleteSubmodelBaseObserver["onDelete"]>(),
+const deleteObserver: Mocked<DeleteSubmodelBaseObserver> = {
+  onDelete: vi.fn<DeleteSubmodelBaseObserver["onDelete"]>(),
 };
 
 describe("environmentService", () => {
@@ -123,6 +124,7 @@ describe("environmentService", () => {
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({
@@ -140,7 +142,7 @@ describe("environmentService", () => {
     })
       .overrideProvider(EmailService)
       .useValue({
-        send: jest.fn(),
+        send: vi.fn(),
       })
       .compile();
     await module.init();
@@ -157,7 +159,7 @@ describe("environmentService", () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("should create environment", async () => {
@@ -1231,6 +1233,24 @@ describe("environmentService", () => {
     expect(copy.submodels).toHaveLength(1);
   });
 
+  it("should append the display name suffix to the copied shell", async () => {
+    const shell = AssetAdministrationShell.create({
+      displayName: [LanguageText.create({ language: "en", text: "Name" })],
+    });
+    await aasRepository.save(shell);
+    const environment = Environment.create({ assetAdministrationShells: [shell.id] });
+
+    const copy = await environmentService.copyEnvironment(environment, {
+      displayNameSuffix: " (Copy)",
+    });
+
+    const copiedShell = await aasRepository.findOneOrFail(copy.assetAdministrationShells[0]);
+    expect(copiedShell.displayName.map((d) => d.text)).toEqual(["Name (Copy)"]);
+    expect((await aasRepository.findOneOrFail(shell.id)).displayName.map((d) => d.text)).toEqual([
+      "Name",
+    ]);
+  });
+
   async function createEnvironmentWithList() {
     const digitalProductDocumentId = randomUUID();
     const correlationId = randomUUID();
@@ -1444,7 +1464,13 @@ describe("environmentService", () => {
       submodel1,
       row1,
       listIdShortPath,
+      security,
     } = await createEnvironmentWithList();
+    // A table always keeps its last row, so add a second one that can stay
+    submodel1.addRow(listIdShortPath, {
+      ability: security.defineAbilityForSubject(admin.subject, admin.userId),
+    });
+    await submodelRepository.save(submodel1);
 
     await expect(
       environmentService.deleteRow(
@@ -1475,6 +1501,7 @@ describe("environmentService", () => {
     );
 
     expect(list.value.map((e: any) => e.idShort)).not.toContain(row1.idShort);
+    expect(list.value).toHaveLength(1);
     const foundActivities = await activityRepository.findByAggregateId(digitalProductDocumentId);
     expect(
       foundActivities.items.map((e) => ({
@@ -1705,7 +1732,7 @@ describe("environmentService", () => {
   it("should delete submodel from environment", async () => {
     const { correlationId, digitalProductDocumentId, environment, admin, member, submodel1 } =
       await createDefaultEnvironment();
-    const saveEnvironmentMock = jest.fn<() => Promise<void>>();
+    const saveEnvironmentMock = vi.fn<() => Promise<void>>();
 
     await expect(
       environmentService.deleteSubmodelFromEnvironment(
@@ -2109,7 +2136,7 @@ describe("environmentService", () => {
       it("invokes extraCleanup exactly once with the submodel idShort and the active transaction session", async () => {
         const { environment, admin, submodel1, correlationId, digitalProductDocumentId } =
           await createDefaultEnvironment();
-        const saveEnvironmentMock = jest.fn<() => Promise<void>>();
+        const saveEnvironmentMock = vi.fn<() => Promise<void>>();
 
         let capturedSession: ClientSession | undefined;
         deleteObserver.onDelete.mockImplementationOnce(async (_event, options) => {
@@ -2139,7 +2166,7 @@ describe("environmentService", () => {
       it("rolls back the submodel deletion when extraCleanup throws", async () => {
         const { environment, admin, submodel1, digitalProductDocumentId, correlationId } =
           await createDefaultEnvironment();
-        const saveEnvironmentMock = jest.fn<() => Promise<void>>();
+        const saveEnvironmentMock = vi.fn<() => Promise<void>>();
 
         deleteObserver.onDelete.mockRejectedValueOnce(new Error("submodel cleanup boom"));
 
@@ -2173,7 +2200,7 @@ describe("environmentService", () => {
     });
     const session = await connection.startSession();
     await session.withTransaction(async () => {
-      await environmentService.deleteEnvironment(environment, session);
+      await environmentService.deleteEnvironment(environment, { session });
     });
     await session.endSession();
     for (const aasId of environment.assetAdministrationShells) {

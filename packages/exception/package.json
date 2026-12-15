@@ -1,67 +1,35 @@
 {
   "name": "@open-dpp/exception",
-  "version": "4.0.1",
+  "version": "7.13.1",
   "private": true,
   "description": "",
   "keywords": [],
   "license": "ISC",
   "author": "",
   "files": [
-    "dist",
     "src"
   ],
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
+  "type": "module",
+  "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "require": "./dist/index.js"
-    },
+    ".": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.build.json",
     "check-ts": "tsc --noEmit",
-    "test": "jest"
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.26",
-    "@nestjs/core": "^11.1.26"
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3"
   },
   "devDependencies": {
-    "@nestjs/testing": "^11.1.26",
-    "@swc/core": "^1.15.41",
-    "@swc/jest": "^0.2.39",
-    "@tsconfig/node-lts": "^24.0.0",
-    "@tsconfig/node-ts": "^23.6.4",
-    "@types/jest": "^30.0.0",
-    "jest": "^30.4.2",
-    "typescript": "^5.9.3"
+    "@nestjs/testing": "^12.6.3",
+    "@tsconfig/node-lts": "^26.0.1",
+    "@tsconfig/node-ts": "^23.6.5",
+    "typescript": "~6.0.3"
   },
-  "jest": {
-    "testEnvironment": "node",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": [
-        "@swc/jest",
-        {
-          "jsc": {
-            "target": "es2022",
-            "parser": {
-              "syntax": "typescript",
-              "decorators": true
-            },
-            "transform": {
-              "decoratorMetadata": true
-            }
-          },
-          "module": {
-            "type": "commonjs"
-          }
-        }
-      ]
-    }
-  },
-  "packageManager": "pnpm@11.6.0"
+  "packageManager": "pnpm@11.29.1"
 }

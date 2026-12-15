@@ -1,8 +1,9 @@
+import { describe, expect, it, vi } from "vitest";
 import { BrandingNamespace } from "./branding.namespace";
 
 function makeNamespace() {
-  const get = jest.fn().mockResolvedValue({ data: new Blob() });
-  const put = jest.fn().mockResolvedValue({ data: {} });
+  const get = vi.fn().mockResolvedValue({ data: new Blob() });
+  const put = vi.fn().mockResolvedValue({ data: {} });
   const axios = { get, put } as any;
   return { ns: new BrandingNamespace(axios), axios };
 }

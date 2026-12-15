@@ -3,11 +3,14 @@ import type { ApiClientOptions, IApiClient } from "../api-client";
 import { createAxiosClient } from "../api-client";
 import { BrandingNamespace } from "./branding/branding.namespace";
 import { BulkImportNamespace } from "./bulk-import/bulk-import.namespace";
+import { GuestAccessNamespace } from "./guest-access/guest-access.namespace";
 import { InstanceSettingsNamespace } from "./instance-settings/instance-settings.namespace";
 import { AasIntegrationNamespace } from "./integrations/aas-integration.namespace";
+import { OAuthProviderNamespace } from "./oauth-provider/oauth-provider.namespace";
 import { OrganizationsNamespace } from "./organizations/organizations.namespace";
 import { PassportNamespace } from "./passport/passports.namespace";
 import { PermalinksNamespace } from "./permalinks/permalinks.namespace";
+import { PoliciesNamespace } from "./policy/policies.namespace";
 import { TemplatesNamespace } from "./templates/templates.namespace";
 import { UniqueProductIdentifiersNamespace } from "./unique-product-identifiers/unique-product-identifiers.namespace";
 import { UsersNamespace } from "./users/users.namespace";
@@ -15,6 +18,7 @@ import { DEFAULT_API_URL } from "../urls";
 
 export class DppApiClient implements IApiClient {
   public organizations!: OrganizationsNamespace;
+  public guestAccess!: GuestAccessNamespace;
   public templates!: TemplatesNamespace;
   public passports!: PassportNamespace;
   public branding!: BrandingNamespace;
@@ -25,6 +29,8 @@ export class DppApiClient implements IApiClient {
   public aasIntegration!: AasIntegrationNamespace;
   public users!: UsersNamespace;
   public instanceSettings!: InstanceSettingsNamespace;
+  public policies!: PoliciesNamespace;
+  public oauthProvider!: OAuthProviderNamespace;
   private axiosInstance!: AxiosInstance;
   private options: ApiClientOptions;
 
@@ -46,6 +52,7 @@ export class DppApiClient implements IApiClient {
   private createNewAxiosInstance() {
     this.axiosInstance = createAxiosClient(this.options, DEFAULT_API_URL);
     this.organizations = new OrganizationsNamespace(this.axiosInstance);
+    this.guestAccess = new GuestAccessNamespace(this.axiosInstance);
 
     this.templates = new TemplatesNamespace(this.axiosInstance);
     this.passports = new PassportNamespace(this.axiosInstance);
@@ -57,5 +64,7 @@ export class DppApiClient implements IApiClient {
     this.uniqueProductIdentifiers = new UniqueProductIdentifiersNamespace(this.axiosInstance);
     this.users = new UsersNamespace(this.axiosInstance);
     this.instanceSettings = new InstanceSettingsNamespace(this.axiosInstance);
+    this.policies = new PoliciesNamespace(this.axiosInstance);
+    this.oauthProvider = new OAuthProviderNamespace(this.axiosInstance);
   }
 }

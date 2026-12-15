@@ -112,4 +112,24 @@ export class TraceabilityEventWrapper<T extends TraceabilityEvent> {
       payload.data,
     );
   }
+
+  /**
+   * The same event without the ip of its request, e.g. because its User was deleted. Nothing else
+   * changes, `updatedAt` included: the event itself was not edited.
+   */
+  withoutIp(): TraceabilityEventWrapper<T> {
+    return new TraceabilityEventWrapper(
+      this.id,
+      this.createdAt,
+      this.updatedAt,
+      null,
+      this.userId,
+      this.itemId,
+      this.chargeId,
+      this.organizationId,
+      this.geolocation,
+      this.type,
+      this.data,
+    );
+  }
 }

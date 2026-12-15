@@ -11,9 +11,22 @@ const mocks = vi.hoisted(() => {
   return {
     createTemplate: vi.fn(),
     fetchTemplates: vi.fn(),
+    importOfficial: vi.fn(),
+    copy: vi.fn(),
     routerPush: vi.fn(),
+    addSuccessNotification: vi.fn(),
+    addWarningNotification: vi.fn(),
+    addErrorNotification: vi.fn(),
   };
 });
+
+vi.mock("../stores/notification.ts", () => ({
+  useNotificationStore: () => ({
+    addSuccessNotification: mocks.addSuccessNotification,
+    addWarningNotification: mocks.addWarningNotification,
+    addErrorNotification: mocks.addErrorNotification,
+  }),
+}));
 
 vi.mock("../lib/api-client", () => ({
   default: {
@@ -22,6 +35,8 @@ vi.mock("../lib/api-client", () => ({
       templates: {
         create: mocks.createTemplate,
         getAll: mocks.fetchTemplates,
+        importOfficial: mocks.importOfficial,
+        copy: mocks.copy,
       },
     },
   },
@@ -102,5 +117,66 @@ describe("templates", () => {
       filter: { status: [DigitalProductDocumentStatusDto.Archived] },
     });
     expect(templates.value).toEqual(templatesResponse);
+  });
+
+  it("should import official templates and show a success notification when none fail", async () => {
+    const { importOfficialTemplates, importingOfficialTemplates } = mountHarness();
+    mocks.importOfficial.mockResolvedValueOnce({
+      data: { imported: [{ fileName: "battery.json", templateId: "t1" }], failed: [] },
+    });
+
+    const promise = importOfficialTemplates();
+    expect(importingOfficialTemplates.value).toBe(true);
+    await promise;
+
+    expect(importingOfficialTemplates.value).toBe(false);
+    expect(mocks.addSuccessNotification).toHaveBeenCalledWith("templates.importOfficialSuccess");
+  });
+
+  it("should show a warning notification when some official templates fail to import", async () => {
+    const { importOfficialTemplates } = mountHarness();
+    mocks.importOfficial.mockResolvedValueOnce({
+      data: {
+        imported: [{ fileName: "battery.json", templateId: "t1" }],
+        failed: [{ fileName: "broken.json", reason: "Invalid import data format" }],
+      },
+    });
+
+    await importOfficialTemplates();
+
+    expect(mocks.addWarningNotification).toHaveBeenCalledWith(
+      "templates.importOfficialPartialFailure",
+    );
+  });
+
+  it("should show an error notification when the import request itself fails", async () => {
+    const { importOfficialTemplates } = mountHarness();
+    mocks.importOfficial.mockRejectedValueOnce(new Error("network error"));
+
+    await importOfficialTemplates();
+
+    expect(mocks.addErrorNotification).toHaveBeenCalledWith("templates.importOfficialError");
+  });
+
+  it("should copy a template, notify and navigate to the copy", async () => {
+    const { copyTemplate } = mountHarness();
+    const copy = templatesPlainFactory.build();
+    mocks.copy.mockResolvedValueOnce({ data: copy, status: HTTPCode.CREATED });
+
+    await copyTemplate("source-id");
+
+    expect(mocks.copy).toHaveBeenCalledWith("source-id");
+    expect(mocks.addSuccessNotification).toHaveBeenCalledWith("templates.copySuccess");
+    expect(mocks.routerPush).toHaveBeenCalledWith(`/templates/${copy.id}`);
+  });
+
+  it("should show an error notification and stay on the page when copying fails", async () => {
+    const { copyTemplate } = mountHarness();
+    mocks.copy.mockRejectedValueOnce(new Error("network error"));
+
+    await copyTemplate("source-id");
+
+    expect(mocks.addErrorNotification).toHaveBeenCalledWith("templates.copyError");
+    expect(mocks.routerPush).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,11 @@
 import { z } from "zod";
+import { isHttpsOrLoopbackUrl, parseTrustedClientEnv } from "./trusted-client";
+
+// "<provider>:<owner>/<repo>" or "<provider>:<owner>/<repo>@<branch>". Only "github" is
+// supported today; the provider prefix is a seam for other git hosts (GitLab, Bitbucket, a
+// self-hosted server) later without changing this env var's shape or breaking existing values.
+const OFFICIAL_TEMPLATES_REPO_PATTERN = /^([a-z][a-z0-9-]*):([^/\s]+)\/([^@\s]+)(?:@(\S+))?$/;
+const SUPPORTED_OFFICIAL_TEMPLATES_PROVIDERS = ["github"] as const;
 
 const asStrictBoolean = z
   .string()
@@ -6,6 +13,41 @@ const asStrictBoolean = z
     message: 'Expected "true" or "false"',
   })
   .transform((val) => val.toLowerCase() === "true");
+
+// What Express's `trust proxy` (proxy-addr) accepts besides booleans and hop counts.
+const TRUST_PROXY_PRESETS = ["loopback", "linklocal", "uniquelocal"];
+const trustProxyAddress = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
+
+function isTrustProxyValue(value: string): boolean {
+  if (/^(?:true|false|\d+)$/i.test(value)) {
+    return true;
+  }
+  return value
+    .split(",")
+    .map((entry) => entry.trim())
+    .every(
+      (entry) => TRUST_PROXY_PRESETS.includes(entry) || trustProxyAddress.safeParse(entry).success,
+    );
+}
+
+/** `KEY=""` in an env file means "not set", like an absent variable. */
+const emptyAsUndefined = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema);
+
+/** An optional http(s) URL; `KEY=""` counts as unset. */
+const optionalHttpUrl = () => emptyAsUndefined(z.url({ protocol: /^https?$/ }).optional());
+
+/**
+ * A debug switch of an AI SDK that prints every prompt and reply to stdout. Chat content must
+ * never reach the logs, so the app refuses to start while one is set. The Mistral SDK coerces
+ * any non-empty value to true, so even `MISTRAL_DEBUG=false` turns it on.
+ */
+const chatContentDebugSwitch = (name: string) =>
+  emptyAsUndefined(
+    z.undefined({
+      message: `${name} makes the AI SDK print chat messages to the logs; unset it`,
+    }),
+  );
 
 export const envSchema = z
   .object({
@@ -26,7 +68,32 @@ export const envSchema = z
     ),
     OPEN_DPP_PERMALINK_BASE_URL: z.url().optional(),
     OPEN_DPP_LOG_FORMAT: z.enum(["json", "plain"]).optional().default("plain"),
+    OPEN_DPP_LOG_LEVEL: emptyAsUndefined(
+      z.enum(["fatal", "error", "warn", "log", "debug", "verbose"]).optional().default("debug"),
+    ),
+    OPEN_DPP_TRUST_PROXY: emptyAsUndefined(
+      z
+        .string()
+        .optional()
+        .refine((value) => value === undefined || isTrustProxyValue(value), {
+          message: `Expected "true", "false", a hop count, or a comma-separated list of IP addresses, CIDR ranges or ${TRUST_PROXY_PRESETS.map((preset) => `"${preset}"`).join(", ")}`,
+        })
+        .transform((value): boolean | number | string => {
+          if (value === undefined || value.toLowerCase() === "false") {
+            return false;
+          }
+          if (value.toLowerCase() === "true") {
+            return true;
+          }
+          return /^\d+$/.test(value) ? Number(value) : value;
+        }),
+    ),
     OPEN_DPP_INSTANCE_BRANDING: z.coerce.string().optional(),
+    OPEN_DPP_USAGE_MANAGEMENT_URL: optionalHttpUrl(),
+    // Legal documents linked in the footer; terms or privacy also require consent at sign-up
+    OPEN_DPP_LEGAL_PRIVACY_POLICY_URL: optionalHttpUrl(),
+    OPEN_DPP_LEGAL_TERMS_OF_SERVICE_URL: optionalHttpUrl(),
+    OPEN_DPP_LEGAL_IMPRINT_URL: optionalHttpUrl(),
     // MongoDB
     OPEN_DPP_MONGODB_URI: z.coerce.string().optional(),
     OPEN_DPP_MONGODB_PORT: z.coerce.number().max(65535).min(0).optional(),
@@ -36,6 +103,8 @@ export const envSchema = z
     OPEN_DPP_MONGODB_DATABASE: z.coerce.string().optional().default("management"),
     // AI
     OPEN_DPP_MISTRAL_API_KEY: z.coerce.string().optional(),
+    MISTRAL_DEBUG: chatContentDebugSwitch("MISTRAL_DEBUG"),
+    LANGCHAIN_VERBOSE: chatContentDebugSwitch("LANGCHAIN_VERBOSE"),
     // S3
     OPEN_DPP_S3_ENDPOINT: z.coerce.string(),
     OPEN_DPP_S3_PORT: z.coerce.number().max(65535).min(0),
@@ -47,9 +116,37 @@ export const envSchema = z
       .string()
       .optional()
       .default("open-dpp-profile-pictures"),
-    // ClamAV
-    OPEN_DPP_CLAMAV_URL: z.coerce.string(),
-    OPEN_DPP_CLAMAV_PORT: z.coerce.number().max(65535).min(0),
+    // ClamAV — full URL incl. port; unset or empty disables virus scanning of uploads
+    OPEN_DPP_CLAMAV_URL: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
+    // Official templates — public repo templates are imported from; the default points at the
+    // open-dpp project's own repo, override to point at a fork/mirror or a test fixture repo.
+    // Format: "<provider>:<owner>/<repo>" or "<provider>:<owner>/<repo>@<branch>"; branch
+    // defaults to the repo's default branch when omitted.
+    OPEN_DPP_OFFICIAL_TEMPLATES_REPO: z.coerce
+      .string()
+      .optional()
+      .default("github:open-dpp/passport-templates")
+      .superRefine((value, ctx) => {
+        const match = OFFICIAL_TEMPLATES_REPO_PATTERN.exec(value);
+        if (!match) {
+          ctx.addIssue({
+            code: "custom",
+            message:
+              'OPEN_DPP_OFFICIAL_TEMPLATES_REPO must look like "<provider>:<owner>/<repo>" or "<provider>:<owner>/<repo>@<branch>"',
+          });
+          return;
+        }
+        const [, provider] = match;
+        if (!SUPPORTED_OFFICIAL_TEMPLATES_PROVIDERS.includes(provider as "github")) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Unsupported official templates provider "${provider}"; only ${SUPPORTED_OFFICIAL_TEMPLATES_PROVIDERS.map((p) => `"${p}"`).join(", ")} is currently supported`,
+          });
+        }
+      }),
     // Misc
     OPEN_DPP_BUILD_API_DOC: asStrictBoolean.optional().default(false),
     OPEN_DPP_JSON_LIMIT_DEFAULT: z.coerce.string().or(z.number()).optional().default("10mb"),
@@ -71,13 +168,23 @@ export const envSchema = z
     OPEN_DPP_AUTH_CLOUD_DISCOVERY_URL: z.string().optional(),
     OPEN_DPP_AUTH_ADMIN_USERNAME: z.string().optional(),
     OPEN_DPP_AUTH_ADMIN_PASSWORD: z.string().optional(),
+    // OAuth Provider — open-dpp as identity provider for one Trusted Client (CONTEXT.md).
+    // Off by default; when on, the client variables are required and validated (see
+    // superRefine), when off they are ignored. EnvService.getTrustedClient() parses them.
+    OPEN_DPP_OAUTH_PROVIDER_ENABLED: asStrictBoolean.optional().default(false),
+    OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID: emptyAsUndefined(z.string().optional()),
+    OPEN_DPP_OAUTH_PROVIDER_CLIENT_SECRET: emptyAsUndefined(z.string().optional()),
+    OPEN_DPP_OAUTH_PROVIDER_REDIRECT_URIS: emptyAsUndefined(z.string().optional()),
+    OPEN_DPP_OAUTH_PROVIDER_CLIENT_NAME: emptyAsUndefined(z.string().optional()),
     // Instance Settings
     OPEN_DPP_INSTANCE_SIGNUP_ENABLED: asStrictBoolean.optional(),
     OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED: asStrictBoolean.optional(),
+    OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL: asStrictBoolean.optional(),
     // Default Caps
     OPEN_DPP_DEFAULT_MODEL_CREATE_CAP: z.coerce.number().min(0).optional().default(0),
     OPEN_DPP_DEFAULT_AI_TOKEN_QUOTA: z.coerce.number().min(0).optional().default(0),
     OPEN_DPP_DEFAULT_MEDIA_STORAGE_CAP: z.coerce.number().min(0).optional().default(0),
+    OPEN_DPP_DEFAULT_ORGANIZATION_MEMBER_CAP: z.coerce.number().min(0).optional().default(0),
   })
   .superRefine((val, ctx) => {
     const hasUri = !!val.OPEN_DPP_MONGODB_URI;
@@ -117,6 +224,27 @@ export const envSchema = z
             "OPEN_DPP_AUTH_CLOUD_CLIENT_SECRET",
             "OPEN_DPP_AUTH_CLOUD_DISCOVERY_URL",
           ],
+        });
+      }
+    }
+    // an enabled OAuth Provider needs its whole Trusted Client; a disabled one ignores it
+    if (val.OPEN_DPP_OAUTH_PROVIDER_ENABLED) {
+      const trustedClient = parseTrustedClientEnv(val);
+      if (!trustedClient.success) {
+        for (const { path, message } of trustedClient.issues) {
+          ctx.addIssue({ code: "custom", message, path });
+        }
+      }
+      // The issuer and every OAuth endpoint derive from OPEN_DPP_URL. Client credentials,
+      // authorization codes and tokens must not cross the network in cleartext, so the
+      // origin follows the redirect-URI rule: https, http only on loopback hosts.
+      // A value that is no URL at all is already reported by its field schema.
+      if (URL.canParse(val.OPEN_DPP_URL) && !isHttpsOrLoopbackUrl(val.OPEN_DPP_URL)) {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "OPEN_DPP_OAUTH_PROVIDER_ENABLED is set to true but OPEN_DPP_URL is not https. The OAuth Provider's issuer derives from it; http is allowed only on loopback hosts.",
+          path: ["OPEN_DPP_URL"],
         });
       }
     }

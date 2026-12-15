@@ -1,26 +1,26 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { BrandingController } from "./branding.controller";
 
 function makeRes() {
   const res: Record<string, unknown> = { headersSent: false };
-  res.setHeader = jest.fn();
-  res.status = jest.fn(() => res);
-  res.json = jest.fn(() => res);
-  res.destroy = jest.fn();
+  res.setHeader = vi.fn();
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.destroy = vi.fn();
   return res as never;
 }
 
 function make(opts: { media?: unknown; isOwnLogo?: boolean } = {}) {
   const brandingRepository = {
-    isOrganizationLogo: jest.fn<any>(async () => opts.isOwnLogo ?? false),
+    isOrganizationLogo: vi.fn<any>(async () => opts.isOwnLogo ?? false),
   };
   const mediaService = {
-    findOneOrFail: jest.fn<any>(
+    findOneOrFail: vi.fn<any>(
       async () =>
         opts.media ?? { id: "m-1", ownedByOrganizationId: "org-1", mimeType: "image/png" },
     ),
-    getFilestreamOfMedia: jest.fn<any>(async () => ({ pipe: jest.fn(), on: jest.fn() })),
+    getFilestreamOfMedia: vi.fn<any>(async () => ({ pipe: vi.fn(), on: vi.fn() })),
   };
   const controller = new BrandingController(brandingRepository as never, mediaService as never);
   return { controller, brandingRepository, mediaService };
@@ -39,7 +39,7 @@ describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () 
     // gate checks ownership: mediaId + the media's OWN org
     expect(brandingRepository.isOrganizationLogo).toHaveBeenCalledWith("m-1", "org-1");
     expect(mediaService.getFilestreamOfMedia).toHaveBeenCalled();
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalledWith(404);
   });
 
   it("404s when the media is not its owning org's logo (blocks cross-org / arbitrary by-id access)", async () => {
@@ -51,7 +51,7 @@ describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () 
 
     await controller.getOrganizationLogo("m-1", res);
 
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -64,7 +64,7 @@ describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () 
 
     await controller.getOrganizationLogo("m-1", res);
 
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -75,7 +75,7 @@ describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () 
 
     await controller.getOrganizationLogo("missing", res);
 
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
   });
 
   it("rethrows database failures from the media lookup instead of masking them as 404", async () => {
@@ -85,7 +85,7 @@ describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () 
 
     await expect(controller.getOrganizationLogo("m-1", res)).rejects.toThrow("connection lost");
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
   });
 
   it("rethrows database failures from the logo ownership check instead of masking them as 404", async () => {
@@ -95,7 +95,7 @@ describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () 
 
     await expect(controller.getOrganizationLogo("m-1", res)).rejects.toThrow("timeout");
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
   });
 
   it("rethrows object-store failures when fetching the logo stream instead of masking them as 404", async () => {
@@ -107,6 +107,6 @@ describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () 
       "Bucket does not exist",
     );
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
   });
 });

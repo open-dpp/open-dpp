@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import { NotFoundException } from "@nestjs/common";
 import { HEADERS_METADATA } from "@nestjs/common/constants";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
@@ -40,9 +40,9 @@ function shellWithThumbnail(mediaId: string) {
 
 function makeRes() {
   const res: Record<string, unknown> = { headersSent: false };
-  res.setHeader = jest.fn();
-  res.status = jest.fn(() => res);
-  res.json = jest.fn(() => res);
+  res.setHeader = vi.fn();
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
   return res as never;
 }
 
@@ -55,17 +55,17 @@ function make(
   } = {},
 ) {
   const permalinkApplicationService = {
-    resolveToPassport: jest.fn<any>(async () => ({ passport: opts.passport ?? makePassport([]) })),
+    resolveToPassport: vi.fn<any>(async () => ({ passport: opts.passport ?? makePassport([]) })),
   };
   const mediaService = {
-    findOneOrFail: jest.fn<any>(async () => opts.media ?? makeMedia()),
-    getFilestreamOfMedia: jest.fn<any>(async () => ({ pipe: jest.fn(), on: jest.fn() })),
+    findOneOrFail: vi.fn<any>(async () => opts.media ?? makeMedia()),
+    getFilestreamOfMedia: vi.fn<any>(async () => ({ pipe: vi.fn(), on: vi.fn() })),
   };
   const submodelRepository = {
-    findByIds: jest.fn<any>(async () => opts.submodels ?? new Map()),
+    findByIds: vi.fn<any>(async () => opts.submodels ?? new Map()),
   };
   const aasRepository = {
-    findByIds: jest.fn<any>(async () => opts.shells ?? new Map()),
+    findByIds: vi.fn<any>(async () => opts.shells ?? new Map()),
   };
   const controller = new MediaPermalinkController(
     permalinkApplicationService as never,
@@ -187,8 +187,8 @@ describe("MediaPermalinkController (permalink-gated media)", () => {
   it("download streams a referenced media", async () => {
     const media = makeMedia();
     const { controller, mediaService } = makeReferencing({ media });
-    const pipe = jest.fn();
-    mediaService.getFilestreamOfMedia.mockResolvedValue({ pipe, on: jest.fn() });
+    const pipe = vi.fn();
+    mediaService.getFilestreamOfMedia.mockResolvedValue({ pipe, on: vi.fn() });
     const res = makeRes();
 
     await controller.download("slug-1", "m-1", undefined, res);
@@ -205,8 +205,8 @@ describe("MediaPermalinkController (permalink-gated media)", () => {
       shells,
       media: makeMedia({ mimeType: "image/webp" }),
     });
-    const pipe = jest.fn();
-    mediaService.getFilestreamOfMedia.mockResolvedValue({ pipe, on: jest.fn() });
+    const pipe = vi.fn();
+    mediaService.getFilestreamOfMedia.mockResolvedValue({ pipe, on: vi.fn() });
     const res = makeRes();
 
     await controller.download("slug-1", "m-1", undefined, res);
@@ -219,7 +219,7 @@ describe("MediaPermalinkController (permalink-gated media)", () => {
     const { controller, mediaService } = make({ passport: makePassport(["sm-1"]), submodels });
     const res = makeRes();
     await controller.download("slug-1", "m-1", undefined, res);
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
     expect(mediaService.findOneOrFail).not.toHaveBeenCalled();
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
@@ -231,7 +231,7 @@ describe("MediaPermalinkController (permalink-gated media)", () => {
     );
     const res = makeRes();
     await controller.download("missing", "m-1", undefined, res);
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -240,7 +240,7 @@ describe("MediaPermalinkController (permalink-gated media)", () => {
     mediaService.findOneOrFail.mockRejectedValue(new NotFoundInDatabaseException("Media"));
     const res = makeRes();
     await controller.download("slug-1", "m-1", undefined, res);
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 });
@@ -264,7 +264,7 @@ describe("MediaPermalinkController — cross-organization references", () => {
 
     await controller.download("slug-1", "m-1", undefined, res);
 
-    expect((res as unknown as { status: jest.Mock }).status).toHaveBeenCalledWith(404);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(404);
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -334,7 +334,7 @@ describe("MediaPermalinkController — operational failures are not masked as 40
       "connection lost",
     );
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -347,7 +347,7 @@ describe("MediaPermalinkController — operational failures are not masked as 40
 
     await expect(controller.download("slug-1", "m-1", undefined, res)).rejects.toThrow("timeout");
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -358,7 +358,7 @@ describe("MediaPermalinkController — operational failures are not masked as 40
 
     await expect(controller.download("slug-1", "m-1", undefined, res)).rejects.toThrow("timeout");
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
     expect(mediaService.getFilestreamOfMedia).not.toHaveBeenCalled();
   });
 
@@ -371,7 +371,7 @@ describe("MediaPermalinkController — operational failures are not masked as 40
       "Bucket does not exist",
     );
 
-    expect((res as unknown as { status: jest.Mock }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
   });
 });
 

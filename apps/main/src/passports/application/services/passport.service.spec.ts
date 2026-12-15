@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
-import { KeyTypes, DigitalProductDocumentTypes } from "@open-dpp/dto";
+import { ApiVersionsDto, KeyTypes, DigitalProductDocumentTypes } from "@open-dpp/dto";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import type { Model } from "mongoose";
 import { AasModule } from "../../../aas/aas.module";
@@ -42,8 +43,11 @@ import { PassportRepository } from "../../infrastructure/passport.repository";
 import { PassportDoc, PassportSchema } from "../../infrastructure/passport.schema";
 import { PassportService } from "./passport.service";
 import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
+import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import { EmailService } from "../../../email/email.service";
-import { jest } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Template } from "../../../templates/domain/template";
 import { TemplateRepository } from "../../../templates/infrastructure/template.repository";
 import { TemplateDoc, TemplateSchema } from "../../../templates/infrastructure/template.schema";
@@ -55,11 +59,14 @@ describe("passportService", () => {
   let templateRepository: TemplateRepository;
   let module: TestingModule;
   let environmentService: EnvironmentService;
+  let permalinkRepository: PermalinkRepository;
+  let brandingModel: Model<BrandingDoc>;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({
@@ -91,9 +98,10 @@ describe("passportService", () => {
     })
       .overrideProvider(EmailService)
       .useValue({
-        send: jest.fn(),
+        send: vi.fn(),
       })
       .compile();
+    await module.init();
 
     service = module.get<PassportService>(PassportService);
     passportRepository = module.get<PassportRepository>(PassportRepository);
@@ -102,6 +110,10 @@ describe("passportService", () => {
     );
     templateRepository = module.get<TemplateRepository>(TemplateRepository);
     environmentService = module.get<EnvironmentService>(EnvironmentService);
+    permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
+    brandingModel = module.get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), {
+      strict: false,
+    });
   });
 
   afterAll(async () => {
@@ -112,33 +124,165 @@ describe("passportService", () => {
     expect(service).toBeDefined();
   });
 
-  it("createPassportFromTemplate copies the template's environment and links it to the passport", async () => {
+  describe("createPassportFromTemplate", () => {
     const organizationId = randomUUID();
     const subject = SubjectAttributes.create({
       userRole: UserRole.USER,
       memberRole: MemberRole.MEMBER,
     });
-    const environment = await environmentService.createEnvironment(
-      { assetAdministrationShells: [{}] },
-      true,
-    );
-    const template = Template.create({
-      organizationId,
-      environment,
+
+    async function saveTemplate(options: { published: boolean }) {
+      const template = Template.create({
+        organizationId,
+        environment: await environmentService.createEnvironment(
+          { assetAdministrationShells: [{}] },
+          true,
+        ),
+      });
+      if (options.published) {
+        template.publish();
+      }
+      await templateRepository.save(template);
+      return template;
+    }
+
+    it("copies the template's environment, and links it to the passport", async () => {
+      const template = await saveTemplate({ published: false });
+
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+
+      expect(passport.templateId).toEqual(template.id);
+      expect(passport.organizationId).toEqual(organizationId);
+      expect(await passportRepository.findOne(passport.id)).toBeDefined();
+      expect(
+        await presentationConfigurationRepository.findByReference({
+          referenceType: DigitalProductDocumentTypes.Passport,
+          referenceId: passport.id,
+        }),
+      ).toBeDefined();
     });
-    await templateRepository.save(template);
 
-    const passport = await service.createPassportFromTemplate(organizationId, template.id, subject);
+    it("gives the new passport a single permalink and makes it official", async () => {
+      const template = await saveTemplate({ published: false });
 
-    expect(passport.templateId).toEqual(template.id);
-    expect(passport.organizationId).toEqual(organizationId);
-    expect(await passportRepository.findOne(passport.id)).toBeDefined();
-    expect(
-      await presentationConfigurationRepository.findByReference({
-        referenceType: DigitalProductDocumentTypes.Passport,
-        referenceId: passport.id,
-      }),
-    ).toBeDefined();
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+
+      const permalinks = await permalinkRepository.findAllByPassportId(passport.id);
+      expect(permalinks.map((permalink) => permalink.isOfficial)).toEqual([true]);
+    });
+
+    it("stores full editing mode for a passport of a draft template", async () => {
+      const template = await saveTemplate({ published: false });
+
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+
+      expect(passport.getEditingMode()).toEqual(PassportEditingMode.Full);
+      const persisted = await passportRepository.findOneOrFail(passport.id);
+      expect(persisted.getEditingMode()).toEqual(PassportEditingMode.Full);
+    });
+
+    it("stores data-only editing mode for a passport of a published template", async () => {
+      const template = await saveTemplate({ published: true });
+
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+
+      expect(passport.getEditingMode()).toEqual(PassportEditingMode.DataOnly);
+      const persisted = await passportRepository.findOneOrFail(passport.id);
+      expect(persisted.getEditingMode()).toEqual(PassportEditingMode.DataOnly);
+    });
+
+    it("keeps the stored editing mode when the template is archived later", async () => {
+      const template = await saveTemplate({ published: true });
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+      template.archive();
+      await templateRepository.save(template);
+
+      const persisted = await passportRepository.findOneOrFail(passport.id);
+      expect(persisted.getEditingMode()).toEqual(PassportEditingMode.DataOnly);
+    });
+
+    it("accepts value writes on the data-only passport of a published template, as bulk import does", async () => {
+      const template = await saveTemplate({ published: true });
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+
+      await expect(
+        service.digitalProductDocumentService.modifyValueOfMultipleSubmodels(
+          randomUUID(),
+          organizationId,
+          passport.id,
+          {},
+          { subject, userId: randomUUID() },
+          ApiVersionsDto.v2,
+        ),
+      ).resolves.not.toThrow();
+    });
+  });
+
+  describe("EU semantic marking of a new passport", () => {
+    const organizationId = randomUUID();
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+    async function passportOfTemplate(euSemantic?: EuSemantic) {
+      const template = Template.create({
+        organizationId,
+        environment: await environmentService.createEnvironment(
+          { assetAdministrationShells: [{}] },
+          true,
+        ),
+        euSemantic,
+      });
+      await templateRepository.save(template);
+      return await service.createPassportFromTemplate(organizationId, template.id, subject);
+    }
+
+    it("is taken over from the template", async () => {
+      const passport = await passportOfTemplate(EuSemantic.create(batteryMarking));
+
+      expect(passport.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+      const persisted = await passportRepository.findOneOrFail(passport.id);
+      expect(persisted.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+    });
+
+    it("is absent when the template has none", async () => {
+      const passport = await passportOfTemplate();
+
+      expect((await passportRepository.findOneOrFail(passport.id)).euSemantic).toBeNull();
+    });
+
+    it("is absent on a passport created without a template", async () => {
+      const passport = await service.createAndPersistPassport(
+        organizationId,
+        await environmentService.createEnvironment({ assetAdministrationShells: [{}] }, false),
+      );
+
+      expect((await passportRepository.findOneOrFail(passport.id)).euSemantic).toBeNull();
+    });
   });
 
   it("createPassportFromTemplate rejects an archived template", async () => {
@@ -191,10 +335,7 @@ describe("passportService", () => {
       referenceId: passport.id,
     });
     await presentationConfigurationRepository.save(config);
-    await module
-      .get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), { strict: false })
-      .create({ organizationId });
-    const permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
+    await brandingModel.create({ organizationId });
     const permalink = Permalink.create({
       passportId: passport.id,
       presentationConfigurationId: config.id,
@@ -216,6 +357,50 @@ describe("passportService", () => {
     expect(frozen.publishedUrl).toBe("http://localhost:3000/p/frozen-on-publish");
   });
 
+  describe("modifyPassportStatus Publish of a passport without permalinks", () => {
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+
+    async function seedPassportWithoutPermalinks() {
+      const organizationId = randomUUID();
+      const passport = Passport.create({ organizationId, environment: Environment.create({}) });
+      await passportRepository.save(passport);
+      return passport;
+    }
+
+    const publish = (passport: Passport) =>
+      service.modifyPassportStatus(
+        randomUUID(),
+        passport.organizationId,
+        passport.id,
+        { method: "Publish" },
+        { subject, userId: randomUUID() },
+      );
+
+    it("creates a default permalink that is official and frozen", async () => {
+      const passport = await seedPassportWithoutPermalinks();
+      await brandingModel.create({ organizationId: passport.organizationId });
+
+      await publish(passport);
+
+      const permalinks = await permalinkRepository.findAllByPassportId(passport.id);
+      expect(permalinks).toHaveLength(1);
+      expect(permalinks[0].isOfficial).toBe(true);
+      expect(permalinks[0].publishedUrl).toBe(`http://localhost:3000/p/${permalinks[0].id}`);
+    });
+
+    it("leaves neither a permalink nor a published passport when publishing fails", async () => {
+      const passport = await seedPassportWithoutPermalinks();
+
+      await expect(publish(passport)).rejects.toThrow();
+
+      expect(await permalinkRepository.findAllByPassportId(passport.id)).toEqual([]);
+      expect((await passportRepository.findOneOrFail(passport.id)).isDraft()).toBe(true);
+    });
+  });
+
   it("modifyPassportStatus Archive (from draft) does not freeze permalinks", async () => {
     const organizationId = randomUUID();
     const subject = SubjectAttributes.create({
@@ -229,7 +414,6 @@ describe("passportService", () => {
       referenceId: passport.id,
     });
     await presentationConfigurationRepository.save(config);
-    const permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
     const permalink = Permalink.create({
       passportId: passport.id,
       presentationConfigurationId: config.id,
@@ -432,7 +616,6 @@ describe("passportService", () => {
     const upiRepository = module.get<UniqueProductIdentifierRepository>(
       UniqueProductIdentifierRepository,
     );
-    const permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
 
     const upi = UniqueProductIdentifier.createGs1({
       referenceId: draft.id,

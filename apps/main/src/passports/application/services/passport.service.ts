@@ -9,9 +9,12 @@ import {
 import { InjectConnection } from "@nestjs/mongoose";
 import { DbSessionOptions } from "../../../database/query-options";
 import { TransactionService } from "../../../database/transaction.service";
+import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
+import type { PassportEditingModeType } from "../../../digital-product-document/domain/editing-mode";
 import { Environment } from "../../../aas/domain/environment";
 import { ExpandedEnvironment } from "../../../aas/domain/expanded-environment";
-import { AasExportable } from "../../../aas/domain/exportable/aas-exportable";
+import { PassportExportable } from "../../../aas/domain/exportable/passport-exportable";
 import { SubjectAttributes } from "../../../aas/domain/security/subject-attributes";
 import { EnvironmentService, UserContext } from "../../../aas/presentation/environment.service";
 import { PermalinkApplicationService } from "../../../permalink/application/services/permalink.application.service";
@@ -62,7 +65,7 @@ export class PassportService {
     );
   }
 
-  async getExpandedProductPassport(passportId: string): Promise<AasExportable> {
+  async getExpandedProductPassport(passportId: string): Promise<PassportExportable> {
     const passport = await this.passportRepository.findOne(passportId);
     if (!passport) {
       throw new NotFoundException(`Product passport with id ${passportId} not found`);
@@ -76,7 +79,7 @@ export class PassportService {
         `Passport ${passportId} has no environment; returning empty shells and submodels`,
       );
 
-      return AasExportable.createFromPassport(
+      return PassportExportable.fromPassport(
         passport,
         ExpandedEnvironment.fromEnvironment(
           Environment.create({}),
@@ -92,7 +95,7 @@ export class PassportService {
       passport.environment,
     );
 
-    return AasExportable.createFromPassport(
+    return PassportExportable.fromPassport(
       passport,
       expandedEnvironment,
       presentationConfiguration,
@@ -146,7 +149,14 @@ export class PassportService {
       );
     }
     const environment = await this.environmentService.copyEnvironment(template.environment);
-    return await this.createAndPersistPassport(organizationId, environment, templateId, options);
+    return await this.createAndPersistPassport(
+      organizationId,
+      environment,
+      templateId,
+      options,
+      template.isPublished() ? PassportEditingMode.DataOnly : PassportEditingMode.Full,
+      template.euSemantic,
+    );
   }
 
   /**
@@ -158,11 +168,15 @@ export class PassportService {
     environment: Environment,
     templateId?: string,
     options?: DbSessionOptions,
+    editingMode?: PassportEditingModeType,
+    euSemantic?: EuSemantic | null,
   ): Promise<Passport> {
     const passport = Passport.create({
       organizationId,
       templateId,
       environment,
+      editingMode,
+      euSemantic,
     });
 
     // Passports no longer auto-mint a canonical OPEN_DPP_UUID UPI: media keys on the
@@ -224,7 +238,7 @@ export class PassportService {
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
-        await this.environmentService.deleteEnvironment(passport.getEnvironment(), session);
+        await this.environmentService.deleteEnvironment(passport.getEnvironment(), { session });
         await this.passportRepository.deleteById(passport.id, { session });
         await this.permalinkRepository.deleteGs1LinksByUpiIds(
           upis.map((upi) => upi.uuid),

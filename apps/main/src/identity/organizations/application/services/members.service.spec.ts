@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ValueError } from "@open-dpp/exception";
@@ -7,41 +7,35 @@ import { UsersRepository } from "../../../users/infrastructure/adapters/users.re
 import { Member } from "../../domain/member";
 import { MemberRole } from "../../domain/member-role.enum";
 import { MembersRepository } from "../../infrastructure/adapters/members.repository";
-import { OrganizationsRepository } from "../../infrastructure/adapters/organizations.repository";
 import { SessionsRepository } from "../../../auth/infrastructure/adapters/sessions.repository";
 import { MembersService } from "./members.service";
 
 describe("MembersService", () => {
   let service: MembersService;
   let mockMembersRepo: any;
-  let mockOrganizationsRepo: any;
   let mockUsersRepo: any;
   let mockSessionsRepo: any;
 
   beforeEach(async () => {
     mockMembersRepo = {
-      findOneByUserIdAndOrganizationId: jest.fn(),
-      findByOrganizationId: jest.fn(),
-      findOneByIdOrFail: jest.fn(),
-      deleteById: jest.fn(),
-    };
-    mockOrganizationsRepo = {
-      findManyByMember: jest.fn(),
+      findOneByUserIdAndOrganizationId: vi.fn(),
+      findByOrganizationId: vi.fn(),
+      findOneByIdOrFail: vi.fn(),
+      deleteById: vi.fn(),
     };
     mockUsersRepo = {
-      findOneOrFail: jest.fn(),
-      findOneById: jest.fn(),
-      findAllByIds: jest.fn(),
+      findOneOrFail: vi.fn(),
+      findOneById: vi.fn(),
+      findAllByIds: vi.fn(),
     };
     mockSessionsRepo = {
-      clearActiveOrganization: jest.fn(),
+      clearActiveOrganization: vi.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MembersService,
         { provide: MembersRepository, useValue: mockMembersRepo },
-        { provide: OrganizationsRepository, useValue: mockOrganizationsRepo },
         { provide: UsersRepository, useValue: mockUsersRepo },
         { provide: SessionsRepository, useValue: mockSessionsRepo },
       ],

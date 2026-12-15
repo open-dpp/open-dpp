@@ -1,8 +1,9 @@
+import { describe, expect, it, vi } from "vitest";
 import { MediaNamespace } from "./media.namespace";
 
 function makeNamespace() {
-  const get = jest.fn().mockResolvedValue({ data: {} });
-  const post = jest.fn().mockResolvedValue({ status: 201, data: { mediaId: "m-1" } });
+  const get = vi.fn().mockResolvedValue({ data: {} });
+  const post = vi.fn().mockResolvedValue({ status: 201, data: { mediaId: "m-1" } });
   const axios = { get, post } as any;
   return { ns: new MediaNamespace(axios), axios };
 }

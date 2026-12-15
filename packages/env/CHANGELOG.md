@@ -1,5 +1,395 @@
 # @open-dpp/env
 
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+No changes in this release.
+
+## 7.12.1
+
+No changes in this release.
+
+## 7.12.0
+
+No changes in this release.
+
+## 7.11.0
+
+No changes in this release.
+
+## 7.10.1
+
+No changes in this release.
+
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+No changes in this release.
+
+## 7.8.1
+
+No changes in this release.
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+No changes in this release.
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1344](https://github.com/open-dpp/open-dpp/pull/1344) [`a601aad`](https://github.com/open-dpp/open-dpp/commit/a601aad50f0707c6a52dd0f3495cdbf7057d25df) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/dto: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/env: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/exception: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/permission: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/testing: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
+## 7.6.1
+
+## 7.6.0
+
+## 7.5.3
+
+### Patch Changes
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1289](https://github.com/open-dpp/open-dpp/pull/1289) [`02a5b5a`](https://github.com/open-dpp/open-dpp/commit/02a5b5a88dd5cf17f4d35b6edf94fc698f7a6848) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.0 → ^12.6.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.0 → ^12.6.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.0 → ^12.6.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.0 → ^12.6.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.0 → ^12.6.2
+
+- [#1300](https://github.com/open-dpp/open-dpp/pull/1300) [`347b15c`](https://github.com/open-dpp/open-dpp/commit/347b15c9e13f08ce801e1715f9cec66b01c15252) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.2 → ^12.6.3
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.16 → ^12.0.17 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/env: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/core` ^12.6.2 → ^12.6.3
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.2 → ^12.6.3 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.2 → ^12.6.3
+  - @open-dpp/testing: `@nestjs/core` ^12.6.2 → ^12.6.3
+
+## 7.5.2
+
+### Patch Changes
+
+- [#1272](https://github.com/open-dpp/open-dpp/pull/1272) [`8f88a51`](https://github.com/open-dpp/open-dpp/commit/8f88a510985095addc638a9793bcaacf1f134048) Thanks [@florianBieck](https://github.com/florianBieck)! - Update `zod` to 4.6.7, which is patched against the security advisory GHSA-mrhx-c7xc-m3w5: validating an oversized array, set or map could exhaust memory. What changes for API callers:
+
+  - **Date-times need seconds.** Request fields and query parameters that take an ISO 8601 date-time are rejected without seconds: send `2026-01-01T06:15:00Z`, not `2026-01-01T06:15Z`. This applies to `startDate` and `endDate` (listing passports and templates, the registry export, the activity history and its download, passport metrics) and to `createdAt` and `updatedAt` in an imported AAS export file. `xs:dateTime` property values are not affected: seconds stay optional there, so stored values keep loading.
+  - **Unknown keys get a new message.** An unknown key in the policy limits or in `defaultComponents` of a presentation configuration is still rejected, now with `Unrecognized key: "<key>"` instead of `Invalid key in record`. The error names the object, no longer the key, as its path. Policy limits that hold unknown keys only also report `At least one policy key must be provided`.
+  - GS1 data attributes keep their message, `"<key>" is not a known GS1 data-attribute AI`. Several unknown AIs now share one error on the map instead of one error each. A map with an unknown AI and an invalid value now reports both; before, the invalid value showed up only after the unknown AI was removed.
+  - Length limits on text count Unicode code points instead of UTF-16 code units, so an emoji counts once, not twice.
+
+  Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/main: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/dto: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/env: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/testing: `zod` ^4.4.3 → ^4.6.6
+
+## 7.5.1
+
+## 7.5.0
+
+## 7.4.2
+
+## 7.4.1
+
+## 7.4.0
+
+### Minor Changes
+
+- [#1259](https://github.com/open-dpp/open-dpp/pull/1259) [`cbe2287`](https://github.com/open-dpp/open-dpp/commit/cbe22870a52602914fa3d7b2ffcaa2218244cb33) Thanks [@mr42](https://github.com/mr42)! - The bulk import overview shows each config ID, which is copied on click. The template ID links to the template and opens in a new tab. All copy actions now confirm success and report failures.
+
+## 7.3.4
+
+## 7.3.3
+
+## 7.3.2
+
+## 7.3.1
+
+## 7.3.0
+
+## 7.2.0
+
+### Patch Changes
+
+- [#1224](https://github.com/open-dpp/open-dpp/pull/1224) [`ab5f0ee`](https://github.com/open-dpp/open-dpp/commit/ab5f0eef744337e579525879cba6aea3237e9a2e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/core` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/platform-express` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/websockets` ^12.5.1 → ^12.6.0
+  - @open-dpp/main: `@nestjs/cli` ^12.0.13 → ^12.0.15 (dev)
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.13 → ^12.0.16 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.5.1 → ^12.6.0 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/env: `@nestjs/core` ^12.5.1 → ^12.6.0
+  - @open-dpp/exception: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/exception: `@nestjs/core` ^12.5.1 → ^12.6.0
+  - @open-dpp/exception: `@nestjs/testing` ^12.5.1 → ^12.6.0 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.5.1 → ^12.6.0
+  - @open-dpp/testing: `@nestjs/core` ^12.5.1 → ^12.6.0
+
+## 7.1.2
+
+## 7.1.1
+
+## 7.1.0
+
+### Minor Changes
+
+- [#1158](https://github.com/open-dpp/open-dpp/pull/1158) [`2bb9f5c`](https://github.com/open-dpp/open-dpp/commit/2bb9f5c6cc5d6f4a8a3e9805e4609eb1ff642000) Thanks [@Hentra](https://github.com/Hentra)! - Operators can link their privacy policy, terms of service and imprint through `OPEN_DPP_LEGAL_PRIVACY_POLICY_URL`, `OPEN_DPP_LEGAL_TERMS_OF_SERVICE_URL` and `OPEN_DPP_LEGAL_IMPRINT_URL`. The links show in a footer in the app sidebar, on the presentation view and on every sign-in and sign-up page, and `GET /instance-settings/public` returns them as `legalLinks` to everyone. While terms or a privacy policy are linked, sign-up requires a consent checkbox; the server rejects a sign-up without `termsAccepted: true` and records `termsAcceptedAt` on the user. Users created by an admin are not asked.
+
+## 7.0.1
+
+### Patch Changes
+
+- [#1194](https://github.com/open-dpp/open-dpp/pull/1194) [`04de404`](https://github.com/open-dpp/open-dpp/commit/04de4046fe49091bb938f18c24d364b6398548c9) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/core` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/platform-express` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/websockets` ^12.5.0 → ^12.5.1
+  - @open-dpp/main: `@nestjs/cli` ^12.0.12 → ^12.0.13 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.5.0 → ^12.5.1 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/env: `@nestjs/core` ^12.5.0 → ^12.5.1
+  - @open-dpp/exception: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/exception: `@nestjs/core` ^12.5.0 → ^12.5.1
+  - @open-dpp/exception: `@nestjs/testing` ^12.5.0 → ^12.5.1 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.5.0 → ^12.5.1
+  - @open-dpp/testing: `@nestjs/core` ^12.5.0 → ^12.5.1
+
+## 7.0.0
+
+### Major Changes
+
+- [#1192](https://github.com/open-dpp/open-dpp/pull/1192) [`fb90dc4`](https://github.com/open-dpp/open-dpp/commit/fb90dc4a259fb5bd653a6a60e3b7ca56b27e8280) Thanks [@mr42](https://github.com/mr42)! - - A template that is no longer a draft is read-only. A passport created from a published template after this change only allows overwriting data values (table rows can still be added and deleted). Existing passports keep their stored `Full` editing mode. Passports from draft templates or without a template stay fully editable.
+  - The last remaining row of a table (its header row) cannot be deleted; deleting a row while others remain is allowed, and the next row becomes the header. Rows cannot be added to a table without columns.
+  - Breaking: removed `PUT /templates/:id/passport-editing-mode` and `PUT /passports/:id/editing-mode`, the related DTOs and the api-client methods `setEditingMode` / `setPassportEditingMode`. The template field `passportEditingMode` is replaced by the derived `editingMode`.
+  - Client: published templates open in a read-only editor, restricted passports hide column actions, and table rows get a "Clear row values" action.
+
+## 6.6.2
+
+## 6.6.1
+
+### Patch Changes
+
+- [#1179](https://github.com/open-dpp/open-dpp/pull/1179) [`ffbc851`](https://github.com/open-dpp/open-dpp/commit/ffbc85125b709a4603a84e7e6a2910a29615dc99) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/dto: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/env: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/exception: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/permission: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+  - @open-dpp/testing: `@tsconfig/node-ts` ^23.6.4 → ^23.6.5 (dev)
+
+## 6.6.0
+
+### Minor Changes
+
+- [#1185](https://github.com/open-dpp/open-dpp/pull/1185) [`0f33629`](https://github.com/open-dpp/open-dpp/commit/0f33629e5d528cda9f7477c89b1eea4414a10463) Thanks [@mr42](https://github.com/mr42)! - Fix tests in main and e2e
+
+### Patch Changes
+
+- [#1149](https://github.com/open-dpp/open-dpp/pull/1149) [`0d27e45`](https://github.com/open-dpp/open-dpp/commit/0d27e45ead4375e66fbd8e3751dcc4cc8b779eba) Thanks [@mr42](https://github.com/mr42)! - Add guest access for external verified users such as repairers. Organization owners invite a person by email and assign a guest role (Repairer, Recycler, Market Surveillance Authority, Independent Operator, Supplier). The invitation is accepted explicitly after sign-in or sign-up with the invited address. A guest is not a member: they can only read, via the presentation view of a passport, and only after the owner has granted access. A guest reads everything the public reads, plus the fields that the access rules allow for their role. Admins, owners, members and guests fall back to the rule of the public for objects without a rule of their own, so existing passports need no migration and new submodels no longer get a default rule per guest role. A guest-only field needs a Read rule for the guest role first, and then the public Read rule can be removed. A role's own rules win over the public rule, on the object and on its parents. Owners manage guests (invite, change role, revoke) in the new organization guests view, and guests are notified by email about invitations, role changes and revocations. The shared subject role hierarchy now lives in `@open-dpp/permission`.
+
+## 6.5.5
+
+### Patch Changes
+
+- [#1015](https://github.com/open-dpp/open-dpp/pull/1015) [`f5a87c4`](https://github.com/open-dpp/open-dpp/commit/f5a87c4b1aa846d02795db69c585aaa8de0432ae) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/main: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/config` ^12.0.1 → ^12.1.1
+  - @open-dpp/main: `@nestjs/core` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/platform-express` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/websockets` ^12.3.2 → ^12.5.0
+  - @open-dpp/main: `@nestjs/cli` ^12.0.11 → ^12.0.12 (dev)
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.12 → ^12.0.13 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.3.2 → ^12.5.0 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/env: `@nestjs/config` ^12.0.1 → ^12.1.1
+  - @open-dpp/env: `@nestjs/core` ^12.3.2 → ^12.5.0
+  - @open-dpp/exception: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/exception: `@nestjs/core` ^12.3.2 → ^12.5.0
+  - @open-dpp/exception: `@nestjs/testing` ^12.3.2 → ^12.5.0 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.3.2 → ^12.5.0
+  - @open-dpp/testing: `@nestjs/config` ^12.0.1 → ^12.1.1
+  - @open-dpp/testing: `@nestjs/core` ^12.3.2 → ^12.5.0
+
+## 6.5.4
+
+## 6.5.3
+
+## 6.5.2
+
+## 6.5.1
+
+## 6.5.0
+
+## 6.4.4
+
+## 6.4.3
+
+## 6.4.2
+
+## 6.4.1
+
+## 6.4.0
+
+## 6.3.6
+
+## 6.3.5
+
+## 6.3.4
+
+### Patch Changes
+
+- [#1108](https://github.com/open-dpp/open-dpp/pull/1108) [`f6f684e`](https://github.com/open-dpp/open-dpp/commit/f6f684ec12181df529a8f0aada265b21cb2cb7fe) Thanks [@Hentra](https://github.com/Hentra)! - A button to manage usage appears on the usage page when `OPEN_DPP_USAGE_MANAGEMENT_URL` is set. A `{organizationId}` placeholder in the URL is replaced with the current organization's ID.
+
+## 6.3.3
+
+## 6.3.2
+
+### Patch Changes
+
+- [#1076](https://github.com/open-dpp/open-dpp/pull/1076) [`6707a40`](https://github.com/open-dpp/open-dpp/commit/6707a403bfd9ff5b6c91bb3357748f815e759c64) Thanks [@Hentra](https://github.com/Hentra)! - Log every request, including frontend page visits and `/gs1` resolver hits, with a correlation id that is returned in the `x-correlation-id` response header. A caller-supplied `x-correlation-id` is reused when it is a plain token of up to 128 characters; otherwise a new one is generated. Request logs record the path without the query string, so tokens in links such as `/password-reset?token=…` stay out of the logs.
+
+  Two new settings: `OPEN_DPP_LOG_LEVEL` sets the most verbose level that is printed (default `debug`, which hides `verbose` output printed before), and `OPEN_DPP_TRUST_PROXY` sets Express's `trust proxy` so the real client IP is logged and used for rate limiting behind a reverse proxy. Invalid `OPEN_DPP_TRUST_PROXY` values are rejected at startup.
+
+## 6.3.1
+
+## 6.3.0
+
+## 6.2.4
+
+## 6.2.3
+
+## 6.2.2
+
+## 6.2.1
+
+## 6.2.0
+
+### Minor Changes
+
+- [#1017](https://github.com/open-dpp/open-dpp/pull/1017) [`f4c6f7c`](https://github.com/open-dpp/open-dpp/commit/f4c6f7cd1d3e50dc1376a88d14818dee768ecc33) Thanks [@mr42](https://github.com/mr42)! - Templates and passports can be filterd by multiple status and by date range. In addition, passports can also be filtered by template. Further ui improvements for passport creation dialog for long template names.
+
+## 6.1.4
+
+## 6.1.3
+
+## 6.1.2
+
+### Patch Changes
+
+- [#976](https://github.com/open-dpp/open-dpp/pull/976) [`d1dc6c7`](https://github.com/open-dpp/open-dpp/commit/d1dc6c7116f5eb999a730a41d662c5d6368a62ce) Thanks [@mr42](https://github.com/mr42)! - Official templates are imported into an organization automatically when it's created, and can be re-imported at any time via "Import official templates" on the templates. The Github repository where the official templates are loaded from is configurable via environment variable.
+
+## 6.1.1
+
+## 6.1.0
+
+### Minor Changes
+
+- [#967](https://github.com/open-dpp/open-dpp/pull/967) [`a7a6759`](https://github.com/open-dpp/open-dpp/commit/a7a675966ff4aae683a178cf5a7ab8f8e759823b) Thanks [@florianBieck](https://github.com/florianBieck)! - Optional OAuth Provider: open-dpp can act as an OpenID Connect provider for one operator-configured Trusted Client (for example a landing page), off by default.
+
+  - `OPEN_DPP_OAUTH_PROVIDER_ENABLED` plus `OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URIS` and optional `_CLIENT_NAME` configure it; the client variables are validated only while the provider is enabled. The Trusted Client is written on every startup; a failed write stops the startup.
+  - The Trusted Client signs Users in through `{origin}/api/v2/auth` and calls the API on their behalf with a 15-minute JWT access token carrying `open-dpp:api`; refresh tokens last 7 days, sliding.
+  - The sign-in and sign-up pages continue a pending authorization; the sign-up page does so through the new `POST /api/v2/oauth-provider/continue` (`apiClient.dpp.oauthProvider.continueAuthorization`).
+  - Users created without a display name get one (first and last name, or `User`), and `GET /organizations/member` reads memberships from the database.
+
+  See `docs/guides/production-setup.md#oauth-provider`.
+
+## 6.0.0
+
+## 5.3.0
+
+## 5.2.0
+
+## 5.1.0
+
+## 5.0.0
+
+### Major Changes
+
+- [#714](https://github.com/open-dpp/open-dpp/pull/714) [`66b6537`](https://github.com/open-dpp/open-dpp/commit/66b65379357517e67e4266c003f67ccf73274eb7) Thanks [@florianBieck](https://github.com/florianBieck)! - BREAKING: `OPEN_DPP_CLAMAV_PORT` was removed — put the port into `OPEN_DPP_CLAMAV_URL` (e.g. `http://clamav-rest:9000`). Existing deployments must update their `.env`, otherwise scans target the wrong port and every upload is rejected.
+
+  `OPEN_DPP_CLAMAV_URL` is now optional: unset (or empty) disables virus scanning — uploads are accepted unscanned and a warning is logged at startup. The `clamav-rest` service was removed from the example and development compose files; see the Production setup guide (`docs/guides/production-setup.md`) to add it back.
+
 ## 4.0.1
 
 ## 4.0.0

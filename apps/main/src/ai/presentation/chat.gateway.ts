@@ -11,6 +11,7 @@ import { Server, Socket } from "socket.io";
 import { WebsocketAuthGuard } from "../../identity/auth/infrastructure/guards/websocket-auth.guard";
 import { OptionalAuth } from "../../identity/auth/presentation/decorators/optional-auth.decorator";
 import { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
+import { logChatError } from "../chat-error-log";
 import { ChatService } from "../chat.service";
 import { LatestApiVersionWithPrefixDto } from "@open-dpp/dto";
 
@@ -35,7 +36,6 @@ export class ChatGateway {
     @ConnectedSocket() client: Socket,
   ) {
     const startTime = Date.now();
-    this.logger.log("Start to process message:", message);
 
     try {
       const { passport } = await this.permalinkApplicationService.resolveToPassport(
@@ -43,13 +43,9 @@ export class ChatGateway {
         { userId: client.data.user?.id },
       );
 
-      // Pass the resolved passportId straight to the agent — no canonical UPI hop.
-      const reply = await this.chatService.askAgent(
-        message.msg,
-        passport.id,
-        client.data.user,
-        client.data.member,
-      );
+      // What the caller may read is decided by the passport's own organization, not by an
+      // organization the client names in the handshake
+      const reply = await this.chatService.askAgent(message.msg, passport.id, client.data.user);
       client.emit("botMessage", reply);
       const endTime = Date.now();
       const executionTime = endTime - startTime;
@@ -57,14 +53,14 @@ export class ChatGateway {
     } catch (error) {
       if (error instanceof Error) {
         if (error.name !== "QuotaExceededError") {
-          this.logger.error("Unexpected error in chat handler", error);
+          logChatError(this.logger, "Unexpected error in chat handler", error);
         }
         client.emit("limitError", {
           msg: error.message,
           code: error.name === "QuotaExceededError" ? "QUOTA_EXCEEDED" : "ERROR",
         });
       } else {
-        this.logger.error("Unknown error in chat handler", error);
+        logChatError(this.logger, "Unknown error in chat handler", error);
         client.emit("limitError", {
           msg: "An error occurred",
           code: "ERROR",

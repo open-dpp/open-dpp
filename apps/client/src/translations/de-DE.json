@@ -1,6 +1,7 @@
 {
   "validation": {
-    "required": "Erforderlich"
+    "required": "Erforderlich",
+    "passwordMismatch": "Passwörter stimmen nicht überein"
   },
   "common": {
     "refresh": "Aktualisieren",
@@ -19,6 +20,7 @@
     "send": "Senden",
     "actions": "Aktionen",
     "clipboardSuccess": "In die Zwischenablage kopiert.",
+    "clipboardError": "Kopieren in die Zwischenablage fehlgeschlagen.",
     "edit": "Editieren",
     "qrCode": "QR-Code",
     "add": "Hinzufügen",
@@ -45,6 +47,7 @@
     "openChat": "Chat öffnen",
     "exportPassport": "Produktpass exportieren",
     "exportTemplate": "Vorlage exportieren",
+    "copyTemplate": "Vorlage kopieren",
     "exportFailed": "Produktpass konnte nicht exportiert werden.",
     "importFailed": "Produktpass konnte nicht importiert werden.",
     "importSuccess": "Produktpass erfolgreich importiert.",
@@ -99,8 +102,13 @@
     "security": {
       "unknownRole": "Unbekannte Rolle",
       "missingPermission": "Fehlende Rechte",
-      "inheritedPermission": "Berechtigung wird vom übergeordneten Knoten geerbt",
-      "overriddenPermission": "Berechtigung des übergeordneten Knoten wird überschrieben",
+      "readOnlyTooltip": "Dieses Dokument ist schreibgeschützt und kann nicht geändert werden.",
+      "editingRestrictedTooltip": "Dieser Pass erlaubt ausschließlich Datenänderungen. Seine Vorlage legt die Struktur fest.",
+      "inheritedPermission": "Berechtigungen werden geerbt",
+      "overriddenPermission": "Berechtigungen werden überschrieben",
+      "inheritedFromParent": "Geerbt vom übergeordneten Knoten {object}",
+      "rolesWithoutReadThroughPublic": "Folgende Rollen können dieses Objekt nicht lesen, weil sie die Berechtigungen der Rolle Öffentlichkeit erben und diese kein Lesen erlaubt: {roles}. Soll eine Rolle weiterhin lesen dürfen, stellen Sie für diese Rolle die Einstellung auf „Berechtigungen werden überschrieben“ um und vergeben Sie das Leserecht.",
+      "inheritedFromPublic": "Geerbt von der Öffentlichkeit",
       "permissions": "Berechtigungen",
       "edit": "Bearbeiten",
       "delete": "Löschen",
@@ -126,6 +134,7 @@
       "emptyCell": "Bitte ausfüllen",
       "addRowAbove": "@:aasEditor.table.row oberhalb @.lower:common.add",
       "addRowBelow": "@:aasEditor.table.row unterhalb @.lower:common.add",
+      "clearRowValues": "Zeilenwerte leeren",
       "addColumnLeft": "@:aasEditor.table.column links @.lower:common.add",
       "addColumnRight": "@:aasEditor.table.column rechts @.lower:common.add",
       "addColumnEnd": "@:aasEditor.table.column am Ende @.lower:common.add",
@@ -172,6 +181,7 @@
     "numberField": "Zahlenfeld",
     "timezone": "Zeitzone",
     "type": "Typ",
+    "value": "Wert",
     "error": "{method} @:common.failed"
   },
   "languages": {
@@ -180,7 +190,10 @@
   },
   "pagination": {
     "footer": "Zeigt: {from} - {to}, Anzahl: {count}",
-    "footerWithTotal": "Zeigt: {from} - {to} von {total}"
+    "footerWithTotal": "Zeigt: {from} - {to} von {total}",
+    "firstPage": "Erste Seite",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite"
   },
   "language": {
     "all": "Verfügbare Sprachen",
@@ -329,6 +342,7 @@
       "label": "Massenimport",
       "newConfig": "Neue Konfiguration",
       "editConfig": "Konfiguration bearbeiten",
+      "configId": "Konfigurations-ID",
       "template": "Vorlage",
       "idField": "ID-Feld",
       "runHistory": "Durchlaufverlauf",
@@ -446,6 +460,47 @@
     "monthlyView": "Monatsansicht",
     "yearlyView": "Jahresansicht"
   },
+  "guestAccess": {
+    "title": "Gäste",
+    "description": "Externe Personen wie Reparateur*innen, Recycler*innen oder Behörden, die ausgewählte Daten von Produktpässen sehen dürfen. Gäste können nur lesen und sehen nichts anderes aus deiner Organisation.",
+    "invite": "Gast einladen",
+    "email": "E-Mail-Adresse",
+    "role": "Rolle",
+    "status": {
+      "label": "Status",
+      "Pending": "Eingeladen",
+      "Accepted": "Angenommen",
+      "Revoked": "Entzogen"
+    },
+    "inviteSuccess": "Die Einladung wurde versendet.",
+    "inviteError": "Der Gast konnte nicht eingeladen werden. Prüfe, ob diese E-Mail-Adresse bereits Zugriff hat oder zu einem Mitglied gehört.",
+    "changeRole": "Rolle ändern",
+    "changeRoleError": "Die Rolle konnte nicht geändert werden.",
+    "revoke": "Zugriff entziehen",
+    "revokeError": "Der Zugriff konnte nicht entzogen werden.",
+    "revokeDialog": {
+      "header": "Gastzugriff entziehen",
+      "message": "Möchtest du den Zugriff von {email} wirklich entziehen? Der Gast kann dann keine Daten deiner Organisation mehr sehen."
+    },
+    "errorLoading": "Die Gäste konnten nicht geladen werden.",
+    "accept": {
+      "title": "Gastzugriff annehmen",
+      "organization": "Organisation",
+      "readOnly": "Als Gast kannst du ausgewählte Daten von Produktpässen nur lesen. Du kannst sonst nichts aus der Organisation sehen oder ändern.",
+      "accept": "Zugriff annehmen",
+      "accepted": "Du hast jetzt Zugriff. Scanne den QR-Code eines Produkts der Organisation, zu der du als Gast hinzugefügt wurdest. Wenn du angemeldet bist, kannst du nun die Daten sehen, die für deine Rolle freigegeben wurden.",
+      "revoked": "Diese Einladung ist nicht mehr gültig.",
+      "unavailable": "Diese Einladung ist für dein Konto nicht verfügbar. Melde dich mit der E-Mail-Adresse an, an die die Einladung gesendet wurde, und stelle sicher, dass die Adresse bestätigt ist.",
+      "verifyEmail": "Bitte bestätige zuerst deine E-Mail-Adresse. Wir haben einen Bestätigungslink an {email} gesendet. Klicke darauf, danach kommst du zu dieser Seite zurück und kannst den Zugriff annehmen.",
+      "resend": "Bestätigungs-E-Mail erneut senden",
+      "resent": "Die Bestätigungs-E-Mail wurde erneut gesendet.",
+      "checkAgain": "Ich habe meine Adresse bestätigt",
+      "errorResending": "Die Bestätigungs-E-Mail konnte nicht gesendet werden.",
+      "errorLoading": "Die Einladung konnte nicht geladen werden.",
+      "errorAccepting": "Der Zugriff konnte nicht angenommen werden."
+    },
+    "empty": "Noch keine Gäste eingeladen."
+  },
   "members": {
     "members": "Mitglieder"
   },
@@ -460,6 +515,14 @@
     "organizationCreationDisabled": {
       "title": "Erstellung von Organisationen deaktiviert",
       "description": "Die Erstellung von Organisationen ist von Ihrer Administrator*in deaktiviert worden. Bitte lassen Sie sich von Ihrer Adminstrator*in oder Kolleg*in zu einer Organisation einladen."
+    },
+    "verifyEmailFirst": {
+      "title": "Bitte verifizieren Sie zuerst Ihre E-Mail-Adresse",
+      "description": "Um eine Organisation zu erstellen, benötigen Sie eine verifizierte E-Mail-Adresse. Öffnen Sie den Link in der Verifizierungs-E-Mail, die wir Ihnen gesendet haben, oder fordern Sie unten eine neue an.",
+      "sentTo": "Wir haben die Verifizierungs-E-Mail an {email} gesendet.",
+      "checkAgain": "Ich habe meine Adresse verifiziert",
+      "notVerifiedYet": "Ihre E-Mail-Adresse ist noch nicht verifiziert. Öffnen Sie den Link in der Verifizierungs-E-Mail und versuchen Sie es dann erneut.",
+      "errorChecking": "Es konnte nicht geprüft werden, ob Ihre E-Mail-Adresse verifiziert ist. Bitte versuchen Sie es erneut."
     },
     "fetchError": "Fehler beim Laden der Organisationen.",
     "fetchCurrentError": "Fehler beim Laden der aktuellen Organisation.",
@@ -529,12 +592,43 @@
       "title": "Organisation anpassen",
       "branding": "Branding"
     },
+    "usage": {
+      "title": "Nutzungskontingente",
+      "manage": "Nutzung verwalten",
+      "setLimitsDialog": {
+        "title": "Nutzungslimits setzen",
+        "nullIsUnlimited": "Ein Wert von 0 bedeuted unbegrenzten Zugang."
+      },
+      "policy": {
+        "AI_TOKEN_QUOTA": {
+          "title": "AI Token Limit",
+          "unit": "Token | Tokens",
+          "description": "Begrenzt, wie viele KI-Tokens die Organisation pro Monat verbrauchen kann, bevor KI-Funktionen gesperrt werden."
+        },
+        "MEDIA_STORAGE_LIMIT": {
+          "title": "Mediaspeicher Limit",
+          "unit": "MB",
+          "description": "Begrenzt die Gesamtgröße der Mediendateien, die eine Organisation speichern kann, gemessen in MB."
+        },
+        "PASSPORT_CREATE_LIMIT": {
+          "title": "Produktpass Limit",
+          "unit": "Pass | Pässe",
+          "description": "Begrenzt die Gesamtzahl der Produktpässe, die eine Organisation erstellen kann."
+        },
+        "ORGANIZATION_MEMBER_LIMIT": {
+          "title": "Teammitglieder Limit",
+          "unit": "Mitglied | Mitglieder",
+          "description": "Begrenzt die Gesamtzahl der Teammitglieder, die einer Organisation beitreten können."
+        }
+      }
+    },
     "admin": {
       "title": "Administration",
       "organizations": "Alle Organisationen",
       "users": "Alle Benutzer",
       "settings": "Einstellungen",
       "emailNotVerified": "E-Mail nicht verifiziert",
+      "lastLogin": "Zuletzt aktiv",
       "inviteUserDialog": {
         "title": "Benutzer erstellen",
         "create": "Erstellen",
@@ -582,6 +676,10 @@
           "title": "Öffentliche Erstellung von Organisationen aktiviert",
           "description": "Wenn deaktiviert, können nur Administrator*innen neue Organisationen hinzufügen."
         },
+        "organizationCreationRequiresVerifiedEmail": {
+          "title": "Verifizierte E-Mail-Adresse für die Erstellung von Organisationen erforderlich",
+          "description": "Wenn aktiviert, müssen Benutzer*innen ihre E-Mail-Adresse verifizieren, bevor sie eine Organisation erstellen können. Administrator*innen sind ausgenommen."
+        },
         "permalinkBaseUrl": {
           "title": "Produktpass URL",
           "description": "URL, unter der permanente Links zu veröffentlichten Produktpässen bereitgestellt werden.",
@@ -614,6 +712,7 @@
     "upload": "Datei hochladen",
     "uploadSuccess": "Datei erfolgreich hochgeladen.",
     "uploadError": "Beim Hochladen der Datei ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+    "uploadInvalid": "Diese Datei kann nicht hochgeladen werden. Der Dateityp wird nicht unterstützt, die Datei ist ungültig oder sie ist größer als {maxSizeMb} MB.",
     "change": "Datei ändern",
     "download": "Datei herunterladen",
     "downloadError": "Die Datei konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
@@ -634,7 +733,8 @@
       "message": "Falls diese Datei in Produktpässen angezeigt wird, wird sie daraus entfernt. Trotzdem löschen?"
     },
     "deleteSuccess": "Datei wurde erfolgreich gelöscht",
-    "deleteFailure": "Fehler beim Löschen der Datei"
+    "deleteFailure": "Fehler beim Löschen der Datei",
+    "loadFailure": "Fehler beim Laden der Medien"
   },
   "activityHistory": {
     "errorLoading": "Fehler beim Laden des Aktivitätsverlaufs",
@@ -700,6 +800,8 @@
     "label": "Produktpass | Produktpässe",
     "create": "Neuen Produktpass erstellen",
     "delete": "Soll der Produktpass wirklich gelöscht werden? Damit ist dieser nicht mehr verfügbar.",
+    "publishConfirm": "Diesen Produktpass veröffentlichen? Nach der Veröffentlichung ist er über seinen dauerhaften Link öffentlich zugänglich, nicht nur für Mitglieder deiner Organisation. Seine Permalinks und Produktkennungen sind dann festgelegt und können nicht mehr geändert oder gelöscht werden.",
+    "errorCreate": "Produktpass konnte nicht erstellt werden",
     "errorDelete": "Löschen des Produktpasses fehlgeschlagen",
     "errorFetch": "Produktpass konnte nicht geladen werden",
     "errorLoading": "Dieser Produktpass konnte nicht geladen werden. Bitte erneut versuchen.",
@@ -707,8 +809,33 @@
     "notFoundDescription": "Dieser Produktpass existiert nicht oder wurde entfernt. Bitte Link prüfen.",
     "loading": "Produktpass wird geladen…",
     "errorModifyStatus": "Fehler beim Ändern des Status des Produktpasses",
+    "restrictedEditingTag": "Beschränkte Bearbeitung",
     "blank": "Leer",
-    "fromTemplate": "Aus Produktpassvorlage"
+    "fromTemplate": "Aus Produktpassvorlage",
+    "registryExport": {
+      "button": "In EU-Register exportieren",
+      "title": "In EU-Register exportieren",
+      "description": "Exportiert die veröffentlichten Produktpässe als ZIP mit Dateien für das EU-Register (max. 100 Produktpässe pro Datei). Produktpässe, die nicht exportiert werden können, stehen in der Datei failed-passports.json im ZIP.",
+      "productGroup": "Produktgruppe",
+      "batteries": "Batterien",
+      "filters": "Produktpässe",
+      "onlyStatus": "Es werden nur Produktpässe mit dem Status „{status}“ exportiert.",
+      "export": "Exportieren",
+      "success": "Der Export wurde heruntergeladen. Prüfe failed-passports.json im ZIP, falls vorhanden.",
+      "noMatch": "Keine veröffentlichten Produktpässe entsprechen diesen Filtern.",
+      "error": "Der Export ist fehlgeschlagen."
+    }
+  },
+  "filter": {
+    "status": "Status",
+    "templates": "Vorlagen",
+    "createdBetween": "Erstellt zwischen",
+    "selectPeriod": "Zeitraum auswählen",
+    "clear": "Filter zurücksetzen"
+  },
+  "editingMode": {
+    "readOnlyTooltip": "Veröffentlichte und archivierte Vorlagen können nicht geändert werden. Erstellen Sie eine neue Vorlage, um Änderungen vorzunehmen.",
+    "dataOnlyTooltip": "Dieser Produktpass wurde aus einer veröffentlichten Vorlage erstellt. Sie können seine Werte bearbeiten, Struktur, Sicherheit und Layout werden jedoch von der Vorlage verwaltet."
   },
   "status": {
     "withStatus": "mit Status",
@@ -722,8 +849,11 @@
   },
   "templates": {
     "label": "Passvorlage | Passvorlagen",
+    "copySuccess": "Passvorlage kopiert.",
+    "copyError": "Kopieren der Passvorlage fehlgeschlagen",
     "create": "Neue Passvorlage erstellen",
     "delete": "Soll die Passvorlage wirklich gelöscht werden? Damit ist diese nicht mehr verfügbar.",
+    "publishConfirm": "Diese Passvorlage veröffentlichen? Mit der Veröffentlichung gilt sie als final, sodass jeder daraus erstellte Produktpass derselben festen Struktur folgt und konsistent bleibt. Die Vorlage kann danach nicht mehr geändert werden, und aus ihr erstellte Produktpässe erlauben nur noch das Bearbeiten ihrer Datenwerte.",
     "errorDelete": "Löschen der Passvorlage fehlgeschlagen",
     "errorFetch": "Passvorlage konnte nicht geladen werden",
     "errorLoading": "Diese Passvorlage konnte nicht geladen werden. Bitte erneut versuchen.",
@@ -734,7 +864,12 @@
     "createdAt": "Erstellt am",
     "updatedAt": "Aktualisiert am",
     "select": "Vorlage auswählen",
-    "errorFetchList": "Laden der Vorlagen fehlgeschlagen"
+    "selectMultiple": "Vorlagen auswählen",
+    "errorFetchList": "Laden der Vorlagen fehlgeschlagen",
+    "importOfficial": "Offizielle Vorlagen importieren",
+    "importOfficialSuccess": "{imported} offizielle Vorlage(n) importiert.",
+    "importOfficialPartialFailure": "{imported} offizielle Vorlage(n) importiert, {failed} fehlgeschlagen.",
+    "importOfficialError": "Offizielle Vorlagen konnten nicht importiert werden."
   },
   "actions": {
     "member": {
@@ -749,9 +884,24 @@
   "user": {
     "admin": "Administrator*in",
     "public": "Öffentlichkeit",
+    "guestRoles": {
+      "Repairer": "Reparateur*in",
+      "Recycler": "Recycler",
+      "MarketSurveillance": "Marktüberwachungsbehörde",
+      "IndependentOperator": "Unabhängige*r Wirtschaftsakteur*in",
+      "Supplier": "Lieferant*in"
+    },
+    "guestRoleDescriptions": {
+      "Repairer": "Erbringt gewerbliche Reparatur- oder Wartungsleistungen für ein Produkt, innerhalb des Vertriebssystems des Herstellers oder unabhängig davon.",
+      "Recycler": "Sammelt, verarbeitet und verwertet wiederverwendbare Materialien und wendet ein Dekontaminationsverfahren an.",
+      "MarketSurveillance": "Von einem Mitgliedstaat benannte Behörde, die für die Marktüberwachung in dessen Hoheitsgebiet zuständig ist.",
+      "IndependentOperator": "Vom Hersteller unabhängig und direkt oder indirekt an der Aufarbeitung, Reparatur, Wartung oder Umnutzung von Produkten beteiligt. Dazu zählen Abfallbewirtschafter, Aufarbeiter, Reparateure, Hersteller oder Händler von Reparaturausrüstung, Werkzeugen oder Ersatzteilen, Herausgeber technischer Informationen sowie Anbieter von Prüf-, Test- oder Schulungsleistungen.",
+      "Supplier": "Liefert Materialien, Bauteile oder Teile, die zur Herstellung des Produkts verwendet werden."
+    },
     "profile": "Dein Profil",
     "personalInformation": "Persönliche Informationen",
     "logout": "Abmelden",
+    "backToPassport": "Zurück zum Produktpass",
     "firstName": "Vorname",
     "lastName": "Nachname",
     "language": "Sprache",
@@ -794,6 +944,26 @@
     "emailChangeCurrentPasswordRequired": "Erforderlich, um diese Änderung zu bestätigen.",
     "emailChangeCurrentPasswordIncorrect": "Das eingegebene Passwort ist falsch.",
     "emailChangeRateLimited": "Zu viele Versuche zur E-Mail-Änderung. Bitte versuche es in einer Stunde erneut.",
+    "deleteAccount": {
+      "title": "Gefahrenbereich",
+      "description": "Lösche dein Konto und alles, was nur dir gehört. Organisationen und Pässe bleiben bestehen.",
+      "action": "Konto löschen",
+      "dialogTitle": "Konto löschen?",
+      "consequences": {
+        "memberships": "Deine Mitgliedschaften in Organisationen werden entfernt.",
+        "apiKeys": "Deine API-Schlüssel werden widerrufen.",
+        "dataStays": "Organisationen und Pässe bleiben bestehen.",
+        "irreversible": "Das kann nicht rückgängig gemacht werden."
+      },
+      "soleOwner": "Organisationen, deren einzige Organisationsadministrator*in du bist, bleiben ohne Organisationsadministrator*in zurück.",
+      "lastAdmin": "Wenn du die letzte Administrator*in der Instanz bist, kann niemand die Admin-Seiten öffnen, bis es wieder eine Administrator*in gibt.",
+      "password": "Dein Passwort",
+      "confirm": "Konto löschen",
+      "wrongPassword": "Das eingegebene Passwort ist falsch.",
+      "rateLimited": "Zu viele Versuche. Bitte versuche es in einer Stunde erneut.",
+      "failed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
+      "deleted": "Dein Konto wurde gelöscht"
+    },
     "tabs": {
       "profile": "Profil",
       "invitations": "Einladungen",
@@ -823,7 +993,6 @@
       "revokeSuccess": "API-Schlüssel widerrufen",
       "revokeError": "Der API-Schlüssel konnte nicht widerrufen werden",
       "createError": "Der API-Schlüssel konnte nicht erstellt werden",
-      "copyError": "Der Schlüssel konnte nicht in die Zwischenablage kopiert werden",
       "loadError": "Deine API-Schlüssel konnten nicht geladen werden",
       "empty": "Noch keine API-Schlüssel"
     }
@@ -860,7 +1029,15 @@
       "alreadyAMember": "Bereits registriert?",
       "ctaSignIn": "Jetzt anmelden",
       "error": "Registrierung fehlgeschlagen.",
-      "disabled": "Die Registrierung ist derzeit deaktiviert. Bitte kontaktieren Sie Ihren Administrator."
+      "disabled": "Die Registrierung ist derzeit deaktiviert. Bitte kontaktieren Sie Ihren Administrator.",
+      "oauthContinueError": "Die Weiterleitung zur aufrufenden Anwendung ist fehlgeschlagen. Bitte registrieren Sie sich oder melden Sie sich erneut an.",
+      "settingsError": "Die Einstellungen für die Registrierung konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+      "consent": {
+        "termsAndPrivacy": "Ich akzeptiere die {terms} und habe die {privacy} zur Kenntnis genommen.",
+        "termsOnly": "Ich akzeptiere die {terms}.",
+        "privacyOnly": "Ich habe die {privacy} zur Kenntnis genommen.",
+        "required": "Bitte bestätigen Sie, um sich zu registrieren."
+      }
     },
     "passwordResetRequest": {
       "title": "Passwort zurücksetzen",
@@ -905,9 +1082,10 @@
   "api": {
     "error": {
       "limit": {
-        "MODEL_CREATE_CAP": "Limit von {limit} Produktpässen ist erreicht.",
-        "MEDIA_STORAGE_CAP": "Limit von {limit}MB Speicherplatz ist erreicht.",
-        "AI_TOKEN_QUOTA": "Limit von {limit} Tokens pro Monat ist erreicht."
+        "PASSPORT_CREATE_LIMIT": "Limit von {limit} Produktpässen ist erreicht.",
+        "MEDIA_STORAGE_LIMIT": "Limit von {limit}MB Speicherplatz ist erreicht.",
+        "AI_TOKEN_QUOTA": "Limit von {limit} Tokens pro Monat ist erreicht.",
+        "ORGANIZATION_MEMBER_LIMIT": "Limit von {limit} Teammitgliedern ist erreicht. Entfernen Sie ein Mitglied oder erweitern Sie Ihr Limit, um weitere Personen einzuladen."
       }
     }
   },
@@ -932,6 +1110,9 @@
     "productpass": "Produktpass",
     "askQuestion": "Stellen Sie Ihre Frage...",
     "answerPending": "Wird verarbeitet...",
+    "chatUnavailable": "Der KI-Chat ist derzeit nicht verfügbar.",
+    "aiChatDisclaimer": "Die Antworten werden von einem KI-System erzeugt. Bitte geben Sie keine personenbezogenen Daten ein.",
+    "aiChatPrivacyHint": "Mehr dazu in der {privacy}.",
     "loadPassportMediaError": "Laden der Produktbilder fehlgeschlagen.",
     "loadPassportError": "Laden des Produktpasses fehlgeschlagen.",
     "loadSubmodelsError": "Laden der Submodels fehlgeschlagen.",
@@ -1013,6 +1194,8 @@
       "upiConflict": "Ein GS1 Digital Link Permalink für diesen Produktidentifikator existiert bereits.",
       "slugConflict": "Dieser Kurzname wird bereits von einem anderen Permalink verwendet.",
       "createFailed": "Der Permalink konnte nicht erstellt werden. Bitte erneut versuchen.",
+      "makeOfficial": "Diesen Permalink als offiziell festlegen",
+      "firstIsOfficial": "Der erste Permalink eines Produktpasses ist immer der offizielle.",
       "submit": "Erstellen"
     },
     "edit": {
@@ -1040,9 +1223,9 @@
     },
     "list": {
       "delete": "Löschen",
-      "deletePublishedTooltip": "Veröffentlichter Permalink kann nicht gelöscht werden",
       "deleteConfirmMessage": "Soll dieser Permalink wirklich gelöscht werden?",
       "deleteConfirmHeader": "Permalink löschen",
+      "deleteOfficialSuccessor": "{url} wird zum offiziellen Permalink.",
       "deleteSuccess": "Permalink gelöscht.",
       "deleteError": "Permalink konnte nicht gelöscht werden.",
       "label": "Permalink | Permalinks",
@@ -1051,6 +1234,11 @@
       "frozenInfo": "Dieser Produktpass wurde veröffentlicht. Die veröffentlichten URLs sind eingefroren und können nicht mehr geändert werden.",
       "kindPresentation": "open-dpp",
       "kindGs1Link": "GS1 Digital Link",
+      "official": "Offiziell",
+      "officialTooltip": "Dieser Permalink ist die eindeutige Produktkennung, die an das EU-Register veröffentlicht wird.",
+      "makeOfficial": "Als offiziell festlegen",
+      "makeOfficialSuccess": "Offizieller Permalink geändert.",
+      "makeOfficialError": "Der offizielle Permalink konnte nicht geändert werden.",
       "createPermalink": "Permalink erstellen",
       "empty": "Keine Permalinks gefunden.",
       "actions": "Aktionen"
@@ -1066,12 +1254,10 @@
       "serial": "Seriennummer",
       "createPermalink": "Permalink erstellen",
       "delete": "Löschen",
-      "deleteLockedTooltip": "Produktidentifikatoren sind gesperrt, sobald der Pass veröffentlicht ist.",
       "deleteConfirmHeader": "Entfernen",
       "deleteConfirmMessage": "Möchten Sie diesen Produktidentifikator löschen?",
       "deleteSuccess": "Produktidentifikator gelöscht.",
       "deleteError": "Produktidentifikator konnte nicht gelöscht werden.",
-      "systemReadOnly": "System (schreibgeschützt)",
       "empty": "Keine eindeutigen Produktidentifikatoren gefunden."
     },
     "create": {
@@ -1153,12 +1339,27 @@
     "aiRequired": "AI auswählen.",
     "valueRequired": "Wert ist erforderlich."
   },
-  "permalinkQrCode": {
+  "dataCarrier": {
+    "image": {
+      "alt": "Datenträger für {url}"
+    },
     "digitalLink": {
       "label": "GS1 Digital Link"
     },
     "elementString": {
       "label": "GS1 Elementstring"
-    }
+    },
+    "download": {
+      "svg": "SVG herunterladen",
+      "png": "PNG herunterladen"
+    },
+    "loadError": "Der Datenträger konnte nicht geladen werden.",
+    "downloadError": "Der Datenträger konnte nicht heruntergeladen werden."
+  },
+  "legal": {
+    "navigationLabel": "Rechtliches",
+    "privacyPolicy": "Datenschutzerklärung",
+    "termsOfService": "Nutzungsbedingungen",
+    "imprint": "Impressum"
   }
 }

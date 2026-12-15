@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { IDigitalProductDocument } from "../../digital-product-document/domain/digital-product-document";
 import { Environment } from "../../aas/domain/environment";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import { IPersistable } from "../../aas/domain/persistable";
 import {
   archiveDpp,
@@ -11,6 +12,12 @@ import {
   restoreDpp,
 } from "../../digital-product-document/domain/digital-product-document-status";
 import { DigitalProductDocumentSchema } from "../../digital-product-document/domain/digital-product-document.schema";
+import {
+  assertModeAllowsDataEdit,
+  assertModeAllowsStructureEdit,
+  EditingMode,
+  EditingModeType,
+} from "../../digital-product-document/domain/editing-mode";
 import { DateTime } from "../../lib/date-time";
 import { HasCreatedAt } from "../../lib/has-created-at";
 import {
@@ -20,8 +27,6 @@ import {
 } from "../../activity-history/domain/change-tracker";
 import { DigitalProductDocumentStatusChanged } from "../../activity-history/domain/change-events/digital-product-document-status-changed";
 import { DigitalProductDocumentTypes, DigitalProductDocumentTypesType } from "@open-dpp/dto";
-
-const TemplateSchema = DigitalProductDocumentSchema;
 
 export class Template
   implements
@@ -40,6 +45,7 @@ export class Template
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
     private lastStatusChange: DigitalProductDocumentStatusChange,
+    public readonly euSemantic: EuSemantic | null,
   ) {}
 
   static create(data: {
@@ -49,6 +55,7 @@ export class Template
     createdAt?: Date;
     updatedAt?: Date;
     lastStatusChange?: DigitalProductDocumentStatusChange;
+    euSemantic?: EuSemantic | null;
   }) {
     const now = DateTime.now();
     return new Template(
@@ -58,11 +65,12 @@ export class Template
       data.createdAt ?? now,
       data.updatedAt ?? now,
       data.lastStatusChange ?? DigitalProductDocumentStatusChange.create({}),
+      data.euSemantic ?? null,
     );
   }
 
   static fromPlain(data: unknown) {
-    const parsed = TemplateSchema.parse(data);
+    const parsed = DigitalProductDocumentSchema.parse(data);
     return new Template(
       parsed.id,
       parsed.organizationId,
@@ -70,6 +78,7 @@ export class Template
       new Date(parsed.createdAt),
       new Date(parsed.updatedAt),
       DigitalProductDocumentStatusChange.fromPlain(parsed.lastStatusChange),
+      EuSemantic.createIfPresent(parsed.euSemantic),
     );
   }
 
@@ -87,10 +96,24 @@ export class Template
       createdAt: this.createdAt.toISOString(),
       updatedAt: this.updatedAt.toISOString(),
       lastStatusChange: this.lastStatusChange.toPlain(),
+      ...(this.euSemantic && { euSemantic: this.euSemantic.toPlain() }),
     };
   }
   getLastStatusChange() {
     return this.lastStatusChange;
+  }
+
+  /** Derived, never stored: a template is editable only while it is a draft. */
+  getEditingMode(): EditingModeType {
+    return this.isDraft() ? EditingMode.Full : EditingMode.ReadOnly;
+  }
+
+  assertStructureEditable(): void {
+    assertModeAllowsStructureEdit(this.getEditingMode(), `Template ${this.id}`);
+  }
+
+  assertDataEditable(): void {
+    assertModeAllowsDataEdit(this.getEditingMode(), `Template ${this.id}`);
   }
 
   getEnvironment(): Environment {
@@ -103,22 +126,6 @@ export class Template
 
   getOrganizationId(): string {
     return this.organizationId;
-  }
-
-  private withLastStatusChange(newChange: DigitalProductDocumentStatusChange): Template {
-    this.tracker.track(
-      DigitalProductDocumentStatusChanged.create({
-        digitalProductDocumentStatusChange: newChange,
-      }),
-    );
-    return new Template(
-      this.id,
-      this.organizationId,
-      this.environment,
-      this.createdAt,
-      DateTime.now(),
-      newChange,
-    );
   }
 
   publish() {

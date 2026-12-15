@@ -1,5 +1,5 @@
+import type { MediaInfoPaginationDto, PagingParamsDto, PublicMediaInfoDto } from "@open-dpp/dto";
 import type { AxiosInstance } from "axios";
-import type { MediaInfoDto } from "./media.dtos";
 
 export class MediaNamespace {
   private readonly mediaEndpoint = `/media`;
@@ -12,18 +12,21 @@ export class MediaNamespace {
   }
 
   async getMediaInfo(id: string) {
-    return this.axiosInstance.get<MediaInfoDto>(`${this.mediaEndpoint}/${id}/info`);
+    return this.axiosInstance.get<PublicMediaInfoDto>(`${this.mediaEndpoint}/${id}/info`);
   }
 
-  async getMediaInfoByOrganization() {
-    return this.axiosInstance.get<MediaInfoDto[]>(`${this.mediaEndpoint}/by-organization`);
+  /** One page of the organization's media, newest first. */
+  async getMediaInfoByOrganization(params?: PagingParamsDto) {
+    return this.axiosInstance.get<MediaInfoPaginationDto>(`${this.mediaEndpoint}/by-organization`, {
+      params,
+    });
   }
 
   // --- Public file media gated through the permalink, by mediaId ---
 
   /** Public, permalink-gated media info (access dies with the permalink). */
   async getPermalinkMediaInfo(permalinkIdOrSlug: string, mediaId: string) {
-    return this.axiosInstance.get<MediaInfoDto>(
+    return this.axiosInstance.get<PublicMediaInfoDto>(
       `${this.mediaEndpoint}/permalink/${encodeURIComponent(permalinkIdOrSlug)}/by-id/${encodeURIComponent(mediaId)}/info`,
     );
   }

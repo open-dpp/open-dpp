@@ -4,12 +4,14 @@ import type { MenuItem } from "primevue/menuitem";
 import { Button, Column, DataTable, InputGroup, InputGroupAddon, InputText, Menu } from "primevue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useCopyToClipboard } from "../../composables/copy-to-clipboard.ts";
 
 const props = defineProps<{
   users: (UserWithRole & {
     firstName?: string;
     lastName?: string;
     name?: string;
+    lastLoginAt?: Date | string | null;
   })[];
   currentUserRole: string;
   currentUserId?: string;
@@ -23,7 +25,8 @@ const emits = defineEmits<{
   (e: "resendVerificationEmail", userId: string, email: string): void;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const { copyToClipboard } = useCopyToClipboard();
 
 const roleLabels: Record<string, string> = {
   admin: "organizations.admin.changeRoleDialog.roleAdmin",
@@ -46,11 +49,12 @@ const rows = computed(() => {
     role: i.role ?? "user",
     name: i.name ?? (`${i.firstName ?? ""} ${i.lastName ?? ""}`.trim() || "N/A"),
     emailVerified: Boolean(i.emailVerified),
+    lastLoginAt: i.lastLoginAt ? new Date(i.lastLoginAt).toLocaleString(locale.value) : "–",
   }));
 });
 
 function copyId() {
-  navigator.clipboard.writeText(activeRowId.value);
+  void copyToClipboard(activeRowId.value);
 }
 
 function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
@@ -115,6 +119,7 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
       </template>
     </Column>
     <Column field="name" :header="t('common.name')" />
+    <Column field="lastLoginAt" :header="t('organizations.admin.lastLogin')" />
     <Column style="width: 3rem">
       <template #body="{ data }">
         <div class="flex w-full justify-end">

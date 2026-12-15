@@ -55,13 +55,23 @@ export class InstanceSettingsController {
     @UserRoleDecorator() userRole: UserRoleType,
   ): Promise<PublicInstanceSettingsDto> {
     const settings = await this.instanceSettingsService.getSettings();
-    const settingsVisibleToRegisteredUsers =
-      userRole !== UserRole.ANONYMOUS
-        ? { organizationCreationEnabled: settings.organizationCreationEnabled.value }
-        : {};
+    let settingsVisibleToRegisteredUsers = {};
+    if (userRole !== UserRole.ANONYMOUS) {
+      settingsVisibleToRegisteredUsers = {
+        organizationCreationEnabled: settings.organizationCreationEnabled.value,
+        organizationCreationRequiresVerifiedEmail:
+          settings.organizationCreationRequiresVerifiedEmail.value,
+        usageManagementUrl: this.envService.get("OPEN_DPP_USAGE_MANAGEMENT_URL"),
+      };
+    }
     return PublicInstanceSettingsDtoSchema.parse({
       signupEnabled: settings.signupEnabled.value,
       ...settingsVisibleToRegisteredUsers,
+      legalLinks: {
+        privacyPolicyUrl: this.envService.get("OPEN_DPP_LEGAL_PRIVACY_POLICY_URL"),
+        termsOfServiceUrl: this.envService.get("OPEN_DPP_LEGAL_TERMS_OF_SERVICE_URL"),
+        imprintUrl: this.envService.get("OPEN_DPP_LEGAL_IMPRINT_URL"),
+      },
     });
   }
 }

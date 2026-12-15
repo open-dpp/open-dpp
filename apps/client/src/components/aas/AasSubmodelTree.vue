@@ -26,7 +26,8 @@ const moveToDialogSelected = defineModel<IdShortPathPointer | null>("moveToDialo
 const props = defineProps<{
   submodels: TreeNode[];
   loading: boolean;
-  isArchived: boolean;
+  isReadOnly: boolean;
+  isEditingRestrictedToData: boolean;
   selectTreeNode: (key: string) => void;
   createSubmodel: () => Promise<void>;
   deleteSubmodel: (submodelId: string) => Promise<void>;
@@ -92,14 +93,26 @@ async function deleteClicked(node: TreeNode) {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-xl font-bold">{{ t("aasEditor.submodel", 2) }}</h3>
             <Button
-              v-if="!props.isArchived"
+              v-if="!props.isReadOnly && !props.isEditingRestrictedToData"
               :label="t('aasEditor.addSubmodel')"
               @click="props.createSubmodel"
             />
           </div>
         </template>
-        <Column field="label" header="Name" expander style="width: 34%" />
-        <Column field="type" :header="t('aasEditor.type')" style="width: 33%" />
+        <Column field="label" header="Name" expander class="w-3/10" />
+        <Column field="type" :header="t('aasEditor.type')" class="w-1/5" />
+        <Column :header="t('aasEditor.value')" class="w-3/10" body-class="max-w-0">
+          <template #body="{ node }">
+            <span
+              v-if="node.data.value != null"
+              :data-cy="`value-${node.key}`"
+              :title="node.data.value"
+              class="block truncate"
+            >
+              {{ node.data.value }}
+            </span>
+          </template>
+        </Column>
         <Column>
           <template #body="{ node }">
             <div class="flex w-full justify-end">
@@ -131,12 +144,12 @@ async function deleteClicked(node: TreeNode) {
                   @click="addClicked($event, node)"
                 />
                 <Button
-                  v-if="node.data.actions.edit.visible"
+                  v-if="node.data.actions.move.visible"
                   v-tooltip.top="t('common.move')"
                   :aria-label="t('common.move')"
                   icon="pi pi-sort-alt"
                   severity="secondary"
-                  :disabled="!node.data.actions.edit.enabled"
+                  :disabled="!node.data.actions.move.enabled"
                   @click="moveClicked($event, node)"
                 />
                 <Button

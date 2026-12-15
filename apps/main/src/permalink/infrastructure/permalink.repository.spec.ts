@@ -1,6 +1,6 @@
 import type { TestingModule } from "@nestjs/testing";
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getConnectionToken, getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { DigitalProductDocumentTypes, PermalinkKind } from "@open-dpp/dto";
@@ -16,6 +16,7 @@ import {
   PresentationConfigurationDoc,
   PresentationConfigurationSchema,
 } from "../../presentation-configurations/infrastructure/presentation-configuration.schema";
+import { PassportPermalinks } from "../domain/passport-permalinks";
 import { Permalink } from "../domain/permalink";
 import { PermalinkRepository } from "./permalink.repository";
 import { PermalinkDoc, PermalinkSchema } from "./permalink.schema";
@@ -96,6 +97,141 @@ describe("PermalinkRepository", () => {
     const found = await repository.findOneOrFail(permalink.id);
 
     expect(found.publishedUrl).toBe("https://passports.example.com/p/acme-widget");
+  });
+
+  describe("save of a frozen permalink", () => {
+    it("keeps the first frozen URL and returns it to a later freeze of a stale copy", async () => {
+      const permalink = Permalink.create({ passportId: randomUUID() });
+      await repository.save(permalink);
+
+      const first = await repository.save(
+        permalink.withPublishedUrl("https://first.example.com/p/widget"),
+      );
+      const second = await repository.save(
+        permalink.withPublishedUrl("https://second.example.com/p/widget"),
+      );
+
+      expect(first.publishedUrl).toBe("https://first.example.com/p/widget");
+      expect(second.publishedUrl).toBe("https://first.example.com/p/widget");
+      expect((await repository.findOneOrFail(permalink.id)).publishedUrl).toBe(
+        "https://first.example.com/p/widget",
+      );
+    });
+
+    it("hands every concurrent freeze the one persisted URL", async () => {
+      const permalink = Permalink.create({ passportId: randomUUID() });
+      await repository.save(permalink);
+      const urls = Array.from({ length: 5 }, (_, i) => `https://brand-${i}.example.com/p/widget`);
+
+      const results = await Promise.all(
+        urls.map((url) => repository.save(permalink.withPublishedUrl(url))),
+      );
+
+      const persisted = await repository.findOneOrFail(permalink.id);
+      expect(urls).toContain(persisted.publishedUrl);
+      expect(results.map((result) => result.publishedUrl)).toEqual(
+        urls.map(() => persisted.publishedUrl),
+      );
+    });
+
+    it("inserts a frozen permalink that was never saved", async () => {
+      const frozen = Permalink.create({ passportId: randomUUID() }).withPublishedUrl(
+        "https://first.example.com/p/new",
+      );
+
+      const saved = await repository.save(frozen);
+
+      expect(saved.publishedUrl).toBe("https://first.example.com/p/new");
+      expect((await repository.findOneOrFail(frozen.id)).publishedUrl).toBe(
+        "https://first.example.com/p/new",
+      );
+    });
+
+    it("writes a permalink that is frozen to the URL already stored", async () => {
+      const frozen = await repository.save(
+        Permalink.create({ passportId: randomUUID() }).withPublishedUrl(
+          "https://first.example.com/p/widget",
+        ),
+      );
+      const organizationId = randomUUID();
+
+      const saved = await repository.save(
+        Permalink.fromPlain({ ...frozen.toPlain(), organizationId }),
+      );
+
+      expect(saved.organizationId).toBe(organizationId);
+      expect((await repository.findOneOrFail(frozen.id)).organizationId).toBe(organizationId);
+    });
+  });
+
+  describe("official flag", () => {
+    const url = "https://passports.example.com/p/widget";
+
+    function permalinkCollection() {
+      return module.get<Model<PermalinkDoc>>(getModelToken(PermalinkDoc.name)).collection;
+    }
+
+    async function saveOfficial(passportId: string) {
+      return await repository.save(Permalink.create({ passportId }).withOfficial());
+    }
+
+    it("persists the flag of a new permalink", async () => {
+      const saved = await saveOfficial(randomUUID());
+
+      expect(saved.isOfficial).toBe(true);
+      expect((await repository.findOneOrFail(saved.id)).isOfficial).toBe(true);
+    });
+
+    it("persists the flag of a new permalink that is saved frozen", async () => {
+      const permalink = Permalink.create({ passportId: randomUUID() })
+        .withOfficial()
+        .withPublishedUrl(url);
+
+      await repository.save(permalink);
+
+      expect((await repository.findOneOrFail(permalink.id)).isOfficial).toBe(true);
+    });
+
+    it("reads a document without the field as not official", async () => {
+      const permalink = await repository.save(Permalink.create({ passportId: randomUUID() }));
+      await permalinkCollection().updateOne(
+        { _id: permalink.id as any },
+        { $unset: { isOfficial: "" } },
+      );
+
+      expect((await repository.findOneOrFail(permalink.id)).isOfficial).toBe(false);
+    });
+
+    it("rejects a second official permalink for the same passport", async () => {
+      const passportId = randomUUID();
+      await saveOfficial(passportId);
+
+      await expect(saveOfficial(passportId)).rejects.toThrow(/duplicate key/i);
+    });
+
+    it("allows one official permalink per passport", async () => {
+      await saveOfficial(randomUUID());
+
+      await expect(saveOfficial(randomUUID())).resolves.toBeDefined();
+    });
+
+    it("moves the flag by saving the domain changes in order", async () => {
+      const passportId = randomUUID();
+      const first = await saveOfficial(passportId);
+      const second = await repository.save(Permalink.create({ passportId }));
+      const changes = PassportPermalinks.create(passportId, true, [first, second]).makeOfficial(
+        second.id,
+      );
+
+      await connection.transaction(async (session) => {
+        for (const permalink of changes) {
+          await repository.save(permalink, { session });
+        }
+      });
+
+      expect((await repository.findOneOrFail(first.id)).isOfficial).toBe(false);
+      expect((await repository.findOneOrFail(second.id)).isOfficial).toBe(true);
+    });
   });
 
   it("finds a permalink by slug", async () => {

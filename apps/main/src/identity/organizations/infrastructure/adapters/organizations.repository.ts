@@ -17,29 +17,20 @@ export class OrganizationsRepository {
     @Inject(AUTH) private readonly auth: Auth,
   ) {}
 
-  async findManyByMember(headers: BetterAuthHeaders): Promise<Organization[]> {
-    const result = await (this.auth.api as any).listOrganizations({
-      headers,
-    });
-
-    if (!result || !Array.isArray(result)) {
-      return [];
-    }
-
-    return result.map((org: any) => OrganizationMapper.toDomainFromBetterAuth(org));
-  }
-
-  async create(
-    organization: Organization,
-    headers: BetterAuthHeaders,
-  ): Promise<Organization | null> {
+  /**
+   * Creates the organization with `ownerId` as its Owner. The caller passes the user that
+   * AuthGuard already authenticated (never a user id from the request body). Better Auth
+   * gets no request headers, so it does not authenticate the request a second time: that
+   * would only accept its own session credentials, not api keys or OAuth access tokens.
+   */
+  async create(organization: Organization, ownerId: string): Promise<Organization | null> {
     const result = await (this.auth.api as any).createOrganization({
-      headers,
       body: {
         name: organization.name,
         slug: organization.slug,
         logo: organization.logo ?? undefined,
         metadata: organization.metadata || {},
+        userId: ownerId,
       },
     });
     if (!result) {
@@ -57,7 +48,6 @@ export class OrganizationsRepository {
       body: {
         data: {
           name: organization.name,
-          slug: organization.slug,
           logo: organization.logo ?? "",
           metadata: organization.metadata,
         },
@@ -73,22 +63,20 @@ export class OrganizationsRepository {
     return OrganizationMapper.toDomain(document);
   }
 
-  async findOneBySlug(slug: string): Promise<Organization | null> {
-    // Ensure slug is a safe primitive value before using it in a query
-    if (typeof slug !== "string" || slug.trim().length === 0) {
-      return null;
-    }
-
-    const document = await this.organizationModel.findOne({ slug: { $eq: slug } });
-    if (!document) return null;
-    return OrganizationMapper.toDomain(document);
-  }
-
   async findManyByIds(ids: string[]): Promise<Organization[]> {
     const documents = await this.organizationModel.find({
       _id: { $in: ids.map((id) => new ObjectId(id)) },
     });
     return documents.map(OrganizationMapper.toDomain);
+  }
+
+  /**
+   * Ids of every organization, unbounded and without hydrating the documents —
+   * for maintenance passes that have to touch each organization exactly once.
+   */
+  async findAllIds(): Promise<string[]> {
+    const documents = await this.organizationModel.find({}, { _id: 1 }).lean();
+    return documents.map((document) => document._id.toString());
   }
 
   async getAllOrganizations() {

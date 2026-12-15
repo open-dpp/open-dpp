@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it, jest } from "@jest/globals";
+import { describe, expect, it, vi } from "vitest";
 import { ForbiddenException } from "@nestjs/common";
 import {
   ApiVersionsDto,
   type ApiVersionsDtoType,
   BulkImportRunStatusDto,
   type BulkImportRunStatusDtoType,
+  type PolicyKey,
+  PolicyKeyList,
   type ValueRequestDto,
 } from "@open-dpp/dto";
 import { SubjectAttributes } from "../../../aas/domain/security/subject-attributes";
@@ -46,13 +48,13 @@ describe("BulkImportRunService", () => {
 
   function buildFakes() {
     const configRepository = {
-      findOneOrFail: jest.fn<(id: string) => Promise<BulkImportConfig>>(),
+      findOneOrFail: vi.fn<(id: string) => Promise<BulkImportConfig>>(),
     };
     const runRepository = {
-      save: jest.fn<(run: BulkImportRun) => Promise<BulkImportRun>>(),
-      findOneOrFail: jest.fn<(id: string) => Promise<BulkImportRun>>(),
-      findAllRunning: jest.fn<() => Promise<BulkImportRun[]>>(),
-      findAllByBulkImportConfigId: jest.fn<
+      save: vi.fn<(run: BulkImportRun) => Promise<BulkImportRun>>(),
+      findOneOrFail: vi.fn<(id: string) => Promise<BulkImportRun>>(),
+      findAllRunning: vi.fn<() => Promise<BulkImportRun[]>>(),
+      findAllByBulkImportConfigId: vi.fn<
         (
           bulkImportConfigId: string,
           options?: {
@@ -64,29 +66,27 @@ describe("BulkImportRunService", () => {
     };
     const runItemRepository = {
       createMany:
-        jest.fn<(items: BulkImportRunItem[], options?: DbSessionOptions) => Promise<void>>(),
+        vi.fn<(items: BulkImportRunItem[], options?: DbSessionOptions) => Promise<void>>(),
       findAllByRunId:
-        jest.fn<
-          (id: string, pagination?: Pagination) => Promise<PagingResult<BulkImportRunItem>>
-        >(),
-      save: jest.fn<(item: BulkImportRunItem, options?: DbSessionOptions) => Promise<void>>(),
+        vi.fn<(id: string, pagination?: Pagination) => Promise<PagingResult<BulkImportRunItem>>>(),
+      save: vi.fn<(item: BulkImportRunItem, options?: DbSessionOptions) => Promise<void>>(),
     };
     const productLinkRepository = {
       findOne:
-        jest.fn<
+        vi.fn<
           (
             organizationId: string,
             templateId: string,
             externalId: string,
           ) => Promise<BulkImportProductLink | undefined>
         >(),
-      save: jest.fn<
+      save: vi.fn<
         (link: BulkImportProductLink, options?: DbSessionOptions) => Promise<BulkImportProductLink>
       >(),
     };
     const passportService = {
       createPassportFromTemplate:
-        jest.fn<
+        vi.fn<
           (
             organizationId: string,
             templateId: string,
@@ -96,7 +96,7 @@ describe("BulkImportRunService", () => {
         >(),
       digitalProductDocumentService: {
         modifyValueOfMultipleSubmodels:
-          jest.fn<
+          vi.fn<
             (
               correlationId: string,
               organizationId: string,
@@ -108,9 +108,21 @@ describe("BulkImportRunService", () => {
           >(),
       },
     };
+    // Unlimited by default; tests that care about the cap re-mock enforce().
+    const policyService = {
+      enforce:
+        vi.fn<
+          (
+            organizationId: string,
+            keys: PolicyKey[],
+          ) => Promise<{ key: string; used: number; limit: number } | null>
+        >(),
+    };
+    policyService.enforce.mockResolvedValue(null);
+
     // No real Mongo session in these unit tests; just run the work directly.
     const transactionService = {
-      withTransaction: jest.fn<<T>(work: (options: DbSessionOptions) => Promise<T>) => Promise<T>>(
+      withTransaction: vi.fn<<T>(work: (options: DbSessionOptions) => Promise<T>) => Promise<T>>(
         async (work) => await work({}),
       ),
     };
@@ -122,6 +134,7 @@ describe("BulkImportRunService", () => {
       productLinkRepository as any,
       passportService as any,
       transactionService as any,
+      policyService as any,
     );
 
     return {
@@ -132,6 +145,7 @@ describe("BulkImportRunService", () => {
       productLinkRepository,
       passportService,
       transactionService,
+      policyService,
     };
   }
 
@@ -235,7 +249,7 @@ describe("BulkImportRunService", () => {
     passportService.createPassportFromTemplate.mockResolvedValue({
       id: "passport-1",
     } as Passport);
-    const extractIdValueSpy = jest.spyOn(config, "extractIdValue");
+    const extractIdValueSpy = vi.spyOn(config, "extractIdValue");
 
     await (service as any).processRun(run.id);
 
@@ -320,6 +334,109 @@ describe("BulkImportRunService", () => {
     expect(productLinkRepository.save).not.toHaveBeenCalled();
     expect(item.status).toEqual("updated");
     expect(item.passportId).toEqual("existing-passport");
+    expect(run.status).toEqual(BulkImportRunStatusDto.Completed);
+  });
+
+  it("marks a row failed instead of creating a passport once the passport limit is reached", async () => {
+    const {
+      service,
+      configRepository,
+      runRepository,
+      runItemRepository,
+      productLinkRepository,
+      passportService,
+      policyService,
+    } = buildFakes();
+    const config = buildConfig();
+    const run = BulkImportRun.create({
+      bulkImportConfigId: config.id,
+      organizationId: config.organizationId,
+      subject: SubjectAttributes.create({ userRole: UserRole.USER }),
+      userId: randomUUID(),
+      totalCount: 1,
+    });
+    const item = BulkImportRunItem.create({
+      runId: run.id,
+      rowIndex: 0,
+      inputData: { sku: "4711", weightKg: 12 },
+      externalId: "4711",
+    });
+
+    configRepository.findOneOrFail.mockResolvedValue(config);
+    runRepository.findOneOrFail.mockResolvedValue(run);
+    runItemRepository.findAllByRunId.mockResolvedValue(
+      PagingResult.create({ pagination: Pagination.create({}), items: [item] }),
+    );
+    productLinkRepository.findOne.mockResolvedValue(undefined);
+    policyService.enforce.mockResolvedValue({
+      key: "PASSPORT_CREATE_LIMIT",
+      used: 10,
+      limit: 10,
+    });
+
+    await (service as any).processRun(run.id);
+
+    expect(policyService.enforce).toHaveBeenCalledWith(run.organizationId, [
+      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+    ]);
+    expect(passportService.createPassportFromTemplate).not.toHaveBeenCalled();
+    expect(productLinkRepository.save).not.toHaveBeenCalled();
+    expect(item.status).toEqual("failed");
+    expect(item.error).toContain("Passport limit exceeded: 10/10");
+    expect(run.failedCount).toEqual(1);
+    expect(run.status).toEqual(BulkImportRunStatusDto.CompletedWithErrors);
+  });
+
+  it("still updates rows linked to an existing passport when the passport limit is reached", async () => {
+    const {
+      service,
+      configRepository,
+      runRepository,
+      runItemRepository,
+      productLinkRepository,
+      passportService,
+      policyService,
+    } = buildFakes();
+    const config = buildConfig();
+    const run = BulkImportRun.create({
+      bulkImportConfigId: config.id,
+      organizationId: config.organizationId,
+      subject: SubjectAttributes.create({ userRole: UserRole.USER }),
+      userId: randomUUID(),
+      totalCount: 1,
+    });
+    const item = BulkImportRunItem.create({
+      runId: run.id,
+      rowIndex: 0,
+      inputData: { sku: "4711", weightKg: 12 },
+      externalId: "4711",
+    });
+
+    configRepository.findOneOrFail.mockResolvedValue(config);
+    runRepository.findOneOrFail.mockResolvedValue(run);
+    runItemRepository.findAllByRunId.mockResolvedValue(
+      PagingResult.create({ pagination: Pagination.create({}), items: [item] }),
+    );
+    productLinkRepository.findOne.mockResolvedValue(
+      BulkImportProductLink.create({
+        organizationId: run.organizationId,
+        templateId: config.templateId,
+        externalId: "4711",
+        passportId: "existing-passport",
+      }),
+    );
+    policyService.enforce.mockResolvedValue({
+      key: "PASSPORT_CREATE_LIMIT",
+      used: 10,
+      limit: 10,
+    });
+
+    await (service as any).processRun(run.id);
+
+    // No new passport is needed, so the cap must not block the update.
+    expect(policyService.enforce).not.toHaveBeenCalled();
+    expect(passportService.createPassportFromTemplate).not.toHaveBeenCalled();
+    expect(item.status).toEqual("updated");
     expect(run.status).toEqual(BulkImportRunStatusDto.Completed);
   });
 
@@ -583,7 +700,7 @@ describe("BulkImportRunService", () => {
     });
     run.startOrResume([]);
     runRepository.findAllRunning.mockResolvedValue([run]);
-    const processRunSpy = jest
+    const processRunSpy = vi
       .spyOn(service as any, "processRun")
       .mockResolvedValue(undefined as never);
 

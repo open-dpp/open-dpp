@@ -1,4 +1,4 @@
-import { expect, jest } from "@jest/globals";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AasSubmodelElements, DataTypeDef, PermissionKind, Permissions } from "@open-dpp/dto";
 import { ForbiddenError, NotFoundError, ValueError } from "@open-dpp/exception";
 import { propertyInputPlainFactory } from "@open-dpp/testing";
@@ -215,8 +215,8 @@ describe("tableExtension", () => {
     });
     table.addColumn(group, { ability });
     table.addRow({ ability });
-    const onMoveMock = jest.fn();
-    const onDeleteMock = jest.fn();
+    const onMoveMock = vi.fn();
+    const onDeleteMock = vi.fn();
 
     table.deleteColumnFromGroup("group1", "subCol1", {
       ability,
@@ -264,8 +264,8 @@ describe("tableExtension", () => {
     const foundGroup = table.columns.find((c) => c.idShort === "group1");
 
     const expected = foundGroup!.copy().value;
-    const onDeleteMock = jest.fn();
-    const onMoveMock = jest.fn();
+    const onDeleteMock = vi.fn();
+    const onMoveMock = vi.fn();
     table.deleteColumnFromGroup("group1", "onlySubCol", {
       ability,
       onDelete: onDeleteMock,
@@ -344,7 +344,7 @@ describe("tableExtension", () => {
     table.addColumn(col1, { ability });
     table.addColumn(group, { ability });
     table.addRow({ ability });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
 
     table.moveColumnToGroup("col1", "group1", { ability, onMove: onMoveMock });
 
@@ -490,7 +490,7 @@ describe("tableExtension", () => {
     expect(table.columns.map((c) => c.idShort)).toEqual(["col2", "col1"]);
 
     const newGroup = SubmodelElementCollection.create({ idShort: "group1", value: [] });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
     table.createGroupFromColumn("col1", newGroup, { ability, onMove: onMoveMock });
 
     for (const row of table.rows) {
@@ -522,7 +522,7 @@ describe("tableExtension", () => {
     row1Col1.value = "row1-value";
 
     const newGroup = SubmodelElementCollection.create({ idShort: "group1" });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
     table.createGroupFromColumn("col1", newGroup, { ability, onMove: onMoveMock });
 
     const topLevelIds = table.columns.map((c) => c.idShort);
@@ -555,7 +555,7 @@ describe("tableExtension", () => {
     });
 
     const newGroup = SubmodelElementCollection.create({ idShort: "group1" });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
     expect(() =>
       table.createGroupFromColumn("doesNotExist", newGroup, { ability, onMove: onMoveMock }),
     ).toThrow(NotFoundError);
@@ -569,7 +569,7 @@ describe("tableExtension", () => {
     table.addColumn(Property.fromPlain(propertyInputPlainFactory.build({ idShort: "col2" })), {
       ability,
     });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
 
     const collidingGroup = SubmodelElementCollection.create({ idShort: "col2" });
     expect(() =>
@@ -582,7 +582,7 @@ describe("tableExtension", () => {
     table.addColumn(Property.fromPlain(propertyInputPlainFactory.build({ idShort: "col1" })), {
       ability,
     });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
 
     const notAGroup = Property.fromPlain(propertyInputPlainFactory.build({ idShort: "group1" }));
     expect(() =>
@@ -603,7 +603,7 @@ describe("tableExtension", () => {
     const group = SubmodelElementCollection.create({ idShort: "group1", value: [initialSubCol] });
     table.addColumn(tableColumn, { ability });
     table.addColumn(group, { ability });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
 
     expect(() =>
       table.moveColumnToGroup("tableCol1", "group1", { ability, onMove: onMoveMock }),
@@ -634,7 +634,7 @@ describe("tableExtension", () => {
       typeValueListElement: AasSubmodelElements.Property,
     });
     table.addColumn(tableColumn, { ability });
-    const onMoveMock = jest.fn();
+    const onMoveMock = vi.fn();
 
     const newGroup = SubmodelElementCollection.create({ idShort: "group1" });
     expect(() =>
@@ -694,7 +694,7 @@ describe("tableExtension", () => {
     expect(
       table.rows.some((r) => r.getSubmodelElements().some((c) => c.idShort === col1.idShort)),
     ).toBeTruthy();
-    const onDelete = jest.fn();
+    const onDelete = vi.fn();
     table.deleteColumn(col1.idShort, { ability, onDelete });
     col1.setParentPointer(table.rows[0].getPointer());
     col2.setParentPointer(table.rows[0].getPointer());
@@ -804,7 +804,7 @@ describe("tableExtension", () => {
     const rowToDelete = table.addRow({ ability });
     table.addRow({ ability });
     expect(table.rows.some((r) => r.idShort === rowToDelete.idShort)).toBeTruthy();
-    const onDelete = jest.fn();
+    const onDelete = vi.fn();
     table.deleteRow(rowToDelete.idShort, { ability, onDelete });
     expect(onDelete).toHaveBeenCalledWith(rowToDelete);
     expect(table.rows.some((r) => r.idShort === rowToDelete.idShort)).toBeFalsy();
@@ -817,9 +817,61 @@ describe("tableExtension", () => {
     const expectedCol2 = col2.copy({ transformer }).value;
     expectedCol2.setParentPointer(table.rows[0].getPointer());
     expect(table.columns).toEqual([expectedCol1, expectedCol2]);
-    // If the last row is deleted, columns are empty. This a limitation of the AAS specification.
-    table.deleteRow(table.rows[0].idShort, { ability, onDelete });
-    expect(table.columns).toEqual([]);
+  });
+
+  it("should not add a row to a table without columns", () => {
+    const submodelElementList = SubmodelElementList.create({
+      typeValueListElement: AasSubmodelElements.SubmodelElementCollection,
+      idShort: "idShort",
+    });
+    const security = Security.create({});
+    security.addPolicy(member, IdShortPath.create({ path: submodelElementList.idShort }), [
+      Permission.create({ permission: Permissions.Read, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Create, kindOfPermission: PermissionKind.Allow }),
+    ]);
+    const ability = security.defineAbilityForSubject(member);
+    const table = new TableExtension(submodelElementList);
+
+    expect(() => table.addRow({ ability })).toThrow(
+      new ValueError("Cannot add a row to a table without columns. Add a column first."),
+    );
+    expect(table.rows).toHaveLength(0);
+  });
+
+  it("should not delete the last row because it holds the column definitions", () => {
+    const submodelElementList = SubmodelElementList.create({
+      typeValueListElement: AasSubmodelElements.SubmodelElementCollection,
+      idShort: "idShort",
+    });
+    const security = Security.create({});
+    security.addPolicy(member, IdShortPath.create({ path: submodelElementList.idShort }), [
+      Permission.create({ permission: Permissions.Read, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Create, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Delete, kindOfPermission: PermissionKind.Allow }),
+    ]);
+    const ability = security.defineAbilityForSubject(member);
+    const table = new TableExtension(submodelElementList);
+    table.addColumn(Property.fromPlain(propertyInputPlainFactory.build({ idShort: "col1" })), {
+      ability,
+    });
+    // adding the first column created the header row, which is the only row
+    const onlyRow = table.rows[0];
+    expect(table.rows).toHaveLength(1);
+    const onDelete = vi.fn();
+
+    expect(() => table.deleteRow(onlyRow.idShort, { ability, onDelete })).toThrow(
+      new ValueError(
+        "The last row of a table cannot be deleted because it holds the column definitions.",
+      ),
+    );
+
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(table.rows).toHaveLength(1);
+    expect(table.columns.map((c) => c.idShort)).toEqual(["col1"]);
+    // an unknown row still reports that it does not exist instead of the last-row error
+    expect(() => table.deleteRow("unknown", { ability, onDelete })).toThrow(
+      "Cannot delete submodel element with idShort unknown, since it does not exist.",
+    );
   });
 });
 

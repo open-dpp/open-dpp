@@ -13,6 +13,7 @@ import apiClient from "./lib/api-client.ts";
 import { router } from "./router";
 import { useIndexStore } from "./stores";
 import { useLanguageStore } from "./stores/language.ts";
+import { setNotificationTranslator } from "./stores/notification.ts";
 import { useOrganizationsStore } from "./stores/organizations";
 import { useUserStore } from "./stores/user.ts";
 import { i18n } from "./translations/i18n.ts";
@@ -27,6 +28,19 @@ dayjs.extend(localizedFormat);
 
 const pinia = createPinia();
 
+// Corporate design colors. Text is Dunkelpetrol because the 100 % tones lack contrast on the 25 % ones.
+const DARK_PETROL = "#005F61";
+// The message text is the same on every toast; white would be unreadable on the light backgrounds.
+const TOAST_DETAIL_COLOR = "#000000";
+
+const brandToast = (background: string, accent: string) => ({
+  background,
+  borderColor: accent,
+  color: DARK_PETROL,
+  detailColor: TOAST_DETAIL_COLOR,
+  closeButton: { hoverBackground: accent, focusRing: { color: DARK_PETROL } },
+});
+
 const OpenDppPreset = definePreset(Aura, {
   semantic: {
     primary: {
@@ -34,11 +48,35 @@ const OpenDppPreset = definePreset(Aura, {
       600: "#00965E",
     },
   },
+  components: {
+    toast: {
+      colorScheme: {
+        light: {
+          success: brandToast("#D3E2D6", "#A2C7AB"), // Grün 25 / 50
+          info: brandToast("#D4E4F3", "#A4C7E5"), // Türkis 25 / 50
+          warn: { detailColor: TOAST_DETAIL_COLOR },
+          error: { detailColor: TOAST_DETAIL_COLOR },
+        },
+      },
+    },
+  },
 });
+
+/**
+ * The full-screen view of an `Image` centers the image in a box that takes its size from the
+ * image. An SVG with only a `viewBox` has no size of its own, so in that box it collapses to
+ * nothing. In a box of the size of the overlay it scales to fit, and an image that has a size
+ * keeps it. The box is a grid because WebKit gives an SVG with neither a `viewBox` nor a size no
+ * width in a flex box.
+ */
+const imagePassThrough = {
+  originalContainer: { class: "grid h-full w-full place-items-center" },
+};
 
 async function startApp() {
   const app = createApp(App).use(pinia);
   app.use(i18n);
+  setNotificationTranslator((key) => i18n.global.t(key));
   app.use(PrimeVue, {
     theme: {
       preset: OpenDppPreset,
@@ -46,6 +84,7 @@ async function startApp() {
         darkModeSelector: false,
       },
     },
+    pt: { image: imagePassThrough },
   });
   app.directive("tooltip", Tooltip);
 

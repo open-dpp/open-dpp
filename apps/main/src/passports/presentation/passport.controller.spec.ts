@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, jest } from "@jest/globals";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import {
   buildEmptyExportPayload,
@@ -11,6 +11,7 @@ import { Key } from "../../aas/domain/common/key";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Reference } from "../../aas/domain/common/reference";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Property } from "../../aas/domain/submodel-base/property";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
@@ -32,10 +33,14 @@ import {
   LatestApiVersionWithPrefixDto,
   PresentationComponentName,
   DigitalProductDocumentTypes,
+  PassportEditingModeDto,
   ReferenceTypes,
 } from "@open-dpp/dto";
+import { propertyInputPlainFactory } from "@open-dpp/testing";
 import { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
 import { PermalinkDoc, PermalinkSchema } from "../../permalink/infrastructure/permalink.schema";
+import { PermalinkRepository } from "../../permalink/infrastructure/permalink.repository";
+import { Permalink } from "../../permalink/domain/permalink";
 import { PermalinkModule } from "../../permalink/permalink.module";
 import { PresentationConfiguration } from "../../presentation-configurations/domain/presentation-configuration";
 import {
@@ -112,6 +117,22 @@ describe("passportController", () => {
 
   async function savePassport(passport: Passport): Promise<Passport> {
     return ctx.getRepositories().dppIdentifiableRepository.save(passport);
+  }
+
+  async function createDataOnlyPassport(orgId?: string): Promise<Passport> {
+    const { aas, submodels } = ctx.getAasObjects();
+    return ctx.getRepositories().dppIdentifiableRepository.save(
+      Passport.create({
+        id: randomUUID(),
+        organizationId: orgId ?? randomUUID(),
+        environment: Environment.create({
+          assetAdministrationShells: [aas.id],
+          submodels: submodels.map((s) => s.id),
+          conceptDescriptions: [],
+        }),
+        editingMode: PassportEditingModeDto.DataOnly,
+      }),
+    );
   }
 
   it(`/GET List all passports`, async () => {
@@ -225,6 +246,63 @@ describe("passportController", () => {
     });
   });
 
+  it(`/GET List passports filtered by template and period`, async () => {
+    const { betterAuthHelper, app } = ctx.globals();
+    const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+    const { aas, submodels } = ctx.getAasObjects();
+    const passportRepository = ctx.getModuleRef().get(PassportRepository);
+    const templateA = randomUUID();
+    const templateB = randomUUID();
+
+    const create = async (createdAt: string, templateId?: string) => {
+      const passport = Passport.create({
+        id: randomUUID(),
+        organizationId: org.id,
+        templateId,
+        environment: Environment.create({
+          assetAdministrationShells: [aas.id],
+          submodels: submodels.map((s) => s.id),
+          conceptDescriptions: [],
+        }),
+        createdAt: new Date(createdAt),
+        updatedAt: new Date(createdAt),
+      });
+      await passportRepository.save(passport);
+      return passport.id;
+    };
+    const a1 = await create("2022-01-01T00:00:00.000Z", templateA);
+    const b1 = await create("2022-02-01T00:00:00.000Z", templateB);
+    const a2 = await create("2022-03-01T00:00:00.000Z", templateA);
+
+    const getIds = async (query: string) => {
+      const response = await request(app.getHttpServer())
+        .get(`${basePathV2}?${query}`)
+        .set("Cookie", userCookie)
+        .set("X-OPEN-DPP-ORGANIZATION-ID", org.id)
+        .send();
+      expect(response.status).toEqual(200);
+      return response.body.result.map((p: { id: string }) => p.id);
+    };
+
+    const bothTemplates = `templateId=${templateA}&templateId=${templateB}`;
+    expect(await getIds(`templateId=${templateA}`)).toEqual([a2, a1]);
+    expect(await getIds(bothTemplates)).toEqual([a2, b1, a1]);
+    expect(await getIds(`${bothTemplates}&startDate=2022-02-01T00:00:00.000Z`)).toEqual([a2, b1]);
+    expect(await getIds(`${bothTemplates}&endDate=2022-02-01T00:00:00.000Z`)).toEqual([b1, a1]);
+    expect(
+      await getIds(
+        `templateId=${templateA}&startDate=2022-01-15T00:00:00.000Z&endDate=2022-03-15T00:00:00.000Z`,
+      ),
+    ).toEqual([a2]);
+
+    const invalid = await request(app.getHttpServer())
+      .get(`${basePathV2}?startDate=not-a-date`)
+      .set("Cookie", userCookie)
+      .set("X-OPEN-DPP-ORGANIZATION-ID", org.id)
+      .send();
+    expect(invalid.status).toEqual(400);
+  });
+
   it(`/GET Get passport by id`, async () => {
     const { betterAuthHelper, app } = ctx.globals();
     const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
@@ -268,7 +346,7 @@ describe("passportController", () => {
     const { betterAuthHelper, app } = ctx.globals();
     const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
     const now = new Date("2022-01-01T00:00:00.000Z");
-    jest.spyOn(DateTime, "now").mockReturnValue(now);
+    vi.spyOn(DateTime, "now").mockReturnValue(now);
     const displayName = [{ language: "en", text: "Test passport" }];
     const body = {
       environment: {
@@ -297,6 +375,7 @@ describe("passportController", () => {
         currentStatus: DigitalProductDocumentStatus.Draft,
         previousStatus: null,
       },
+      editingMode: PassportEditingModeDto.Full,
     });
 
     const aasRepository = ctx.getModuleRef().get(AasRepository);
@@ -317,7 +396,7 @@ describe("passportController", () => {
     const now = new Date("2022-01-01T00:00:00.000Z");
     const templateCreation = new Date("2020-01-01T00:00:00.000Z");
 
-    jest.spyOn(DateTime, "now").mockReturnValue(now);
+    vi.spyOn(DateTime, "now").mockReturnValue(now);
 
     const templateRepository = ctx.getModuleRef().get(TemplateRepository);
     const templateId = randomUUID().toString();
@@ -361,6 +440,7 @@ describe("passportController", () => {
         currentStatus: DigitalProductDocumentStatus.Draft,
         previousStatus: null,
       },
+      editingMode: PassportEditingModeDto.Full,
     });
 
     expect(response.body.environment.assetAdministrationShells).toHaveLength(
@@ -380,7 +460,7 @@ describe("passportController", () => {
 
     const permalinkAppService = ctx.getModuleRef().get(PermalinkApplicationService);
     let capturedPassportId: string | undefined;
-    const spy = jest
+    const spy = vi
       .spyOn(permalinkAppService, "createPermalinksForConfigs")
       .mockImplementation(async (configs: PresentationConfiguration[]) => {
         capturedPassportId = configs[0]?.referenceId;
@@ -600,6 +680,135 @@ describe("passportController", () => {
     await ctx.asserts.downloadActivities(createPassport);
   });
 
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const passport = Passport.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(passport);
+      return passport.id;
+    },
+  });
+
+  describe("/POST export-to-registry", () => {
+    const zipBinaryParser = (res: any, callback: (err: Error | null, body: Buffer) => void) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () => callback(null, Buffer.concat(chunks)));
+    };
+
+    async function createPublishedPassportWithPermalink(orgId: string, publishedUrl?: string) {
+      const { aas, submodels } = ctx.getAasObjects();
+      const passport = await savePassport(
+        Passport.create({
+          organizationId: orgId,
+          environment: Environment.create({
+            assetAdministrationShells: [aas.id],
+            submodels: submodels.map((s) => s.id),
+            conceptDescriptions: [],
+          }),
+          lastStatusChange: DigitalProductDocumentStatusChange.create({
+            previousStatus: DigitalProductDocumentStatus.Draft,
+            currentStatus: DigitalProductDocumentStatus.Published,
+          }),
+        }),
+      );
+      const permalinkRepository = ctx.getModuleRef().get(PermalinkRepository, { strict: false });
+      const permalink = Permalink.create({ passportId: passport.id }).withOfficial();
+      await permalinkRepository.save(
+        publishedUrl ? permalink.withPublishedUrl(publishedUrl) : permalink,
+      );
+      return passport;
+    }
+
+    it("returns a ZIP with a registry file", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      await createPublishedPassportWithPermalink(org.id, "https://open-dpp.example/p/1");
+      await createPublishedPassportWithPermalink(org.id, "https://open-dpp.example/p/2");
+      await createPassport(org.id); // draft, not exported
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/export-to-registry`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .buffer()
+        .parse(zipBinaryParser)
+        .send({});
+
+      expect(response.status).toEqual(200);
+      expect(response.header["content-type"]).toEqual("application/zip");
+      expect(response.header["content-disposition"]).toMatch(
+        /^attachment; filename="eu-registry-export-\d{4}-\d{2}-\d{2}\.zip"$/,
+      );
+      expect(response.body.includes("batteries-001.json")).toBe(true);
+      expect(response.body.includes("failed-passports.json")).toBe(false);
+    });
+
+    it("adds failed-passports.json for passports without a published official permalink", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      await createPublishedPassportWithPermalink(org.id, "https://open-dpp.example/p/1");
+      await createPublishedPassportWithPermalink(org.id);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/export-to-registry`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .buffer()
+        .parse(zipBinaryParser)
+        .send({});
+
+      expect(response.status).toEqual(200);
+      expect(response.body.includes("batteries-001.json")).toBe(true);
+      expect(response.body.includes("failed-passports.json")).toBe(true);
+    });
+
+    it("returns 404 when no published passport matches", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      await createPassport(org.id);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/export-to-registry`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send({});
+      expect(response.status).toEqual(404);
+    });
+
+    it("does not export passports of other organizations", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      await createPublishedPassportWithPermalink(randomUUID(), "https://open-dpp.example/p/other");
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/export-to-registry`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send({});
+
+      expect(response.status).toEqual(404);
+    });
+
+    it("rejects an invalid date", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/export-to-registry`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send({ startDate: "yesterday" });
+
+      expect(response.status).toEqual(400);
+    });
+  });
+
   it("/GET export passport", async () => {
     const { betterAuthHelper, app } = ctx.globals();
     const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
@@ -649,7 +858,13 @@ describe("passportController", () => {
 
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
     const upids = await upidService.findAllByReferencedId(importResponse.body.id);
-    expect(upids).toHaveLength(0); // passports no longer auto-mint a canonical UPI
+    expect(upids).toHaveLength(0); // an imported passport gets no auto-created identifier
+
+    const permalinks = await ctx
+      .getModuleRef()
+      .get(PermalinkRepository, { strict: false })
+      .findAllByPassportId(importResponse.body.id);
+    expect(permalinks.map((permalink) => permalink.isOfficial)).toEqual([true]);
   });
 
   it("/POST import passport with invalid data returns 400", async () => {
@@ -693,6 +908,29 @@ describe("passportController", () => {
     expect(response.status).toEqual(200);
     const foundPassport = await dppIdentifiableRepository.findOneOrFail(passport.id);
     expect(foundPassport.isPublished()).toBeTruthy();
+  });
+
+  it("blocks structural mutations on a DataOnly passport", async () => {
+    const { betterAuthHelper, app } = ctx.globals();
+    const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+    const { submodels } = ctx.getAasObjects();
+    const passport = await createDataOnlyPassport(org.id);
+    const submodelElementJson = propertyInputPlainFactory.build();
+
+    const response = await request(app.getHttpServer())
+      .post(`${basePathV2}/${passport.id}/submodels/${btoa(submodels[1].id)}/submodel-elements`)
+      .set("Cookie", userCookie)
+      .set(ORGANIZATION_ID_HEADER, org.id)
+      .send(submodelElementJson);
+
+    expect(response.status).toEqual(400);
+    expect(response.body.message).toEqual(
+      `Passport ${passport.id} editing is restricted to data; structural changes are not allowed`,
+    );
+  });
+
+  it("still allows value-only edits on a DataOnly passport", async () => {
+    await ctx.asserts.modifySubmodelElementValue(createDataOnlyPassport, savePassport);
   });
 
   it("/DELETE passport", async () => {
@@ -1164,7 +1402,7 @@ describe("passportController", () => {
       const { org, apiKey } = await betterAuthHelper.createOrganizationAndUserWithApiKey();
 
       const now = new Date("2022-01-01T00:00:00.000Z");
-      jest.spyOn(DateTime, "now").mockReturnValue(now);
+      vi.spyOn(DateTime, "now").mockReturnValue(now);
 
       const displayName = [{ language: "en", text: "API key passport" }];
       const body = {
@@ -1212,6 +1450,6 @@ describe("passportController", () => {
   });
 
   afterAll(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 });

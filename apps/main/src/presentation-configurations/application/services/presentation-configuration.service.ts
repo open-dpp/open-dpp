@@ -20,12 +20,16 @@ import {
 /**
  * Minimal shape required by the service to identify a passport/template reference.
  * Both `Passport` and `Template` expose `id` and `organizationId` as public readonly fields,
- * so instances of either class satisfy this interface directly.
+ * so instances of either class satisfy this interface directly. `assertStructureEditable` is the
+ * one of the loaded passport or template — the caller already has it at hand wherever a holder is
+ * built, so the service reuses the document's own guard without a repository lookup. Holders
+ * built without it (e.g. seeding on creation or import) are not guarded.
  */
 export interface PresentationReferenceHolder {
   readonly id: string;
   readonly organizationId: string;
   readonly referenceType: DigitalProductDocumentTypesType;
+  readonly assertStructureEditable?: () => void;
 }
 
 @Injectable()
@@ -62,6 +66,7 @@ export class PresentationConfigurationService {
     holder: PresentationReferenceHolder,
     body: { label: string | null },
   ): Promise<PresentationConfiguration> {
+    holder.assertStructureEditable?.();
     const config = PresentationConfiguration.create({
       organizationId: holder.organizationId,
       referenceId: holder.id,
@@ -77,6 +82,7 @@ export class PresentationConfigurationService {
     patch: PresentationConfigurationPatchDto,
     ability?: AasAbility,
   ): Promise<PresentationConfiguration> {
+    holder.assertStructureEditable?.();
     const config = await this.requireOwned(configId, {
       referenceType: holder.referenceType,
       referenceId: holder.id,
@@ -85,6 +91,7 @@ export class PresentationConfigurationService {
   }
 
   async delete(holder: PresentationReferenceHolder, configId: string): Promise<void> {
+    holder.assertStructureEditable?.();
     await this.getById(holder, configId);
     await this.presentationConfigurationRepository.deleteById(configId);
   }
@@ -194,6 +201,10 @@ export class PresentationConfigurationService {
    * Removes all `elementDesign` entries from every config belonging to the given reference
    * whose key is exactly `idShortPath` or starts with `idShortPath.` (child paths).
    * Only configs that actually changed are saved. Runs inside the provided session when given.
+   *
+   * Deliberately has no editing-mode guard: this is follow-up cleanup for a deletion the document
+   * service has already authorized (e.g. a row deleted on a data-only passport), not an edit of
+   * the presentation. Only call it downstream of such a guarded change.
    */
   async deleteElementDesignEntriesForPath(
     referenceType: DigitalProductDocumentTypesType,
@@ -218,6 +229,9 @@ export class PresentationConfigurationService {
    * Moves all `elementDesign` entries from every config belonging to the given reference
    * from `oldPath` to `newPath`, including all child paths.
    * Only configs that actually changed are saved. Runs inside the provided session when given.
+   *
+   * Like `deleteElementDesignEntriesForPath`, this has no editing-mode guard on purpose: call it
+   * only downstream of a move the document service has already authorized.
    */
   async moveElementDesignEntries(
     referenceType: DigitalProductDocumentTypesType,

@@ -1,34 +1,38 @@
 <script lang="ts" setup>
 import { toTypedSchema } from "@vee-validate/zod";
-import { useToast } from "primevue/usetoast";
 import { useForm } from "vee-validate";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { authClient } from "../../auth-client.ts";
 import BrandingLogo from "../../components/media/BrandingLogo.vue";
-import apiClient from "../../lib/api-client.ts";
+import { callbackUrlOf, prefilledEmailOf, sameOriginRedirectOf } from "../../lib/login-utils.ts";
+import { readOAuthContinuation } from "../../lib/oauth-continuation.ts";
 import { SigninFormSchema } from "../../lib/signin-form.ts";
 import { useIndexStore } from "../../stores";
 import { useOrganizationsStore } from "../../stores/organizations.ts";
 import { useStatusStore } from "../../stores/status.ts";
+import { useInstanceSettingsStore } from "../../stores/instance-settings.ts";
+import { useNotificationStore } from "../../stores/notification.ts";
 
 const indexStore = useIndexStore();
 const organizationsStore = useOrganizationsStore();
 const statusStore = useStatusStore();
+const instanceSettingsStore = useInstanceSettingsStore();
 const route = useRoute();
 const { t } = useI18n();
-const toast = useToast();
+const notificationStore = useNotificationStore();
 
 const rememberMe = ref<boolean>(false);
 const loading = ref<boolean>(false);
-const signupEnabled = ref<boolean>(false);
-const checkingSettings = ref<boolean>(true);
+
+// A link can bring the address along, e.g. the invitation of a guest. The address stays fixed then.
+const prefilledEmail = prefilledEmailOf(route.query);
 
 const { handleSubmit, errors, submitCount, defineField, resetField } = useForm({
   validationSchema: toTypedSchema(SigninFormSchema),
   initialValues: {
-    email: "",
+    email: prefilledEmail ?? "",
     password: "",
   },
 });
@@ -42,37 +46,34 @@ const showErrors = computed(() => {
 
 onMounted(async () => {
   await statusStore.fetchStatus();
-  try {
-    const res = await apiClient.dpp.instanceSettings.getPublic();
-    signupEnabled.value = res.data.signupEnabled;
-  } catch {
-    signupEnabled.value = false;
-  } finally {
-    checkingSettings.value = false;
-  }
+  await instanceSettingsStore.fetchPublicSettings();
 });
 
-const redirectUri = computed(() => {
-  return route.query.redirect ? decodeURIComponent(route.query.redirect as string) : "/";
-});
+const redirectUri = computed(() => sameOriginRedirectOf(route.query) ?? "/");
+
+/** Set when the OAuth Provider opened this page: the pending authorize request, sent back with the sign-in. */
+const oauthContinuation = readOAuthContinuation(window.location.search);
 
 const signin = handleSubmit(async (values) => {
   loading.value = true;
   try {
-    const { error } = await authClient.signIn.email({
-      email: values.email,
-      password: values.password,
-      callbackURL: redirectUri.value,
-      rememberMe: rememberMe.value,
-    });
+    const { data, error } = await authClient.signIn.email(
+      oauthContinuation.withOAuthQuery({
+        email: values.email,
+        password: values.password,
+        callbackURL: callbackUrlOf(redirectUri.value),
+        rememberMe: rememberMe.value,
+      }),
+    );
 
     if (error) {
-      toast.add({
-        severity: "error",
-        summary: t("auth.signin.error"),
-        life: 5000,
-      });
+      notificationStore.addErrorNotification(t("auth.signin.error"));
       resetField("password");
+      return;
+    }
+
+    // the provider resumed the authorize request: hand the browser to the Trusted Client
+    if (oauthContinuation.resumeFromResponse(data)) {
       return;
     }
 
@@ -86,11 +87,7 @@ const signin = handleSubmit(async (values) => {
       indexStore.selectOrganization(null);
     }
   } catch {
-    toast.add({
-      severity: "error",
-      summary: t("auth.signin.error"),
-      life: 5000,
-    });
+    notificationStore.addErrorNotification(t("auth.signin.error"));
     resetField("password");
   } finally {
     loading.value = false;
@@ -128,6 +125,7 @@ const signin = handleSubmit(async (values) => {
                   autocomplete="email"
                   class="w-full"
                   :disabled="loading"
+                  :readonly="prefilledEmail !== undefined"
                   :invalid="showErrors && !!errors.email"
                 />
               </div>
@@ -202,16 +200,14 @@ const signin = handleSubmit(async (values) => {
           </form>
         </div>
       </template>
-      <template v-if="!checkingSettings && signupEnabled" #footer>
+      <template v-if="instanceSettingsStore.signupEnabled" #footer>
         <p class="mt-10 text-center text-sm/6 text-gray-500 dark:text-gray-400">
           {{ t("auth.signin.notAMember") }}
           {{ " " }}
           <router-link
             :to="{
               name: 'Signup',
-              query: {
-                redirect: redirectUri,
-              },
+              query: route.query,
             }"
             class="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
           >

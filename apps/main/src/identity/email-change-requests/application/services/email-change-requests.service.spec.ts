@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Logger } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -30,23 +30,23 @@ describe("EmailChangeRequestsService", () => {
   const currentUser = { id: "user-1", email: "current@x.com", firstName: "Ada" };
   const headers = { cookie: "session=abc" } as const;
 
-  let errorSpy: ReturnType<typeof jest.spyOn>;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
-    errorSpy = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
     mockAccountsService = {
-      verifyPassword: jest.fn<() => Promise<boolean>>().mockResolvedValue(true),
+      assertCorrectPassword: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     };
     mockAuth = {
       api: {
-        changeEmail: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-        signInEmail: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-        signOut: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+        changeEmail: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+        signInEmail: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+        signOut: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
       },
     };
     mockEmail = {
-      send: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+      send: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     };
 
     module = await Test.createTestingModule({
@@ -135,7 +135,7 @@ describe("EmailChangeRequestsService", () => {
       const result = await service.request(currentUser, "new@x.com", "hunter2", headers);
 
       expect(mockAuth.api.signInEmail).not.toHaveBeenCalled();
-      expect(mockAccountsService.verifyPassword).toHaveBeenCalledWith("user-1", "hunter2");
+      expect(mockAccountsService.assertCorrectPassword).toHaveBeenCalledWith("user-1", "hunter2");
       expect(mockAuth.api.changeEmail).toHaveBeenCalledTimes(1);
       expect(result.newEmail).toBe("new@x.com");
 
@@ -193,7 +193,9 @@ describe("EmailChangeRequestsService", () => {
     });
 
     it("rejects with ValueError when password is wrong and creates no session", async () => {
-      mockAccountsService.verifyPassword.mockResolvedValue(false);
+      mockAccountsService.assertCorrectPassword.mockRejectedValue(
+        new ValueError("Current password is incorrect"),
+      );
 
       await expect(service.request(currentUser, "new@x.com", "wrong", headers)).rejects.toThrow(
         ValueError,
@@ -245,7 +247,7 @@ describe("EmailChangeRequestsService", () => {
 
     it("propagates the rollback error when changeEmail AND deleteByUserId both reject", async () => {
       mockAuth.api.changeEmail.mockRejectedValue(new Error("auth boom"));
-      jest.spyOn(repository, "deleteByUserId").mockRejectedValue(new Error("rollback failed"));
+      vi.spyOn(repository, "deleteByUserId").mockRejectedValue(new Error("rollback failed"));
 
       // The catch block awaits the rollback (deleteByUserId) BEFORE re-throwing
       // the original error, so when the rollback itself rejects that rejection

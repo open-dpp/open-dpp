@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { expect, jest } from "@jest/globals";
+import { type Mock, afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PermissionKind, Permissions } from "@open-dpp/dto";
 
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import { allPermissionsPlainAllow } from "@open-dpp/testing";
 import { generateMongoConfig } from "../../../database/config";
@@ -54,6 +55,10 @@ import {
   LatestAasExportVersion,
 } from "./export-schemas/aas-export-shared";
 import { DigitalProductDocumentStatus } from "../../../digital-product-document/domain/digital-product-document-status";
+import {
+  EditingMode,
+  PassportEditingMode,
+} from "../../../digital-product-document/domain/editing-mode";
 import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
 import { TransactionService } from "../../../database/transaction.service";
 import { EmailService } from "../../../email/email.service";
@@ -285,19 +290,20 @@ describe("aasSerializationService", () => {
   let passportRepository: PassportRepository;
   let templateRepository: TemplateRepository;
   let module: TestingModule;
-  let mockMediaService: { findByIds: jest.Mock<any> };
+  let mockMediaService: { findByIds: Mock<any> };
   let environmentService: EnvironmentService;
 
   beforeAll(async () => {
     registerSubmodelElementClasses();
 
     mockMediaService = {
-      findByIds: jest.fn<any>().mockResolvedValue([]),
+      findByIds: vi.fn<any>().mockResolvedValue([]),
     };
 
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({
@@ -348,7 +354,7 @@ describe("aasSerializationService", () => {
     })
       .overrideProvider(EmailService)
       .useValue({
-        send: jest.fn(),
+        send: vi.fn(),
       })
       .compile();
 
@@ -952,11 +958,11 @@ describe("aasSerializationService", () => {
       const aasRepository = module.get<AasRepository>(AasRepository);
       const submodelRepository = module.get<SubmodelRepository>(SubmodelRepository);
 
-      const saveSpy = jest
+      const saveSpy = vi
         .spyOn(presentationConfigurationRepository, "save")
         .mockRejectedValueOnce(new Error("boom"));
       const serviceLogger = (aasSerializationService as unknown as { logger: Logger }).logger;
-      const logSpy = jest.spyOn(serviceLogger, "error").mockImplementation(() => {});
+      const logSpy = vi.spyOn(serviceLogger, "error").mockImplementation(() => {});
 
       let capturedPassport: Passport | undefined;
       try {
@@ -1003,11 +1009,11 @@ describe("aasSerializationService", () => {
       const aasRepository = module.get<AasRepository>(AasRepository);
       const submodelRepository = module.get<SubmodelRepository>(SubmodelRepository);
 
-      const saveSpy = jest
+      const saveSpy = vi
         .spyOn(presentationConfigurationRepository, "save")
         .mockRejectedValueOnce(new Error("boom"));
       const serviceLogger = (aasSerializationService as unknown as { logger: Logger }).logger;
-      const logSpy = jest.spyOn(serviceLogger, "error").mockImplementation(() => {});
+      const logSpy = vi.spyOn(serviceLogger, "error").mockImplementation(() => {});
 
       let capturedTemplate: Template | undefined;
       try {
@@ -1064,6 +1070,179 @@ describe("aasSerializationService", () => {
       expect(message).toContain("Invalid import data format:");
       expect(message).toContain("presentationConfiguration.elementDesign");
       expect(capturedPassport).toBeUndefined();
+    });
+  });
+
+  describe("editing mode export/import", () => {
+    const orgId = "org-1";
+
+    it("imports a v5.0 template as an editable draft", async () => {
+      const data = buildExportData({ version: AasExportVersion.v5_0 });
+
+      const imported = await aasSerializationService.importTemplate(
+        data,
+        orgId,
+        async (t, options) => {
+          await templateRepository.save(t, options);
+        },
+      );
+
+      expect(imported.getEditingMode()).toEqual(EditingMode.Full);
+    });
+
+    it("defaults editingMode to Full on v5.0 import (Passport)", async () => {
+      const data = buildExportData({ version: AasExportVersion.v5_0 });
+
+      const imported = await aasSerializationService.importPassport(
+        data,
+        orgId,
+        async (p, options) => {
+          await passportRepository.save(p, options);
+        },
+      );
+
+      expect(imported.getEditingMode()).toEqual(PassportEditingMode.Full);
+    });
+
+    it("ignores a legacy passportEditingMode on v6.0 template import and does not export it", async () => {
+      const data = buildExportData({ version: AasExportVersion.v6_0 });
+      (data as any).passportEditingMode = PassportEditingMode.DataOnly;
+
+      const imported = await aasSerializationService.importTemplate(
+        data,
+        orgId,
+        async (t, options) => {
+          await templateRepository.save(t, options);
+        },
+      );
+      expect(imported.getEditingMode()).toEqual(EditingMode.Full);
+
+      const loaded = await templateRepository.findOneOrFail(imported.id);
+      const admin = SubjectAttributes.create({ userRole: UserRole.ADMIN });
+      const reExported = await aasSerializationService.exportTemplate(loaded, admin);
+      expect(reExported).not.toHaveProperty("passportEditingMode");
+    });
+
+    it("rejects a passport import whose editingMode is ReadOnly", async () => {
+      const data = buildExportData({ version: AasExportVersion.v6_0 });
+      (data as any).editingMode = EditingMode.ReadOnly;
+
+      await expect(
+        aasSerializationService.importPassport(data, orgId, async (p, options) => {
+          await passportRepository.save(p, options);
+        }),
+      ).rejects.toThrow("Invalid import data format");
+    });
+
+    it("round-trips editingMode through v6.0 export/import (Passport)", async () => {
+      const data = buildExportData({ version: AasExportVersion.v6_0 });
+      (data as any).editingMode = PassportEditingMode.DataOnly;
+
+      const imported = await aasSerializationService.importPassport(
+        data,
+        orgId,
+        async (p, options) => {
+          await passportRepository.save(p, options);
+        },
+      );
+      expect(imported.getEditingMode()).toEqual(PassportEditingMode.DataOnly);
+
+      const loaded = await passportRepository.findOneOrFail(imported.id);
+      const admin = SubjectAttributes.create({ userRole: UserRole.ADMIN });
+      const reExported = await aasSerializationService.exportPassport(loaded, admin);
+      expect((reExported as any).editingMode).toEqual(PassportEditingMode.DataOnly);
+    });
+  });
+
+  describe("EU semantic marking export/import", () => {
+    const admin = SubjectAttributes.create({ userRole: UserRole.ADMIN });
+    const marking = {
+      core: { version: "1.0.0" },
+      productGroup: { code: "battery", version: "1.0.0-feb-27" },
+      productSubGroup: { code: "evb", version: "1.0.0" },
+    };
+    const markedData = (euSemantic: unknown, version: AasExportVersionType = "6.0") => ({
+      ...buildExportData({ version }),
+      euSemantic,
+    });
+
+    const documentTypes = [
+      {
+        type: "template",
+        importDocument: (data: unknown, organizationId: string) =>
+          aasSerializationService.importTemplate(data, organizationId, async (t, options) => {
+            await templateRepository.save(t, options);
+          }),
+        exportDocument: async (id: string) =>
+          aasSerializationService.exportTemplate(await templateRepository.findOneOrFail(id), admin),
+        findAll: (organizationId: string) =>
+          templateRepository.findAllByOrganizationId(organizationId),
+      },
+      {
+        type: "passport",
+        importDocument: (data: unknown, organizationId: string) =>
+          aasSerializationService.importPassport(data, organizationId, async (p, options) => {
+            await passportRepository.save(p, options);
+          }),
+        exportDocument: async (id: string) =>
+          aasSerializationService.exportPassport(await passportRepository.findOneOrFail(id), admin),
+        findAll: (organizationId: string) =>
+          passportRepository.findAllByOrganizationId(organizationId),
+      },
+    ];
+
+    describe.each(documentTypes)("$type", ({ importDocument, exportDocument, findAll }) => {
+      it("keeps the marking through import, export and import", async () => {
+        const imported = await importDocument(markedData(marking), randomUUID());
+        const exported = await exportDocument(imported.id);
+        // an exported file is JSON, where dates are strings
+        const file = JSON.parse(JSON.stringify(exported));
+        const reImported = await importDocument(file, randomUUID());
+
+        expect(imported.euSemantic?.toPlain()).toStrictEqual(marking);
+        expect(exported.euSemantic).toStrictEqual(marking);
+        expect(reImported.euSemantic?.toPlain()).toStrictEqual(marking);
+      });
+
+      it("neither adds nor exports a marking for an unmarked file", async () => {
+        const imported = await importDocument(
+          buildExportData({ version: AasExportVersion.v6_0 }),
+          randomUUID(),
+        );
+
+        expect(imported.euSemantic).toBeNull();
+        expect(await exportDocument(imported.id)).not.toHaveProperty("euSemantic");
+      });
+
+      it("ignores a marking in a file older than version 6.0", async () => {
+        const imported = await importDocument(
+          markedData(marking, AasExportVersion.v5_0),
+          randomUUID(),
+        );
+
+        expect(imported.euSemantic).toBeNull();
+      });
+
+      it.each([
+        [
+          "an unknown value",
+          { ...marking, productGroup: { code: "batery", version: "1.0.0" } },
+          "euSemantic.productGroup.code",
+        ],
+        ["a misspelled key", { ...marking, productSubgroup: {} }, "productSubgroup"],
+        [
+          "a sub-group of another product group",
+          { ...marking, productGroup: { code: "textile", version: "1.0.0" } },
+          'Product sub-group "evb" does not belong to product group "textile"',
+        ],
+      ])("rejects %s and persists nothing", async (_, euSemantic, message) => {
+        const organizationId = randomUUID();
+
+        await expect(importDocument(markedData(euSemantic), organizationId)).rejects.toThrow(
+          message,
+        );
+        expect((await findAll(organizationId)).items).toEqual([]);
+      });
     });
   });
 

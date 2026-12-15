@@ -1,9 +1,13 @@
 import { z } from "zod";
 import { AssetAdministrationShellCreateDtoSchema } from "../aas/asset-administration-shell-json-schema";
 import { DigitalProductDocumentDtoSchema } from "../digital-product-document/digital-product-document.schemas";
+import { EditingModeDtoEnum } from "../digital-product-document/editing-mode.dto";
 import { PagingMetadataDtoSchema } from "../shared/pagination.dto";
 
-export const TemplateDtoSchema = DigitalProductDocumentDtoSchema;
+export const TemplateDtoSchema = DigitalProductDocumentDtoSchema.extend({
+  /** Derived from the template's status: Full while a draft, ReadOnly once published or archived. */
+  editingMode: EditingModeDtoEnum,
+});
 
 export type TemplateDto = z.infer<typeof TemplateDtoSchema>;
 

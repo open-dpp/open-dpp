@@ -4,11 +4,13 @@ import type {
   CreateApiKeyDto,
   CreatedApiKeyDto,
   CreateUserDto,
+  DeleteMeDto,
   InvitationResponseDto,
   InvitationStatusDtoType,
   MeDto,
   PagingParamsDto,
   RequestEmailChangeDto,
+  ResendVerificationEmailDto,
   SetUserRoleDto,
   UpdateApiKeyDto,
   UpdateProfileDto,
@@ -31,6 +33,11 @@ export class UsersNamespace {
     return this.axiosInstance.patch<MeDto>("/users/me", data);
   }
 
+  /** Deletes the signed-in User, immediately and irreversibly. */
+  public async deleteMe(data: DeleteMeDto) {
+    return this.axiosInstance.delete<void>("/users/me", { data });
+  }
+
   public async requestEmailChange(data: RequestEmailChangeDto) {
     return this.axiosInstance.post<MeDto>("/users/me/email-change", data);
   }
@@ -39,8 +46,12 @@ export class UsersNamespace {
     return this.axiosInstance.delete<MeDto>("/users/me/email-change");
   }
 
-  public async resendMyVerificationEmail() {
-    return this.axiosInstance.post<UserDto>("/users/me/resend-verification-email");
+  /**
+   * `callbackPath` is the path of the application the link of the mail leads to after the
+   * verification, by default the page which confirms it.
+   */
+  public async resendMyVerificationEmail(data?: ResendVerificationEmailDto) {
+    return this.axiosInstance.post<UserDto>("/users/me/resend-verification-email", data);
   }
 
   public async revokeEmailChange(token: string) {

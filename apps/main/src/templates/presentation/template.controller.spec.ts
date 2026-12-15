@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, jest } from "@jest/globals";
+import { describe, expect, it, vi } from "vitest";
+import { HttpModule, HttpService } from "@nestjs/axios";
 
 import {
   AssetKind,
   DigitalProductDocumentStatusModificationMethodDto,
   DigitalProductDocumentTypes,
 } from "@open-dpp/dto";
+import { AxiosResponse } from "axios";
+import { of } from "rxjs";
 import request from "supertest";
 import {
   buildEmptyExportPayload,
@@ -15,6 +18,7 @@ import {
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
 import {
@@ -29,9 +33,12 @@ import { MemberRole } from "../../identity/organizations/domain/member-role.enum
 import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { DateTime } from "../../lib/date-time";
 import { encodeCursor } from "../../pagination/pagination";
+import { PresentationConfiguration } from "../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationRepository } from "../../presentation-configurations/infrastructure/presentation-configuration.repository";
 import { PresentationConfigurationsModule } from "../../presentation-configurations/presentation-configurations.module";
+import { OfficialTemplatesImportService } from "../application/services/official-templates-import.service";
 import { Template } from "../domain/template";
+import { OfficialTemplateRepository } from "../infrastructure/official-template.repository";
 import { TemplateRepository } from "../infrastructure/template.repository";
 import { TemplateDoc, TemplateSchema } from "../infrastructure/template.schema";
 import { TemplatesModule } from "../templates.module";
@@ -48,8 +55,13 @@ describe("templateController", () => {
     basePathV1,
     basePathV2,
     {
-      imports: [TemplatesModule, PresentationConfigurationsModule],
-      providers: [TemplateRepository, AasSerializationService],
+      imports: [TemplatesModule, PresentationConfigurationsModule, HttpModule],
+      providers: [
+        TemplateRepository,
+        AasSerializationService,
+        OfficialTemplateRepository,
+        OfficialTemplatesImportService,
+      ],
       controllers: [TemplateController],
     },
     [
@@ -296,21 +308,26 @@ describe("templateController", () => {
       .set("X-OPEN-DPP-ORGANIZATION-ID", org.id);
     expect(response.status).toEqual(200);
     expect(response.body.paging_metadata.cursor).toBeNull();
+    expect(response.body.result.map((t: any) => t.editingMode)).toEqual(["ReadOnly", "Full"]);
     expect(response.body.result).toEqual(
-      [t2, t1].map((t) => ({
-        ...t.toPlain(),
-        environment: {
-          ...t.environment.toPlain(),
-          assetAdministrationShells: [
-            {
-              id: aas.id,
-              displayName: aas.displayName.map((d) => ({ language: d.language, text: d.text })),
-            },
-          ],
-        },
-        createdAt: t.createdAt.toISOString(),
-        updatedAt: t.updatedAt.toISOString(),
-      })),
+      [t2, t1].map((t) => {
+        const plain = t.toPlain();
+        return {
+          ...plain,
+          editingMode: t.getEditingMode(),
+          environment: {
+            ...t.environment.toPlain(),
+            assetAdministrationShells: [
+              {
+                id: aas.id,
+                displayName: aas.displayName.map((d) => ({ language: d.language, text: d.text })),
+              },
+            ],
+          },
+          createdAt: t.createdAt.toISOString(),
+          updatedAt: t.updatedAt.toISOString(),
+        };
+      }),
     );
 
     response = await request(app.getHttpServer())
@@ -319,11 +336,15 @@ describe("templateController", () => {
       .set("X-OPEN-DPP-ORGANIZATION-ID", org.id);
     expect(response.status).toEqual(200);
     expect(response.body.result).toEqual(
-      [t2, t1].map((t) => ({
-        ...t.toPlain(),
-        createdAt: t.createdAt.toISOString(),
-        updatedAt: t.updatedAt.toISOString(),
-      })),
+      [t2, t1].map((t) => {
+        const plain = t.toPlain();
+        return {
+          ...plain,
+          editingMode: t.getEditingMode(),
+          createdAt: t.createdAt.toISOString(),
+          updatedAt: t.updatedAt.toISOString(),
+        };
+      }),
     );
 
     response = await request(app.getHttpServer())
@@ -337,19 +358,57 @@ describe("templateController", () => {
         cursor: null,
         total_count: 1,
       },
-      result: [t2].map((p) => ({
-        ...p.toPlain(),
-        createdAt: p.createdAt.toISOString(),
-        updatedAt: p.updatedAt.toISOString(),
-      })),
+      result: [t2].map((p) => {
+        const plain = p.toPlain();
+        return {
+          ...plain,
+          editingMode: p.getEditingMode(),
+          createdAt: p.createdAt.toISOString(),
+          updatedAt: p.updatedAt.toISOString(),
+        };
+      }),
     });
+  });
+
+  it("/GET templates filtered by period", async () => {
+    const { betterAuthHelper, app } = ctx.globals();
+    const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+    const date1 = new Date("2019-01-01T00:00:00.000Z");
+    const date2 = new Date("2019-02-01T00:00:00.000Z");
+    const date3 = new Date("2019-03-01T00:00:00.000Z");
+    const t1 = await createTemplate(org.id, date1, date1);
+    const t2 = await createTemplate(org.id, date2, date2);
+    const t3 = await createTemplate(org.id, date3, date3);
+
+    const getIds = async (query: string) => {
+      const response = await request(app.getHttpServer())
+        .get(`${basePathV2}?${query}`)
+        .set("Cookie", userCookie)
+        .set("X-OPEN-DPP-ORGANIZATION-ID", org.id);
+      expect(response.status).toEqual(200);
+      return response.body.result.map((t: { id: string }) => t.id);
+    };
+
+    expect(
+      await getIds(`startDate=2019-01-15T00:00:00.000Z&endDate=2019-02-15T00:00:00.000Z`),
+    ).toEqual([t2.id]);
+    expect(
+      await getIds(`startDate=2019-02-01T00:00:00.000Z&endDate=2019-12-31T00:00:00.000Z`),
+    ).toEqual([t3.id, t2.id]);
+    expect(await getIds(`endDate=2019-02-01T00:00:00.000Z`)).toEqual([t2.id, t1.id]);
+
+    const invalid = await request(app.getHttpServer())
+      .get(`${basePathV2}?startDate=not-a-date`)
+      .set("Cookie", userCookie)
+      .set("X-OPEN-DPP-ORGANIZATION-ID", org.id);
+    expect(invalid.status).toEqual(400);
   });
 
   it(`/POST a template`, async () => {
     const { betterAuthHelper, app } = ctx.globals();
     const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
     const now = new Date("2022-01-01T00:00:00.000Z");
-    jest.spyOn(DateTime, "now").mockReturnValue(now);
+    vi.spyOn(DateTime, "now").mockReturnValue(now);
     const displayName = [{ language: "en", text: "Test" }];
 
     const body = {
@@ -377,6 +436,7 @@ describe("templateController", () => {
         currentStatus: DigitalProductDocumentStatus.Draft,
         previousStatus: null,
       },
+      editingMode: "Full",
     });
     const foundAas = await ctx
       .getRepositories()
@@ -432,6 +492,79 @@ describe("templateController", () => {
     expect(importResponse.body.environment.submodels).toHaveLength(2);
   });
 
+  describe("/POST copy template", () => {
+    it("creates an independent draft copy of the template", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      expect(response.body.id).not.toEqual(template.id);
+      expect(response.body.organizationId).toEqual(org.id);
+      expect(response.body.environment.assetAdministrationShells).toHaveLength(1);
+      expect(response.body.environment.assetAdministrationShells[0]).not.toEqual(
+        template.environment.assetAdministrationShells[0],
+      );
+      expect(response.body.environment.submodels).toHaveLength(2);
+      expect(response.body.environment.submodels).not.toEqual(
+        expect.arrayContaining(template.environment.submodels),
+      );
+      expect(response.body.lastStatusChange.currentStatus).toEqual(
+        DigitalProductDocumentStatus.Draft,
+      );
+    });
+
+    it("copies an archived template as a draft", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id, undefined, undefined, true);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      expect(response.body.lastStatusChange.currentStatus).toEqual(
+        DigitalProductDocumentStatus.Draft,
+      );
+    });
+
+    it("copies the presentation configurations of the template", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id);
+      const presentationConfigurationRepository = ctx
+        .getModuleRef()
+        .get(PresentationConfigurationRepository);
+      await presentationConfigurationRepository.save(
+        PresentationConfiguration.create({
+          organizationId: org.id,
+          referenceId: template.id,
+          referenceType: DigitalProductDocumentTypes.Template,
+          label: "custom label",
+        }),
+      );
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      const configs = await presentationConfigurationRepository.findManyByReference({
+        referenceType: DigitalProductDocumentTypes.Template,
+        referenceId: response.body.id,
+      });
+      expect(configs.map((c) => c.label)).toEqual(["custom label"]);
+    });
+  });
+
   it("/POST import template with invalid data returns 400", async () => {
     const { betterAuthHelper, app } = ctx.globals();
     const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
@@ -477,6 +610,147 @@ describe("templateController", () => {
     expect(exportResponse.body.environment.conceptDescriptions).toHaveLength(0);
   });
 
+  it("/POST import-official imports every file the source repo lists, skipping any that fail", async () => {
+    const { betterAuthHelper, app } = ctx.globals();
+    const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+    const validPayload = buildEmptyExportPayload();
+
+    const getSpy = vi.spyOn(HttpService.prototype, "get").mockImplementation((url: string) => {
+      if (url.includes("api.github.com")) {
+        return of({
+          data: [
+            { name: "battery.json", type: "file" },
+            { name: "broken.json", type: "file" },
+            { name: "README.md", type: "file" },
+          ],
+        } as AxiosResponse);
+      }
+      if (url.endsWith("broken.json")) {
+        return of({ data: { invalid: "data" } } as AxiosResponse);
+      }
+      return of({ data: validPayload } as AxiosResponse);
+    });
+
+    try {
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/import-official`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send();
+
+      expect(response.status).toEqual(200);
+      expect(response.body.imported).toHaveLength(1);
+      expect(response.body.imported[0].fileName).toEqual("battery.json");
+      expect(response.body.imported[0].templateId).toBeDefined();
+      expect(response.body.failed).toHaveLength(1);
+      expect(response.body.failed[0].fileName).toEqual("broken.json");
+
+      const listResponse = await request(app.getHttpServer())
+        .get(basePathV2)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+      expect(listResponse.body.result).toHaveLength(1);
+      expect(listResponse.body.result[0].id).toEqual(response.body.imported[0].templateId);
+    } finally {
+      getSpy.mockRestore();
+    }
+  });
+
+  describe("EU semantic marking import", () => {
+    const markedPayload = (productGroupCode: string) => {
+      const payload = buildEmptyExportPayload();
+      return {
+        ...payload,
+        version: "6.0",
+        environment: {
+          ...payload.environment,
+          assetAdministrationShells: payload.environment.assetAdministrationShells.map((shell) => ({
+            ...shell,
+            security: { localAccessControl: { accessPermissionRules: [] } },
+          })),
+        },
+        euSemantic: {
+          core: { version: "1.0.0" },
+          productGroup: { code: productGroupCode, version: "1.0.0" },
+          productSubGroup: { code: "evb", version: "1.0.0" },
+        },
+      };
+    };
+
+    it.each([
+      ["battery", 201],
+      ["batery", 400],
+      ["textile", 400],
+    ])("/POST import of a marking with product group %s returns %i", async (code, status) => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/import`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send(markedPayload(code));
+
+      expect(response.status).toEqual(status);
+    });
+
+    it("/POST import-official marks templates and reports a file with an invalid marking", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const getSpy = vi.spyOn(HttpService.prototype, "get").mockImplementation((url: string) => {
+        if (url.includes("api.github.com")) {
+          return of({
+            data: [
+              { name: "battery.json", type: "file" },
+              { name: "wrong.json", type: "file" },
+            ],
+          } as AxiosResponse);
+        }
+        return of({
+          data: markedPayload(url.endsWith("wrong.json") ? "textile" : "battery"),
+        } as AxiosResponse);
+      });
+
+      try {
+        const response = await request(app.getHttpServer())
+          .post(`${basePathV2}/import-official`)
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id)
+          .send();
+
+        expect(response.body.failed).toEqual([
+          {
+            fileName: "wrong.json",
+            reason: 'Product sub-group "evb" does not belong to product group "textile"',
+          },
+        ]);
+        const listResponse = await request(app.getHttpServer())
+          .get(basePathV2)
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id);
+        expect(listResponse.body.result.map((t: any) => t.euSemantic)).toEqual([
+          markedPayload("battery").euSemantic,
+        ]);
+      } finally {
+        getSpy.mockRestore();
+      }
+    });
+  });
+
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const template = Template.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(template);
+      return template.id;
+    },
+  });
+
   it("/PUT template status", async () => {
     const { app, getOrganizationAndUserWithCookie } = ctx.globals();
     const { org, userCookie } = await getOrganizationAndUserWithCookie();
@@ -500,8 +774,39 @@ describe("templateController", () => {
         method: DigitalProductDocumentStatusModificationMethodDto.Publish,
       });
     expect(response.status).toEqual(200);
+    expect(response.body.editingMode).toEqual("ReadOnly");
     const foundPassport = await dppIdentifiableRepository.findOneOrFail(template.id);
     expect(foundPassport.isPublished()).toBeTruthy();
+  });
+
+  it("/GET template exposes the editing mode derived from its status", async () => {
+    const { app, getOrganizationAndUserWithCookie } = ctx.globals();
+    const { org, userCookie } = await getOrganizationAndUserWithCookie();
+    const { dppIdentifiableRepository } = ctx.getRepositories();
+
+    const draft = Template.create({ organizationId: org!.id, environment: Environment.create({}) });
+    const published = Template.create({
+      organizationId: org!.id,
+      environment: Environment.create({}),
+    });
+    published.publish();
+    await dppIdentifiableRepository.save(draft);
+    await dppIdentifiableRepository.save(published);
+
+    const get = async (id: string) =>
+      await request(app.getHttpServer())
+        .get(`${basePathV2}/${id}`)
+        .set("Cookie", userCookie)
+        .set("X-OPEN-DPP-ORGANIZATION-ID", org!.id);
+
+    const draftResponse = await get(draft.id);
+    expect(draftResponse.status).toEqual(200);
+    expect(draftResponse.body.editingMode).toEqual("Full");
+    expect(draftResponse.body).not.toHaveProperty("passportEditingMode");
+
+    const publishedResponse = await get(published.id);
+    expect(publishedResponse.status).toEqual(200);
+    expect(publishedResponse.body.editingMode).toEqual("ReadOnly");
   });
 
   it("/DELETE template", async () => {

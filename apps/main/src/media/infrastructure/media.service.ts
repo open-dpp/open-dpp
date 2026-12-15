@@ -1,15 +1,18 @@
 import type { Model } from "mongoose";
 import type { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
+import { MEDIA_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import _ from "lodash";
-import * as Minio from "minio";
-import sharp from "sharp";
+import { Client as S3Client } from "minio";
+import { findPageByCursor } from "../../lib/repositories";
+import { Pagination } from "../../pagination/pagination";
+import { PagingResult } from "../../pagination/paging-result";
 import { Media } from "../domain/media";
-import { fileTypeFromBuffer } from "./file-type-util";
+import { detectMediaProcessor } from "./media-upload/media-upload-processor";
 import { MediaDoc } from "./media.schema";
 
 export const BucketDefaultPaths = {
@@ -17,9 +20,17 @@ export const BucketDefaultPaths = {
   ORGANIZATION_PROFILE_PICTURES: "organization-profile-pictures",
 } as const;
 
+export interface UploadMediaOptions {
+  /** Types the file may have; detected from its content. Defaults to the media upload types. */
+  readonly allowedMimeTypes?: readonly string[];
+  /** Folders inside the bucket. Defaults to the product passport files folder. */
+  readonly remoteFolders?: string[];
+}
+
 @Injectable()
 export class MediaService {
-  private client: Minio.Client;
+  private readonly logger = new Logger(MediaService.name);
+  private readonly client: S3Client;
   private readonly bucketNameDefault: string;
   private readonly bucketNameProfilePictures: string;
   private readonly pathDelimiter = "/";
@@ -35,7 +46,7 @@ export class MediaService {
   ) {
     this.configService = configService;
     this.mediaDoc = mediaDoc;
-    this.client = new Minio.Client({
+    this.client = new S3Client({
       endPoint: configService.get("OPEN_DPP_S3_ENDPOINT") as string,
       port: configService.get("OPEN_DPP_S3_PORT"),
       useSSL: configService.get("OPEN_DPP_S3_SSL"),
@@ -84,15 +95,11 @@ export class MediaService {
     try {
       await this.client.removeObject(object.bucket, object.objectName);
     } catch (error) {
-      console.error(error);
+      this.logger.error(`Failed to remove the stored file of media ${id}`, error);
       return new Error("failed to delete media object");
     }
 
     return this.removeById(id);
-  }
-
-  async processImageBuffer(buffer: Buffer) {
-    return await sharp(buffer).webp({ quality: 85 }).toBuffer();
   }
 
   async uploadMedia(
@@ -100,35 +107,30 @@ export class MediaService {
     buffer: Buffer,
     createdByUserId: string,
     ownedByOrganizationId: string,
-    remoteFolders?: string[],
+    options: UploadMediaOptions = {},
   ) {
-    const fileType = await fileTypeFromBuffer(buffer);
-    if (!fileType) {
-      throw new Error("File type not recognized");
-    }
-    let fileTypeMime = fileType.mime;
-    let uploadBuffer: Buffer = buffer;
-    if (fileType.mime.startsWith("image/")) {
-      uploadBuffer = await this.processImageBuffer(uploadBuffer);
-      fileTypeMime = "image/webp";
-    }
+    const processor = await detectMediaProcessor(buffer);
+    const processed = await processor.process(
+      buffer,
+      options.allowedMimeTypes ?? MEDIA_UPLOAD_MIME_TYPES,
+    );
     const uuid = randomUUID();
     const uploadInfo = await this.uploadFile(
       this.bucketNameDefault,
-      uploadBuffer,
+      processed.buffer,
       uuid,
-      remoteFolders ?? [BucketDefaultPaths.PRODUCT_PASSPORT_FILES],
-      uploadBuffer.length,
-      fileTypeMime,
+      options.remoteFolders ?? [BucketDefaultPaths.PRODUCT_PASSPORT_FILES],
+      processed.buffer.length,
+      processed.mimeType,
     );
     const media = Media.create({
       createdByUserId,
       ownedByOrganizationId,
       title: originalFilename,
       description: originalFilename,
-      mimeType: fileTypeMime,
-      fileExtension: fileType.ext,
-      size: uploadBuffer.length,
+      mimeType: processed.mimeType,
+      fileExtension: processed.fileExtension,
+      size: processed.buffer.length,
       originalFilename,
       uniqueProductIdentifier: null,
       dataFieldId: null,
@@ -244,30 +246,17 @@ export class MediaService {
     await this.mediaDoc.deleteOne({ _id: id });
   }
 
-  async findAllByOrganizationId(organizationId: string) {
-    const mediaDocuments = await this.mediaDoc.find(
+  /** One page of the organization's media, newest first, with the number of all its media. */
+  async findPageByOrganizationId(
+    organizationId: string,
+    pagination: Pagination,
+  ): Promise<PagingResult<Media>> {
+    return findPageByCursor<Media>(
+      this.mediaDoc,
       { ownedByOrganizationId: organizationId },
-      {
-        _id: true,
-        ownedByOrganizationId: true,
-        createdByUserId: true,
-        title: true,
-        description: true,
-        mimeType: true,
-        fileExtension: true,
-        size: true,
-        bucket: true,
-        objectName: true,
-        eTag: true,
-        versionId: true,
-        createdAt: true,
-        updatedAt: true,
-        uniqueProductIdentifier: true,
-        dataFieldId: true,
-        originalFilename: true,
-      },
+      (mediaDocument: MediaDoc) => this.convertToDomain(mediaDocument),
+      { pagination, withTotalCount: true },
     );
-    return mediaDocuments.map((mediaDocument) => this.convertToDomain(mediaDocument));
   }
 
   /**

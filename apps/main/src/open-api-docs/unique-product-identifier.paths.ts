@@ -132,9 +132,15 @@ export const uniqueProductIdentifierPaths = {
       tags: ["unique-product-identifiers"],
       summary:
         "Deletes a unique product identifier — draft passport only; GTIN/EAN system rows are rejected",
+      description:
+        "A GS1 identifier is deleted together with its permalink. If that is the official one, the newest remaining permalink of the passport becomes official.",
       parameters: [upiIdParamSchema, orgaIdHeader],
       responses: {
         [HTTPCode.NO_CONTENT]: {},
+        [HTTPCode.CONFLICT]: {
+          description:
+            "The passport is no draft, the identifier is read-only, or its permalink is published or the last one of the passport",
+        },
       },
       security,
     },

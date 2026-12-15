@@ -1,5 +1,5 @@
 import { Connection, Model, Types } from "mongoose";
-import { expect } from "@jest/globals";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
@@ -62,6 +62,16 @@ describe("invitationSchema", () => {
     expect(savedInvitation._id.toHexString()).toBe(invitationData._id);
     expect(savedInvitation.email).toBe(invitationData.email);
     expect(savedInvitation.role).toBe(invitationData.role);
+  });
+
+  it("deletes invitations once they have expired", async () => {
+    await InvitationModel.syncIndexes();
+
+    const indexes = await InvitationModel.collection.indexes();
+
+    const ttlIndex = indexes.find((index) => index.name === "expiresAt_1");
+    expect(ttlIndex?.key).toEqual({ expiresAt: 1 });
+    expect(ttlIndex?.expireAfterSeconds).toBe(0);
   });
 
   it("should validate required fields", async () => {

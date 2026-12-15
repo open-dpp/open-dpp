@@ -2,7 +2,6 @@
 "@open-dpp/main": major
 "@open-dpp/api-client": major
 "@open-dpp/client": minor
-"e2e": patch
 ---
 
 Public passport media is now keyed on permalinks, and bare media access is locked down.

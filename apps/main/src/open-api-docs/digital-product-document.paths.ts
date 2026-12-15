@@ -6,8 +6,10 @@ import {
   CreateGroupFromColumnSchema,
   DeletePolicyDtoSchema,
   DigitalProductDocumentStatusModificationDtoSchema,
+  ImportOfficialTemplatesResultDtoSchema,
   PassportDtoSchema,
   PassportPaginationDtoSchema,
+  PassportRegistryExportRequestDtoSchema,
   PassportRequestCreateDtoSchema,
   SubmodelElementListJsonSchema,
   SubmodelElementModificationSchema,
@@ -59,6 +61,12 @@ import {
   PopulateQueryParamSchema,
   StartDateQueryParamSchema,
   StatusQueryParamSchema,
+  TemplateIdQueryParamSchema,
+  CoreVersionQueryParamSchema,
+  ProductGroupQueryParamSchema,
+  ProductGroupVersionQueryParamSchema,
+  ProductSubGroupQueryParamSchema,
+  ProductSubGroupVersionQueryParamSchema,
 } from "../digital-product-document/presentation/digital-product-document-decorators";
 import { HTTPCode } from "./http.codes";
 import { ContentType } from "./content.types";
@@ -648,6 +656,13 @@ function createTemplatePaths() {
           CursorQueryParamSchema,
           PopulateQueryParamSchema,
           StatusQueryParamSchema,
+          StartDateQueryParamSchema,
+          EndDateQueryParamSchema,
+          CoreVersionQueryParamSchema,
+          ProductGroupQueryParamSchema,
+          ProductGroupVersionQueryParamSchema,
+          ProductSubGroupQueryParamSchema,
+          ProductSubGroupVersionQueryParamSchema,
           orgaIdHeader,
         ],
         responses: {
@@ -761,6 +776,21 @@ function createTemplatePaths() {
         security,
       },
     },
+    [`/${tag}/import-official`]: {
+      post: {
+        tags: [tag],
+        summary: `Imports the official templates from the configured source repository into the organization. Fetches every template file currently in the repo and imports each independently, skipping (and reporting) any that fail rather than aborting the whole run.`,
+        parameters: [orgaIdHeader],
+        responses: {
+          [HTTPCode.OK]: {
+            content: {
+              [ContentType.JSON]: { schema: ImportOfficialTemplatesResultDtoSchema },
+            },
+          },
+        },
+        security,
+      },
+    },
   };
 }
 
@@ -777,6 +807,14 @@ function createPassportPaths() {
           CursorQueryParamSchema,
           PopulateQueryParamSchema,
           StatusQueryParamSchema,
+          TemplateIdQueryParamSchema,
+          StartDateQueryParamSchema,
+          EndDateQueryParamSchema,
+          CoreVersionQueryParamSchema,
+          ProductGroupQueryParamSchema,
+          ProductGroupVersionQueryParamSchema,
+          ProductSubGroupQueryParamSchema,
+          ProductSubGroupVersionQueryParamSchema,
           orgaIdHeader,
         ],
         responses: {
@@ -803,6 +841,27 @@ function createPassportPaths() {
               [ContentType.JSON]: { schema: PassportDtoSchema },
             },
           },
+        },
+        security,
+      },
+    },
+    [`/${tag}/export-to-registry`]: {
+      post: {
+        tags: [tag],
+        summary: `Exports published passports as ZIP of EU registry files (max. 100 passports per file). The unique product identifier of a passport is the published URL of its official permalink. Passports without one are listed in failed-passports.json.`,
+        parameters: [orgaIdHeader],
+        requestBody: {
+          content: {
+            [ContentType.JSON]: { schema: PassportRegistryExportRequestDtoSchema },
+          },
+        },
+        responses: {
+          [HTTPCode.OK]: {
+            content: {
+              [ContentType.ZIP]: { schema: { type: "string", format: "binary" } },
+            },
+          },
+          [HTTPCode.NOT_FOUND]: { description: "No published passport matches the filters" },
         },
         security,
       },

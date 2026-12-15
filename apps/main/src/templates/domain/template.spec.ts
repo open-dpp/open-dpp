@@ -1,9 +1,13 @@
+import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { Environment } from "../../aas/domain/environment";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
 } from "../../digital-product-document/domain/digital-product-document-status";
+import { EditingMode } from "../../digital-product-document/domain/editing-mode";
 import { Template } from "./template";
 
 describe("template", () => {
@@ -39,5 +43,79 @@ describe("template", () => {
     expect(template.isArchived()).toBeTruthy();
     template.restore();
     expect(template.isDraft()).toBeTruthy();
+  });
+
+  describe("editing mode", () => {
+    function createTemplate(status?: DigitalProductDocumentStatusChange) {
+      return Template.create({
+        organizationId: randomUUID(),
+        environment: Environment.create({}),
+        lastStatusChange: status,
+      });
+    }
+
+    it("is Full and fully editable while a draft", () => {
+      const template = createTemplate();
+      expect(template.getEditingMode()).toEqual(EditingMode.Full);
+      expect(() => template.assertStructureEditable()).not.toThrow();
+      expect(() => template.assertDataEditable()).not.toThrow();
+    });
+
+    it("is ReadOnly once published", () => {
+      const template = createTemplate();
+      template.publish();
+      expect(template.getEditingMode()).toEqual(EditingMode.ReadOnly);
+      expect(() => template.assertStructureEditable()).toThrow(
+        `Template ${template.id} is read-only; changes are not allowed`,
+      );
+      expect(() => template.assertDataEditable()).toThrow(
+        `Template ${template.id} is read-only; changes are not allowed`,
+      );
+    });
+
+    it("is ReadOnly when archived, also if it was archived from draft", () => {
+      const template = createTemplate();
+      template.archive();
+      expect(template.getEditingMode()).toEqual(EditingMode.ReadOnly);
+    });
+
+    it("is editable again when restored to draft and read-only when restored to published", () => {
+      const fromDraft = createTemplate();
+      fromDraft.archive();
+      fromDraft.restore();
+      expect(fromDraft.getEditingMode()).toEqual(EditingMode.Full);
+
+      const fromPublished = createTemplate();
+      fromPublished.publish();
+      fromPublished.archive();
+      fromPublished.restore();
+      expect(fromPublished.getEditingMode()).toEqual(EditingMode.ReadOnly);
+    });
+  });
+});
+
+describe("template EU semantic marking", () => {
+  it("keeps the marking through plain data", () => {
+    const template = Template.create({
+      organizationId: randomUUID(),
+      environment: Environment.create({}),
+      euSemantic: EuSemantic.fromPlain(batteryMarking),
+    });
+
+    const plain = template.toPlain();
+
+    expect(plain.euSemantic).toStrictEqual(batteryMarking);
+    expect(Template.fromPlain(plain).euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+  });
+
+  it("has no marking unless one is given", () => {
+    const template = Template.create({
+      organizationId: randomUUID(),
+      environment: Environment.create({}),
+    });
+
+    expect(template.euSemantic).toBeNull();
+    expect(template.toPlain()).not.toHaveProperty("euSemantic");
+    expect(Template.fromPlain(template.toPlain()).euSemantic).toBeNull();
   });
 });

@@ -7,10 +7,10 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { MembersService } from "../../identity/organizations/application/services/members.service";
-import { PolicyKey } from "../domain/policy";
 import { PolicyService } from "../infrastructure/policy.service";
 import { POLICY_META } from "./policy.decorator";
 import { LimitExceededException } from "./policy.exception";
+import type { PolicyKey } from "@open-dpp/dto";
 
 @Injectable()
 export class PolicyGuard implements CanActivate {
@@ -21,6 +21,10 @@ export class PolicyGuard implements CanActivate {
   ) {}
 
   async canActivate(ctx: ExecutionContext) {
+    // NestJS 12 also runs APP_GUARDs on WebSocket gateways; quotas apply to HTTP requests only.
+    if (ctx.getType() !== "http") {
+      return true;
+    }
     const req = ctx.switchToHttp().getRequest();
     const keys =
       this.reflector.getAllAndOverride<PolicyKey[]>(POLICY_META, [

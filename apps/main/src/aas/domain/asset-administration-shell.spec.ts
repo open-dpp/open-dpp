@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect } from "@jest/globals";
+import { describe, expect, it } from "vitest";
 import {
   AssetKind,
   KeyTypes,
@@ -105,6 +105,37 @@ describe("assetAdministrationShell", () => {
         ],
       }),
     ]);
+  });
+
+  it("should append the display name suffix to every language when copying", () => {
+    const aas = AssetAdministrationShell.create({
+      displayName: [
+        LanguageText.create({ language: "en", text: "Name" }),
+        LanguageText.create({ language: "de", text: "Bezeichnung" }),
+      ],
+    });
+
+    const copy = aas.copy([], " (Copy)");
+
+    expect(copy.displayName.map((d) => [d.language, d.text])).toEqual([
+      ["en", "Name (Copy)"],
+      ["de", "Bezeichnung (Copy)"],
+    ]);
+    expect(aas.displayName.map((d) => d.text)).toEqual(["Name", "Bezeichnung"]);
+  });
+
+  it("should use the bare suffix as display name when the aas has none", () => {
+    const copy = AssetAdministrationShell.create({}).copy([], " (Copy)");
+
+    expect(copy.displayName.map((d) => d.text)).toEqual(["(Copy)"]);
+  });
+
+  it("should keep the display name when copying without suffix", () => {
+    const aas = AssetAdministrationShell.create({
+      displayName: [LanguageText.create({ language: "en", text: "Name" })],
+    });
+
+    expect(aas.copy([]).displayName.map((d) => d.text)).toEqual(["Name"]);
   });
 
   it("should copy aas", () => {

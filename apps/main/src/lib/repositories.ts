@@ -1,3 +1,4 @@
+import type { EuSemanticFilterParamsDto } from "@open-dpp/dto";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { ClientSession, Document, Model as MongooseModel } from "mongoose";
 import { ZodObject } from "zod";
@@ -6,6 +7,7 @@ import { IPersistable } from "../aas/domain/persistable";
 import { DbSessionOptions } from "../database/query-options";
 import { decodeCursor, encodeCursor, Pagination } from "../pagination/pagination";
 import { PagingResult } from "../pagination/paging-result";
+import { Period } from "../time/period";
 import { HasCreatedAt } from "./has-created-at";
 import {
   DigitalProductDocumentStatus,
@@ -57,8 +59,9 @@ export async function findOneOrFail<T extends Document<string>, V>(
   id: string,
   docModel: MongooseModel<T>,
   fromPlain: (plain: unknown) => Promise<V>,
+  options?: DbSessionOptions,
 ): Promise<V> {
-  const domainObject = await findOne(id, docModel as any, fromPlain);
+  const domainObject = await findOne(id, docModel as any, fromPlain, options);
   if (!domainObject) {
     throw new NotFoundInDatabaseException(docModel.modelName);
   }
@@ -69,8 +72,9 @@ export async function findOne<T extends Document<string>, V>(
   id: string,
   docModel: MongooseModel<T>,
   fromPlain: (plain: unknown) => Promise<V>,
+  options?: DbSessionOptions,
 ): Promise<V | undefined> {
-  const mongoDoc = await docModel.findOne({ _id: { $eq: id } });
+  const mongoDoc = await docModel.findOne({ _id: { $eq: id } }).session(options?.session ?? null);
   if (!mongoDoc) {
     return undefined;
   }
@@ -94,7 +98,11 @@ export async function findByIds<T extends Document<string>, V>(
 
 export type FindOptions = {
   pagination?: Pagination;
-  filter?: { status?: ReadonlyArray<DigitalProductDocumentStatusType> };
+  filter?: {
+    status?: ReadonlyArray<DigitalProductDocumentStatusType>;
+    period?: Period;
+    euSemantic?: EuSemanticFilterParamsDto;
+  };
 };
 
 function buildStatusFilter(statuses: ReadonlyArray<DigitalProductDocumentStatusType>) {
@@ -106,6 +114,24 @@ function buildStatusFilter(statuses: ReadonlyArray<DigitalProductDocumentStatusT
   return {
     $or: [currentStatusClause, ...(includesDraft ? [{ _schemaVersion: "1.0.0" }] : [])],
   };
+}
+
+const euSemanticPaths: Record<keyof EuSemanticFilterParamsDto, string> = {
+  coreVersion: "euSemantic.core.version",
+  productGroup: "euSemantic.productGroup.code",
+  productGroupVersion: "euSemantic.productGroup.version",
+  productSubGroup: "euSemantic.productSubGroup.code",
+  productSubGroupVersion: "euSemantic.productSubGroup.version",
+};
+
+// Compares leaf values only: a condition on a whole sub-object would require an identical object.
+function buildEuSemanticFilter(filter: EuSemanticFilterParamsDto) {
+  return Object.fromEntries(
+    Object.entries(euSemanticPaths).flatMap(([name, path]) => {
+      const values = filter[name as keyof EuSemanticFilterParamsDto];
+      return values && values.length > 0 ? [[path, { $in: [...values] }]] : [];
+    }),
+  );
 }
 
 export type CursorPageOptions = {
@@ -160,11 +186,22 @@ export async function findAllByOrganizationId<
   fromPlain: (plain: unknown) => Promise<V>,
   organizationId: string,
   options?: FindOptions,
+  extraFilter: Record<string, unknown> = {},
 ) {
-  const statuses = options?.filter?.status;
+  const { status: statuses, period, euSemantic } = options?.filter ?? {};
   const filter = {
     organizationId,
     ...(statuses && statuses.length > 0 ? buildStatusFilter(statuses) : {}),
+    ...(period
+      ? {
+          createdAt: {
+            ...(period.start && { $gte: period.start }),
+            ...(period.end && { $lte: period.end }),
+          },
+        }
+      : {}),
+    ...(euSemantic && buildEuSemanticFilter(euSemantic)),
+    ...extraFilter,
   };
   return findPageByCursor<V>(docModel, filter, (d) => convertToDomain(d, fromPlain), {
     pagination: options?.pagination,

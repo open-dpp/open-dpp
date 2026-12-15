@@ -51,6 +51,13 @@ export class User {
 
   @Prop({ default: Language.en, type: String, enum: Object.values(Language) })
   preferredLanguage: LanguageType;
+
+  @Prop({ default: null, type: Date })
+  lastLoginAt: Date | null;
+
+  /** When the User accepted the linked terms and privacy policy at sign-up; set server-side. */
+  @Prop({ default: null, type: Date })
+  termsAcceptedAt: Date | null;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

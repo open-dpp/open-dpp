@@ -3,42 +3,48 @@ import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { RunnableSequence } from "@langchain/core/runnables";
 import { Injectable, Logger } from "@nestjs/common";
 import { NotFoundError } from "@open-dpp/exception";
-import { Member } from "../identity/organizations/domain/member";
 import { User } from "../identity/users/domain/user";
+import { UserRole } from "../identity/users/domain/user-role.enum";
+import { PassportService } from "../passports/application/services/passport.service";
 import { PassportRepository } from "../passports/infrastructure/passport.repository";
-import { PolicyKey } from "../policy/domain/policy";
+import { PassportSubjectResolver } from "../permalink/application/services/passport-subject-resolver.service";
 import { PolicyService } from "../policy/infrastructure/policy.service";
 import { AiConfigurationService } from "./ai-configuration/infrastructure/ai-configuration.service";
+import { logChatError } from "./chat-error-log";
 import { AiService } from "./infrastructure/ai.service";
-import { McpClientService } from "./mcp-client/mcp-client.service";
+import { createPassportTool } from "./tools/passport.tool";
+import { PolicyKeyList } from "@open-dpp/dto";
 
 @Injectable()
 export class ChatService {
   private readonly logger: Logger = new Logger(ChatService.name);
 
-  private readonly mcpClientService: McpClientService;
   private readonly aiService: AiService;
   private readonly aiConfigurationService: AiConfigurationService;
   private readonly policyService: PolicyService;
   private readonly passportRepository: PassportRepository;
+  private readonly passportService: PassportService;
+  private readonly passportSubjectResolver: PassportSubjectResolver;
 
   constructor(
-    mcpClientService: McpClientService,
     aiService: AiService,
     aiConfigurationService: AiConfigurationService,
     policyService: PolicyService,
     passportRepository: PassportRepository,
+    passportService: PassportService,
+    passportSubjectResolver: PassportSubjectResolver,
   ) {
-    this.mcpClientService = mcpClientService;
     this.aiService = aiService;
     this.aiConfigurationService = aiConfigurationService;
     this.policyService = policyService;
     this.passportRepository = passportRepository;
+    this.passportService = passportService;
+    this.passportSubjectResolver = passportSubjectResolver;
   }
 
-  async askAgent(query: string, passportId: string, user: User | null, member: Member | null) {
-    // The AI agent operates on the passport directly (the system prompt is
-    // keyed by passportId); resolve it without the canonical UPI indirection.
+  async askAgent(query: string, passportId: string, user: User | null) {
+    // The agent works on the passport itself, so it is resolved by its id, not through an
+    // identifier.
     this.logger.log(`Resolve passport: ${passportId}`);
     const passport = await this.passportRepository.findOne(passportId);
     if (!passport) {
@@ -47,7 +53,7 @@ export class ChatService {
 
     // Check quota BEFORE processing
     const quotaCheck = await this.policyService.enforce(passport.organizationId, [
-      PolicyKey.AI_TOKEN_QUOTA,
+      PolicyKeyList.AI_TOKEN_QUOTA,
     ]);
 
     if (quotaCheck) {
@@ -58,26 +64,27 @@ export class ChatService {
       throw error;
     }
 
-    this.logger.log(`Fetch ai configuration`);
     const aiConfiguration = await this.aiConfigurationService.findOneByOrganizationId(
       passport.organizationId,
     );
 
     if (!aiConfiguration?.isEnabled) {
-      this.logger.log(`AI is not enabled`);
       throw new Error("AI is not enabled");
     }
-    this.logger.log(`Get llm`);
-
     const llm = this.aiService.getLLM(aiConfiguration.provider, aiConfiguration.model);
-    this.logger.log(`Get tools`);
-    const tools = await this.mcpClientService.getTools({ user, member });
+    // Admin, member of the passport's organization, accepted guest or the public: the same
+    // decision as for the permalink endpoints
+    const subject = await this.passportSubjectResolver.resolve(passport, {
+      userId: user?.id,
+      userRole: user?.role ?? UserRole.ANONYMOUS,
+    });
+    const tools = [createPassportTool(this.passportService, passport.id, subject)];
     const agent = this.aiService.getAgent({
       llm,
       tools,
     });
-    const systemPrompt = `You are a helpful assistant. The current product passport has the passportId: <${passport.id}>.`;
-    this.logger.log(systemPrompt);
+    const systemPrompt =
+      "You are a helpful assistant answering questions about a product passport. Use the product-passport-tool to read it.";
     const prompt = ChatPromptTemplate.fromMessages([
       ["system", systemPrompt],
       ["human", "{input}"],
@@ -94,31 +101,26 @@ export class ChatService {
       },
       new StringOutputParser(),
     ]);
-    this.logger.log(`Ask agent`);
 
-    const errorFunc = (type: string, err: any) => {
-      console.error(type, err);
-    };
     const result = await chain.invoke(
       { input: query },
       {
         callbacks: [
           {
-            handleLLMError: (err: any) => errorFunc("LLMError", err),
-            handleChainError: (err: any) => errorFunc("Chain Error", err),
+            handleLLMError: (err: any) => logChatError(this.logger, "LLMError", err),
+            handleChainError: (err: any) => logChatError(this.logger, "Chain Error", err),
             handleLLMEnd: async (output) => {
               const generation = output.generations?.[0]?.[0];
               const usageMetadata =
                 (generation as any)?.message?.usage_metadata || output.llmOutput?.tokenUsage;
-              this.logger.log(`In asking`);
 
               if (usageMetadata?.total_tokens) {
-                this.logger.debug(
+                this.logger.verbose(
                   `Tokens used: ${usageMetadata.total_tokens} (input: ${usageMetadata.input_tokens}, output: ${usageMetadata.output_tokens})`,
                 );
                 await this.policyService.incrementQuota(
                   passport.organizationId,
-                  PolicyKey.AI_TOKEN_QUOTA,
+                  PolicyKeyList.AI_TOKEN_QUOTA,
                   usageMetadata.total_tokens,
                 );
               } else {

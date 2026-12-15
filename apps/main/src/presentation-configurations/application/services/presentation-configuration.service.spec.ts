@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, type TestingModule } from "@nestjs/testing";
 import {
@@ -11,7 +11,7 @@ import {
   PresentationComponentNameType,
 } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
-import { ForbiddenError, NotFoundError } from "@open-dpp/exception";
+import { ForbiddenError, NotFoundError, ValueError } from "@open-dpp/exception";
 import type { Connection } from "mongoose";
 
 import { IdShortPath } from "../../../aas/domain/common/id-short-path";
@@ -22,6 +22,8 @@ import { SubjectAttributes } from "../../../aas/domain/security/subject-attribut
 import { generateMongoConfig } from "../../../database/config";
 import { MemberRole } from "../../../identity/organizations/domain/member-role.enum";
 import { UserRole } from "../../../identity/users/domain/user-role.enum";
+import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
+import type { PassportEditingModeType } from "../../../digital-product-document/domain/editing-mode";
 import { Passport } from "../../../passports/domain/passport";
 import { Template } from "../../../templates/domain/template";
 import { PresentationConfigurationRepository } from "../../infrastructure/presentation-configuration.repository";
@@ -69,11 +71,14 @@ describe("PresentationConfigurationService", () => {
     await module.close();
   });
 
-  function makePassport(opts: { templateId?: string } = {}): Passport {
+  function makePassport(
+    opts: { templateId?: string; editingMode?: PassportEditingModeType } = {},
+  ): Passport {
     return Passport.create({
       organizationId: randomUUID(),
       environment: Environment.create({}),
       templateId: opts.templateId,
+      editingMode: opts.editingMode,
     });
   }
 
@@ -89,6 +94,7 @@ describe("PresentationConfigurationService", () => {
       id: passport.id,
       organizationId: passport.organizationId,
       referenceType: DigitalProductDocumentTypes.Passport,
+      assertStructureEditable: () => passport.assertStructureEditable(),
     };
   }
 
@@ -97,6 +103,7 @@ describe("PresentationConfigurationService", () => {
       id: template.id,
       organizationId: template.organizationId,
       referenceType: DigitalProductDocumentTypes.Template,
+      assertStructureEditable: () => template.assertStructureEditable(),
     };
   }
 
@@ -131,6 +138,14 @@ describe("PresentationConfigurationService", () => {
       expect(created.referenceId).toBe(passport.id);
       expect(created.referenceType).toBe("passport");
     });
+
+    it("rejects creating a config for a passport whose editing is restricted to data", async () => {
+      const passport = makePassport({ editingMode: PassportEditingMode.DataOnly });
+
+      await expect(service.create(passportHolder(passport), { label: "v1" })).rejects.toThrow(
+        ValueError,
+      );
+    });
   });
 
   describe("delete (passport)", () => {
@@ -153,6 +168,19 @@ describe("PresentationConfigurationService", () => {
 
       const stillThere = await service.getById(passportHolder(passportB), configForB.id);
       expect(stillThere.id).toBe(configForB.id);
+    });
+
+    it("rejects deleting a config for a passport whose editing is restricted to data", async () => {
+      const passport = makePassport({ editingMode: PassportEditingMode.Full });
+      const created = await service.create(passportHolder(passport), { label: "v1" });
+      const restrictedHolder = passportHolder(
+        makePassport({ editingMode: PassportEditingMode.DataOnly }),
+      );
+
+      await expect(service.delete(restrictedHolder, created.id)).rejects.toThrow(ValueError);
+
+      const stillThere = await service.getById(passportHolder(passport), created.id);
+      expect(stillThere.id).toBe(created.id);
     });
   });
 
@@ -248,6 +276,33 @@ describe("PresentationConfigurationService", () => {
       });
 
       expect(Object.fromEntries(cleared.elementDesign)).toEqual({});
+    });
+
+    it("rejects patching a config for a passport whose editing is restricted to data", async () => {
+      const passport = makePassport({ editingMode: PassportEditingMode.DataOnly });
+      const [defaultConfig] = await service.list(passportHolder(passport));
+
+      await expect(
+        service.applyPatch(passportHolder(passport), defaultConfig.id, {
+          elementDesign: { "submodel-1.prop": PresentationComponentName.BigNumber },
+        }),
+      ).rejects.toThrow(ValueError);
+
+      const [persisted] = await service.list(passportHolder(passport));
+      expect(persisted.elementDesign.size).toBe(0);
+    });
+
+    it("allows patching a config for a fully editable passport", async () => {
+      const passport = makePassport({ editingMode: PassportEditingMode.Full });
+      const [defaultConfig] = await service.list(passportHolder(passport));
+
+      const result = await service.applyPatch(passportHolder(passport), defaultConfig.id, {
+        elementDesign: { "submodel-1.prop": PresentationComponentName.BigNumber },
+      });
+
+      expect(Object.fromEntries(result.elementDesign)).toEqual({
+        "submodel-1.prop": PresentationComponentName.BigNumber,
+      });
     });
   });
 
@@ -646,6 +701,53 @@ describe("PresentationConfigurationService", () => {
 
       const [after] = await service.list(passportHolder(passport));
       expect(after.elementDesign.has("Submodel1.Prop")).toBe(true);
+    });
+  });
+
+  describe("a locked (published) template", () => {
+    async function createPublishedTemplate() {
+      const template = makeTemplate();
+      const [defaultConfig] = await service.list(templateHolder(template));
+      const created = await service.create(templateHolder(template), { label: "v1" });
+      template.publish();
+      return { template, defaultConfig, created };
+    }
+
+    it("rejects creating a config", async () => {
+      const { template } = await createPublishedTemplate();
+
+      await expect(service.create(templateHolder(template), { label: "v2" })).rejects.toThrow(
+        `Template ${template.id} is read-only; changes are not allowed`,
+      );
+    });
+
+    it("rejects patching a config", async () => {
+      const { template, defaultConfig } = await createPublishedTemplate();
+
+      await expect(
+        service.applyPatch(templateHolder(template), defaultConfig.id, {
+          elementDesign: { "submodel-1.prop": PresentationComponentName.BigNumber },
+        }),
+      ).rejects.toThrow(ValueError);
+
+      const [persisted] = await service.list(templateHolder(template));
+      expect(persisted.elementDesign.size).toBe(0);
+    });
+
+    it("rejects deleting a config", async () => {
+      const { template, created } = await createPublishedTemplate();
+
+      await expect(service.delete(templateHolder(template), created.id)).rejects.toThrow(
+        ValueError,
+      );
+
+      expect((await service.getById(templateHolder(template), created.id)).id).toBe(created.id);
+    });
+
+    it("still allows reading its configs", async () => {
+      const { template, created } = await createPublishedTemplate();
+
+      expect((await service.getById(templateHolder(template), created.id)).id).toBe(created.id);
     });
   });
 });

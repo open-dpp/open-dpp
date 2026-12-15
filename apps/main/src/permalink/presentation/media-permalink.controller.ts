@@ -1,7 +1,7 @@
 import type express from "express";
 import type { Media } from "../../media/domain/media";
-import type { PublicMediaInfo } from "../../media/presentation/media-response.util";
 import type { Passport } from "../../passports/domain/passport";
+import type { PublicMediaInfoDto } from "@open-dpp/dto";
 import { Controller, Get, Header, NotFoundException, Param, Res } from "@nestjs/common";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { File } from "../../aas/domain/submodel-base/file";
@@ -14,9 +14,9 @@ import { OptionalAuth } from "../../identity/auth/presentation/decorators/option
 import { MediaService } from "../../media/infrastructure/media.service";
 import {
   MEDIA_CACHE_CONTROL,
-  streamMedia,
+  sendMediaFile,
   toPublicMediaInfo,
-} from "../../media/presentation/media-response.util";
+} from "../../media/presentation/media-response";
 import {
   PermalinkAccessContext,
   PermalinkApplicationService,
@@ -85,7 +85,7 @@ export class MediaPermalinkController {
     @Param("permalinkIdOrSlug") permalinkIdOrSlug: string,
     @Param("mediaId") mediaId: string,
     @AuthSession() session: Session | undefined,
-  ): Promise<PublicMediaInfo> {
+  ): Promise<PublicMediaInfoDto> {
     const media = await this.loadReferencedMediaOr404(permalinkIdOrSlug, mediaId, {
       userId: session?.userId,
     });
@@ -106,7 +106,7 @@ export class MediaPermalinkController {
         userId: session?.userId,
       });
       const stream = await this.mediaService.getFilestreamOfMedia(media);
-      streamMedia(res, media, stream);
+      sendMediaFile(res, { media, stream });
     } catch (error) {
       if (!isExpectedMediaLookupError(error)) {
         throw error;

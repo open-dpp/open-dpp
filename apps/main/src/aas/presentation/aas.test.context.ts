@@ -1,11 +1,12 @@
 import { INestApplication, VersioningType } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
-import { expect, jest } from "@jest/globals";
+import { afterAll, beforeAll, expect, vi } from "vitest";
 import { ModuleMetadata } from "@nestjs/common/interfaces/modules/module-metadata.interface";
 import { APP_GUARD } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { MongooseModule } from "@nestjs/mongoose";
-import { ModelDefinition } from "@nestjs/mongoose/dist/interfaces";
+import type { ModelDefinition } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import {
   AasSubmodelElements,
@@ -26,6 +27,7 @@ import {
 } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -91,7 +93,6 @@ import { SubmodelDoc, SubmodelSchema } from "../infrastructure/schemas/submodel.
 import { SubmodelRepository } from "../infrastructure/submodel.repository";
 import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
 import { ActivityRepository } from "../../activity-history/infrastructure/activity.repository";
-import { CorrelationIdService } from "../../common/middleware/correlation-id.service";
 import { SubmodelElementModifiedActivity } from "../../activity-history/domain/activities/submodel-element-modified.activity";
 import { ChangeTracker } from "../../activity-history/domain/change-tracker";
 import { DisplayNameChanged } from "../../activity-history/domain/change-events/language-text-collection-changed";
@@ -124,6 +125,7 @@ export function createAasTestContext<T>(
     moduleRef = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({
@@ -149,7 +151,6 @@ export function createAasTestContext<T>(
         ...(metadataTestingModule.imports || []),
       ],
       providers: [
-        CorrelationIdService,
         AasRepository,
         SubmodelRepository,
         ConceptDescriptionRepository,
@@ -164,7 +165,7 @@ export function createAasTestContext<T>(
     })
       .overrideProvider(EmailService)
       .useValue({
-        send: jest.fn(),
+        send: vi.fn(),
       })
       .compile();
 
@@ -177,6 +178,7 @@ export function createAasTestContext<T>(
       new NotFoundExceptionFilter(),
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
+      new ConflictErrorFilter(),
     );
     app.enableVersioning({
       type: VersioningType.URI,
@@ -1437,33 +1439,45 @@ export function createAasTestContext<T>(
       typeValueListElement: AasSubmodelElements.SubmodelElementCollection,
     });
     const row1 = SubmodelElementCollection.create({ idShort: "row_1" });
+    const row2 = SubmodelElementCollection.create({ idShort: "row_2" });
     const col1 = Property.fromPlain(propertyInputPlainFactory.build({ idShort: "column1" }));
+    const col1OfRow2 = Property.fromPlain(propertyInputPlainFactory.build({ idShort: "column1" }));
     submodel.addSubmodelElement(submodelElementList, {
       ability,
     });
     submodelElementList.addSubmodelElement(row1, { ability });
+    submodelElementList.addSubmodelElement(row2, { ability });
 
     row1.addSubmodelElement(col1, { ability });
+    row2.addSubmodelElement(col1OfRow2, { ability });
 
     await submodelRepository.save(submodel);
     entity.getEnvironment().submodels.push(submodel.id);
     await saveEntity(entity);
 
-    const response = await request(app.getHttpServer())
-      .delete(
-        `${basePathV2}/${entity.id}/submodels/${btoa(submodel.id)}/submodel-elements/tableList/rows/${row1.idShort}`,
-      )
-      .set("Cookie", userCookie)
-      .set(ORGANIZATION_ID_HEADER, org!.id)
-      .send();
+    const deleteRow = async (rowIdShort: string) =>
+      await request(app.getHttpServer())
+        .delete(
+          `${basePathV2}/${entity.id}/submodels/${btoa(submodel.id)}/submodel-elements/tableList/rows/${rowIdShort}`,
+        )
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org!.id)
+        .send();
+
+    const response = await deleteRow(row1.idShort);
     expect(response.status).toEqual(200);
-    expect(response.body.value).toEqual([]);
+    expect(response.body.value.map((row: any) => row.idShort)).toEqual([row2.idShort]);
+
+    // The last remaining row holds the column definitions and cannot be deleted
+    const lastRowResponse = await deleteRow(row2.idShort);
+    expect(lastRowResponse.status).toEqual(400);
+
     const foundSubmodel = await submodelRepository.findOneOrFail(submodel.id);
     const foundList = foundSubmodel.findSubmodelElementOrFail(
       IdShortPath.create({ path: "tableList" }),
     );
     const tableExtension = new TableExtension(foundList as SubmodelElementList);
-    expect(tableExtension.rows).toEqual([]);
+    expect(tableExtension.rows.map((row) => row.idShort)).toEqual([row2.idShort]);
   }
 
   async function assertDeleteSubmodel(createEntity: CreateEntity, saveEntity: SaveEntity) {

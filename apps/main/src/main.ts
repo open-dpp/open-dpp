@@ -1,16 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import { writeFileSync } from "node:fs";
 import process, { exit } from "node:process";
-import {
-  ConsoleLogger,
-  Logger,
-  RequestMethod,
-  ValidationPipe,
-  VersioningType,
-} from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { ConsoleLogger, Logger, RequestMethod, VersioningType } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { EnvService } from "@open-dpp/env";
 import {
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -18,9 +14,11 @@ import {
 } from "@open-dpp/exception";
 import * as bodyParser from "body-parser";
 import { createProxyServer } from "http-proxy-3";
-import { McpClientService } from "./ai/mcp-client/mcp-client.service";
 import { AppModule } from "./app.module";
 import { applyBodySizeHandler } from "./body-handler";
+import { LOG_LEVELS, logLevelsUpTo } from "./common/logging/log-levels";
+import { correlationIdMiddleware } from "./common/middleware/correlation-id.middleware";
+import { createLoggerMiddleware } from "./common/middleware/logger.middleware";
 import { addSwaggerToApp, buildOpenApiDocumentation } from "./open-api-docs";
 import { AllApiVersions, ApiVersionsDto, GS1_RESOLVER_PATH_PREFIX } from "@open-dpp/dto";
 
@@ -54,19 +52,48 @@ async function bootstrap() {
   const logFormat = process.env.OPEN_DPP_LOG_FORMAT || "plain";
   const useJsonLogging = logFormat === "json";
 
-  const app = await NestFactory.create(AppModule, {
-    bodyParser: false,
-    logger: new ConsoleLogger({
-      json: useJsonLogging,
-      logLevels: ["log", "error", "warn", "debug", "verbose"],
-    }),
+  const consoleLogger = new ConsoleLogger({
+    json: useJsonLogging,
+    logLevels: LOG_LEVELS,
   });
+  const proxiesToVite = process.env.NODE_ENV !== "production";
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+    logger: consoleLogger,
+    // Two handlers for one method, path and version stop the start. A route that an earlier
+    // one can answer as well (`/users/me` before `/users/:id`) is only logged.
+    routeConflictPolicy: { duplicate: "error", shadow: "warn" },
+    // The sockets proxied to Vite never end by themselves, so waiting for them would stall
+    // every `nest start --watch` restart. Production lets the running requests finish.
+    forceCloseConnections: proxiesToVite,
+    // While the server waits for the running requests, a connection that is already open (a
+    // reverse proxy keeps a pool of them) could go on sending new ones, and the wait would not
+    // end. Such a request gets a 503 and its connection is closed.
+    return503OnClosing: true,
+  });
+  // On SIGTERM (`docker stop`) and SIGINT: refuse new connections, wait for the HTTP server to
+  // close, then run the `onApplicationShutdown` hooks, which close the MongoDB connection. Nest
+  // would end by raising the signal again, which the kernel drops for PID 1 of a container (the
+  // backend is PID 1, see the Dockerfile's CMD): the process would live on for as long as
+  // anything keeps its event loop busy. So it exits by itself.
+  app.enableShutdownHooks(["SIGTERM", "SIGINT"], { useProcessExit: true });
 
   const envService = app.get(EnvService);
   const logger = new Logger("Bootstrap");
 
+  consoleLogger.setLogLevels(logLevelsUpTo(envService.get("OPEN_DPP_LOG_LEVEL")));
+
+  app.set("trust proxy", envService.get("OPEN_DPP_TRUST_PROXY"));
+
+  app.use(correlationIdMiddleware);
+  app.use(createLoggerMiddleware(envService.get("OPEN_DPP_LOG_FORMAT")));
+
+  if (!envService.get("OPEN_DPP_CLAMAV_URL")) {
+    logger.warn("OPEN_DPP_CLAMAV_URL is not set — uploaded files are not virus-scanned");
+  }
+
   // Proxy SPA routes in development before setting global prefix
-  if (process.env.NODE_ENV !== "production") {
+  if (proxiesToVite) {
     logger.log("Proxy established for routes / except /api");
 
     const proxy = createProxyServer({
@@ -126,17 +153,19 @@ async function bootstrap() {
     credentials: true,
     origin: "http://localhost:5173",
     methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
+    // lets the client name a downloaded file after the server's suggestion
+    exposedHeaders: ["Content-Disposition"],
   });
   app.useGlobalFilters(
     new NotFoundInDatabaseExceptionFilter(),
     new NotFoundExceptionFilter(),
     new ValueErrorFilter(),
     new ForbiddenExceptionFilter(),
+    new ConflictErrorFilter(),
   );
   applyBodySizeHandler(app);
   app.use("/media/upload-dpp-file/:upi", bodyParser.urlencoded({ limit: "50mb", extended: true }));
 
-  app.useGlobalPipes(new ValidationPipe());
   if (envService.get("OPEN_DPP_BUILD_API_DOC")) {
     const doc = buildOpenApiDocumentation();
     addSwaggerToApp(app, doc);
@@ -144,14 +173,6 @@ async function bootstrap() {
   const port = envService.get("OPEN_DPP_PORT");
   logger.log(`Application is running on: ${port}`);
   await app.listen(port);
-  try {
-    const mcpClientService = app.get(McpClientService);
-    await mcpClientService.connect();
-  } catch (err) {
-    logger.error(`MCP connect failed: ${err instanceof Error ? err.message : String(err)}`);
-    await app.close();
-    process.exit(1);
-  }
 }
 
 bootstrap();

@@ -8,11 +8,13 @@ import type {
   DeletePolicyDto,
   DigitalProductDocumentStatusDtoType,
   DigitalProductDocumentStatusModificationDto,
+  EuSemanticFilterParamsDto,
   MoveSubmodelDto,
   MoveSubmodelElementDto,
   PassportDto,
   ReorderColumnDto,
   PassportPaginationDto,
+  PassportRegistryExportRequestDto,
   PassportRequestCreateDto,
   SubmodelElementListResponseDto,
   SubmodelElementModificationDto,
@@ -31,7 +33,9 @@ import {
   DigitalProductDocumentStatusModificationDtoSchema,
   PassportDtoSchema,
   PassportPaginationDtoSchema,
+  PassportRegistryExportRequestDtoSchema,
   PassportRequestCreateDtoSchema,
+  PolicyKeyList,
   Populates,
 } from "@open-dpp/dto";
 import type { MemberRoleType } from "../../identity/organizations/domain/member-role.enum";
@@ -124,8 +128,12 @@ import { OrganizationId } from "../../identity/auth/presentation/decorators/orga
 import { UserRoleDecorator } from "../../identity/auth/presentation/decorators/user-role.decorator";
 import { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
 import { Pagination } from "../../pagination/pagination";
+import { Period } from "../../time/period";
 import { PagingResult } from "../../pagination/paging-result";
+import { Policy } from "../../policy/presentation/policy.decorator";
 import { PresentationConfigurationService } from "../../presentation-configurations/application/services/presentation-configuration.service";
+import { EuRegistryExportService } from "../application/services/eu-registry-export.service";
+import { writeRegistryExportZip } from "./registry-export-zip.writer";
 import { PassportService } from "../application/services/passport.service";
 import { PassportRepository } from "../infrastructure/passport.repository";
 import {
@@ -134,10 +142,12 @@ import {
   ApiDownloadActivities,
   ApiGetActivities,
   EndDateQueryParam,
+  EuSemanticQueryParams,
   LimitQueryParam,
   PopulateQueryParam,
   StartDateQueryParam,
   StatusQueryParam,
+  TemplateIdQueryParam,
 } from "../../digital-product-document/presentation/digital-product-document-decorators";
 import { UserIdDecorator } from "../../identity/auth/presentation/decorators/user-id.decorator";
 import { CorrelationIdDecorator } from "../../common/decorators/correlation-id.decorator";
@@ -160,6 +170,7 @@ export class PassportController
     @Inject(forwardRef(() => PermalinkApplicationService))
     private readonly permalinkApplicationService: PermalinkApplicationService,
     private readonly presentationConfigurationService: PresentationConfigurationService,
+    private readonly euRegistryExportService: EuRegistryExportService,
   ) {}
 
   @Get()
@@ -168,15 +179,21 @@ export class PassportController
     @CursorQueryParam() cursor: string | undefined,
     @PopulateQueryParam() populate: string[],
     @StatusQueryParam() status: DigitalProductDocumentStatusDtoType[] | undefined,
+    @TemplateIdQueryParam() templateIds: string[] | undefined,
+    @StartDateQueryParam() startDate: string | undefined,
+    @EndDateQueryParam() endDate: string | undefined,
+    @EuSemanticQueryParams() euSemantic: EuSemanticFilterParamsDto,
     @OrganizationId() organizationId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
   ): Promise<PassportPaginationDto> {
     const subject = SubjectAttributes.create({ userRole, memberRole });
     const pagination = Pagination.create({ limit, cursor });
+    const period =
+      startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
     let pagingResult: PagingResult<any> = await this.passportRepository.findAllByOrganizationId(
       organizationId,
-      { pagination, ...(status ? { filter: { status } } : {}) },
+      { pagination, filter: { status, templateIds, period, euSemantic } },
     );
     if (populate.includes(Populates.assetAdministrationShells) && pagingResult.items.length > 0) {
       pagingResult = await this.environmentService.populateEnvironmentForPagingResult(
@@ -238,6 +255,7 @@ export class PassportController
   }
 
   @Post()
+  @Policy(PolicyKeyList.PASSPORT_CREATE_LIMIT)
   async createPassport(
     @OrganizationId() organizationId: string,
     @Body(new ZodValidationPipe(PassportRequestCreateDtoSchema)) body: PassportRequestCreateDto,
@@ -1136,7 +1154,26 @@ export class PassportController
     return await this.aasSerializationService.exportPassport(passport, subject);
   }
 
+  // Must stay a POST with a static path: GET ":id" routes must not match it.
+  @Post("/export-to-registry")
+  @HttpCode(HttpStatus.OK)
+  async exportToRegistry(
+    @OrganizationId() organizationId: string,
+    @Body(new ZodValidationPipe(PassportRegistryExportRequestDtoSchema))
+    body: PassportRegistryExportRequestDto,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { templateIds, startDate, endDate } = body;
+    const period =
+      startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
+    await writeRegistryExportZip(
+      res,
+      this.euRegistryExportService.exportFiles(organizationId, { templateIds, period }),
+    );
+  }
+
   @Post("/import")
+  @Policy(PolicyKeyList.PASSPORT_CREATE_LIMIT)
   async importPassport(
     @Body() body: any,
     @OrganizationId() organizationId: string,

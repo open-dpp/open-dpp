@@ -3,6 +3,7 @@ import type {
   DigitalProductDocumentStatusModificationDto,
   GetAllActivitiesParamsDto,
   GetAllParamsDto,
+  ImportOfficialTemplatesResultDto,
   TemplateCreateDto,
   TemplateDto,
   TemplatePaginationDto,
@@ -48,6 +49,10 @@ export class TemplatesNamespace implements IDigitalProductDocumentNamespace {
     return await this.axiosInstance.post<TemplateDto>(this.templatesEndpoint, data);
   }
 
+  public async copy(id: string): Promise<AxiosResponse<TemplateDto>> {
+    return await this.axiosInstance.post<TemplateDto>(`${this.templatesEndpoint}/${id}/copy`);
+  }
+
   public async export(id: string) {
     return await this.axiosInstance.get<Record<string, unknown>>(
       `${this.templatesEndpoint}/${id}/export`,
@@ -56,6 +61,12 @@ export class TemplatesNamespace implements IDigitalProductDocumentNamespace {
 
   public async import(data: Record<string, unknown>): Promise<AxiosResponse<TemplateDto>> {
     return await this.axiosInstance.post<TemplateDto>(`${this.templatesEndpoint}/import`, data);
+  }
+
+  public async importOfficial(): Promise<AxiosResponse<ImportOfficialTemplatesResultDto>> {
+    return await this.axiosInstance.post<ImportOfficialTemplatesResultDto>(
+      `${this.templatesEndpoint}/import-official`,
+    );
   }
 
   public async deleteById(id: string) {

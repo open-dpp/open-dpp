@@ -1,5 +1,689 @@
 # @open-dpp/client
 
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1435](https://github.com/open-dpp/open-dpp/pull/1435) [`99c9d83`](https://github.com/open-dpp/open-dpp/commit/99c9d83dd000d9392c5387783c38a92f6c1d2338) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.1 → ^8.4.2 (dev)
+
+## 7.12.1
+
+### Patch Changes
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.0 → ^3.4.1 (dev)
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `chart.js` ^4.6.2 → ^4.6.3
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.25 → ^11.4.27
+
+## 7.12.0
+
+### Minor Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`fdb835d`](https://github.com/open-dpp/open-dpp/commit/fdb835dcd62663fa769068fb1d3d766b7ccd2795) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance can require a verified email address before a user creates an organization. Sign-up sends the verification email but does not wait for it, so until now a user with an unconfirmed or made-up address could set up organizations straight away.
+  
+  The new instance setting "Verified email required to create organizations" is off by default, so existing instances behave as before. An admin turns it on on the instance settings page, or the operator sets `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` to `"true"` or `"false"`, which locks the setting on that page.
+  
+  While it is on:
+  
+  - `POST /organizations` answers `403 Forbidden` with the message "You must verify your email address before you can create an organization." to a user whose email address is not verified, whether the request carries a session cookie, an api key or an access token.
+  - The create-organization page shows that user how to verify their address, with a button that sends the verification email again, instead of the form. The link in that email leads back to the page.
+  - A user who verifies their address can create an organization right away, without signing in again.
+  - Admins are exempt, as they are from the "Public creation of organizations enabled" setting. Users invited to an existing organization are not affected.
+  
+  `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
+
+## 7.11.0
+
+### Minor Changes
+
+- [#1362](https://github.com/open-dpp/open-dpp/pull/1362) [`6dd2502`](https://github.com/open-dpp/open-dpp/commit/6dd2502ddc6339803179e74003f68222761199d5) Thanks [@florianBieck](https://github.com/florianBieck)! - Users can delete their own account in the new "Danger zone" of the profile and the guest profile, after confirming with their password. The deletion is immediate and irreversible: it removes the user, their sessions, memberships, API keys, Trusted Client tokens, pending email change, password-reset links, the invitations they sent or received and the guest access granted to them, and it clears the IP address of their traceability events. Organizations, passports, templates and media stay, also when the user was their only owner. `DELETE /api/v2/users/me` (body `{ password }`) accepts only a browser session and allows three tries per hour. better-auth's `/admin/remove-user` is now blocked, because it left memberships and working API keys behind.
+
+## 7.10.1
+
+### Patch Changes
+
+- [#1364](https://github.com/open-dpp/open-dpp/pull/1364) [`9dc3813`](https://github.com/open-dpp/open-dpp/commit/9dc381344e10ed73d1d156b297325a0bdd0fd1bc) Thanks [@mr42](https://github.com/mr42)! - Every passport with permalinks now has exactly one official permalink, which is published to the EU registry as its unique product identifier and shown in the passport QR code dialog. While a passport is a draft, you can choose it when creating a permalink or move it in the permalink list; from publication on it is fixed. The last permalink of a passport can no longer be deleted.
+
+## 7.10.0
+
+### Minor Changes
+
+- [#1384](https://github.com/open-dpp/open-dpp/pull/1384) [`3096786`](https://github.com/open-dpp/open-dpp/commit/3096786e7131db2318f8fdcd3dcdeda823fe48d7) Thanks [@mr42](https://github.com/mr42)! - Tell users when a usage limit stops them. Creating or importing a passport, starting a bulk import,
+  uploading media and inviting members now show a warning naming the limit that is reached, where
+  before they showed a general error or, when creating a passport, nothing at all. When the passport's
+  AI chat cannot answer, for example because the monthly AI token quota is used up or the AI provider
+  rejects the request, it now says it is unavailable instead of showing the server's error.
+
+## 7.9.0
+
+### Minor Changes
+
+- [#1383](https://github.com/open-dpp/open-dpp/pull/1383) [`a997905`](https://github.com/open-dpp/open-dpp/commit/a997905359c56b99e6a482ef8a823cf16139a09d) Thanks [@mr42](https://github.com/mr42)! - Use primevue toast logic for all notifications. Ensures also that the notification are always layered at the top of all other components.
+
+## 7.8.3
+
+### Patch Changes
+
+- [#1387](https://github.com/open-dpp/open-dpp/pull/1387) [`a15cf49`](https://github.com/open-dpp/open-dpp/commit/a15cf494780692406488c46335bbca560916a17f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue` ^3.5.46 → ^3.5.47
+
+- [#1388](https://github.com/open-dpp/open-dpp/pull/1388) [`a0baa5c`](https://github.com/open-dpp/open-dpp/commit/a0baa5c77e8e2627ea8fe646b1c97ca4f945baaf) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.24 → ^11.4.25
+
+- [#1389](https://github.com/open-dpp/open-dpp/pull/1389) [`46f296f`](https://github.com/open-dpp/open-dpp/commit/46f296fe390af2d235862949863f2656100a737e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.6.0 → ^5.6.1
+
+- [#1387](https://github.com/open-dpp/open-dpp/pull/1387) [`a15cf49`](https://github.com/open-dpp/open-dpp/commit/a15cf494780692406488c46335bbca560916a17f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.3.14 → ^3.4.0 (dev)
+
+## 7.8.2
+
+### Patch Changes
+
+- [#1375](https://github.com/open-dpp/open-dpp/pull/1375) [`9415855`](https://github.com/open-dpp/open-dpp/commit/9415855a47b062f847c54a6a6181e524a1c28bc5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.0 → ^8.4.1 (dev)
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1368](https://github.com/open-dpp/open-dpp/pull/1368) [`1467e2b`](https://github.com/open-dpp/open-dpp/commit/1467e2be57f4422c0424f59b469901a83d424d3b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue-jsx` ^5.1.6 → ^5.1.7 (dev)
+
+- [#1372](https://github.com/open-dpp/open-dpp/pull/1372) [`aa1f18e`](https://github.com/open-dpp/open-dpp/commit/aa1f18ed39bff667046c5c4d6ebf3202c8da787b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue` ^6.0.11 → ^6.1.1 (dev)
+
+## 7.8.0
+
+### Minor Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`f43f9df`](https://github.com/open-dpp/open-dpp/commit/f43f9df6651959d707aba6d114027a1620cb5c92) Thanks [@florianBieck](https://github.com/florianBieck)! - A file field can be left empty. The create form no longer asks for a file, so a template can define a file field that each passport fills in later.
+  
+  A chosen file can be removed again with the new trash button, in the form and in table cells. The file itself stays in the media library. An emptied file field gets the content type `application/octet-stream`; "Clear row values" now does the same for every file cell of the row.
+
+### Patch Changes
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`01e0659`](https://github.com/open-dpp/open-dpp/commit/01e0659df73198c6181bc302849723cb58d13902) Thanks [@florianBieck](https://github.com/florianBieck)! - The preview of a file keeps the size of the place that shows it. A large image used to stretch its preview, so one tall photo could make a table row or a form field several times as high as the others.
+  
+  This applies wherever a file is previewed: file fields and table cells in the editor, the media details, the organization image, the activity history and the passport view. In the passport view a file field now shows a preview 160 pixels high, with the full image one click away.
+
+- [#1306](https://github.com/open-dpp/open-dpp/pull/1306) [`1b54587`](https://github.com/open-dpp/open-dpp/commit/1b545875ef92e94faa67a611d20e68084775c9e9) Thanks [@florianBieck](https://github.com/florianBieck)! - A table in the editor fits its drawer when its columns do not need more room. The table had a fixed minimum width of 800 pixels, so in the drawer it scrolled to the side whatever it held, and the edit button of a table with a single file column was out of view.
+
+## 7.7.2
+
+### Patch Changes
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primeicons/vue` ^8.0.2 → ^8.1.0
+
+- [#1360](https://github.com/open-dpp/open-dpp/pull/1360) [`3aa7d34`](https://github.com/open-dpp/open-dpp/commit/3aa7d34da136099887aec514a4b4cfcf9d3b1958) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.5.3 → ^5.6.0
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1342](https://github.com/open-dpp/open-dpp/pull/1342) [`3cda688`](https://github.com/open-dpp/open-dpp/commit/3cda68854ab68702f37ee45c7640005a3a0eb20a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@primevue/auto-import-resolver` ^4.5.5 → ^5.0.6 (dev)
+
+- [#1343](https://github.com/open-dpp/open-dpp/pull/1343) [`161b80f`](https://github.com/open-dpp/open-dpp/commit/161b80f003fec5c6280f12134ed093f7cfe8e621) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@testing-library/jest-dom` ^6.9.1 → ^8.0.0 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
+## 7.6.1
+
+### Patch Changes
+
+- [#1315](https://github.com/open-dpp/open-dpp/pull/1315) [`a166b5a`](https://github.com/open-dpp/open-dpp/commit/a166b5a5169086f905f546ac4b7a1309a2ec2588) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/main: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/testing: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+
+- [#1316](https://github.com/open-dpp/open-dpp/pull/1316) [`c5872b0`](https://github.com/open-dpp/open-dpp/commit/c5872b0b7e72e8f8413654b6339baa377b2c8790) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `autoprefixer` ^10.7.0 → ^10.7.1 (dev)
+
+- [#1317](https://github.com/open-dpp/open-dpp/pull/1317) [`b573a0f`](https://github.com/open-dpp/open-dpp/commit/b573a0fd5d05561b16ebb90913fb32fd87d25500) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `postcss` ^8.5.33 → ^8.5.34 (dev)
+
+## 7.6.0
+
+### Minor Changes
+
+- [#1303](https://github.com/open-dpp/open-dpp/pull/1303) [`f73cf38`](https://github.com/open-dpp/open-dpp/commit/f73cf38be5eecc7543a95d8d8cc009acebd73d9f) Thanks [@Hentra](https://github.com/Hentra)! - The AI chat in the passport view now states below the input that answers come from an AI system (Art. 50(1) AI Act) and asks visitors not to enter personal data. When the instance has a privacy policy URL, the notice links to it.
+
+## 7.5.3
+
+### Patch Changes
+
+- [#1282](https://github.com/open-dpp/open-dpp/pull/1282) [`e44f838`](https://github.com/open-dpp/open-dpp/commit/e44f83840cc0cc153559bf447b8135e6214bdbaa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/main: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/dto: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/env: `zod` ^4.6.6 → ^4.6.7
+  - @open-dpp/testing: `zod` ^4.6.6 → ^4.6.7
+
+- [#1283](https://github.com/open-dpp/open-dpp/pull/1283) [`067c9c3`](https://github.com/open-dpp/open-dpp/commit/067c9c3cb690fd2c1d128b6bd643b94c99d9b551) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `dompurify` ^3.4.18 → ^3.5.0
+  - @open-dpp/main: `dompurify` ^3.4.18 → ^3.5.0
+
+- [#1287](https://github.com/open-dpp/open-dpp/pull/1287) [`b498da5`](https://github.com/open-dpp/open-dpp/commit/b498da5471e4dc8d0b4211594d2c5bfe6d33367d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `motion` ^12.40.0 → ^12.43.0
+
+- [#1291](https://github.com/open-dpp/open-dpp/pull/1291) [`f42050d`](https://github.com/open-dpp/open-dpp/commit/f42050d4b40e4beeec18522a9dc5f03f5a118b05) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-router` ^5.1.0 → ^5.5.1
+
+- [#1298](https://github.com/open-dpp/open-dpp/pull/1298) [`abbb47a`](https://github.com/open-dpp/open-dpp/commit/abbb47a461319d8ad48ab10b03e9527f34c8ac02) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-i18n` ^11.4.23 → ^11.4.24
+
+- [#1299](https://github.com/open-dpp/open-dpp/pull/1299) [`d2cd23f`](https://github.com/open-dpp/open-dpp/commit/d2cd23f01f66a80304930d08b38344dd53e3f13f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-router` ^5.5.1 → ^5.5.3
+
+- [#1301](https://github.com/open-dpp/open-dpp/pull/1301) [`d06e298`](https://github.com/open-dpp/open-dpp/commit/d06e298fccc39166bab1b83cfd1c9360a7557ea1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vite` ^8.3.8 → ^8.4.0 (dev)
+
+## 7.5.2
+
+### Patch Changes
+
+- [#1272](https://github.com/open-dpp/open-dpp/pull/1272) [`8f88a51`](https://github.com/open-dpp/open-dpp/commit/8f88a510985095addc638a9793bcaacf1f134048) Thanks [@florianBieck](https://github.com/florianBieck)! - Update `zod` to 4.6.7, which is patched against the security advisory GHSA-mrhx-c7xc-m3w5: validating an oversized array, set or map could exhaust memory. What changes for API callers:
+
+  - **Date-times need seconds.** Request fields and query parameters that take an ISO 8601 date-time are rejected without seconds: send `2026-01-01T06:15:00Z`, not `2026-01-01T06:15Z`. This applies to `startDate` and `endDate` (listing passports and templates, the registry export, the activity history and its download, passport metrics) and to `createdAt` and `updatedAt` in an imported AAS export file. `xs:dateTime` property values are not affected: seconds stay optional there, so stored values keep loading.
+  - **Unknown keys get a new message.** An unknown key in the policy limits or in `defaultComponents` of a presentation configuration is still rejected, now with `Unrecognized key: "<key>"` instead of `Invalid key in record`. The error names the object, no longer the key, as its path. Policy limits that hold unknown keys only also report `At least one policy key must be provided`.
+  - GS1 data attributes keep their message, `"<key>" is not a known GS1 data-attribute AI`. Several unknown AIs now share one error on the map instead of one error each. A map with an unknown AI and an invalid value now reports both; before, the invalid value showed up only after the unknown AI was removed.
+  - Length limits on text count Unicode code points instead of UTF-16 code units, so an emoji counts once, not twice.
+
+  Update dependencies:
+
+  - @open-dpp/client: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/main: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/dto: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/env: `zod` ^4.4.3 → ^4.6.6
+  - @open-dpp/testing: `zod` ^4.4.3 → ^4.6.6
+
+## 7.5.1
+
+## 7.5.0
+
+### Minor Changes
+
+- [#1236](https://github.com/open-dpp/open-dpp/pull/1236) [`668e1e1`](https://github.com/open-dpp/open-dpp/commit/668e1e16c6fdd3d95721de7f91c0130889cd12f4) Thanks [@florianBieck](https://github.com/florianBieck)! - The media library and the media picker load the media of the organization one page at a time: six files, newest first. Before, they loaded the info of every file the organization has. An upload shows the first page, where the new file comes first. After a delete the shown page is loaded again, and the previews of the files that stay do not request their files again. The grid has the previous/next bar of the other lists, with the number of all files.
+
+  Breaking: `GET /media/by-organization` no longer answers a bare array with every file. It takes the query parameters `limit` (1 to 100, 100 when absent) and `cursor` and answers `{ paging_metadata: { cursor, total_count }, result }` like the other list endpoints, newest first. The api-client method `media.getMediaInfoByOrganization` takes `{ limit, cursor }` and returns that page. The api-client type `MediaInfoDto` now comes from `@open-dpp/dto` and has every field the backend returns.
+
+  The buttons of the previous/next bar below every list have an accessible name and a tooltip. After a list loads its page again, for example when an API key was revoked, a later page that was opened before no longer repeats an entry or shows a wrong range.
+
+## 7.4.2
+
+### Patch Changes
+
+- [#1268](https://github.com/open-dpp/open-dpp/pull/1268) [`e83cdf7`](https://github.com/open-dpp/open-dpp/commit/e83cdf748dbd310d6b2854f7f789e6e9e2f10ecf) Thanks [@florianBieck](https://github.com/florianBieck)! - Update dependencies:
+
+  - @open-dpp/client: `vue-tsc` ^3.3.11 → ^3.3.14 (dev)
+
+## 7.4.1
+
+### Patch Changes
+
+- [#1264](https://github.com/open-dpp/open-dpp/pull/1264) [`9ce3b1d`](https://github.com/open-dpp/open-dpp/commit/9ce3b1dfbbf0cf57c512944f20c916bd127584ed) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@vueuse/core` ^14.3.0 → ^14.4.0
+
+- [#1265](https://github.com/open-dpp/open-dpp/pull/1265) [`b7723ed`](https://github.com/open-dpp/open-dpp/commit/b7723eda8996e67be57b3aa7b22126ae74cfd937) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/main: `axios` ^1.20.0 → ^1.21.1
+  - @open-dpp/api-client: `axios` ^1.20.0 → ^1.21.1
+
+- [#1266](https://github.com/open-dpp/open-dpp/pull/1266) [`e3ac8f4`](https://github.com/open-dpp/open-dpp/commit/e3ac8f47e3bf325fe115c05b81b4770a3870386a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `chart.js` ^4.5.1 → ^4.6.2
+
+## 7.4.0
+
+### Minor Changes
+
+- [#1259](https://github.com/open-dpp/open-dpp/pull/1259) [`cbe2287`](https://github.com/open-dpp/open-dpp/commit/cbe22870a52602914fa3d7b2ffcaa2218244cb33) Thanks [@mr42](https://github.com/mr42)! - The bulk import overview shows each config ID, which is copied on click. The template ID links to the template and opens in a new tab. All copy actions now confirm success and report failures.
+
+## 7.3.4
+
+## 7.3.3
+
+## 7.3.2
+
+### Patch Changes
+
+- [#1240](https://github.com/open-dpp/open-dpp/pull/1240) [`0982bf1`](https://github.com/open-dpp/open-dpp/commit/0982bf1e28f68f2bc6bb172d0dda9b5dda37a8fe) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@vue/test-utils` ^2.5.1 → ^2.6.0 (dev)
+
+- [#1241](https://github.com/open-dpp/open-dpp/pull/1241) [`8d99c5c`](https://github.com/open-dpp/open-dpp/commit/8d99c5c37b5e2cca546a9e06e658199c8e970c10) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `autoprefixer` ^10.6.2 → ^10.7.0 (dev)
+
+## 7.3.1
+
+### Patch Changes
+
+- [#1234](https://github.com/open-dpp/open-dpp/pull/1234) [`ad119e4`](https://github.com/open-dpp/open-dpp/commit/ad119e4233f26dc5f278f9a914608e1f59e7c78b) Thanks [@florianBieck](https://github.com/florianBieck)! - The media library and the media picker show the size of a file in the unit that fits it ("209 B", "33.2 KB", "1.5 MB"), with the decimal separator of the selected language. The tile and the details panel show the same text for the same file. Before, a small file read as "0.0 MB" in the details panel and as "0.00 MB" on the tile.
+
+## 7.3.0
+
+### Minor Changes
+
+- [#1154](https://github.com/open-dpp/open-dpp/pull/1154) [`dce00c0`](https://github.com/open-dpp/open-dpp/commit/dce00c037c6ce5089cd1013cb15133d87d0e3588) Thanks [@florianBieck](https://github.com/florianBieck)! - The media upload API accepts SVG images and detects every file's type from its content instead of the client's MIME type. SVGs stay vector images: scripts, event handlers and references to other files are removed on upload, and SVG downloads carry a sandboxing Content-Security-Policy. Photos are stored upright, and all image metadata, the GPS position included, is removed. HEIC uploads, which could never be decoded, and other unsupported or broken files are now rejected with a 400 instead of failing with a 500.
+
+  The media library and the media picker now offer WebP and SVG files in the file dialog. When a file is rejected because its type is not supported, it is invalid or it is larger than 15 MB, both say so instead of showing a generic error, and the media picker shows its messages in the selected language. An SVG that only defines a `viewBox` is shown at the size of its container in previews, the product image gallery and the branding logo, and at the size of the screen in the full-screen view of an image.
+
+  After the product images of a passport or template are saved, the gallery in the editor shows the saved images, whichever image it was on. Before, it kept the old images or stayed empty when it was not on its first image.
+
+## 7.2.0
+
+### Patch Changes
+
+- [#1221](https://github.com/open-dpp/open-dpp/pull/1221) [`af4b219`](https://github.com/open-dpp/open-dpp/commit/af4b219a149bcea32383ab0ddc089c032338f5cf) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue` ^3.5.44 → ^3.5.46
+
+- [#1222](https://github.com/open-dpp/open-dpp/pull/1222) [`e2748cd`](https://github.com/open-dpp/open-dpp/commit/e2748cd472857a16623e64208df4a9f82485caa8) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-chartjs` ^5.3.4 → ^5.3.7
+
+- [#1223](https://github.com/open-dpp/open-dpp/pull/1223) [`18891e3`](https://github.com/open-dpp/open-dpp/commit/18891e34a748dc5280f1ffb7bdbaa1e8048d465c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vue-i18n` ^11.4.14 → ^11.4.23
+
+## 7.1.2
+
+## 7.1.1
+
+### Patch Changes
+
+- [#1208](https://github.com/open-dpp/open-dpp/pull/1208) [`34f29a6`](https://github.com/open-dpp/open-dpp/commit/34f29a6e0b8c0f3259db2dd39e8628c9988bffc4) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@tailwindcss/postcss` ^4.3.3 → ^4.3.5 (dev)
+  - @open-dpp/client: `tailwindcss` ^4.3.3 → ^4.3.5 (dev)
+
+- [#1212](https://github.com/open-dpp/open-dpp/pull/1212) [`421a97f`](https://github.com/open-dpp/open-dpp/commit/421a97f7457090ddd8cffbf8a33876ed4b14e0c7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `dompurify` ^3.4.17 → ^3.4.18
+
+## 7.1.0
+
+### Minor Changes
+
+- [#1158](https://github.com/open-dpp/open-dpp/pull/1158) [`2bb9f5c`](https://github.com/open-dpp/open-dpp/commit/2bb9f5c6cc5d6f4a8a3e9805e4609eb1ff642000) Thanks [@Hentra](https://github.com/Hentra)! - Operators can link their privacy policy, terms of service and imprint through `OPEN_DPP_LEGAL_PRIVACY_POLICY_URL`, `OPEN_DPP_LEGAL_TERMS_OF_SERVICE_URL` and `OPEN_DPP_LEGAL_IMPRINT_URL`. The links show in a footer in the app sidebar, on the presentation view and on every sign-in and sign-up page, and `GET /instance-settings/public` returns them as `legalLinks` to everyone. While terms or a privacy policy are linked, sign-up requires a consent checkbox; the server rejects a sign-up without `termsAccepted: true` and records `termsAcceptedAt` on the user. Users created by an admin are not asked.
+
+## 7.0.1
+
+### Patch Changes
+
+- [#1195](https://github.com/open-dpp/open-dpp/pull/1195) [`ba4982b`](https://github.com/open-dpp/open-dpp/commit/ba4982b9d7e5d6f66b1613a3cbd5218dfc904d9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `postcss` ^8.5.32 → ^8.5.33 (dev)
+
+## 7.0.0
+
+### Major Changes
+
+- [#1192](https://github.com/open-dpp/open-dpp/pull/1192) [`fb90dc4`](https://github.com/open-dpp/open-dpp/commit/fb90dc4a259fb5bd653a6a60e3b7ca56b27e8280) Thanks [@mr42](https://github.com/mr42)! - - A template that is no longer a draft is read-only. A passport created from a published template after this change only allows overwriting data values (table rows can still be added and deleted). Existing passports keep their stored `Full` editing mode. Passports from draft templates or without a template stay fully editable.
+  - The last remaining row of a table (its header row) cannot be deleted; deleting a row while others remain is allowed, and the next row becomes the header. Rows cannot be added to a table without columns.
+  - Breaking: removed `PUT /templates/:id/passport-editing-mode` and `PUT /passports/:id/editing-mode`, the related DTOs and the api-client methods `setEditingMode` / `setPassportEditingMode`. The template field `passportEditingMode` is replaced by the derived `editingMode`.
+  - Client: published templates open in a read-only editor, restricted passports hide column actions, and table rows get a "Clear row values" action.
+
+### Patch Changes
+
+- [#1193](https://github.com/open-dpp/open-dpp/pull/1193) [`1db2735`](https://github.com/open-dpp/open-dpp/commit/1db2735e8b79488341957c20b9891cdfcb46385e) Thanks [@Hentra](https://github.com/Hentra)! - Rename usage page title to Nutzungskontingente / Usage quotas
+
+## 6.6.2
+
+### Patch Changes
+
+- [#1180](https://github.com/open-dpp/open-dpp/pull/1180) [`abf4ec1`](https://github.com/open-dpp/open-dpp/commit/abf4ec1e6136d8513fb06e9609ffc6953b36655b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@vitejs/plugin-vue` ^6.0.10 → ^6.0.11 (dev)
+
+## 6.6.1
+
+## 6.6.0
+
+### Minor Changes
+
+- [#1185](https://github.com/open-dpp/open-dpp/pull/1185) [`0f33629`](https://github.com/open-dpp/open-dpp/commit/0f33629e5d528cda9f7477c89b1eea4414a10463) Thanks [@mr42](https://github.com/mr42)! - Fix tests in main and e2e
+
+### Patch Changes
+
+- [#1149](https://github.com/open-dpp/open-dpp/pull/1149) [`0d27e45`](https://github.com/open-dpp/open-dpp/commit/0d27e45ead4375e66fbd8e3751dcc4cc8b779eba) Thanks [@mr42](https://github.com/mr42)! - Add guest access for external verified users such as repairers. Organization owners invite a person by email and assign a guest role (Repairer, Recycler, Market Surveillance Authority, Independent Operator, Supplier). The invitation is accepted explicitly after sign-in or sign-up with the invited address. A guest is not a member: they can only read, via the presentation view of a passport, and only after the owner has granted access. A guest reads everything the public reads, plus the fields that the access rules allow for their role. Admins, owners, members and guests fall back to the rule of the public for objects without a rule of their own, so existing passports need no migration and new submodels no longer get a default rule per guest role. A guest-only field needs a Read rule for the guest role first, and then the public Read rule can be removed. A role's own rules win over the public rule, on the object and on its parents. Owners manage guests (invite, change role, revoke) in the new organization guests view, and guests are notified by email about invitations, role changes and revocations. The shared subject role hierarchy now lives in `@open-dpp/permission`.
+
+## 6.5.5
+
+## 6.5.4
+
+### Patch Changes
+
+- [#1004](https://github.com/open-dpp/open-dpp/pull/1004) [`664de6e`](https://github.com/open-dpp/open-dpp/commit/664de6eb83f102ea385d93aa88d03dcaa99d839b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `jest-diff` ^30.4.1 → ^30.5.2 (dev)
+
+## 6.5.3
+
+### Patch Changes
+
+- [#1174](https://github.com/open-dpp/open-dpp/pull/1174) [`c3a790e`](https://github.com/open-dpp/open-dpp/commit/c3a790efde5a6a6d3e718dee4165f029164a6d1a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `vite` ^8.3.5 → ^8.3.8 (dev)
+
+## 6.5.2
+
+### Patch Changes
+
+- [#1138](https://github.com/open-dpp/open-dpp/pull/1138) [`884c025`](https://github.com/open-dpp/open-dpp/commit/884c0256dfebcad01022810c4e5efc8ec66667d1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `autoprefixer` ^10.6.1 → ^10.6.2 (dev)
+
+## 6.5.1
+
+### Patch Changes
+
+- [#1139](https://github.com/open-dpp/open-dpp/pull/1139) [`3465b2a`](https://github.com/open-dpp/open-dpp/commit/3465b2afc6dc18b1bb99aeb9fb33d9c31beeef47) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `postcss` ^8.5.31 → ^8.5.32 (dev)
+
+## 6.5.0
+
+### Minor Changes
+
+- [#1163](https://github.com/open-dpp/open-dpp/pull/1163) [`c97a7c4`](https://github.com/open-dpp/open-dpp/commit/c97a7c4ae87d4f0cb0ba44eb9bf34bf7f53fda7e) Thanks [@Hentra](https://github.com/Hentra)! - Add password confirmation field
+
+## 6.4.4
+
+### Patch Changes
+
+- [#1164](https://github.com/open-dpp/open-dpp/pull/1164) [`33b32c2`](https://github.com/open-dpp/open-dpp/commit/33b32c213d84c6192c4ca69cd83226aaaad0cf8d) Thanks [@Hentra](https://github.com/Hentra)! - Remove legacy logo
+
+## 6.4.3
+
+## 6.4.2
+
+## 6.4.1
+
+## 6.4.0
+
+### Minor Changes
+
+- [#1130](https://github.com/open-dpp/open-dpp/pull/1130) [`6e81265`](https://github.com/open-dpp/open-dpp/commit/6e81265cb02deaef5f3279b971e8e57a80f2095e) Thanks [@florianBieck](https://github.com/florianBieck)! - Members can download the Carrier Export of a permalink as SVG (sized in mm) or PNG (at a chosen DPI) from `GET /permalinks/:id/carrier`, with a four-module quiet zone, a module size and an error-correction level. The api-client gains `permalinks.getCarrierExport`, and the back office shows and downloads the server-rendered Data Carrier instead of drawing its own.
+
+## 6.3.6
+
+## 6.3.5
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.3.5
+  - @open-dpp/dto@6.3.5
+
+## 6.3.4
+
+### Patch Changes
+
+- [#1108](https://github.com/open-dpp/open-dpp/pull/1108) [`f6f684e`](https://github.com/open-dpp/open-dpp/commit/f6f684ec12181df529a8f0aada265b21cb2cb7fe) Thanks [@Hentra](https://github.com/Hentra)! - A button to manage usage appears on the usage page when `OPEN_DPP_USAGE_MANAGEMENT_URL` is set. A `{organizationId}` placeholder in the URL is replaced with the current organization's ID.
+
+- Updated dependencies [[`f6f684e`](https://github.com/open-dpp/open-dpp/commit/f6f684ec12181df529a8f0aada265b21cb2cb7fe)]:
+  - @open-dpp/dto@6.3.4
+  - @open-dpp/api-client@6.3.4
+
+## 6.3.3
+
+### Patch Changes
+
+- Updated dependencies [[`23201ff`](https://github.com/open-dpp/open-dpp/commit/23201ffe3c041ecdc24e1fa28bb6805614a66c05)]:
+  - @open-dpp/api-client@6.3.3
+  - @open-dpp/dto@6.3.3
+
+## 6.3.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.3.2
+  - @open-dpp/dto@6.3.2
+
+## 6.3.1
+
+### Patch Changes
+
+- [#1102](https://github.com/open-dpp/open-dpp/pull/1102) [`8e2596f`](https://github.com/open-dpp/open-dpp/commit/8e2596f7605fcf0e18ce3bbc503ff303840cb935) Thanks [@Hentra](https://github.com/Hentra)! - Show last time a user logged in in the admin overview
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.3.1
+  - @open-dpp/dto@6.3.1
+
+## 6.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.3.0
+  - @open-dpp/dto@6.3.0
+
+## 6.2.4
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.2.4
+  - @open-dpp/dto@6.2.4
+
+## 6.2.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.2.3
+  - @open-dpp/dto@6.2.3
+
+## 6.2.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.2.2
+  - @open-dpp/dto@6.2.2
+
+## 6.2.1
+
+### Patch Changes
+
+- [#1019](https://github.com/open-dpp/open-dpp/pull/1019) [`7ad9670`](https://github.com/open-dpp/open-dpp/commit/7ad9670cf7eefa079fef8afbc9fa44e118e14a83) Thanks [@mr42](https://github.com/mr42)! - Published passports can be exported to upload them to the EU registry.
+
+- Updated dependencies [[`7ad9670`](https://github.com/open-dpp/open-dpp/commit/7ad9670cf7eefa079fef8afbc9fa44e118e14a83)]:
+  - @open-dpp/api-client@6.2.1
+  - @open-dpp/dto@6.2.1
+
+## 6.2.0
+
+### Minor Changes
+
+- [#1017](https://github.com/open-dpp/open-dpp/pull/1017) [`f4c6f7c`](https://github.com/open-dpp/open-dpp/commit/f4c6f7cd1d3e50dc1376a88d14818dee768ecc33) Thanks [@mr42](https://github.com/mr42)! - Templates and passports can be filterd by multiple status and by date range. In addition, passports can also be filtered by template. Further ui improvements for passport creation dialog for long template names.
+
+### Patch Changes
+
+- Updated dependencies [[`f4c6f7c`](https://github.com/open-dpp/open-dpp/commit/f4c6f7cd1d3e50dc1376a88d14818dee768ecc33)]:
+  - @open-dpp/api-client@6.2.0
+  - @open-dpp/dto@6.2.0
+
+## 6.1.4
+
+### Patch Changes
+
+- [#904](https://github.com/open-dpp/open-dpp/pull/904) [`71c16fc`](https://github.com/open-dpp/open-dpp/commit/71c16fc23c4ccf7f9b82d14e822ed6fbd71fac36) Thanks [@mr42](https://github.com/mr42)! - In the template editor a user can restrict editing of derived passports to data only. Meaning, the structure, layout and security rules of a passport created from a template with restriction enabled cannot be modified. Only the data values of such a passport can be modified.
+
+- Updated dependencies [[`71c16fc`](https://github.com/open-dpp/open-dpp/commit/71c16fc23c4ccf7f9b82d14e822ed6fbd71fac36)]:
+  - @open-dpp/api-client@6.1.4
+  - @open-dpp/dto@6.1.4
+
+## 6.1.3
+
+### Patch Changes
+
+- [#980](https://github.com/open-dpp/open-dpp/pull/980) [`edb4deb`](https://github.com/open-dpp/open-dpp/commit/edb4deb19fbc4d93db7b592efca9d7f3c47f678a) Thanks [@florianBieck](https://github.com/florianBieck)! - Signing in with email and password while a Trusted Client waits for the OAuth Provider sends the browser to the Trusted Client once again. It went there twice with the same single-use code, so the second code exchange failed and the User saw the Trusted Client's sign-in error.
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.1.3
+  - @open-dpp/dto@6.1.3
+
+## 6.1.2
+
+### Patch Changes
+
+- [#976](https://github.com/open-dpp/open-dpp/pull/976) [`d1dc6c7`](https://github.com/open-dpp/open-dpp/commit/d1dc6c7116f5eb999a730a41d662c5d6368a62ce) Thanks [@mr42](https://github.com/mr42)! - Official templates are imported into an organization automatically when it's created, and can be re-imported at any time via "Import official templates" on the templates. The Github repository where the official templates are loaded from is configurable via environment variable.
+
+- Updated dependencies [[`d1dc6c7`](https://github.com/open-dpp/open-dpp/commit/d1dc6c7116f5eb999a730a41d662c5d6368a62ce)]:
+  - @open-dpp/api-client@6.1.2
+  - @open-dpp/dto@6.1.2
+
+## 6.1.1
+
+### Patch Changes
+
+- [#955](https://github.com/open-dpp/open-dpp/pull/955) [`5735fe6`](https://github.com/open-dpp/open-dpp/commit/5735fe63b8b99cff63f4e14f5f35dd6923bf397c) Thanks [@Hentra](https://github.com/Hentra)! - The organization creation page now focuses exclusively on creating an organization
+
+- Updated dependencies []:
+  - @open-dpp/api-client@6.1.1
+  - @open-dpp/dto@6.1.1
+
+## 6.1.0
+
+### Minor Changes
+
+- [#967](https://github.com/open-dpp/open-dpp/pull/967) [`a7a6759`](https://github.com/open-dpp/open-dpp/commit/a7a675966ff4aae683a178cf5a7ab8f8e759823b) Thanks [@florianBieck](https://github.com/florianBieck)! - Optional OAuth Provider: open-dpp can act as an OpenID Connect provider for one operator-configured Trusted Client (for example a landing page), off by default.
+
+  - `OPEN_DPP_OAUTH_PROVIDER_ENABLED` plus `OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URIS` and optional `_CLIENT_NAME` configure it; the client variables are validated only while the provider is enabled. The Trusted Client is written on every startup; a failed write stops the startup.
+  - The Trusted Client signs Users in through `{origin}/api/v2/auth` and calls the API on their behalf with a 15-minute JWT access token carrying `open-dpp:api`; refresh tokens last 7 days, sliding.
+  - The sign-in and sign-up pages continue a pending authorization; the sign-up page does so through the new `POST /api/v2/oauth-provider/continue` (`apiClient.dpp.oauthProvider.continueAuthorization`).
+  - Users created without a display name get one (first and last name, or `User`), and `GET /organizations/member` reads memberships from the database.
+
+  See `docs/guides/production-setup.md#oauth-provider`.
+
+### Patch Changes
+
+- Updated dependencies [[`a7a6759`](https://github.com/open-dpp/open-dpp/commit/a7a675966ff4aae683a178cf5a7ab8f8e759823b)]:
+  - @open-dpp/dto@6.1.0
+  - @open-dpp/api-client@6.1.0
+
+## 6.0.0
+
+### Minor Changes
+
+- [#876](https://github.com/open-dpp/open-dpp/pull/876) [`38a9a4c`](https://github.com/open-dpp/open-dpp/commit/38a9a4c0e5949e516222ca0937822ffd4402bf20) Thanks [@florianBieck](https://github.com/florianBieck)! - Organization slugs are an internal detail equal to the organization id, so organization names no longer need to be unique.
+
+  - `POST /organizations` accepts `{ name }` only and validates it (non-empty after trimming). A `slug` in the body is ignored; `logo` and `metadata` are no longer part of the create type (they were never forwarded).
+  - `OrganizationDto` is now a zod schema in `@open-dpp/dto` (re-exported by `@open-dpp/api-client`): `slug` is removed, the never-sent `updatedAt` is gone, and `createdAt` is an ISO string instead of `Date`.
+  - Organization responses no longer include the always-empty `members` array.
+  - Existing organizations are backfilled to `slug = id` on every startup.
+  - The raw better-auth routes `/organization/update` and `/organization/check-slug` return 403, like `/organization/create` already did.
+
+### Patch Changes
+
+- Updated dependencies [[`38a9a4c`](https://github.com/open-dpp/open-dpp/commit/38a9a4c0e5949e516222ca0937822ffd4402bf20)]:
+  - @open-dpp/dto@6.0.0
+  - @open-dpp/api-client@6.0.0
+
+## 5.3.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@5.3.0
+  - @open-dpp/dto@5.3.0
+
+## 5.2.0
+
+### Minor Changes
+
+- [#848](https://github.com/open-dpp/open-dpp/pull/848) [`fe4ad17`](https://github.com/open-dpp/open-dpp/commit/fe4ad177e8ece990b57ebf274454ac74d99de411) Thanks [@Hentra](https://github.com/Hentra)! - Add descriptions to table columns
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@5.2.0
+  - @open-dpp/dto@5.2.0
+
+## 5.1.0
+
+### Minor Changes
+
+- [#850](https://github.com/open-dpp/open-dpp/pull/850) [`76ee0cc`](https://github.com/open-dpp/open-dpp/commit/76ee0cc4b9a6d45d84c783d4c32e010fe67aead6) Thanks [@mr42](https://github.com/mr42)! - Fix qr code for firefox screens smaller then 930 pixels.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@5.1.0
+  - @open-dpp/dto@5.1.0
+
+## 5.0.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @open-dpp/api-client@5.0.0
+  - @open-dpp/dto@5.0.0
+
 ## 4.0.1
 
 ### Patch Changes

@@ -23,8 +23,13 @@ export function useMediaFile() {
   const fileUrl = ref<string | null>(null);
   const mediaStore = useMediaStore();
   const notFound = ref(false);
+  // Belongs to this instance, which shows one file. Counts its downloads and clears: a
+  // download that ends after a newer one started, or after the file was cleared, must not
+  // put its result back.
+  let latestLoad = 0;
 
   async function download(mediaId: string, permalinkIdOrSlug?: string) {
+    const load = ++latestLoad;
     try {
       if (fileUrl.value) {
         URL.revokeObjectURL(fileUrl.value);
@@ -34,16 +39,33 @@ export function useMediaFile() {
         mediaId,
         permalinkIdOrSlug,
       );
+      if (load !== latestLoad) {
+        return;
+      }
 
       if (blob) {
         fileUrl.value = URL.createObjectURL(blob);
       }
       mediaInfo.value = fetchedMediaInfo;
     } catch {
+      if (load !== latestLoad) {
+        return;
+      }
       fileUrl.value = null;
       mediaInfo.value = null;
       notFound.value = true;
     }
+  }
+
+  /** Forgets the loaded file, e.g. after the user removed it from a field. */
+  function clear() {
+    latestLoad++;
+    if (fileUrl.value) {
+      URL.revokeObjectURL(fileUrl.value);
+    }
+    fileUrl.value = null;
+    mediaInfo.value = null;
+    notFound.value = false;
   }
 
   onUnmounted(() => {
@@ -51,7 +73,7 @@ export function useMediaFile() {
       URL.revokeObjectURL(fileUrl.value);
     }
   });
-  return { download, mediaInfo, fileUrl, notFound };
+  return { download, clear, mediaInfo, fileUrl, notFound };
 }
 
 export interface MediaFileCollectionItem {

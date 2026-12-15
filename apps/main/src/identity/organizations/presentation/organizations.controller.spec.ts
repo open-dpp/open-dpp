@@ -1,8 +1,9 @@
 import type { INestApplication } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { APP_GUARD } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getConnectionToken, getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
@@ -34,6 +35,9 @@ import {
   InvitationDoc as InvitationSchema,
 } from "../infrastructure/schemas/invitation.schema";
 import { ORGANIZATION_ID_HEADER } from "../../auth/presentation/decorators/organization-id.decorator";
+import { OrganizationDtoSchema } from "@open-dpp/dto";
+import { UserRole } from "../../users/domain/user-role.enum";
+import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 
 describe("OrganizationsController", () => {
   let app: INestApplication;
@@ -45,6 +49,7 @@ describe("OrganizationsController", () => {
     moduleRef = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({
@@ -65,7 +70,7 @@ describe("OrganizationsController", () => {
     })
       .overrideProvider(EmailService)
       .useValue({
-        send: jest.fn(),
+        send: vi.fn(),
       })
       .compile();
 
@@ -88,30 +93,254 @@ describe("OrganizationsController", () => {
     }
   });
 
-  it("should create organization", async () => {
+  it("creates an organization without a slug and stores the id as its slug", async () => {
     const { userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
-    const slug = `test-create-${randomUUID()}`;
 
     const response = await request(app.getHttpServer())
       .post("/organizations")
       .set("Cookie", userCookie)
-      .send({ name: "Test Organization", slug });
+      .send({ name: "Test Organization" });
 
     expect(response.status).toEqual(201);
-    expect(response.body).toEqual(
-      expect.objectContaining({
-        name: "Test Organization",
-        slug,
-      }),
+    expect(OrganizationDtoSchema.parse(response.body)).toEqual(
+      expect.objectContaining({ id: expect.any(String), name: "Test Organization" }),
     );
+    expect(response.body).not.toHaveProperty("slug");
+    expect(response.body).not.toHaveProperty("members");
 
     const organizationsRepository = moduleRef.get<OrganizationsRepository>(OrganizationsRepository);
     const membersRepository = moduleRef.get<MembersRepository>(MembersRepository);
     const org = await organizationsRepository.findOneById(response.body.id);
     expect(org).not.toBeNull();
     expect(org!.name).toEqual("Test Organization");
+    expect(org!.slug).toEqual(response.body.id);
     const members = await membersRepository.findByOrganizationId(response.body.id);
     expect(members.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("creates an organization with an api key, owned by the key's user", async () => {
+    const { user, apiKey } = await betterAuthHelper.createOrganizationAndUserWithApiKey();
+
+    const response = await request(app.getHttpServer())
+      .post("/organizations")
+      .set("x-api-key", apiKey)
+      .send({ name: "Api key organization" });
+
+    expect(response.status).toEqual(201);
+    const membersRepository = moduleRef.get<MembersRepository>(MembersRepository);
+    const members = await membersRepository.findByOrganizationId(response.body.id);
+    expect(members).toEqual([expect.objectContaining({ userId: user.id, role: MemberRole.OWNER })]);
+  });
+
+  it("ignores a slug provided by the caller", async () => {
+    const { userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+
+    const response = await request(app.getHttpServer())
+      .post("/organizations")
+      .set("Cookie", userCookie)
+      .send({ name: "Test Organization", slug: `acme-${randomUUID()}` });
+
+    expect(response.status).toEqual(201);
+    const organizationsRepository = moduleRef.get<OrganizationsRepository>(OrganizationsRepository);
+    const org = await organizationsRepository.findOneById(response.body.id);
+    expect(org!.slug).toEqual(response.body.id);
+  });
+
+  it("creates two organizations with the same name", async () => {
+    const { userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+    const name = `ACME GmbH ${randomUUID()}`;
+
+    const first = await request(app.getHttpServer())
+      .post("/organizations")
+      .set("Cookie", userCookie)
+      .send({ name });
+    const second = await request(app.getHttpServer())
+      .post("/organizations")
+      .set("Cookie", userCookie)
+      .send({ name });
+
+    expect(first.status).toEqual(201);
+    expect(second.status).toEqual(201);
+    expect(second.body.id).not.toEqual(first.body.id);
+    expect(second.body.name).toEqual(name);
+  });
+
+  it.each(["", "   "])("rejects the organization name %j", async (name) => {
+    const { userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+
+    const response = await request(app.getHttpServer())
+      .post("/organizations")
+      .set("Cookie", userCookie)
+      .send({ name });
+
+    expect(response.status).toEqual(400);
+  });
+
+  it("creates an organization for a user with an unverified email while none is required", async () => {
+    const { user } = await betterAuthHelper.createUser({ emailVerified: false });
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+
+    const response = await request(app.getHttpServer())
+      .post("/organizations")
+      .set("Cookie", cookie)
+      .send({ name: "Unverified organization" });
+
+    expect(response.status).toEqual(201);
+    expect(response.body.name).toEqual("Unverified organization");
+  });
+
+  describe("while organization creation requires a verified email", () => {
+    const VERIFY_EMAIL_FIRST =
+      "You must verify your email address before you can create an organization.";
+    let instanceSettingsService: InstanceSettingsService;
+
+    beforeAll(async () => {
+      instanceSettingsService = moduleRef.get(InstanceSettingsService, { strict: false });
+      await instanceSettingsService.updateSettings({
+        organizationCreationRequiresVerifiedEmail: true,
+      });
+    });
+
+    afterAll(async () => {
+      await instanceSettingsService.updateSettings({
+        organizationCreationRequiresVerifiedEmail: false,
+      });
+    });
+
+    async function memberOrganizationsOf(cookie: string) {
+      const response = await request(app.getHttpServer())
+        .get("/organizations/member")
+        .set("Cookie", cookie);
+      return response.body;
+    }
+
+    it("rejects a user with an unverified email with 403 and says why", async () => {
+      const { user } = await betterAuthHelper.createUser({ emailVerified: false });
+      const cookie = await betterAuthHelper.signAsUser(user.id);
+
+      const response = await request(app.getHttpServer())
+        .post("/organizations")
+        .set("Cookie", cookie)
+        .send({ name: "Unverified organization" });
+
+      expect(response.status).toEqual(403);
+      expect(response.body.message).toEqual(VERIFY_EMAIL_FIRST);
+      expect(await memberOrganizationsOf(cookie)).toEqual([]);
+    });
+
+    it("creates the organization for a user with a verified email", async () => {
+      const { user } = await betterAuthHelper.createUser();
+      const cookie = await betterAuthHelper.signAsUser(user.id);
+
+      const response = await request(app.getHttpServer())
+        .post("/organizations")
+        .set("Cookie", cookie)
+        .send({ name: "Verified organization" });
+
+      expect(response.status).toEqual(201);
+      expect(await memberOrganizationsOf(cookie)).toEqual([
+        expect.objectContaining({ id: response.body.id, name: "Verified organization" }),
+      ]);
+    });
+
+    it("creates the organization once the user has verified their email, on the same session", async () => {
+      const { user } = await betterAuthHelper.createUser({ emailVerified: false });
+      const cookie = await betterAuthHelper.signAsUser(user.id);
+      const rejected = await request(app.getHttpServer())
+        .post("/organizations")
+        .set("Cookie", cookie)
+        .send({ name: "Later verified" });
+      expect(rejected.status).toEqual(403);
+
+      await moduleRef.get<UsersService>(UsersService).setUserEmailVerified(user.email, true);
+      const response = await request(app.getHttpServer())
+        .post("/organizations")
+        .set("Cookie", cookie)
+        .send({ name: "Later verified" });
+
+      expect(response.status).toEqual(201);
+      expect(response.body.name).toEqual("Later verified");
+    });
+
+    it("rejects the api key of a user with an unverified email", async () => {
+      const { user } = await betterAuthHelper.createUser({ emailVerified: false });
+      const apiKey = await betterAuthHelper.createApiKey(user.id);
+
+      const response = await request(app.getHttpServer())
+        .post("/organizations")
+        .set("x-api-key", apiKey)
+        .send({ name: "Api key organization" });
+
+      expect(response.status).toEqual(403);
+      expect(response.body.message).toEqual(VERIFY_EMAIL_FIRST);
+    });
+
+    it("creates the organization for an admin with an unverified email", async () => {
+      const { user: admin } = await betterAuthHelper.createUser({
+        role: UserRole.ADMIN,
+        emailVerified: false,
+      });
+      const cookie = await betterAuthHelper.signAsUser(admin.id);
+
+      const response = await request(app.getHttpServer())
+        .post("/organizations")
+        .set("Cookie", cookie)
+        .send({ name: "Admin organization" });
+
+      expect(response.status).toEqual(201);
+    });
+  });
+
+  it("returns a single organization in the organization wire shape", async () => {
+    const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+
+    const response = await request(app.getHttpServer())
+      .get(`/organizations/${org.id}`)
+      .set("Cookie", userCookie);
+
+    expect(response.status).toEqual(200);
+    expect(OrganizationDtoSchema.parse(response.body)).toEqual(
+      expect.objectContaining({ id: org.id, name: org.name }),
+    );
+    expect(response.body).not.toHaveProperty("slug");
+    expect(response.body).not.toHaveProperty("members");
+  });
+
+  it("lists all organizations for an admin in the organization wire shape", async () => {
+    const { org } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+    const { user: admin } = await betterAuthHelper.createUser({
+      role: UserRole.ADMIN,
+      email: `admin-${randomUUID()}@example.com`,
+    });
+    const { userCookie: adminCookie } = await betterAuthHelper.getUserWithCookie(admin.id);
+
+    const response = await request(app.getHttpServer())
+      .get("/organizations")
+      .set("Cookie", adminCookie);
+
+    expect(response.status).toEqual(200);
+    const ids = response.body.map((item: unknown) => OrganizationDtoSchema.parse(item).id);
+    expect(ids).toContain(org.id);
+    for (const item of response.body) {
+      expect(item).not.toHaveProperty("slug");
+      expect(item).not.toHaveProperty("members");
+    }
+  });
+
+  it("lists member organizations in the organization wire shape", async () => {
+    const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+
+    const response = await request(app.getHttpServer())
+      .get("/organizations/member")
+      .set("Cookie", userCookie);
+
+    expect(response.status).toEqual(200);
+    const ids = response.body.map((item: unknown) => OrganizationDtoSchema.parse(item).id);
+    expect(ids).toContain(org.id);
+    for (const item of response.body) {
+      expect(item).not.toHaveProperty("slug");
+      expect(item).not.toHaveProperty("members");
+    }
   });
 
   it("should update organization if authorized", async () => {
@@ -123,11 +352,10 @@ describe("OrganizationsController", () => {
       .send({ name: "Updated Organization", logo: "new-logo" });
 
     expect(response.status).toEqual(200);
-    expect(response.body).toEqual(
-      expect.objectContaining({
-        name: "Updated Organization",
-      }),
+    expect(OrganizationDtoSchema.parse(response.body)).toEqual(
+      expect.objectContaining({ id: org.id, name: "Updated Organization" }),
     );
+    expect(response.body).not.toHaveProperty("slug");
 
     const organizationsRepository = moduleRef.get<OrganizationsRepository>(OrganizationsRepository);
     const updatedOrg = await organizationsRepository.findOneById(org.id);

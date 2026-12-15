@@ -58,17 +58,46 @@ const { can } = useAasAbility({
 
 const idShortPathList = computed(() => props.path.idShortPathIncludingSubmodel ?? "");
 
-const canCreateColumnsAndRows = computed(() => {
-  return !props.isArchived && can(Permissions.Create, idShortPathList.value);
-});
+// Rows are repeating values, so they follow the data-edit rules: they stay available while
+// editing is restricted to data. Columns are structure and are blocked in that case.
+const canCreateRows = computed(
+  () => !props.isReadOnly && can(Permissions.Create, idShortPathList.value),
+);
+
+const canDeleteRows = computed(
+  () => !props.isReadOnly && can(Permissions.Delete, idShortPathList.value),
+);
+
+const canCreateColumns = computed(() => canCreateRows.value && !props.isEditingRestrictedToData);
+
+const canDeleteColumns = computed(() => canDeleteRows.value && !props.isEditingRestrictedToData);
 
 const canEdit = computed(() => {
-  return !props.isArchived && can(Permissions.Edit, idShortPathList.value);
+  return (
+    !props.isReadOnly &&
+    !props.isEditingRestrictedToData &&
+    can(Permissions.Edit, idShortPathList.value)
+  );
 });
 
-const canDeleteColumnsAndRows = computed(() => {
-  return !props.isArchived && can(Permissions.Delete, idShortPathList.value);
+// A table cell is a leaf value, same category as a Property/File editor's value field, which
+// stays editable while restricted to data. `canEdit` above stays the gate for everything
+// structural about the list itself (its own metadata/permissions, column
+// definitions/reordering via `disableColumnEditing`) — only cell rendering/editing and
+// clearing a row's values use this looser check.
+const canEditCellValues = computed(() => {
+  return !props.isReadOnly && can(Permissions.Edit, idShortPathList.value);
 });
+
+// While read-only, every action in the menus is uniformly blocked — so hide the menu trigger
+// itself instead of letting the user open a menu full of disabled items. While restricted to
+// data, only the column menu is blocked, the row menu stays. This is distinct from a partial
+// permission gap (e.g. can edit but not delete a column), where only some menu items are
+// disabled and the trigger must stay reachable — that per-item gating (via
+// disableColumnEditing/disableRowCreation/etc., already threaded into the menu builders)
+// is unaffected by this and still applies whenever the trigger itself is shown.
+const rowMenuVisible = computed(() => !props.isReadOnly);
+const columnMenuVisible = computed(() => !props.isReadOnly && !props.isEditingRestrictedToData);
 
 const confirm = useConfirm();
 
@@ -101,10 +130,11 @@ const {
   translate: props.translate,
   openConfirm: confirm.require,
   aasNamespace: props.aasNamespace,
-  disableRowCreation: !canCreateColumnsAndRows.value,
-  disableColumnCreation: !canCreateColumnsAndRows.value,
-  disableRowDeletion: !canDeleteColumnsAndRows.value,
-  disableColumnDeletion: !canDeleteColumnsAndRows.value,
+  disableRowCreation: !canCreateRows.value,
+  disableRowDeletion: !canDeleteRows.value,
+  disableRowValueEditing: !canEditCellValues.value,
+  disableColumnCreation: !canCreateColumns.value,
+  disableColumnDeletion: !canDeleteColumns.value,
   disableColumnEditing: !canEdit.value,
 });
 
@@ -158,7 +188,12 @@ function toggleColumnMenu(event: any, options: ColumnMenuOptions) {
   columnMenuPopover.value.toggle(event);
 }
 
-function onFileChange(value: string | undefined, cellData: any, rowIndex: number, field: string) {
+function onFileChange(
+  value: string | null | undefined,
+  cellData: any,
+  rowIndex: number,
+  field: string,
+) {
   onCellEditComplete({
     data: cellData,
     newValue: value ?? null,
@@ -222,7 +257,6 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             newValue: event.newValue,
           })
       "
-      tableStyle="min-width: 50rem"
       showGridlines
     >
       <template #header>
@@ -241,9 +275,10 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             <h3 class="text-xl font-bold">{{ t("aasEditor.table.entries") }}</h3>
           </div>
           <Button
-            v-tooltip.top="!canCreateColumnsAndRows ? missingPermissionsMsg : undefined"
+            v-if="!props.isEditingRestrictedToData"
+            v-tooltip.top="!canCreateColumns ? missingPermissionsMsg : undefined"
             :label="t('aasEditor.table.addColumnEnd')"
-            :disabled="!canCreateColumnsAndRows"
+            :disabled="!canCreateColumns"
             @click="toggleColumnMenu($event, { position: columns.length })"
           />
         </div>
@@ -262,7 +297,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             <template #header>
               <div class="flex items-center gap-2">
                 <Button
-                  v-if="col.children"
+                  v-if="col.children && columnMenuVisible"
                   :data-cy="`column-menu-${col.idShort}`"
                   :aria-label="t('common.actions')"
                   icon="pi pi-chevron-down"
@@ -278,7 +313,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
                   "
                 />
                 <Button
-                  v-else
+                  v-else-if="columnMenuVisible"
                   :data-cy="`column-menu-${col.idShort}`"
                   :aria-label="t('common.actions')"
                   icon="pi pi-chevron-down"
@@ -307,6 +342,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
               <template #header>
                 <div class="flex items-center gap-2">
                   <Button
+                    v-if="columnMenuVisible"
                     :data-cy="`column-menu-${col.idShort}-${subCol.idShort}`"
                     :aria-label="t('common.actions')"
                     icon="pi pi-chevron-down"
@@ -335,6 +371,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
         <template #body="{ index }">
           <div class="flex items-center gap-2 rounded-md">
             <Button
+              v-if="rowMenuVisible"
               :data-cy="`row-menu-${index}`"
               :aria-label="t('common.actions')"
               icon="pi pi-ellipsis-v"
@@ -356,6 +393,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
         <template #header>
           <div class="flex items-center gap-2">
             <Button
+              v-if="columnMenuVisible"
               :data-cy="`column-menu-${flatCol.idShort}`"
               :aria-label="t('common.actions')"
               icon="pi pi-ellipsis-v"
@@ -376,19 +414,19 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
           <div v-else>
             <FileField
               v-if="
-                canEdit &&
+                canEditCellValues &&
                 flatCol.plain.modelType === AasSubmodelElements.File &&
                 resolveContext(rowIndex, field) != null
               "
               :id="`${rowIndex}-${field}`"
               v-model:content-type="resolveContext(rowIndex, field).contentType"
-              :disabled="!canEdit"
+              :disabled="!canEditCellValues"
               :model-value="resolveFieldValue(cellData, field) ?? undefined"
               @update:model-value="(value) => onFileChange(value, cellData, rowIndex, field)"
             />
             <MediaFieldView
               v-else-if="
-                !canEdit &&
+                !canEditCellValues &&
                 flatCol.plain.modelType === AasSubmodelElements.File &&
                 resolveFieldValue(cellData, field) != null
               "
@@ -397,7 +435,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             <PropertyValue
               :class="[minPropertyColumnWidth[flatCol.plain.valueType] ?? '']"
               v-else-if="
-                canEdit &&
+                canEditCellValues &&
                 flatCol.plain.modelType === AasSubmodelElements.Property &&
                 (flatCol.plain.valueType === DataTypeDef.Date ||
                   flatCol.plain.valueType === DataTypeDef.DateTime ||
@@ -437,12 +475,12 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
               outlined
               @click="openNestedTable(rowIndex, flatCol)"
             />
-            <InputText v-else autofocus fluid readonly :disabled="!canEdit" />
+            <InputText v-else autofocus fluid readonly :disabled="!canEditCellValues" />
           </div>
         </template>
         <template
           v-if="
-            canEdit &&
+            canEditCellValues &&
             flatCol.plain.modelType !== AasSubmodelElements.File &&
             flatCol.plain.modelType !== AasSubmodelElements.SubmodelElementList &&
             !(

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it, jest } from "@jest/globals";
+import { describe, expect, it, vi } from "vitest";
 import { PermalinkKind } from "@open-dpp/dto";
 import { Environment } from "../../../aas/domain/environment";
 import { SubjectAttributes } from "../../../aas/domain/security/subject-attributes";
@@ -10,6 +10,7 @@ import {
 import { createAasTestContext } from "../../../aas/presentation/aas.test.context";
 import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
 import { BrandingDoc, BrandingSchema } from "../../../branding/infrastructure/branding.schema";
+import { DatabaseModule } from "../../../database/database.module";
 import { UserRole } from "../../../identity/users/domain/user-role.enum";
 import { Passport } from "../../../passports/domain/passport";
 import { PassportRepository } from "../../../passports/infrastructure/passport.repository";
@@ -36,7 +37,12 @@ describe("PermalinkApplicationService.listByOrganization", () => {
     "/p",
     "/p",
     {
-      imports: [PermalinkModule, PresentationConfigurationsModule, InstanceSettingsModule],
+      imports: [
+        DatabaseModule,
+        PermalinkModule,
+        PresentationConfigurationsModule,
+        InstanceSettingsModule,
+      ],
       providers: [
         PermalinkRepository,
         PermalinkApplicationService,
@@ -135,8 +141,8 @@ describe("PermalinkApplicationService.listByOrganization", () => {
     await seedResolvableGs1Permalink(organizationId, "00075678164125");
     await seedResolvableGs1Permalink(organizationId, "88000000000107");
     const upiRepo = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
-    const findByIds = jest.spyOn(upiRepo, "findByIds");
-    const findOne = jest.spyOn(upiRepo, "findOne");
+    const findByIds = vi.spyOn(upiRepo, "findByIds");
+    const findOne = vi.spyOn(upiRepo, "findOne");
     const service = ctx.getModuleRef().get(PermalinkApplicationService);
 
     await service.listByOrganization(organizationId);
@@ -164,7 +170,12 @@ describe("PermalinkApplicationService.getPermalinkSummariesByUpiIds", () => {
     "/p",
     "/p",
     {
-      imports: [PermalinkModule, PresentationConfigurationsModule, InstanceSettingsModule],
+      imports: [
+        DatabaseModule,
+        PermalinkModule,
+        PresentationConfigurationsModule,
+        InstanceSettingsModule,
+      ],
       providers: [
         PermalinkRepository,
         PermalinkApplicationService,
@@ -277,7 +288,12 @@ describe("PermalinkApplicationService.listByPassport", () => {
     "/p",
     "/p",
     {
-      imports: [PermalinkModule, PresentationConfigurationsModule, InstanceSettingsModule],
+      imports: [
+        DatabaseModule,
+        PermalinkModule,
+        PresentationConfigurationsModule,
+        InstanceSettingsModule,
+      ],
       providers: [
         PermalinkRepository,
         PermalinkApplicationService,

@@ -26,10 +26,7 @@ export const useOrganizationsStore = defineStore("organizations", () => {
 
   const createOrganization = async (orgData: { name: string }) => {
     try {
-      const { data } = await apiClient.dpp.organizations.post({
-        name: orgData.name,
-        slug: orgData.name, // Slug generation logic might be needed
-      });
+      const { data } = await apiClient.dpp.organizations.post({ name: orgData.name });
       if (data) {
         addOrganization(data);
         return data;
@@ -57,5 +54,16 @@ export const useOrganizationsStore = defineStore("organizations", () => {
     }
   }
 
-  return { organizations, fetchOrganizations, createOrganization, fetchCurrentOrganization };
+  // On sign out: the next user must not see the organizations of this one
+  function reset() {
+    organizations.value = [];
+  }
+
+  return {
+    organizations,
+    fetchOrganizations,
+    createOrganization,
+    fetchCurrentOrganization,
+    reset,
+  };
 });

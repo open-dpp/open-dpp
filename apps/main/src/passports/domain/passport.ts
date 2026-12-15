@@ -6,6 +6,7 @@ import {
 } from "@open-dpp/dto";
 import { IDigitalProductDocument } from "../../digital-product-document/domain/digital-product-document";
 import { Environment } from "../../aas/domain/environment";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import { IPersistable } from "../../aas/domain/persistable";
 import {
   archiveDpp,
@@ -15,6 +16,12 @@ import {
   publishDpp,
   restoreDpp,
 } from "../../digital-product-document/domain/digital-product-document-status";
+import {
+  assertModeAllowsDataEdit,
+  assertModeAllowsStructureEdit,
+  PassportEditingMode,
+  PassportEditingModeType,
+} from "../../digital-product-document/domain/editing-mode";
 import { DateTime } from "../../lib/date-time";
 import { HasCreatedAt } from "../../lib/has-created-at";
 import { UniqueProductIdentifier } from "../../unique-product-identifier/domain/unique.product.identifier";
@@ -24,6 +31,7 @@ import {
   withTrackingHelper,
 } from "../../activity-history/domain/change-tracker";
 import { DigitalProductDocumentStatusChanged } from "../../activity-history/domain/change-events/digital-product-document-status-changed";
+import { ValueError } from "@open-dpp/exception";
 
 export class Passport
   implements
@@ -43,6 +51,8 @@ export class Passport
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
     private lastStatusChange: DigitalProductDocumentStatusChange,
+    private editingMode: PassportEditingModeType,
+    public readonly euSemantic: EuSemantic | null,
   ) {}
 
   static create(data: {
@@ -53,6 +63,8 @@ export class Passport
     createdAt?: Date;
     updatedAt?: Date;
     lastStatusChange?: DigitalProductDocumentStatusChange;
+    editingMode?: PassportEditingModeType;
+    euSemantic?: EuSemantic | null;
   }) {
     const now = DateTime.now();
 
@@ -64,6 +76,8 @@ export class Passport
       data.createdAt ?? now,
       data.updatedAt ?? now,
       data.lastStatusChange ?? DigitalProductDocumentStatusChange.create({}),
+      data.editingMode ?? PassportEditingMode.Full,
+      data.euSemantic ?? null,
     );
   }
 
@@ -77,6 +91,8 @@ export class Passport
       new Date(parsed.createdAt),
       new Date(parsed.updatedAt),
       DigitalProductDocumentStatusChange.fromPlain(parsed.lastStatusChange),
+      parsed.editingMode,
+      EuSemantic.createIfPresent(parsed.euSemantic),
     );
   }
 
@@ -95,6 +111,8 @@ export class Passport
       createdAt: this.createdAt.toISOString(),
       updatedAt: this.updatedAt.toISOString(),
       lastStatusChange: this.lastStatusChange.toPlain(),
+      editingMode: this.editingMode,
+      ...(this.euSemantic && { euSemantic: this.euSemantic.toPlain() }),
     };
   }
 
@@ -120,22 +138,24 @@ export class Passport
     return this.lastStatusChange;
   }
 
-  private withLastStatusChange(newChange: DigitalProductDocumentStatusChange): Passport {
-    this.tracker.track(
-      DigitalProductDocumentStatusChanged.create({
-        digitalProductDocumentStatusChange: newChange,
-      }),
-    );
+  getEditingMode(): PassportEditingModeType {
+    return this.editingMode;
+  }
 
-    return new Passport(
-      this.id,
-      this.organizationId,
-      this.templateId,
-      this.environment,
-      this.createdAt,
-      this.updatedAt,
-      newChange,
-    );
+  assertStructureEditable(): void {
+    this.assertNotArchived();
+    assertModeAllowsStructureEdit(this.editingMode, `Passport ${this.id}`);
+  }
+
+  assertDataEditable(): void {
+    this.assertNotArchived();
+    assertModeAllowsDataEdit(this.editingMode, `Passport ${this.id}`);
+  }
+
+  private assertNotArchived(): void {
+    if (this.isArchived()) {
+      throw new ValueError("Cannot modify an archived digital product document");
+    }
   }
 
   publish() {

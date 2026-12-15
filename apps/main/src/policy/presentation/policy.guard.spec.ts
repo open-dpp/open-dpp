@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import { BadRequestException, ExecutionContext, ForbiddenException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { MembersService } from "../../identity/organizations/application/services/members.service";
-import { PolicyKey } from "../domain/policy";
 import { PolicyService } from "../infrastructure/policy.service";
 import { PolicyGuard } from "./policy.guard";
+import { PolicyKeyList } from "@open-dpp/dto";
 
 describe("PolicyGuard", () => {
   let guard: PolicyGuard;
@@ -14,13 +14,13 @@ describe("PolicyGuard", () => {
 
   beforeEach(() => {
     reflector = {
-      getAllAndOverride: jest.fn(),
+      getAllAndOverride: vi.fn(),
     } as any;
     policyService = {
-      enforce: jest.fn(),
+      enforce: vi.fn(),
     } as any;
     membersService = {
-      isMemberOfOrganization: jest.fn<() => Promise<boolean>>().mockResolvedValue(true),
+      isMemberOfOrganization: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
     } as any;
 
     guard = new PolicyGuard(reflector, policyService, membersService);
@@ -30,18 +30,32 @@ describe("PolicyGuard", () => {
     expect(guard).toBeDefined();
   });
 
+  it("does not enforce quotas on WebSocket messages", async () => {
+    const wsContext = {
+      getType: () => "ws",
+      switchToHttp: () => {
+        throw new Error("a WebSocket context has no HTTP request");
+      },
+      getHandler: () => {},
+      getClass: () => {},
+    } as unknown as ExecutionContext;
+
+    await expect(guard.canActivate(wsContext)).resolves.toBe(true);
+    expect(policyService.enforce).not.toHaveBeenCalled();
+  });
+
   it("should enforce policy using organizationId from X-OPEN-DPP-ORGANIZATION-ID header", async () => {
     const context = createMockContext({
       headers: { "x-open-dpp-organization-id": "org-1" },
       session: { userId: "user-1" },
     });
 
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue([PolicyKey.AI_TOKEN_QUOTA]);
+    (reflector.getAllAndOverride as Mock).mockReturnValue([PolicyKeyList.AI_TOKEN_QUOTA]);
 
     await guard.canActivate(context);
 
     expect(membersService.isMemberOfOrganization).toHaveBeenCalledWith("user-1", "org-1");
-    expect(policyService.enforce).toHaveBeenCalledWith("org-1", [PolicyKey.AI_TOKEN_QUOTA]);
+    expect(policyService.enforce).toHaveBeenCalledWith("org-1", [PolicyKeyList.AI_TOKEN_QUOTA]);
   });
 
   it("should skip checks when no policy keys are defined", async () => {
@@ -49,7 +63,7 @@ describe("PolicyGuard", () => {
       headers: {},
     });
 
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue([]);
+    (reflector.getAllAndOverride as Mock).mockReturnValue([]);
 
     const result = await guard.canActivate(context);
 
@@ -63,7 +77,7 @@ describe("PolicyGuard", () => {
       session: { userId: "user-1" },
     });
 
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue([PolicyKey.AI_TOKEN_QUOTA]);
+    (reflector.getAllAndOverride as Mock).mockReturnValue([PolicyKeyList.AI_TOKEN_QUOTA]);
 
     await expect(guard.canActivate(context)).rejects.toThrow(BadRequestException);
   });
@@ -73,7 +87,7 @@ describe("PolicyGuard", () => {
       headers: { "x-open-dpp-organization-id": "org-1" },
     });
 
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue([PolicyKey.AI_TOKEN_QUOTA]);
+    (reflector.getAllAndOverride as Mock).mockReturnValue([PolicyKeyList.AI_TOKEN_QUOTA]);
 
     await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
   });
@@ -84,7 +98,7 @@ describe("PolicyGuard", () => {
       session: {},
     });
 
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue([PolicyKey.AI_TOKEN_QUOTA]);
+    (reflector.getAllAndOverride as Mock).mockReturnValue([PolicyKeyList.AI_TOKEN_QUOTA]);
 
     await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
     expect(membersService.isMemberOfOrganization).not.toHaveBeenCalled();
@@ -96,8 +110,8 @@ describe("PolicyGuard", () => {
       session: { userId: "user-1" },
     });
 
-    (reflector.getAllAndOverride as jest.Mock).mockReturnValue([PolicyKey.AI_TOKEN_QUOTA]);
-    (membersService.isMemberOfOrganization as jest.Mock).mockResolvedValue(false as never);
+    (reflector.getAllAndOverride as Mock).mockReturnValue([PolicyKeyList.AI_TOKEN_QUOTA]);
+    (membersService.isMemberOfOrganization as Mock).mockResolvedValue(false as never);
 
     await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
     expect(policyService.enforce).not.toHaveBeenCalled();
@@ -106,6 +120,7 @@ describe("PolicyGuard", () => {
 
 function createMockContext(req: any): ExecutionContext {
   return {
+    getType: () => "http",
     switchToHttp: () => ({
       getRequest: () => req,
     }),

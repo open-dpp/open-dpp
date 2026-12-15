@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import { PermalinkDtoSchema } from "@open-dpp/dto";
 import { randomUUID } from "node:crypto";
 import { gs1DataAttributesPlainFactory } from "../gs1/gs1-data-attributes.factory";
@@ -26,6 +27,10 @@ describe("permalinksPlainFactory", () => {
       const result = permalinksPlainFactory.build();
       expect(result.presentationConfigurationId).toBeTruthy();
       expect(typeof result.presentationConfigurationId).toBe("string");
+    });
+
+    it("is not official", () => {
+      expect(permalinksPlainFactory.build().isOfficial).toBe(false);
     });
 
     it("has uniqueProductIdentifierId=null", () => {
