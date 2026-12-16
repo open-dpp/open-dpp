@@ -1,5 +1,17 @@
 # @open-dpp/api-client
 
+## 7.13.2
+
+### Patch Changes
+
+- [#1465](https://github.com/open-dpp/open-dpp/pull/1465) [`32c90d6`](https://github.com/open-dpp/open-dpp/commit/32c90d61d78502b5544dce0ca0c2957c8cbcd999) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `@rollup/plugin-typescript` ^12.3.1 → ^12.4.0 (dev)
+
+- [#1488](https://github.com/open-dpp/open-dpp/pull/1488) [`7471aef`](https://github.com/open-dpp/open-dpp/commit/7471aef739e42e287320513b940de9b7cecbfb0d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.69.3 → ^4.70.2 (dev)
+
 ## 7.13.1
 
 ### Patch Changes
