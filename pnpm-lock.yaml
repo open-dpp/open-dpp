@@ -513,8 +513,8 @@ importers:
         specifier: ^1.4.0
         version: 1.4.0
       mongodb-memory-server:
-        specifier: ^11.4.0
-        version: 11.4.0(supports-color@7.2.0)
+        specifier: ^11.5.0
+        version: 11.5.0(supports-color@7.2.0)
       supertest:
         specifier: ^7.2.2
         version: 7.2.2(supports-color@7.2.0)
@@ -6702,12 +6702,12 @@ packages:
     resolution: {integrity: sha512-h0AZ9A7IDVwwHyMxmdMXKy+9oNlF0zFoahHiX3vQ8e3KFcSP3VmsmfvtRSuLPxmyv2vjIDxqty8smTgie/SNRQ==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server-core@11.4.0:
-    resolution: {integrity: sha512-I4pmBybIQeTzeIfVO/CGyrgqVMZM/rBeYSvVgJTcYD9W+AUj4G8vNHvTPyX89/qI1ip1GiQoaqZxySylRbBHxQ==}
+  mongodb-memory-server-core@11.5.0:
+    resolution: {integrity: sha512-pxZhfIe5mLdQM4Jfo2LLd98vgYftI4g+lfjPmpFjz1cb2F8rMdlQNWSJkrqnMltU25FaLuMqIps0x22AincK2A==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server@11.4.0:
-    resolution: {integrity: sha512-yi/NFqse40EcRkCLMp+jPiPvGdDwFSRHQdIT7SfA/JPdg5avl7Gj36/0CCMp8NoVfr2bOMi5dwGQI0aeSdR4AQ==}
+  mongodb-memory-server@11.5.0:
+    resolution: {integrity: sha512-UT/tFAoeDW2TTK3/QX4SW2Uw2+5bGUWrKhFB6IrcZQ18A/Z7KJNGTYlK1LobQ1rPakQr8VsRARqgTq9XnTnNBA==}
     engines: {node: '>=20.19.0'}
 
   mongodb@7.2.0:
@@ -15262,7 +15262,7 @@ snapshots:
       '@types/whatwg-url': 13.0.0
       whatwg-url: 14.2.0
 
-  mongodb-memory-server-core@11.4.0(supports-color@7.2.0):
+  mongodb-memory-server-core@11.5.0(supports-color@7.2.0):
     dependencies:
       async-mutex: 0.5.0
       camelcase: 6.3.0
@@ -15289,9 +15289,9 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb-memory-server@11.4.0(supports-color@7.2.0):
+  mongodb-memory-server@11.5.0(supports-color@7.2.0):
     dependencies:
-      mongodb-memory-server-core: 11.4.0(supports-color@7.2.0)
+      mongodb-memory-server-core: 11.5.0(supports-color@7.2.0)
       tslib: 2.9.1
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
