@@ -1,5 +1,17 @@
 # @open-dpp/client
 
+## 7.13.2
+
+### Patch Changes
+
+- [#1462](https://github.com/open-dpp/open-dpp/pull/1462) [`27fa06d`](https://github.com/open-dpp/open-dpp/commit/27fa06da1f51caa8ecb0b98e07c249774636fda4) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `postcss` ^8.5.34 → ^8.5.35 (dev)
+
+- [#1462](https://github.com/open-dpp/open-dpp/pull/1462) [`27fa06d`](https://github.com/open-dpp/open-dpp/commit/27fa06da1f51caa8ecb0b98e07c249774636fda4) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.27 → ^11.4.29
+
 ## 7.13.1
 
 ### Patch Changes
