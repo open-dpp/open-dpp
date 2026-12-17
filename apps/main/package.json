@@ -40,7 +40,7 @@
     "@nestjs/throttler": "^6.8.0",
     "@nestjs/websockets": "^12.6.3",
     "archiver": "^7.0.1",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "better-auth": "^1.6.17",
     "body-parser": "^2.4.0",
     "cpx2": "^2.0.0",
