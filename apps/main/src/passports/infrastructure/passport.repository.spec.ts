@@ -1,6 +1,7 @@
 import type { TestingModule } from "@nestjs/testing";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 
 import { Test } from "@nestjs/testing";
@@ -37,6 +38,8 @@ describe("passportRepository", () => {
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        // AasModule reaches the organizations through the media module; they publish events
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({

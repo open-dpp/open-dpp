@@ -4,7 +4,6 @@ import type { User } from "../identity/users/domain/user";
 import type { PassportService } from "../passports/application/services/passport.service";
 import type { PassportRepository } from "../passports/infrastructure/passport.repository";
 import type { PolicyService } from "../policy/infrastructure/policy.service";
-import type { UniqueProductIdentifierRepository } from "../unique-product-identifier/infrastructure/unique-product-identifier.repository";
 import type { AiConfigurationService } from "./ai-configuration/infrastructure/ai-configuration.service";
 import type { CapturedLogs } from "./chat-logs.test-helpers";
 import type { AiService } from "./infrastructure/ai.service";
@@ -13,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
 import { RunnableLambda } from "@langchain/core/runnables";
 import { Logger } from "@nestjs/common";
+import { NotFoundError } from "@open-dpp/exception";
 import { SubjectAttributes } from "../aas/domain/security/subject-attributes";
 import { GuestRole, type GuestRoleType } from "../identity/guest-access/domain/guest-role.enum";
 import { MemberRole, type MemberRoleType } from "../identity/organizations/domain/member-role.enum";
@@ -27,6 +27,7 @@ describe("ChatService", () => {
   let logs: CapturedLogs;
   let getAgent: Mock<(options: { tools: StructuredToolInterface[] }) => unknown>;
   let toExportPlain: Mock<(subject: SubjectAttributes) => unknown>;
+  let findPassport: Mock<PassportRepository["findOne"]>;
   // what the stubbed stores answer for the caller
   let memberRole: MemberRoleType | undefined;
   let guestRole: GuestRoleType | undefined;
@@ -43,9 +44,6 @@ describe("ChatService", () => {
       getLLM: vi.fn(() => ({})),
       getAgent,
     } as unknown as AiService;
-    const uniqueProductIdentifierRepository = {
-      findOneOrFail: vi.fn(async () => ({ referenceId: "passport-1" })),
-    } as unknown as UniqueProductIdentifierRepository;
     const aiConfigurationService = {
       findOneByOrganizationId: vi.fn(async () => ({
         isEnabled: true,
@@ -56,9 +54,10 @@ describe("ChatService", () => {
     const policyService = {
       enforce: vi.fn(async () => undefined),
     } as unknown as PolicyService;
-    const passportRepository = {
-      findOne: vi.fn(async () => ({ id: "passport-1", organizationId: "org-1" })),
-    } as unknown as PassportRepository;
+    findPassport = vi.fn<PassportRepository["findOne"]>(
+      async () => ({ id: "passport-1", organizationId: "org-1" }) as never,
+    );
+    const passportRepository = { findOne: findPassport } as unknown as PassportRepository;
     toExportPlain = vi.fn(() => ({ id: "passport-1" }));
     const passportService = {
       getExpandedProductPassport: vi.fn(async () => ({ toExportPlain })),
@@ -79,7 +78,6 @@ describe("ChatService", () => {
 
     chatService = new ChatService(
       aiService,
-      uniqueProductIdentifierRepository,
       aiConfigurationService,
       policyService,
       passportRepository,
@@ -93,8 +91,20 @@ describe("ChatService", () => {
     logs.restore();
   });
 
+  it("resolves the passport by its id and answers not found when it is missing", async () => {
+    findPassport.mockResolvedValue(undefined);
+
+    const answer = chatService.askAgent(CHAT_CONTENT, "passport-1", null);
+
+    await expect(answer).rejects.toThrow(NotFoundError);
+    await expect(answer).rejects.toThrow("Product passport passport-1 not found");
+    expect(findPassport).toHaveBeenCalledWith("passport-1");
+  });
+
   it("logs a failing chain without the error message that quotes the chat", async () => {
-    await expect(chatService.askAgent(CHAT_CONTENT, "upi-1", null)).rejects.toThrow(CHAT_CONTENT);
+    await expect(chatService.askAgent(CHAT_CONTENT, "passport-1", null)).rejects.toThrow(
+      CHAT_CONTENT,
+    );
     await awaitAllCallbacks();
 
     expect(Logger.prototype.error).toHaveBeenCalledWith(
@@ -109,7 +119,7 @@ describe("ChatService", () => {
 
     // The subject the tool of the agent reads the passport with
     async function subjectOfChatWith(caller: User | null): Promise<SubjectAttributes> {
-      await expect(chatService.askAgent(CHAT_CONTENT, "upi-1", caller)).rejects.toThrow();
+      await expect(chatService.askAgent(CHAT_CONTENT, "passport-1", caller)).rejects.toThrow();
       const passportTool = getAgent.mock.calls[0][0].tools[0];
       await passportTool.invoke({});
       return toExportPlain.mock.calls[0][0];

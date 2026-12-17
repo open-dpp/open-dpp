@@ -164,8 +164,14 @@ describe("MediaController", () => {
       .attach("file", file, { filename, contentType });
   }
 
+  /** Downloads as the Member who uploaded the file. */
   function download(path: string) {
-    return request(app.getHttpServer()).get(path).buffer(true).parse(binaryParser);
+    return request(app.getHttpServer())
+      .get(path)
+      .set("Cookie", cookie)
+      .set(ORGANIZATION_ID_HEADER, organizationId)
+      .buffer(true)
+      .parse(binaryParser);
   }
 
   /** Stores the record of a file created at the given time, without a file in the object store. */
@@ -369,10 +375,17 @@ describe("MediaController", () => {
 
       const info = await request(app.getHttpServer())
         .get(`/media/${uploaded.body.mediaId}/info`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
         .expect(200);
 
-      expect(info.body.mimeType).toBe("image/svg+xml");
-      expect(info.body.fileExtension).toBe("svg");
+      // The four fields of the info answer: nothing about where the file is stored or who owns it
+      expect(info.body).toEqual({
+        id: uploaded.body.mediaId,
+        title: "photo.png",
+        mimeType: "image/svg+xml",
+        size: expect.any(Number),
+      });
     });
 
     it("rejects a text file named like an SVG", async () => {
@@ -413,40 +426,75 @@ describe("MediaController", () => {
     });
   });
 
-  describe("POST /media/dpp/:upi/:dataFieldId", () => {
-    it("serves a passport SVG with a sandboxing CSP", async () => {
-      const upi = randomUUID();
-      await upload(`/media/dpp/${upi}/logo`, SVG_WITH_SCRIPT, "logo.svg", "image/svg+xml").expect(
-        201,
-      );
+  describe("who may read or delete a file by its id", () => {
+    const routes = [
+      { name: "info", send: (id: string) => request(app.getHttpServer()).get(`/media/${id}/info`) },
+      {
+        name: "download",
+        send: (id: string) => request(app.getHttpServer()).get(`/media/${id}/download`),
+      },
+      { name: "delete", send: (id: string) => request(app.getHttpServer()).delete(`/media/${id}`) },
+    ];
 
-      const response = await download(`/media/dpp/${upi}/logo/download`).expect(200);
+    async function uploadFile(): Promise<string> {
+      const uploaded = await upload(
+        "/media/upload",
+        MINIMAL_PDF,
+        "manual.pdf",
+        "application/pdf",
+      ).expect(201);
+      return uploaded.body.mediaId;
+    }
 
-      expect(response.headers["content-type"]).toBe("image/svg+xml");
-      expect(response.headers["x-content-type-options"]).toBe("nosniff");
-      expect(response.headers["content-security-policy"]).toContain("sandbox");
+    it.each(routes)("refuses $name without a session", async ({ send }) => {
+      const mediaId = await uploadFile();
+
+      await send(mediaId).expect(403);
     });
 
-    it("keeps the existing file when its replacement is rejected", async () => {
-      const upi = randomUUID();
-      await upload(
-        `/media/dpp/${upi}/photo`,
-        await rasterImage("png"),
-        "photo.png",
-        "image/png",
-      ).expect(201);
+    it.each(routes)(
+      "answers $name of another Organization's file like a file that does not exist",
+      async ({ send }) => {
+        const mediaId = await uploadFile();
+        const stranger = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
-      await upload(
-        `/media/dpp/${upi}/photo`,
-        Buffer.from("not an image"),
-        "photo.png",
-        "image/png",
-      ).expect(400);
+        // Membership is checked against the Organization that owns the file, not against the
+        // one the caller is signed in to
+        await send(mediaId)
+          .set("Cookie", stranger.userCookie)
+          .set(ORGANIZATION_ID_HEADER, stranger.org.id)
+          .expect(404);
+        await send(randomUUID())
+          .set("Cookie", stranger.userCookie)
+          .set(ORGANIZATION_ID_HEADER, stranger.org.id)
+          .expect(404);
+      },
+    );
 
-      const info = await request(app.getHttpServer())
-        .get(`/media/dpp/${upi}/photo/info`)
+    it("lets a Member delete a file of the Organization, after which it is gone", async () => {
+      const mediaId = await uploadFile();
+
+      await request(app.getHttpServer())
+        .delete(`/media/${mediaId}`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
         .expect(200);
-      expect(info.body.mimeType).toBe("image/webp");
+
+      await download(`/media/${mediaId}/download`).expect(404);
+    });
+
+    it("forbids storing the answers", async () => {
+      const mediaId = await uploadFile();
+
+      const file = await download(`/media/${mediaId}/download`).expect(200);
+      const info = await request(app.getHttpServer())
+        .get(`/media/${mediaId}/info`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
+        .expect(200);
+
+      expect(file.headers["cache-control"]).toBe("no-store");
+      expect(info.headers["cache-control"]).toBe("no-store");
     });
   });
 });

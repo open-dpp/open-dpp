@@ -8,6 +8,7 @@ import { GuestAccessModule } from "../identity/guest-access/guest-access.module"
 import { OrganizationsModule } from "../identity/organizations/organizations.module";
 import { UsersModule } from "../identity/users/users.module";
 import { InstanceSettingsModule } from "../instance-settings/instance-settings.module";
+import { MediaModule } from "../media/media.module";
 import { PassportsModule } from "../passports/passports.module";
 import {
   PresentationConfigurationDoc,
@@ -22,6 +23,7 @@ import { PassportSubjectResolver } from "./application/services/passport-subject
 import { CarrierExportService } from "./application/services/carrier-export.service";
 import { PermalinkApplicationService } from "./application/services/permalink.application.service";
 import { CarrierExportController } from "./presentation/carrier-export.controller";
+import { MediaPermalinkController } from "./presentation/media-permalink.controller";
 import { PermalinkController } from "./presentation/permalink.controller";
 
 @Module({
@@ -37,12 +39,14 @@ import { PermalinkController } from "./presentation/permalink.controller";
     GuestAccessModule,
     UsersModule,
     InstanceSettingsModule,
+    // Permalink-gated media reads need MediaService (exported by MediaModule).
+    MediaModule,
     forwardRef(() => PassportsModule),
     forwardRef(() => UniqueProductIdentifierModule),
     BrandingModule,
     PresentationConfigurationsModule,
   ],
-  controllers: [PermalinkController, CarrierExportController],
+  controllers: [PermalinkController, CarrierExportController, MediaPermalinkController],
   providers: [
     PermalinkRepository,
     PermalinkApplicationService,

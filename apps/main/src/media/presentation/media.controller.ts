@@ -4,7 +4,9 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   MaxFileSizeValidator,
+  NotFoundException,
   Param,
   ParseFilePipe,
   Post,
@@ -17,15 +19,15 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import { CursorQueryParam } from "../../aas/presentation/aas.decorators";
 import { Session } from "../../identity/auth/domain/session";
-import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { AuthSession } from "../../identity/auth/presentation/decorators/auth-session.decorator";
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
+import { MembersService } from "../../identity/organizations/application/services/members.service";
 import { Pagination } from "../../pagination/pagination";
 import { Policy } from "../../policy/presentation/policy.decorator";
 import { BucketDefaultPaths, MediaService } from "../infrastructure/media.service";
-import { sendMediaFile } from "./media-response";
+import { MEDIA_CACHE_CONTROL, sendMediaFile, toPublicMediaInfo } from "./media-response";
 import { VirusScanFileValidator } from "./virus-scan.file-validator";
-import type { MediaInfoPaginationDto } from "@open-dpp/dto";
+import type { MediaInfoPaginationDto, PublicMediaInfoDto } from "@open-dpp/dto";
 import {
   MEDIA_INFO_PAGE_MAX_SIZE,
   MEDIA_UPLOAD_MAX_SIZE_BYTES,
@@ -33,7 +35,7 @@ import {
   ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES,
   PolicyKeyList,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
+import { NotFoundInDatabaseException, ZodValidationPipe } from "@open-dpp/exception";
 import { z } from "zod";
 
 /**
@@ -61,65 +63,25 @@ function uploadedMediaPipe(): ParseFilePipe {
   });
 }
 
+/**
+ * The only failures the download route collapses into a 404: the missing-record case from the
+ * media lookup and the membership denial `loadMediaForMember` normalizes to the same
+ * NotFoundException, so the response cannot be used to enumerate which mediaIds exist.
+ * Database, object-store and other operational errors are unexpected and must surface as a 5xx
+ * via Nest's exception layer instead of being masked.
+ */
+function isMediaNotFoundError(error: unknown): boolean {
+  return error instanceof NotFoundInDatabaseException || error instanceof NotFoundException;
+}
+
 @Controller("media")
 export class MediaController {
   private readonly filesService: MediaService;
+  private readonly membersService: MembersService;
 
-  constructor(filesService: MediaService) {
+  constructor(filesService: MediaService, membersService: MembersService) {
     this.filesService = filesService;
-  }
-
-  @Post("dpp/:upi/:dataFieldId")
-  @Policy(PolicyKeyList.MEDIA_STORAGE_LIMIT)
-  @UseInterceptors(
-    FileInterceptor("file", {
-      storage: memoryStorage(),
-    }),
-  )
-  async uploadDppFile(
-    @UploadedFile(uploadedMediaPipe())
-    file: Express.Multer.File,
-    @OrganizationId() orgId: string,
-    @Param("upi") upi: string,
-    @Param("dataFieldId") dataFieldId: string,
-    @AuthSession() session: Session,
-  ): Promise<{
-    mediaId: string;
-  }> {
-    const media = await this.filesService.uploadFileOfProductPassport(
-      file.originalname,
-      file.buffer,
-      dataFieldId,
-      upi,
-      session.userId,
-      orgId,
-    );
-    return {
-      mediaId: media.id,
-    };
-  }
-
-  @Get("dpp/:upi/:dataFieldId/info")
-  @AllowAnonymous()
-  async getDppFileInfo(
-    @Param("upi") upi: string,
-    @Param("dataFieldId") dataFieldId: string,
-  ): Promise<Media> {
-    return this.filesService.findOneDppFileOrFail(dataFieldId, upi);
-  }
-
-  @Get("dpp/:upi/:dataFieldId/download")
-  @AllowAnonymous()
-  async streamDppFile(
-    @Param("upi") upi: string,
-    @Param("dataFieldId") dataFieldId: string,
-    @Res() res: express.Response,
-  ): Promise<void> {
-    try {
-      sendMediaFile(res, await this.filesService.getFilestreamOfProductPassport(dataFieldId, upi));
-    } catch {
-      res.status(404).json({ error: "File not found" });
-    }
+    this.membersService = membersService;
   }
 
   @Get("by-organization")
@@ -136,24 +98,60 @@ export class MediaController {
   }
 
   @Get(":id/download")
-  @AllowAnonymous()
-  async streamFile(@Param("id") id: string, @Res() res: express.Response): Promise<void> {
+  @Header("Cache-Control", MEDIA_CACHE_CONTROL)
+  async streamFile(
+    @Param("id") id: string,
+    @AuthSession() session: Session,
+    @Res() res: express.Response,
+  ): Promise<void> {
     try {
-      sendMediaFile(res, await this.filesService.getFilestreamById(id));
-    } catch {
+      const media = await this.loadMediaForMember(id, session.userId);
+      const stream = await this.filesService.getFilestreamOfMedia(media);
+      sendMediaFile(res, { media, stream });
+    } catch (error) {
+      if (!isMediaNotFoundError(error)) {
+        throw error;
+      }
       res.status(404).json({ error: "File not found" });
     }
   }
 
   @Get(":id/info")
-  @AllowAnonymous()
-  async getMediaInfo(@Param("id") id: string): Promise<Media> {
-    return await this.filesService.findOneOrFail(id);
+  @Header("Cache-Control", MEDIA_CACHE_CONTROL)
+  async getMediaInfo(
+    @Param("id") id: string,
+    @AuthSession() session: Session,
+  ): Promise<PublicMediaInfoDto> {
+    return toPublicMediaInfo(await this.loadMediaForMember(id, session.userId));
   }
 
   @Delete(":id")
-  async deleteFile(@Param("id") id: string) {
-    return await this.filesService.deleteFileById(id);
+  async deleteFile(@Param("id") id: string, @AuthSession() session: Session) {
+    const media = await this.loadMediaForMember(id, session.userId);
+    return await this.filesService.deleteFileById(media.id);
+  }
+
+  /**
+   * Load a media by id, but only if the caller is a member of the media's OWNING organization
+   * (derived from `media.ownedByOrganizationId`, not the request's active-org header — avoids the
+   * cross-tenant IDOR where any authenticated user reads another org's media by id). 404 otherwise.
+   */
+  private async loadMediaForMember(id: string, userId: string): Promise<Media> {
+    let media: Media;
+    try {
+      media = await this.filesService.findOneOrFail(id);
+    } catch (error) {
+      if (!(error instanceof NotFoundInDatabaseException)) {
+        throw error;
+      }
+      // Collapse "does not exist" into the same 404 as "not a member" so the response shape
+      // cannot be used to enumerate which mediaIds exist.
+      throw new NotFoundException("Media not found");
+    }
+    if (!(await this.membersService.isMemberOfOrganization(userId, media.ownedByOrganizationId))) {
+      throw new NotFoundException("Media not found");
+    }
+    return media;
   }
 
   @Post("upload")
