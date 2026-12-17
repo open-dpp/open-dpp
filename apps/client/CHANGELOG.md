@@ -1,5 +1,23 @@
 # @open-dpp/client
 
+## 7.13.3
+
+### Patch Changes
+
+- [#1492](https://github.com/open-dpp/open-dpp/pull/1492) [`585a338`](https://github.com/open-dpp/open-dpp/commit/585a33820e662552640b7dc1a46bef926e96425e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.29 → ^11.5.0
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+- [#1494](https://github.com/open-dpp/open-dpp/pull/1494) [`46180dc`](https://github.com/open-dpp/open-dpp/commit/46180dcb0e8ba96923794486a0a71a30688f12d7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.6.1 → ^5.7.1
+
 ## 7.13.2
 
 ### Patch Changes
