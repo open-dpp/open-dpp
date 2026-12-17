@@ -1,5 +1,6 @@
 import { DigitalProductDocumentTypes } from "@open-dpp/dto";
 import { DigitalProductDocumentStatusChange } from "../../../digital-product-document/domain/digital-product-document-status";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
 import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
 import { Template } from "../../../templates/domain/template";
 import { ExpandedEnvironment } from "../expanded-environment";
@@ -14,6 +15,7 @@ export class TemplateExportable extends BaseAasExportable {
     updatedAt: Date,
     lastStatusChange: DigitalProductDocumentStatusChange,
     presentationConfiguration: PresentationConfiguration | null,
+    euSemantic: EuSemantic | null,
   ) {
     super(
       id,
@@ -24,6 +26,7 @@ export class TemplateExportable extends BaseAasExportable {
       lastStatusChange,
       presentationConfiguration,
       DigitalProductDocumentTypes.Template,
+      euSemantic,
     );
   }
 
@@ -40,6 +43,7 @@ export class TemplateExportable extends BaseAasExportable {
       data.updatedAt,
       data.getLastStatusChange(),
       presentationConfiguration,
+      data.euSemantic,
     );
   }
 

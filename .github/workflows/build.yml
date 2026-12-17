@@ -346,16 +346,23 @@ jobs:
           fi
           docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}${{ matrix.image_suffix }}:${{ steps.meta.outputs.version }}
 
+  # Demo follows releases: only the build of a `v<version>` tag, which
+  # release.yml dispatches after publishing, asks cloud-deployment to deploy.
+  # The event carries no version, because cloud-deployment deploys the latest
+  # GitHub release. See RELEASING.md#demo-deployment.
   trigger-demo-deploy:
     needs: merge
-    if: github.ref == 'refs/heads/main'
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - name: Send repository_dispatch to cloud-deployment
         env:
           GH_TOKEN: ${{ secrets.DEPLOY_REPO_TOKEN }}
+        # --fail-with-body: a rejected event (for example an expired token)
+        # fails the job. Without it curl exits 0 and the job passes.
         run: |
           curl -L \
+          --fail-with-body \
           -X POST \
           -H "Accept: application/vnd.github+json" \
           -H "Authorization: Bearer $GH_TOKEN" \

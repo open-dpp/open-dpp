@@ -8,6 +8,7 @@ import type {
   DeletePolicyDto,
   DigitalProductDocumentStatusDtoType,
   DigitalProductDocumentStatusModificationDto,
+  EuSemanticFilterParamsDto,
   MoveSubmodelDto,
   MoveSubmodelElementDto,
   PassportDto,
@@ -142,6 +143,7 @@ import {
   ApiDownloadActivities,
   ApiGetActivities,
   EndDateQueryParam,
+  EuSemanticQueryParams,
   LimitQueryParam,
   PopulateQueryParam,
   StartDateQueryParam,
@@ -182,6 +184,7 @@ export class PassportController
     @TemplateIdQueryParam() templateIds: string[] | undefined,
     @StartDateQueryParam() startDate: string | undefined,
     @EndDateQueryParam() endDate: string | undefined,
+    @EuSemanticQueryParams() euSemantic: EuSemanticFilterParamsDto,
     @OrganizationId() organizationId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -192,7 +195,7 @@ export class PassportController
       startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
     let pagingResult: PagingResult<any> = await this.passportRepository.findAllByOrganizationId(
       organizationId,
-      { pagination, filter: { status, templateIds, period } },
+      { pagination, filter: { status, templateIds, period, euSemantic } },
     );
     if (populate.includes(Populates.assetAdministrationShells) && pagingResult.items.length > 0) {
       pagingResult = await this.environmentService.populateEnvironmentForPagingResult(

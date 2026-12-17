@@ -8,6 +8,7 @@ import type {
   DeletePolicyDto,
   DigitalProductDocumentStatusDtoType,
   DigitalProductDocumentStatusModificationDto,
+  EuSemanticFilterParamsDto,
   ImportOfficialTemplatesResultDto,
   MoveSubmodelDto,
   MoveSubmodelElementDto,
@@ -130,6 +131,7 @@ import {
   ApiDownloadActivities,
   ApiGetActivities,
   EndDateQueryParam,
+  EuSemanticQueryParams,
   LimitQueryParam,
   PopulateQueryParam,
   StartDateQueryParam,
@@ -1065,9 +1067,7 @@ export class TemplateController
         subject,
         organizationId,
       );
-    const exportedTemplate = await this.aasSerializationService.exportTemplate(template, subject);
-
-    return exportedTemplate;
+    return await this.aasSerializationService.exportTemplate(template, subject);
   }
 
   @Post("/import")
@@ -1101,6 +1101,7 @@ export class TemplateController
     @StatusQueryParam() status: DigitalProductDocumentStatusDtoType[] | undefined,
     @StartDateQueryParam() startDate: string | undefined,
     @EndDateQueryParam() endDate: string | undefined,
+    @EuSemanticQueryParams() euSemantic: EuSemanticFilterParamsDto,
     @OrganizationId() organizationId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -1110,7 +1111,7 @@ export class TemplateController
       startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
     const templates = await this.templateRepository.findAllByOrganizationId(organizationId, {
       pagination,
-      filter: { status, period },
+      filter: { status, period, euSemantic },
     });
     const subject = SubjectAttributes.create({ userRole, memberRole });
     const pagingResult =

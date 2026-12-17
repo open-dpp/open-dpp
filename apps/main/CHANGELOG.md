@@ -1,5 +1,129 @@
 # @open-dpp/main
 
+## 7.13.3
+
+### Patch Changes
+
+- [#1491](https://github.com/open-dpp/open-dpp/pull/1491) [`62f9b21`](https://github.com/open-dpp/open-dpp/commit/62f9b218d71286a2db6e7c2c1df37b49cc59edea) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.6 → ^10.6.7
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+- [#1495](https://github.com/open-dpp/open-dpp/pull/1495) [`cb8429a`](https://github.com/open-dpp/open-dpp/commit/cb8429a530bc44b2f1ea179f35b3b9fb6d2be694) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^11.5.0 → ^12.0.0 (dev)
+
+## 7.13.2
+
+### Patch Changes
+
+- [#1461](https://github.com/open-dpp/open-dpp/pull/1461) [`a26b8d1`](https://github.com/open-dpp/open-dpp/commit/a26b8d1b74267fddca8203fb80f8a64cd156d710) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.4 → ^10.6.6
+
+- [#1485](https://github.com/open-dpp/open-dpp/pull/1485) [`aea4377`](https://github.com/open-dpp/open-dpp/commit/aea43775f73a49c6de0c0b1b5ff5e5ed803b4b9f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^11.4.0 → ^11.5.0 (dev)
+
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1394](https://github.com/open-dpp/open-dpp/pull/1394) [`427ff87`](https://github.com/open-dpp/open-dpp/commit/427ff872cd16e8672f2fe7f2ca7f15d2d9c0f1c7) Thanks [@mr42](https://github.com/mr42)! - Add an optional EU semantic marking (`euSemantic`) to templates and passports.
+  
+  - It records which EU semantic model a document originated from: core version, product group and optional product sub-group, each with its version.
+  - It is read from imported JSON files (export format `6.0`) and included in exports. An invalid marking rejects the import. It cannot be set or edited in the UI.
+  - Template copies keep it, and passports created from a template inherit it.
+  - `GET /templates` and `GET /passports` can filter by `coreVersion`, `productGroup`, `productGroupVersion`, `productSubGroup` and `productSubGroupVersion`, also through the API client.
+  - Existing templates and passports are not marked retroactively.
+  
+  The marking states origin only and is not proof of compliance.
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+### Patch Changes
+
+- [#1314](https://github.com/open-dpp/open-dpp/pull/1314) [`8077396`](https://github.com/open-dpp/open-dpp/commit/8077396d176351c8729ec78078d20adce433568c) Thanks [@florianBieck](https://github.com/florianBieck)! - The backend now shuts down cleanly when its container is stopped. On `SIGTERM` (`docker stop`, a redeploy) or `SIGINT` it stops taking new requests, finishes the HTTP requests that are still running, closes its MongoDB connection and exits with code 0. Until now the signal never reached the backend inside the image: Docker waited for the whole grace period and then killed it.
+  
+  What operators may notice about stopping:
+  
+  - While it shuts down, the backend refuses new connections. A request that arrives on a connection that is already open, for example from the pool of a reverse proxy, gets `503 Service Unavailable`.
+  - AI chat connections are closed right away, so an answer that is still being generated is lost.
+  - A request that is still running when the grace period ends is cut off, as before. A connection that was busy when the signal arrived can stay open for up to 6 seconds after its last response (HTTP keep-alive) and delays the exit by that long. Raise `stop_grace_period` if your requests can take longer than a few seconds.
+  - If you start the image with your own command, run `/startup.sh` directly and not through `sh -c`: with a shell in front, the signal does not reach the backend.
+  
+  The backend also checks its routes at startup. It logs a warning for every route whose pattern overlaps an earlier one (8 at the moment); they describe the existing routing and need no action. Two handlers on the same route stop the start with an error.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1433](https://github.com/open-dpp/open-dpp/pull/1433) [`68e79bd`](https://github.com/open-dpp/open-dpp/commit/68e79bd2afe4c7ae51d4a30a713666ff5d3e9586) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.6 → ^2.3.7 (dev)
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.2 → ^1.5.4
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `form-data` ^4.0.6 → ^4.0.7
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.1 → ^2.3.3
+
+- [#1439](https://github.com/open-dpp/open-dpp/pull/1439) [`da963b8`](https://github.com/open-dpp/open-dpp/commit/da963b8a547fda15f5fd64387a61cbd417dc90ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.10 → ^1.6.11
+
+## 7.12.1
+
+### Patch Changes
+
+- [#1405](https://github.com/open-dpp/open-dpp/pull/1405) [`c094af1`](https://github.com/open-dpp/open-dpp/commit/c094af10ee1a35280d49613cd6f866e03d680a81) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.3 → ^9.2.4 (dev)
+
+- [#1409](https://github.com/open-dpp/open-dpp/pull/1409) [`7858fb0`](https://github.com/open-dpp/open-dpp/commit/7858fb0c9e9e7c4f698517e9f219fda3a52e161f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.3 → ^10.6.4
+
+## 7.12.0
+
+### Minor Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`fdb835d`](https://github.com/open-dpp/open-dpp/commit/fdb835dcd62663fa769068fb1d3d766b7ccd2795) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance can require a verified email address before a user creates an organization. Sign-up sends the verification email but does not wait for it, so until now a user with an unconfirmed or made-up address could set up organizations straight away.
+  
+  The new instance setting "Verified email required to create organizations" is off by default, so existing instances behave as before. An admin turns it on on the instance settings page, or the operator sets `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` to `"true"` or `"false"`, which locks the setting on that page.
+  
+  While it is on:
+  
+  - `POST /organizations` answers `403 Forbidden` with the message "You must verify your email address before you can create an organization." to a user whose email address is not verified, whether the request carries a session cookie, an api key or an access token.
+  - The create-organization page shows that user how to verify their address, with a button that sends the verification email again, instead of the form. The link in that email leads back to the page.
+  - A user who verifies their address can create an organization right away, without signing in again.
+  - Admins are exempt, as they are from the "Public creation of organizations enabled" setting. Users invited to an existing organization are not affected.
+  
+  `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
+
+### Patch Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`b55baeb`](https://github.com/open-dpp/open-dpp/commit/b55baebbd95da4d6a7acdff61c512bb0565a263f) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance setting that an environment variable overrides keeps its stored value. Until now, saving any other setting on the instance settings page wrote the variable's value into the database, so it stayed in force after the variable was removed. This affected `OPEN_DPP_INSTANCE_SIGNUP_ENABLED`, `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED` and `OPEN_DPP_PERMALINK_BASE_URL`.
+
 ## 7.11.0
 
 ### Minor Changes

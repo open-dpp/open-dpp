@@ -1,5 +1,73 @@
 # @open-dpp/api-client
 
+## 7.13.3
+
+### Patch Changes
+
+- [#1490](https://github.com/open-dpp/open-dpp/pull/1490) [`6adee53`](https://github.com/open-dpp/open-dpp/commit/6adee53482de5a2e68c6596e1669ce4ea73a39b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.70.2 → ^4.71.0 (dev)
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+## 7.13.2
+
+### Patch Changes
+
+- [#1465](https://github.com/open-dpp/open-dpp/pull/1465) [`32c90d6`](https://github.com/open-dpp/open-dpp/commit/32c90d61d78502b5544dce0ca0c2957c8cbcd999) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `@rollup/plugin-typescript` ^12.3.1 → ^12.4.0 (dev)
+
+- [#1488](https://github.com/open-dpp/open-dpp/pull/1488) [`7471aef`](https://github.com/open-dpp/open-dpp/commit/7471aef739e42e287320513b940de9b7cecbfb0d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.69.3 → ^4.70.2 (dev)
+
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1394](https://github.com/open-dpp/open-dpp/pull/1394) [`427ff87`](https://github.com/open-dpp/open-dpp/commit/427ff872cd16e8672f2fe7f2ca7f15d2d9c0f1c7) Thanks [@mr42](https://github.com/mr42)! - Add an optional EU semantic marking (`euSemantic`) to templates and passports.
+  
+  - It records which EU semantic model a document originated from: core version, product group and optional product sub-group, each with its version.
+  - It is read from imported JSON files (export format `6.0`) and included in exports. An invalid marking rejects the import. It cannot be set or edited in the UI.
+  - Template copies keep it, and passports created from a template inherit it.
+  - `GET /templates` and `GET /passports` can filter by `coreVersion`, `productGroup`, `productGroupVersion`, `productSubGroup` and `productSubGroupVersion`, also through the API client.
+  - Existing templates and passports are not marked retroactively.
+  
+  The marking states origin only and is not proof of compliance.
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1434](https://github.com/open-dpp/open-dpp/pull/1434) [`a109a0f`](https://github.com/open-dpp/open-dpp/commit/a109a0f7d3fbecc16a9ecd15f921e3ecdd51d72c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `msw` ^3.0.9 → ^3.0.10 (dev)
+
+## 7.12.1
+
+No changes in this release.
+
+## 7.12.0
+
+No changes in this release.
+
 ## 7.11.0
 
 ### Minor Changes

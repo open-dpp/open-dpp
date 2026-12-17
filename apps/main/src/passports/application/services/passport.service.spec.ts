@@ -44,6 +44,8 @@ import { PassportDoc, PassportSchema } from "../../infrastructure/passport.schem
 import { PassportService } from "./passport.service";
 import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
 import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import { EmailService } from "../../../email/email.service";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Template } from "../../../templates/domain/template";
@@ -237,6 +239,49 @@ describe("passportService", () => {
           ApiVersionsDto.v2,
         ),
       ).resolves.not.toThrow();
+    });
+  });
+
+  describe("EU semantic marking of a new passport", () => {
+    const organizationId = randomUUID();
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+    async function passportOfTemplate(euSemantic?: EuSemantic) {
+      const template = Template.create({
+        organizationId,
+        environment: await environmentService.createEnvironment(
+          { assetAdministrationShells: [{}] },
+          true,
+        ),
+        euSemantic,
+      });
+      await templateRepository.save(template);
+      return await service.createPassportFromTemplate(organizationId, template.id, subject);
+    }
+
+    it("is taken over from the template", async () => {
+      const passport = await passportOfTemplate(EuSemantic.create(batteryMarking));
+
+      expect(passport.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+      const persisted = await passportRepository.findOneOrFail(passport.id);
+      expect(persisted.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+    });
+
+    it("is absent when the template has none", async () => {
+      const passport = await passportOfTemplate();
+
+      expect((await passportRepository.findOneOrFail(passport.id)).euSemantic).toBeNull();
+    });
+
+    it("is absent on a passport created without a template", async () => {
+      const passport = await service.createAndPersistPassport(
+        organizationId,
+        await environmentService.createEnvironment({ assetAdministrationShells: [{}] }, false),
+      );
+
+      expect((await passportRepository.findOneOrFail(passport.id)).euSemantic).toBeNull();
     });
   });
 
