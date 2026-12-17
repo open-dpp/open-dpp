@@ -1,5 +1,19 @@
 # @open-dpp/api-client
 
+## 7.13.3
+
+### Patch Changes
+
+- [#1490](https://github.com/open-dpp/open-dpp/pull/1490) [`6adee53`](https://github.com/open-dpp/open-dpp/commit/6adee53482de5a2e68c6596e1669ce4ea73a39b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.70.2 → ^4.71.0 (dev)
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
 ## 7.13.2
 
 ### Patch Changes

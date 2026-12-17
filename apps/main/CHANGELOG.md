@@ -1,5 +1,23 @@
 # @open-dpp/main
 
+## 7.13.3
+
+### Patch Changes
+
+- [#1491](https://github.com/open-dpp/open-dpp/pull/1491) [`62f9b21`](https://github.com/open-dpp/open-dpp/commit/62f9b218d71286a2db6e7c2c1df37b49cc59edea) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.6 → ^10.6.7
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+- [#1495](https://github.com/open-dpp/open-dpp/pull/1495) [`cb8429a`](https://github.com/open-dpp/open-dpp/commit/cb8429a530bc44b2f1ea179f35b3b9fb6d2be694) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^11.5.0 → ^12.0.0 (dev)
+
 ## 7.13.2
 
 ### Patch Changes
