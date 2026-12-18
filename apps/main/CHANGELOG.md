@@ -1,5 +1,19 @@
 # @open-dpp/main
 
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
 ## 7.13.5
 
 ### Patch Changes
