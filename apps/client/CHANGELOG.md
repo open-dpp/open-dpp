@@ -1,5 +1,13 @@
 # @open-dpp/client
 
+## 7.13.5
+
+### Patch Changes
+
+- [#1498](https://github.com/open-dpp/open-dpp/pull/1498) [`fc5533f`](https://github.com/open-dpp/open-dpp/commit/fc5533f8980d35391050560e48a69b43389cf8ef) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.2 → ^8.4.3 (dev)
+
 ## 7.13.4
 
 No changes in this release.
