@@ -8,7 +8,6 @@ import {
   convertRowToRequestDto,
   flattenColumns,
   isGroupColumn,
-  resolveFieldValue,
   setFieldValue,
   withEmptyFileContentType,
   withEmptyValues,
@@ -16,25 +15,26 @@ import {
   type Row,
   type RowContext,
 } from "./columns.ts";
+import { makeTableRow } from "./table-row.ts";
 
-describe("resolveFieldValue / setFieldValue", () => {
+describe("setFieldValue", () => {
   it("resolves and sets a top-level field", () => {
     const row: Row = { idShort: "row0", Column1: "Wood" };
-    expect(resolveFieldValue(row, "Column1")).toBe("Wood");
+    expect(makeTableRow(row, {}).resolveFieldValue("Column1")).toBe("Wood");
     setFieldValue(row, "Column1", "Steel");
     expect(row.Column1).toBe("Steel");
   });
 
   it("resolves and sets a dot-notation group field as a flat key", () => {
     const row: Row = { idShort: "row0", "Group1.Sub1": "Wood" };
-    expect(resolveFieldValue(row, "Group1.Sub1")).toBe("Wood");
+    expect(makeTableRow(row, {}).resolveFieldValue("Group1.Sub1")).toBe("Wood");
     setFieldValue(row, "Group1.Sub1", "Steel");
     expect(row["Group1.Sub1"]).toBe("Steel");
   });
 
   it("returns null for a missing field and sets it directly", () => {
     const row: Row = { idShort: "row0" };
-    expect(resolveFieldValue(row, "Group1.Sub1")).toBeNull();
+    expect(makeTableRow(row, {}).resolveFieldValue("Group1.Sub1")).toBeNull();
     setFieldValue(row, "Group1.Sub1", "Wood");
     expect(row["Group1.Sub1"]).toBe("Wood");
   });
@@ -490,13 +490,82 @@ describe("convertDataToRows", () => {
       value: [
         {
           idShort: "Column1",
-          modelType: AasSubmodelElements.MultiLanguageProperty,
-          value: [],
+          modelType: AasSubmodelElements.ReferenceElement,
+          value: null,
         },
       ],
     };
     expect(() => convertDataToRows([], [], { value: [badRow] } as any)).toThrow(
       /Unsupported model type/,
     );
+  });
+});
+
+describe("multi-language columns", () => {
+  const multiLanguageProperty = (idShort: string) => ({
+    modelType: AasSubmodelElements.MultiLanguageProperty,
+    idShort,
+    value: [{ language: "en", text: "Fragile" }],
+  });
+  const property = {
+    modelType: AasSubmodelElements.Property,
+    idShort: "Material",
+    valueType: DataTypeDef.String,
+    value: "Wood",
+  };
+  const list = {
+    idShort: "list",
+    typeValueListElement: AasSubmodelElements.SubmodelElementCollection,
+    value: [
+      {
+        modelType: AasSubmodelElements.SubmodelElementCollection,
+        idShort: "row0",
+        value: [
+          property,
+          multiLanguageProperty("Handling"),
+          {
+            modelType: AasSubmodelElements.SubmodelElementCollection,
+            idShort: "Group",
+            value: [multiLanguageProperty("Note")],
+          },
+        ],
+      },
+    ],
+  } as unknown as Parameters<typeof convertDataToRows>[2];
+
+  function rows() {
+    const result: Row[] = [];
+    const context: RowContext[] = [];
+    convertDataToRows(result, context, list);
+    return { rows: result, context };
+  }
+
+  const fragile = [{ language: "en", text: "Fragile" }];
+
+  it("holds the texts of multi-language cells in the rows", () => {
+    expect(rows().rows).toEqual([
+      { idShort: "row0", Material: "Wood", Handling: fragile, "Group.Note": fragile },
+    ]);
+  });
+
+  it("sends multi-language cells with a row save in the value-only shape", () => {
+    const { rows: result, context } = rows();
+
+    expect(convertRowToRequestDto(result[0]!, context)).toEqual({
+      Material: "Wood",
+      Handling: [{ en: "Fragile" }],
+      Group: { Note: [{ en: "Fragile" }] },
+    });
+  });
+
+  it("empties multi-language cells with the other values of a row", () => {
+    const { rows: result, context } = rows();
+    const fields = clearableFields(["Material", "Handling"], context[0]!);
+
+    expect(fields).toEqual(["Material", "Handling"]);
+    expect(convertRowToRequestDto(withEmptyValues(result[0]!, fields), context)).toMatchObject({
+      Material: null,
+      Handling: [],
+    });
   });
 });
