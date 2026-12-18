@@ -9,6 +9,8 @@ export const MediaInfoDtoSchema = z.object({
   id: z.string(),
   ownedByOrganizationId: z.string(),
   createdByUserId: z.string(),
+  // The user who last replaced the file, null for a file that was never replaced
+  updatedByUserId: z.string().nullable(),
   title: z.string(),
   description: z.string(),
   mimeType: z.string(),

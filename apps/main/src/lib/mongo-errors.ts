@@ -1,4 +1,21 @@
+import { Error as MongooseError } from "mongoose";
+
 export const MONGO_DUPLICATE_KEY_ERROR_CODE = 11000;
+
+/**
+ * True when a failed write of one document is known not to be stored, because the document itself
+ * was refused: by Mongoose before it was sent, or by a unique index. Every other failure leaves
+ * the outcome open, an error answer of the server included. The server can apply a write after
+ * the connection was lost, and the driver retries a write once and reports the error of the
+ * retry, although the first attempt may have been stored.
+ */
+export function isRejectedWrite(error: unknown): boolean {
+  return (
+    error instanceof MongooseError.ValidationError ||
+    error instanceof MongooseError.CastError ||
+    isDuplicateKeyError(error)
+  );
+}
 
 export function isDuplicateKeyError(error: unknown): boolean {
   return extractMongoErrorCode(error) === MONGO_DUPLICATE_KEY_ERROR_CODE;
