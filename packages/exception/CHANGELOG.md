@@ -1,5 +1,9 @@
 # @open-dpp/exception
 
+## 7.13.4
+
+No changes in this release.
+
 ## 7.13.3
 
 No changes in this release.
