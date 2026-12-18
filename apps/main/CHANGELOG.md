@@ -1,5 +1,17 @@
 # @open-dpp/main
 
+## 7.13.5
+
+### Patch Changes
+
+- [#1499](https://github.com/open-dpp/open-dpp/pull/1499) [`98e2d88`](https://github.com/open-dpp/open-dpp/commit/98e2d884acb6426283e5ce54d9ef9b2849295b12) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.4 → ^1.5.5
+
+- [#1500](https://github.com/open-dpp/open-dpp/pull/1500) [`d174a18`](https://github.com/open-dpp/open-dpp/commit/d174a189fa147815190ba982a4f51e79e93c446c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.11 → ^1.6.12
+
 ## 7.13.4
 
 ### Patch Changes
