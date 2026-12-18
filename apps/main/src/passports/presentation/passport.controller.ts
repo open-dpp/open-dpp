@@ -1204,11 +1204,7 @@ export class PassportController
     const passport = await this.aasSerializationService.importPassport(
       body,
       organizationId,
-      async (p, options) => {
-        await this.passportRepository.save(p, options);
-        const upid = p.createUniqueProductIdentifier();
-        await this.uniqueProductIdentifierRepository.save(upid, options);
-      },
+      (p, options) => this.passportService.persistImportedPassport(p, options),
       async (p, options) => {
         const importedConfigs = await this.presentationConfigurationService.findExistingForPassport(
           p,

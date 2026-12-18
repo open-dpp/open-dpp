@@ -31,7 +31,9 @@ import { Template } from "../../templates/domain/template";
 import { TemplateRepository } from "../../templates/infrastructure/template.repository";
 import { BulkImportModule } from "../bulk-import.module";
 import { BulkImportRunController } from "./bulk-import-run.controller";
+import { PolicyManagementService } from "../../policy/application/services/policy-management.service";
 import { POLICY_META } from "../../policy/presentation/policy.decorator";
+import { expectUsageToEqualRecount } from "../../../test/usage.for.test";
 import { OrganizationsModule } from "../../identity/organizations/organizations.module";
 
 describe("BulkImport controllers", () => {
@@ -339,6 +341,45 @@ describe("BulkImport controllers", () => {
       (e: { idShort: string }) => e.idShort === "sku",
     );
     expect(skuProperty.value).toEqual("4711");
+  });
+
+  it("counts the passports a run creates and fails the rows beyond the passport limit", async () => {
+    const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+    const policyManagement = moduleRef.get(PolicyManagementService, { strict: false });
+    await policyManagement.ensureDefaultPolicies(org.id);
+    await policyManagement.setLimits(org.id, { [PolicyKeyList.PASSPORT_CREATE_LIMIT]: 2 });
+    const template = await createTemplate(org.id);
+    await addNameplateSubmodel(template);
+    const configResponse = await request(app.getHttpServer())
+      .post("/bulk-import/configs")
+      .set("Cookie", userCookie)
+      .set(ORGANIZATION_ID_HEADER, org.id)
+      .send({
+        templateId: template.id,
+        name: "ERP export",
+        idField: "sku",
+        submodelMappings: [submodelFieldMapping()],
+      });
+
+    const runResponse = await request(app.getHttpServer())
+      .post(`/bulk-import/configs/${configResponse.body.id}/runs`)
+      .set("Cookie", userCookie)
+      .set(ORGANIZATION_ID_HEADER, org.id)
+      .send({ rows: [{ sku: "4711" }, { sku: "4712" }, { sku: "4713" }] });
+    await waitForRunCompletion(runResponse.body.id, userCookie, org.id);
+
+    const itemsResponse = await request(app.getHttpServer())
+      .get(`/bulk-import/runs/${runResponse.body.id}/items`)
+      .set("Cookie", userCookie)
+      .set(ORGANIZATION_ID_HEADER, org.id);
+    const items = (
+      itemsResponse.body.result as { rowIndex: number; status: string; error?: string }[]
+    ).sort((a, b) => a.rowIndex - b.rowIndex);
+    expect(items.map((item) => item.status)).toEqual(["created", "created", "failed"]);
+    expect(items[2].error).toEqual(
+      "Passport limit exceeded: 2/2 passports used. No further passports can be created.",
+    );
+    await expectUsageToEqualRecount(moduleRef, org.id, PolicyKeyList.PASSPORT_CREATE_LIMIT, 2);
   });
 
   it("rejects reading a run that belongs to another organization", async () => {

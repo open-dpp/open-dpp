@@ -6,6 +6,7 @@ import { DatabaseModule } from "../database/database.module";
 import { AuthModule } from "../identity/auth/auth.module";
 import { OrganizationsModule } from "../identity/organizations/organizations.module";
 import { PermalinkModule } from "../permalink/permalink.module";
+import { PolicyModule } from "../policy/policy.module";
 import { PresentationConfigurationsModule } from "../presentation-configurations/presentation-configurations.module";
 import { TemplateRepository } from "../templates/infrastructure/template.repository";
 import { TemplateDoc, TemplateSchema } from "../templates/infrastructure/template.schema";
@@ -16,6 +17,7 @@ import {
 } from "../unique-product-identifier/infrastructure/unique-product-identifier.schema";
 import { EuRegistryExportService } from "./application/services/eu-registry-export.service";
 import { PassportService } from "./application/services/passport.service";
+import { PassportUsageSource } from "./infrastructure/passport-usage.source";
 import { PassportRepository } from "./infrastructure/passport.repository";
 import { PassportDoc, PassportSchema } from "./infrastructure/passport.schema";
 import { PassportController } from "./presentation/passport.controller";
@@ -42,6 +44,7 @@ import { ActivityHistoryModule } from "../activity-history/activity-history.modu
     AuthModule,
     DatabaseModule,
     OrganizationsModule,
+    PolicyModule,
     PresentationConfigurationsModule,
     forwardRef(() => PermalinkModule),
   ],
@@ -50,6 +53,7 @@ import { ActivityHistoryModule } from "../activity-history/activity-history.modu
     TemplateRepository,
     UniqueProductIdentifierRepository,
     PassportRepository,
+    PassportUsageSource,
     PassportService,
     EuRegistryExportService,
   ],

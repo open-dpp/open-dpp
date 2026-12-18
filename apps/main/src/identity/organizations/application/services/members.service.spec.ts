@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
+import { PolicyKeyList } from "@open-dpp/dto";
 import { ValueError } from "@open-dpp/exception";
+import { DbSessionOptions } from "../../../../database/query-options";
+import { TransactionService } from "../../../../database/transaction.service";
+import { PolicyService } from "../../../../policy/infrastructure/policy.service";
 import { UserRole } from "../../../users/domain/user-role.enum";
 import { UsersRepository } from "../../../users/infrastructure/adapters/users.repository";
 import { Member } from "../../domain/member";
@@ -15,6 +19,9 @@ describe("MembersService", () => {
   let mockMembersRepo: any;
   let mockUsersRepo: any;
   let mockSessionsRepo: any;
+  let mockPolicyService: any;
+  /** What the work of a transaction gets. The mocked repositories ignore it. */
+  const transactionOptions: DbSessionOptions = {};
 
   beforeEach(async () => {
     mockMembersRepo = {
@@ -31,6 +38,15 @@ describe("MembersService", () => {
     mockSessionsRepo = {
       clearActiveOrganization: vi.fn(),
     };
+    mockPolicyService = {
+      recount: vi.fn(),
+    };
+    // No real Mongo session in these unit tests; just run the work directly.
+    const transactionService = {
+      withTransaction: vi.fn(async (work: (options: DbSessionOptions) => Promise<unknown>) =>
+        work(transactionOptions),
+      ),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -38,6 +54,8 @@ describe("MembersService", () => {
         { provide: MembersRepository, useValue: mockMembersRepo },
         { provide: UsersRepository, useValue: mockUsersRepo },
         { provide: SessionsRepository, useValue: mockSessionsRepo },
+        { provide: TransactionService, useValue: transactionService },
+        { provide: PolicyService, useValue: mockPolicyService },
       ],
     }).compile();
 
@@ -117,8 +135,32 @@ describe("MembersService", () => {
       await service.removeMember("org-1", member.id, "actor-user");
 
       expect(mockMembersRepo.findOneByIdOrFail).toHaveBeenCalledWith(member.id);
-      expect(mockSessionsRepo.clearActiveOrganization).toHaveBeenCalledWith("user-1", "org-1");
-      expect(mockMembersRepo.deleteById).toHaveBeenCalledWith(member.id);
+      expect(mockSessionsRepo.clearActiveOrganization).toHaveBeenCalledWith(
+        "user-1",
+        "org-1",
+        transactionOptions,
+      );
+      expect(mockMembersRepo.deleteById).toHaveBeenCalledWith(member.id, transactionOptions);
+    });
+
+    it("should recount the members of the organization after the member is removed", async () => {
+      const member = Member.create({
+        organizationId: "org-1",
+        userId: "user-1",
+        role: MemberRole.MEMBER,
+      });
+      mockMembersRepo.findOneByIdOrFail.mockResolvedValue(member);
+
+      await service.removeMember("org-1", member.id, "actor-user");
+
+      expect(mockPolicyService.recount).toHaveBeenCalledWith(
+        "org-1",
+        PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
+        transactionOptions,
+      );
+      expect(mockMembersRepo.deleteById.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPolicyService.recount.mock.invocationCallOrder[0],
+      );
     });
 
     it("should throw ForbiddenException if member belongs to another organization", async () => {
@@ -162,6 +204,7 @@ describe("MembersService", () => {
       );
       expect(mockSessionsRepo.clearActiveOrganization).not.toHaveBeenCalled();
       expect(mockMembersRepo.deleteById).not.toHaveBeenCalled();
+      expect(mockPolicyService.recount).not.toHaveBeenCalled();
     });
   });
 });

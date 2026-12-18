@@ -61,6 +61,12 @@ _Avoid_: quota (see below).
 A cap on how much an Organization may consume within a period, such as AI tokens per month. Consumption starts over with each new period; removing things frees nothing.
 _Note_: "Usage quotas" is the title of the page that shows both Limits and Quotas.
 
+**Usage**:
+How much of a Limit or Quota an Organization uses. It is stored on the Organization's policy document.
+
+**Recount**:
+Recomputing Usage from the source data.
+
 ## Permalink
 
 **Official Permalink**:

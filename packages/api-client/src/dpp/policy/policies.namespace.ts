@@ -18,4 +18,14 @@ export class PoliciesNamespace {
       limits,
     );
   }
+
+  /**
+   * Recounts the Usage of every limit of the organization from the source data, for an operator
+   * whose stored Usage has drifted. Only for instance admins. Answers like `get()`.
+   */
+  public async recount(organizationId: string) {
+    return await this.axiosInstance.post<PolicyUtilizationDtoType>(
+      `${this.policiesEndpoint}/organizations/${organizationId}/recount`,
+    );
+  }
 }

@@ -2,6 +2,7 @@ import { forwardRef, Module } from "@nestjs/common";
 import { EnvModule } from "@open-dpp/env";
 import { EmailModule } from "../../email/email.module";
 import { InstanceSettingsModule } from "../../instance-settings/instance-settings.module";
+import { PolicyModule } from "../../policy/policy.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
 import { OAuthProviderService } from "./application/services/oauth-provider.service";
 import { SessionsService } from "./application/services/sessions.service";
@@ -17,6 +18,8 @@ import { OAuthProviderController } from "./presentation/oauth-provider.controlle
     EnvModule.forRoot(),
     EmailModule,
     InstanceSettingsModule,
+    // the better-auth hooks recount the Members of an Organization
+    PolicyModule,
     forwardRef(() => OrganizationsModule),
   ],
   controllers: [AuthController, OAuthProviderController],

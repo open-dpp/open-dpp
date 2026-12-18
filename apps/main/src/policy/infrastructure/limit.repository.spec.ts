@@ -37,19 +37,29 @@ describe("limitRepository", () => {
     const organizationId = randomUUID();
 
     await limitRepository.update(
-      Limit.create({ organizationId, key: PolicyKeyList.PASSPORT_CREATE_LIMIT, limit: 5 }),
+      Limit.create({
+        organizationId,
+        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        limit: 5,
+        count: 0,
+      }),
     );
 
     const model = module.get<Model<LimitDoc>>(getModelToken(LimitDoc.name));
     const document = await model.findOne({ organizationId }).lean();
-    expect(document?._schemaVersion).toBe(PolicyDocSchemaVersion.v1_0_0);
+    expect(document?._schemaVersion).toBe(PolicyDocSchemaVersion.v1_1_0);
   });
 
   it("should save a limit and read it back", async () => {
     const organizationId = randomUUID();
 
     await limitRepository.update(
-      Limit.create({ organizationId, key: PolicyKeyList.PASSPORT_CREATE_LIMIT, limit: 5 }),
+      Limit.create({
+        organizationId,
+        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        limit: 5,
+        count: 0,
+      }),
     );
 
     const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
@@ -65,10 +75,20 @@ describe("limitRepository", () => {
     const organizationId = randomUUID();
 
     await limitRepository.update(
-      Limit.create({ organizationId, key: PolicyKeyList.PASSPORT_CREATE_LIMIT, limit: 5 }),
+      Limit.create({
+        organizationId,
+        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        limit: 5,
+        count: 0,
+      }),
     );
     await limitRepository.update(
-      Limit.create({ organizationId, key: PolicyKeyList.PASSPORT_CREATE_LIMIT, limit: 9 }),
+      Limit.create({
+        organizationId,
+        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        limit: 9,
+        count: 0,
+      }),
     );
 
     const all = await limitRepository.findAllByOrganizationId(organizationId);
@@ -81,16 +101,27 @@ describe("limitRepository", () => {
     const otherOrganizationId = randomUUID();
 
     await limitRepository.update(
-      Limit.create({ organizationId, key: PolicyKeyList.PASSPORT_CREATE_LIMIT, limit: 5 }),
+      Limit.create({
+        organizationId,
+        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        limit: 5,
+        count: 0,
+      }),
     );
     await limitRepository.update(
-      Limit.create({ organizationId, key: PolicyKeyList.MEDIA_STORAGE_LIMIT, limit: 200 }),
+      Limit.create({
+        organizationId,
+        key: PolicyKeyList.MEDIA_STORAGE_LIMIT,
+        limit: 200,
+        count: 0,
+      }),
     );
     await limitRepository.update(
       Limit.create({
         organizationId: otherOrganizationId,
         key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
         limit: 1,
+        count: 0,
       }),
     );
 
@@ -102,6 +133,68 @@ describe("limitRepository", () => {
       PolicyKeyList.PASSPORT_CREATE_LIMIT,
     );
     expect(other?.getLimit()).toBe(1);
+  });
+
+  it("should save the usage of a limit and read it back", async () => {
+    const organizationId = randomUUID();
+
+    await limitRepository.update(
+      Limit.create({
+        organizationId,
+        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        limit: 5,
+        count: 3,
+      }),
+    );
+
+    const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
+      organizationId,
+      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+    );
+    expect(found.getCount()).toBe(3);
+  });
+
+  it("should read a document without a usage as a limit that needs a recount", async () => {
+    const organizationId = randomUUID();
+    const model = module.get<Model<LimitDoc>>(getModelToken(LimitDoc.name));
+    // as an older release stores it
+    await model.collection.insertOne({
+      _schemaVersion: PolicyDocSchemaVersion.v1_0_0,
+      organizationId,
+      key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      limit: 5,
+    });
+
+    const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
+      organizationId,
+      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+    );
+
+    expect(found.needsRecount()).toBe(true);
+    expect(found.getLimit()).toBe(5);
+  });
+
+  it("should keep a document without a usage that way when only its limit changes", async () => {
+    const organizationId = randomUUID();
+    const model = module.get<Model<LimitDoc>>(getModelToken(LimitDoc.name));
+    await model.collection.insertOne({
+      _schemaVersion: PolicyDocSchemaVersion.v1_0_0,
+      organizationId,
+      key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      limit: 5,
+    });
+    const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
+      organizationId,
+      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+    );
+
+    const updated = await limitRepository.update(found.withLimit(9));
+
+    expect(updated.getLimit()).toBe(9);
+    expect(updated.needsRecount()).toBe(true);
+    // the version tells that the document has no usage yet
+    const document = await model.findOne({ organizationId }).lean();
+    expect(document?._schemaVersion).toBe(PolicyDocSchemaVersion.v1_0_0);
   });
 
   it("should return undefined when no limit is stored", async () => {
