@@ -58,7 +58,6 @@ import {
   Put,
   Res,
 } from "@nestjs/common";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { match, P } from "ts-pattern";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
@@ -267,7 +266,7 @@ export class PassportController
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
     @UserIdDecorator() userId: string,
-    @Body(new ZodValidationPipe(DigitalProductDocumentStatusModificationDtoSchema))
+    @Body({ schema: DigitalProductDocumentStatusModificationDtoSchema })
     body: DigitalProductDocumentStatusModificationDto,
   ): Promise<PassportDto> {
     const subject = SubjectAttributes.create({ userRole, memberRole });
@@ -281,7 +280,7 @@ export class PassportController
   @Policy(PolicyKeyList.PASSPORT_CREATE_LIMIT)
   async createPassport(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(PassportRequestCreateDtoSchema)) body: PassportRequestCreateDto,
+    @Body({ schema: PassportRequestCreateDtoSchema }) body: PassportRequestCreateDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
   ): Promise<PassportDto> {
@@ -1182,7 +1181,7 @@ export class PassportController
   @HttpCode(HttpStatus.OK)
   async exportToRegistry(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(PassportRegistryExportRequestDtoSchema))
+    @Body({ schema: PassportRegistryExportRequestDtoSchema })
     body: PassportRegistryExportRequestDto,
     @Res() res: Response,
   ): Promise<void> {

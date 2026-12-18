@@ -52,7 +52,6 @@ import {
   Res,
 } from "@nestjs/common";
 
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { AasSerializationService } from "../../aas/infrastructure/serialization/aas-serialization.service";
@@ -961,7 +960,7 @@ export class TemplateController
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
     @UserIdDecorator() userId: string,
-    @Body(new ZodValidationPipe(DigitalProductDocumentStatusModificationDtoSchema))
+    @Body({ schema: DigitalProductDocumentStatusModificationDtoSchema })
     body: DigitalProductDocumentStatusModificationDto,
   ): Promise<TemplateDto> {
     const subject = SubjectAttributes.create({ userRole, memberRole });
@@ -1035,7 +1034,7 @@ export class TemplateController
 
   @Post()
   async createTemplate(
-    @Body(new ZodValidationPipe(TemplateCreateDtoSchema)) body: TemplateCreateDto,
+    @Body({ schema: TemplateCreateDtoSchema }) body: TemplateCreateDto,
     @OrganizationId() organizationId: string,
   ): Promise<TemplateDto> {
     const environment = await this.environmentService.createEnvironment(body.environment, true);
