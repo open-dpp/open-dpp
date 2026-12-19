@@ -1,0 +1,320 @@
+import { randomUUID } from "node:crypto";
+import { DisplayLanguageEnum, type DisplayLanguageType } from "@open-dpp/dto";
+import { ConflictError, ValueError } from "@open-dpp/exception";
+import { z } from "zod";
+import type { Challenge, Task, TaskCompletion } from "./challenge";
+import { type ChallengeProgress, computeProgress, type TaskProgress } from "./challenge-progress";
+import {
+  type ChallengeSessionEntry,
+  ChallengeSessionEntrySchema,
+  type DataCarrierDownloadedEntry,
+  type RatingSentEntry,
+  type TaskCompletedEntry,
+} from "./challenge-session-entry";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const PARTICIPANT_NAME_MAX_LENGTH = 60;
+
+/** Every Challenge Session ends 3 hours after its start at the latest, in real time. */
+const CHALLENGE_SESSION_TIME_LIMIT_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * Why a Challenge Session ended before its time limit: its last Task ended, the Participant
+ * withdrew or signed out, a new start in the same browser replaced it, or Challenge Mode was
+ * switched off. Reaching the time limit writes no end; it follows from the start.
+ */
+export const ChallengeSessionEndReasonEnum = z.enum([
+  "finished",
+  "withdrawn",
+  "signed-out",
+  "replaced",
+  "switched-off",
+]);
+export type ChallengeSessionEndReason = z.infer<typeof ChallengeSessionEndReasonEnum>;
+
+/** Only the outcome that ends the last Task writes "finished". */
+const ExplicitEndReasonEnum = ChallengeSessionEndReasonEnum.exclude(["finished"]);
+type ExplicitEndReason = z.infer<typeof ExplicitEndReasonEnum>;
+
+const ChallengeSessionEndSchema = z.strictObject({
+  at: z.date(),
+  reason: ChallengeSessionEndReasonEnum,
+});
+
+const ConsentSchema = z.strictObject({
+  /** The consent text exactly as shown, with the operator and the number of days filled in. */
+  text: z.string().trim().min(1),
+  givenAt: z.date(),
+});
+
+const ChallengeSessionPropsSchema = z.strictObject({
+  id: z.string().min(1),
+  challengeId: z.string().min(1),
+  /** Any name or alias the Participant gave. */
+  participantName: z.string().trim().min(1).max(PARTICIPANT_NAME_MAX_LENGTH),
+  language: DisplayLanguageEnum,
+  consent: ConsentSchema,
+  startedAt: z.date(),
+  /** Real time: the simulated clock never moves it. */
+  deletionDate: z.date(),
+  userId: z.string().min(1).optional(),
+  organizationId: z.string().min(1).optional(),
+  end: ChallengeSessionEndSchema.optional(),
+  entries: z.array(ChallengeSessionEntrySchema).readonly(),
+  /** The save the Challenge Session was read with; undefined until it is first saved. */
+  revision: z.number().int().min(0).optional(),
+});
+type ChallengeSessionProps = z.infer<typeof ChallengeSessionPropsSchema>;
+export type ChallengeSessionPlain = ChallengeSessionProps;
+
+const RetentionDaysSchema = z.number().int().min(1);
+
+function parseProps(props: unknown): ChallengeSessionProps {
+  const result = ChallengeSessionPropsSchema.safeParse(props);
+  if (!result.success) {
+    throw new ValueError(`Invalid Challenge Session: ${z.prettifyError(result.error)}`);
+  }
+  return result.data;
+}
+
+export interface ChallengeSessionStartProps {
+  challenge: Challenge;
+  participantName: string;
+  language: DisplayLanguageType;
+  consentText: string;
+  startedAt: Date;
+  /** `challengeReplayRetentionDays` at the start: it fixes the deletion date promised. */
+  retentionDays: number;
+}
+
+/** One Participant's run through one Challenge. */
+export class ChallengeSession {
+  private constructor(private readonly props: ChallengeSessionProps) {}
+
+  static start(props: ChallengeSessionStartProps): ChallengeSession {
+    if (!RetentionDaysSchema.safeParse(props.retentionDays).success) {
+      throw new ValueError("The retention period must be a whole number of days, at least one");
+    }
+    return new ChallengeSession(
+      parseProps({
+        id: randomUUID(),
+        challengeId: props.challenge.id,
+        participantName: props.participantName,
+        language: props.language,
+        consent: { text: props.consentText, givenAt: props.startedAt },
+        startedAt: props.startedAt,
+        deletionDate: new Date(props.startedAt.getTime() + props.retentionDays * DAY_MS),
+        entries: [],
+      }),
+    );
+  }
+
+  /** Throws a `ValueError` if the plain object is no valid Challenge Session. */
+  static fromPlain(plain: unknown): ChallengeSession {
+    return new ChallengeSession(parseProps(plain));
+  }
+
+  /** A deep copy, so nothing a caller changes reaches the Challenge Session. */
+  toPlain(): ChallengeSessionPlain {
+    return structuredClone(this.props);
+  }
+
+  get id() {
+    return this.props.id;
+  }
+
+  get revision() {
+    return this.props.revision;
+  }
+
+  get challengeId() {
+    return this.props.challengeId;
+  }
+
+  get participantName() {
+    return this.props.participantName;
+  }
+
+  get language() {
+    return this.props.language;
+  }
+
+  get consent() {
+    return this.props.consent;
+  }
+
+  get startedAt() {
+    return this.props.startedAt;
+  }
+
+  get deletionDate() {
+    return this.props.deletionDate;
+  }
+
+  get userId() {
+    return this.props.userId;
+  }
+
+  get organizationId() {
+    return this.props.organizationId;
+  }
+
+  get end() {
+    return this.props.end;
+  }
+
+  get timeLimitAt(): Date {
+    return new Date(this.props.startedAt.getTime() + CHALLENGE_SESSION_TIME_LIMIT_MS);
+  }
+
+  /** Nothing counts once the Challenge Session has ended or reached its time limit. */
+  isRunningAt(now: Date): boolean {
+    return this.props.end === undefined && now < this.timeLimitAt;
+  }
+
+  withEnd(reason: ExplicitEndReason, at: Date): ChallengeSession {
+    if (!ExplicitEndReasonEnum.safeParse(reason).success) {
+      throw new ValueError(`A Challenge Session cannot be ended as ${reason}`);
+    }
+    this.assertRunningAt(at);
+    return this.withProps({ end: { at, reason } });
+  }
+
+  get entries() {
+    return this.props.entries;
+  }
+
+  progress(challenge: Challenge): ChallengeProgress {
+    return computeProgress(challenge, this.props.startedAt, this.props.entries);
+  }
+
+  /**
+   * The User the start made or the sign-up hook bound. The id stays when the outcomes are deleted,
+   * so cleanup still finds the User; the entry keeps the time for the Replay's timeline.
+   */
+  withUserBound(userId: string, at: Date): ChallengeSession {
+    if (this.props.userId !== undefined) {
+      throw new ConflictError(`Challenge Session ${this.props.id} already has its User`);
+    }
+    return this.withEntry({ kind: "user-bound", at, userId }).withProps({ userId });
+  }
+
+  /** The Organization the start prepared or the Participant created, kept like the User. */
+  withOrganizationBound(organizationId: string, at: Date): ChallengeSession {
+    if (this.props.organizationId !== undefined) {
+      throw new ConflictError(`Challenge Session ${this.props.id} already has its Organization`);
+    }
+    return this.withEntry({ kind: "organization-bound", at, organizationId }).withProps({
+      organizationId,
+    });
+  }
+
+  /** The client reported a Data Carrier download. It counts whatever Task is active. */
+  withDataCarrierDownloaded(report: Omit<DataCarrierDownloadedEntry, "kind">): ChallengeSession {
+    return this.withEntry({ kind: "data-carrier-downloaded", ...report });
+  }
+
+  /** A check first saw the goal of the active Task met. Only a Task with a condition completes so. */
+  withTaskCompleted(
+    challenge: Challenge,
+    taskId: string,
+    completion: Omit<TaskCompletedEntry, "kind" | "taskId">,
+  ): ChallengeSession {
+    const task = this.taskOf(challenge, taskId);
+    assertCompletesBy(task, "condition");
+    this.assertTaskState(challenge, task, "active");
+    return this.withTaskEntry(challenge, { kind: "task-completed", taskId, ...completion });
+  }
+
+  /** The Participant said "I've done this" on the active Task, which they mark done. */
+  withTaskMarkedDone(challenge: Challenge, taskId: string, at: Date): ChallengeSession {
+    const task = this.taskOf(challenge, taskId);
+    assertCompletesBy(task, "participant");
+    this.assertTaskState(challenge, task, "active");
+    return this.withTaskEntry(challenge, { kind: "task-marked-done", taskId, at });
+  }
+
+  /** The Participant gave up the active Task. It asks for no rating. */
+  withTaskGivenUp(challenge: Challenge, taskId: string, at: Date): ChallengeSession {
+    this.assertTaskState(challenge, this.taskOf(challenge, taskId), "active");
+    return this.withTaskEntry(challenge, { kind: "task-given-up", taskId, at });
+  }
+
+  /**
+   * The Participant rated the Task waiting for its rating: a score from 1 to 5 and/or a comment. A
+   * blank comment counts as none.
+   */
+  withRatingSent(
+    challenge: Challenge,
+    taskId: string,
+    rating: Omit<RatingSentEntry, "kind" | "taskId">,
+  ): ChallengeSession {
+    this.assertTaskState(challenge, this.taskOf(challenge, taskId), "awaiting-rating");
+    const comment = rating.comment?.trim();
+    return this.withTaskEntry(challenge, {
+      kind: "rating-sent",
+      taskId,
+      at: rating.at,
+      ...(rating.score !== undefined && { score: rating.score }),
+      ...(comment && { comment }),
+    });
+  }
+
+  withRatingSkipped(challenge: Challenge, taskId: string, at: Date): ChallengeSession {
+    this.assertTaskState(challenge, this.taskOf(challenge, taskId), "awaiting-rating");
+    return this.withTaskEntry(challenge, { kind: "rating-skipped", taskId, at });
+  }
+
+  /** The Task of this Challenge Session's Challenge; a `ValueError` for any other. */
+  private taskOf(challenge: Challenge, taskId: string): Task {
+    if (challenge.id !== this.props.challengeId) {
+      throw new ValueError(
+        `Challenge Session ${this.props.id} belongs to Challenge ${this.props.challengeId}, not ${challenge.id}`,
+      );
+    }
+    const task = challenge.tasks.find((candidate) => candidate.id === taskId);
+    if (!task) {
+      throw new ValueError(`Challenge ${challenge.id} has no Task ${taskId}`);
+    }
+    return task;
+  }
+
+  /** A repeated or late call meets a Task in another state: a conflict that changes nothing. */
+  private assertTaskState(challenge: Challenge, task: Task, state: TaskProgress["state"]): void {
+    const { tasks } = this.progress(challenge);
+    const current = tasks.find((progress) => progress.taskId === task.id)?.state;
+    if (current !== state) {
+      throw new ConflictError(`Task ${task.id} is ${current}, not ${state}`);
+    }
+  }
+
+  /** Appends a Task outcome; the outcome that ends the last Task ends the Challenge Session. */
+  private withTaskEntry(challenge: Challenge, entry: ChallengeSessionEntry): ChallengeSession {
+    const appended = this.withEntry(entry);
+    return appended.progress(challenge).finished
+      ? appended.withProps({ end: { at: entry.at, reason: "finished" } })
+      : appended;
+  }
+
+  private withEntry(entry: ChallengeSessionEntry): ChallengeSession {
+    this.assertRunningAt(entry.at);
+    return this.withProps({ entries: [...this.props.entries, entry] });
+  }
+
+  private withProps(changes: Partial<ChallengeSessionProps>): ChallengeSession {
+    return new ChallengeSession(parseProps({ ...this.props, ...changes }));
+  }
+
+  private assertRunningAt(at: Date): void {
+    if (!this.isRunningAt(at)) {
+      throw new ConflictError(`Challenge Session ${this.props.id} has ended`);
+    }
+  }
+}
+
+function assertCompletesBy(task: Task, by: TaskCompletion["by"]): void {
+  if (task.completion.by !== by) {
+    throw new ValueError(`Task ${task.id} does not complete by ${by}`);
+  }
+}

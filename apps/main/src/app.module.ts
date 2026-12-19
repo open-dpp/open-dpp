@@ -14,6 +14,7 @@ import { AnalyticsModule } from "./analytics/analytics.module";
 import { APP_ROOT } from "./app-root";
 import { BrandingModule } from "./branding/branding.module";
 import { BulkImportModule } from "./bulk-import/bulk-import.module";
+import { ChallengeModeModule } from "./challenge-mode/challenge-mode.module";
 import { generateMongoConfig } from "./database/config";
 import { EmailModule } from "./email/email.module";
 import { AuthModule } from "./identity/auth/auth.module";
@@ -74,6 +75,7 @@ import { UniqueProductIdentifierModule } from "./unique-product-identifier/uniqu
     AuthModule,
     EmailModule,
     InstanceSettingsModule,
+    ChallengeModeModule,
     PolicyModule,
     PresentationConfigurationsModule,
     PermalinkModule,

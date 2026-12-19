@@ -1,0 +1,97 @@
+import process from "node:process";
+import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
+import { DisplayLanguageEnum, type DisplayLanguageType } from "@open-dpp/dto";
+import { HydratedDocument, Schema as MongooseSchema } from "mongoose";
+import type { ChallengeSessionEntry } from "../../domain/challenge-session-entry";
+import {
+  type ChallengeSessionEndReason,
+  ChallengeSessionEndReasonEnum,
+} from "../../domain/challenge-session";
+
+const CHALLENGE_SESSION_COLLECTION = "challenge_sessions";
+
+export const ChallengeSessionSchemaVersion = {
+  v1_0_0: "1.0.0",
+} as const;
+export type ChallengeSessionSchemaVersionType =
+  (typeof ChallengeSessionSchemaVersion)[keyof typeof ChallengeSessionSchemaVersion];
+
+@Schema({ _id: false })
+class ConsentDoc {
+  @Prop({ required: true })
+  text: string;
+
+  @Prop({ required: true })
+  givenAt: Date;
+}
+const ConsentDocSchema = SchemaFactory.createForClass(ConsentDoc);
+
+@Schema({ _id: false })
+class ChallengeSessionEndDoc {
+  @Prop({ required: true })
+  at: Date;
+
+  @Prop({ required: true, enum: ChallengeSessionEndReasonEnum.options, type: String })
+  reason: ChallengeSessionEndReason;
+}
+const ChallengeSessionEndDocSchema = SchemaFactory.createForClass(ChallengeSessionEndDoc);
+
+export type ChallengeSessionDocument = HydratedDocument<ChallengeSessionDoc>;
+
+/** One Participant's run through one Challenge. The Challenge Mode module owns this collection. */
+@Schema({
+  collection: CHALLENGE_SESSION_COLLECTION,
+  autoCreate: process.env.NODE_ENV === "test",
+  // The revision below does the job of Mongoose's version key
+  versionKey: false,
+})
+export class ChallengeSessionDoc {
+  @Prop({ required: true })
+  _id: string;
+
+  @Prop({ required: true })
+  challengeId: string;
+
+  @Prop({ required: true })
+  participantName: string;
+
+  @Prop({ required: true, enum: DisplayLanguageEnum.options, type: String })
+  language: DisplayLanguageType;
+
+  @Prop({ required: true, type: ConsentDocSchema })
+  consent: ConsentDoc;
+
+  @Prop({ required: true })
+  startedAt: Date;
+
+  @Prop({ required: true })
+  deletionDate: Date;
+
+  @Prop({ type: String })
+  userId?: string;
+
+  @Prop({ type: String })
+  organizationId?: string;
+
+  @Prop({ type: ChallengeSessionEndDocSchema })
+  end?: ChallengeSessionEndDoc;
+
+  // One shape per entry kind; the domain checks every entry with its Zod schema on read and write
+  @Prop({ type: [MongooseSchema.Types.Mixed], required: true, default: [] })
+  entries: ChallengeSessionEntry[];
+
+  // Counts the saves: 0 on insert, plus one with every later save. A save only succeeds while the
+  // stored revision is the one the Challenge Session was read with.
+  @Prop({ type: Number, required: true, default: 0 })
+  revision: number;
+
+  @Prop({
+    required: true,
+    default: ChallengeSessionSchemaVersion.v1_0_0,
+    enum: Object.values(ChallengeSessionSchemaVersion),
+    type: String,
+  })
+  _schemaVersion: ChallengeSessionSchemaVersionType;
+}
+
+export const ChallengeSessionSchema = SchemaFactory.createForClass(ChallengeSessionDoc);
