@@ -1,7 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { TransactionService } from "../../../database/transaction.service";
 import type { DbSessionOptions } from "../../../database/query-options";
+import { ApiKeysRepository } from "../../../identity/api-keys/infrastructure/api-keys.repository";
 import { SessionsRepository } from "../../../identity/auth/infrastructure/adapters/sessions.repository";
+import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 import { DateTime } from "../../../lib/date-time";
 import { hashChallengeCookieToken } from "../../domain/challenge-cookie-token";
 import { ChallengeRegistry } from "../../domain/challenge-registry";
@@ -11,7 +13,10 @@ import { retryOnConflict } from "./retry";
 
 type BrowserEndReason = Extract<ExplicitEndReason, "signed-out" | "replaced">;
 
-/** Ends Challenge Sessions for the reasons outside the Participant's Tasks. */
+/**
+ * Ends Challenge Sessions for the reasons outside the Participant's Tasks, and makes sure that
+ * whoever a switch-off concerns is signed out: also a start the switch-off would have missed.
+ */
 @Injectable()
 export class ChallengeSessionEndingService {
   private readonly logger = new Logger(ChallengeSessionEndingService.name);
@@ -20,7 +25,9 @@ export class ChallengeSessionEndingService {
     private readonly challengeSessionRepository: ChallengeSessionRepository,
     private readonly registry: ChallengeRegistry,
     private readonly sessionsRepository: SessionsRepository,
+    private readonly apiKeysRepository: ApiKeysRepository,
     private readonly transactionService: TransactionService,
+    private readonly instanceSettingsService: InstanceSettingsService,
   ) {}
 
   /** The Challenge Session that the browser's Challenge cookie names, if it still runs. */
@@ -48,6 +55,28 @@ export class ChallengeSessionEndingService {
     }
   }
 
+  /**
+   * Refuses a start's hand-over with a `ConflictError` unless its Challenge Session still runs and
+   * Challenge Mode is still on. Switching off ends what runs, but misses a Challenge Session written
+   * after it looked; that one is ended as switched off here. Asked once the sign-in exists, so a
+   * switch-off after this point finds and revokes it.
+   */
+  async assertMayHandOver(id: string): Promise<void> {
+    const settings = await this.instanceSettingsService.getSettings();
+    const challengeModeEnabled = settings.challengeModeEnabled.value;
+    if (!challengeModeEnabled) {
+      await this.end(id, "switched-off");
+    }
+    const latest = await this.challengeSessionRepository.findOneByIdOrFail(id);
+    latest.assertMayBeHandedOverAt(DateTime.now(), challengeModeEnabled);
+  }
+
+  /** Revokes every sign-in of a throwaway User, and the API keys it made while signed in. */
+  async signOut(throwawayUserId: string, options?: DbSessionOptions): Promise<void> {
+    await this.sessionsRepository.deleteAllByUserId(throwawayUserId, options);
+    await this.apiKeysRepository.deleteAllByUserId(throwawayUserId, options);
+  }
+
   /** A start whose preparation failed: the Participant never saw this Challenge Session. */
   async endAsFailed(id: string): Promise<void> {
     await this.end(id, "failed");
@@ -55,8 +84,9 @@ export class ChallengeSessionEndingService {
 
   /**
    * Switching Challenge Mode off ends every running Challenge Session, and nobody stays signed in
-   * as a throwaway User, not even after a session that had already ended. Each Challenge Session
-   * is handled in its own transaction; one that fails is logged and skipped.
+   * as a throwaway User, not even after a session that had already ended, nor through an API key
+   * the throwaway User made. Each Challenge Session is handled in its own transaction; one that
+   * fails is logged and skipped.
    */
   async endAllAsSwitchedOff(): Promise<number> {
     const now = DateTime.now();
@@ -103,7 +133,7 @@ export class ChallengeSessionEndingService {
     const challenge = this.registry.find(challengeSession.challengeId);
     const userId = challenge && challengeSession.throwawayUserIdFor(challenge);
     if (userId) {
-      await this.sessionsRepository.deleteAllByUserId(userId, options);
+      await this.signOut(userId, options);
     }
   }
 }

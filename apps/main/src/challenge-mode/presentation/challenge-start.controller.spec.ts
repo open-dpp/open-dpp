@@ -16,9 +16,11 @@ import {
 import { OrganizationsService } from "../../identity/organizations/application/services/organizations.service";
 import { UsersService } from "../../identity/users/application/services/users.service";
 import { UserRole } from "../../identity/users/domain/user-role.enum";
+import { idFilter } from "../../identity/lib/better-auth-id";
 import { InstanceSettingsModule } from "../../instance-settings/instance-settings.module";
 import { TemplateAssetsService } from "../../templates/application/services/template-assets.service";
 import { OfficialTemplateRepository } from "../../templates/infrastructure/official-template.repository";
+import { ChallengeSessionEndingService } from "../application/services/challenge-session-ending.service";
 import { CHALLENGE_PREPARATION_TIMEOUT_MS } from "../application/services/challenge-start.service";
 import { ChallengeModeModule } from "../challenge-mode.module";
 import { AccessCodeRepository } from "../infrastructure/adapters/access-code.repository";
@@ -436,6 +438,67 @@ describe("Starting a Challenge Session", () => {
     }
   });
 
+  describe("switching off during a start", () => {
+    /** Sign-ins of the User, whoever holds their cookies. */
+    async function signInsOf(userId: string): Promise<number> {
+      return context.connection.collection("session").countDocuments({ userId: idFilter(userId) });
+    }
+
+    it.each(["first-passport", "onboarding"])(
+      "stops a start of %s that switching off missed, and signs nobody in",
+      async (challengeId) => {
+        const issued = await issueCode(challengeId);
+        // as if switching off had read the running Challenge Sessions before this one was written
+        vi.spyOn(ChallengeSessionEndingService.prototype, "endAllAsSwitchedOff").mockResolvedValue(
+          0,
+        );
+        const save = sessions.save.bind(sessions);
+        let recordedId: string | undefined;
+        vi.spyOn(sessions, "save").mockImplementationOnce(async (session, options) => {
+          const recorded = await save(session, options);
+          recordedId = recorded.id;
+          await updateSettings({ challengeModeEnabled: false });
+          return recorded;
+        });
+
+        const response = await start(startBody(issued.code, { challengeId }));
+
+        expect(response.status).toBe(503);
+        expect(challengeCookieOf(response)).toBeUndefined();
+        await vi.waitFor(async () => {
+          const challengeSession = await sessions.findOneByIdOrFail(recordedId!);
+          expect(challengeSession.end?.reason).toBe("switched-off");
+        }, BACKGROUND_WORK);
+        const challengeSession = await sessions.findOneByIdOrFail(recordedId!);
+        if (challengeSession.userId) {
+          expect(await signInsOf(challengeSession.userId)).toBe(0);
+        }
+        expect((await accessCodes.findOneByIdOrFail(issued.id)).use).toBeUndefined();
+      },
+    );
+
+    it("signs nobody in when the Challenge Session ended just before its sign-in was made", async () => {
+      const issued = await issueCode();
+      // SessionsService is provided in more than one module: every instance shares the prototype
+      const createSessionUntil = SessionsService.prototype.createSessionUntil;
+      let throwawayUserId: string | undefined;
+      vi.spyOn(SessionsService.prototype, "createSessionUntil").mockImplementationOnce(
+        async function (this: SessionsService, userId: string, until: Date) {
+          throwawayUserId = userId;
+          // switching off ended it between the start's last look and the sign-in
+          const recorded = await sessions.findOneByUserId(userId);
+          await sessions.save(recorded!.withEnd("switched-off", new Date()));
+          return createSessionUntil.call(this, userId, until);
+        },
+      );
+
+      const response = await start(startBody(issued.code));
+
+      expect(response.status).toBe(503);
+      expect(await signInsOf(throwawayUserId!)).toBe(0);
+    });
+  });
+
   describe("a failed start leaves the browser alone", () => {
     it("keeps whoever is signed in, and the Challenge Session running in this browser", async () => {
       const first = await startFirstPassport();
@@ -542,6 +605,22 @@ describe("Starting a Challenge Session", () => {
         BACKGROUND_WORK,
       );
       expect(await signedInUserId(cookie)).toBeNull();
+    });
+
+    it("revokes the API keys of the throwaway User when switched off", async () => {
+      const { issued } = await startFirstPassport();
+      const throwawayUserId = (await sessionOfCode(issued)).userId!;
+      const apiKey = await context.betterAuthHelper.createApiKey(throwawayUserId);
+      const listOrganizations = () =>
+        server().get(`${API_PATH}/organizations/member`).set("x-api-key", apiKey);
+      expect((await listOrganizations()).status).toBe(200);
+
+      await updateSettings({ challengeModeEnabled: false });
+
+      await vi.waitFor(
+        async () => expect((await listOrganizations()).status).toBe(403),
+        BACKGROUND_WORK,
+      );
     });
   });
 });

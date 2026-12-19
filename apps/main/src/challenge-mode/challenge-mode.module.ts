@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common
 import { MongooseModule } from "@nestjs/mongoose";
 import { EnvService } from "@open-dpp/env";
 import { DatabaseModule } from "../database/database.module";
+import { ApiKeysModule } from "../identity/api-keys/api-keys.module";
 import { AuthModule } from "../identity/auth/auth.module";
 import { AuthController } from "../identity/auth/presentation/auth.controller";
 import { OrganizationsModule } from "../identity/organizations/organizations.module";
@@ -48,6 +49,7 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     InstanceSettingsModule,
     UsersModule,
     AuthModule,
+    ApiKeysModule,
     OrganizationsModule,
     TemplatesModule,
     DatabaseModule,

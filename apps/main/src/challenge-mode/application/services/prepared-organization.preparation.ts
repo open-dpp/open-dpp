@@ -8,6 +8,7 @@ import { TemplateAssetsService } from "../../../templates/application/services/t
 import type { PreparedOrganizationStart } from "../../domain/challenge";
 import type { ChallengeSession } from "../../domain/challenge-session";
 import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
+import { ChallengeSessionEndingService } from "./challenge-session-ending.service";
 
 /** A domain that can never receive mail (RFC 2606), so the address is recognisable at a glance. */
 const THROWAWAY_EMAIL_DOMAIN = "challenge.invalid";
@@ -33,6 +34,7 @@ export class PreparedOrganizationPreparation {
     private readonly organizationsService: OrganizationsService,
     private readonly templateAssetsService: TemplateAssetsService,
     private readonly sessionsService: SessionsService,
+    private readonly ending: ChallengeSessionEndingService,
   ) {}
 
   async prepare(
@@ -76,19 +78,25 @@ export class PreparedOrganizationPreparation {
     current = await this.challengeSessionRepository.save(current.withPrepared(DateTime.now()));
 
     signal.throwIfAborted();
-    await this.assertStillRunning(current);
     const signInCookies = await this.sessionsService.createSessionUntil(
       user.id,
       current.timeLimitAt,
     );
+    await this.handOver(current.id, user.id);
     return { challengeSession: current, organizationId: organization.id, signInCookies };
   }
 
-  /** Switching Challenge Mode off during the preparation ends it: then nobody is signed in. */
-  private async assertStillRunning(challengeSession: ChallengeSession): Promise<void> {
-    const latest = await this.challengeSessionRepository.findOneByIdOrFail(challengeSession.id);
-    if (!latest.isRunningAt(DateTime.now())) {
-      throw new Error(`Challenge Session ${challengeSession.id} ended during its preparation`);
+  /**
+   * Switching Challenge Mode off during the preparation ends it, and then nobody stays signed in.
+   * Checked once the sign-in exists: a switch-off before this point is seen here, one after it
+   * revokes the sign-in itself. A failed check fails the start too, so its sign-in goes as well.
+   */
+  private async handOver(challengeSessionId: string, throwawayUserId: string): Promise<void> {
+    try {
+      await this.ending.assertMayHandOver(challengeSessionId);
+    } catch (error) {
+      await this.ending.signOut(throwawayUserId);
+      throw error;
     }
   }
 }

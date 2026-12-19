@@ -494,6 +494,19 @@ describe("ChallengeSession binding what the Participant makes", () => {
   });
 });
 
+describe("ChallengeSession hand-over at the end of its start", () => {
+  it("is handed over while it runs and Challenge Mode is on", () => {
+    expect(() => startSession().assertMayBeHandedOverAt(minutes(1), true)).not.toThrow();
+  });
+
+  it.each([
+    ["Challenge Mode is off", startSession(), true],
+    ["it has ended", startSession().withEnd("switched-off", minutes(1)), false],
+  ])("is refused with a conflict once %s", (_case, session, ended) => {
+    expect(() => session.assertMayBeHandedOverAt(minutes(2), !ended)).toThrow(ConflictError);
+  });
+});
+
 describe("ChallengeSession preparation", () => {
   it("keeps the moment its preparation finished", () => {
     const prepared = startSession().withPrepared(minutes(1));

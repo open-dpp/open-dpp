@@ -30,10 +30,7 @@ import { ChallengeSessionRepository } from "../../infrastructure/adapters/challe
 import { ACCESS_CODE_HASHER } from "./access-codes.service";
 import { ChallengeSessionEndingService } from "./challenge-session-ending.service";
 import { mergeSetCookies } from "./merge-set-cookies";
-import {
-  type PreparedOrganization,
-  PreparedOrganizationPreparation,
-} from "./prepared-organization.preparation";
+import { PreparedOrganizationPreparation } from "./prepared-organization.preparation";
 
 /** How long a start may prepare before the Participant sees an error; tests shorten it. */
 export const CHALLENGE_PREPARATION_TIMEOUT_MS = Symbol("CHALLENGE_PREPARATION_TIMEOUT_MS");
@@ -190,19 +187,10 @@ export class ChallengeStartService {
     accessCode: AccessCode,
     challenge: Challenge,
   ): Promise<Prepared> {
-    const { start } = challenge;
-    if (start.kind === "before-sign-up") {
-      return { challengeSession, landing: { kind: "sign-in" }, signInCookies: [] };
-    }
     const giveUp = new AbortController();
-    const preparing = this.preparation.prepare(challengeSession, start, giveUp.signal);
+    const preparing = this.prepareStart(challengeSession, challenge, giveUp.signal);
     try {
-      const prepared = await this.withinTimeLimit(preparing, giveUp);
-      return {
-        challengeSession: prepared.challengeSession,
-        landing: { kind: "passports", organizationId: prepared.organizationId },
-        signInCookies: prepared.signInCookies,
-      };
+      return await this.withinTimeLimit(preparing, giveUp);
     } catch (error) {
       this.logger.warn(
         `Preparation of Challenge Session ${challengeSession.id} failed; its Access Code stays usable`,
@@ -222,11 +210,27 @@ export class ChallengeStartService {
     }
   }
 
+  /** What the Participant starts in; a Challenge that starts before sign-up makes nothing. */
+  private async prepareStart(
+    challengeSession: ChallengeSession,
+    challenge: Challenge,
+    signal: AbortSignal,
+  ): Promise<Prepared> {
+    const { start } = challenge;
+    if (start.kind === "before-sign-up") {
+      await this.ending.assertMayHandOver(challengeSession.id);
+      return { challengeSession, landing: { kind: "sign-in" }, signInCookies: [] };
+    }
+    const prepared = await this.preparation.prepare(challengeSession, start, signal);
+    return {
+      challengeSession: prepared.challengeSession,
+      landing: { kind: "passports", organizationId: prepared.organizationId },
+      signInCookies: prepared.signInCookies,
+    };
+  }
+
   /** Gives up after the time limit; `giveUp` then stops the preparation before its next step. */
-  private async withinTimeLimit(
-    preparing: Promise<PreparedOrganization>,
-    giveUp: AbortController,
-  ): Promise<PreparedOrganization> {
+  private async withinTimeLimit<T>(preparing: Promise<T>, giveUp: AbortController): Promise<T> {
     let timer: NodeJS.Timeout | undefined;
     const timedOut = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {

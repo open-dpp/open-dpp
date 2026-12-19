@@ -213,6 +213,19 @@ export class ChallengeSession {
   }
 
   /**
+   * A start hands its Challenge Session to the Participant only while it still runs and Challenge
+   * Mode is still on: switching off may have come during the start.
+   */
+  assertMayBeHandedOverAt(now: Date, challengeModeEnabled: boolean): void {
+    if (!challengeModeEnabled) {
+      throw new ConflictError(
+        `Challenge Mode was switched off during the start of ${this.props.id}`,
+      );
+    }
+    this.assertRunningAt(now);
+  }
+
+  /**
    * A running Challenge that starts before sign-up binds the first User who signs up in the
    * Participant's browser. A Challenge that prepares its own User binds no other.
    */
