@@ -3,6 +3,7 @@ import type { INestApplication } from "@nestjs/common";
 import type { ChallengeAvailabilityDto, IssuedAccessCodeDto } from "@open-dpp/dto";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import type { Auth } from "better-auth";
+import { ObjectId } from "mongodb";
 import request from "supertest";
 import { schemaValidationError } from "../../../test/utils.for.test";
 import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.throttler-guard";
@@ -16,6 +17,7 @@ import {
 import { OrganizationsService } from "../../identity/organizations/application/services/organizations.service";
 import { UsersService } from "../../identity/users/application/services/users.service";
 import { UserRole } from "../../identity/users/domain/user-role.enum";
+import { TRUSTED_CLIENT_GRANT_COLLECTIONS } from "../../identity/auth/infrastructure/adapters/trusted-client-grants.repository";
 import { idFilter } from "../../identity/lib/better-auth-id";
 import { InstanceSettingsModule } from "../../instance-settings/instance-settings.module";
 import { TemplateAssetsService } from "../../templates/application/services/template-assets.service";
@@ -621,6 +623,32 @@ describe("Starting a Challenge Session", () => {
         async () => expect((await listOrganizations()).status).toBe(403),
         BACKGROUND_WORK,
       );
+    });
+
+    it("revokes what the throwaway User granted the Trusted Client when switched off", async () => {
+      const { issued } = await startFirstPassport();
+      const throwawayUserId = (await sessionOfCode(issued)).userId!;
+      for (const name of TRUSTED_CLIENT_GRANT_COLLECTIONS) {
+        // as the OAuth Provider stores them: the User id as an ObjectId
+        await context.connection
+          .collection(name)
+          .insertOne({ userId: new ObjectId(throwawayUserId), clientId: "trusted-client" });
+      }
+      const grantsLeft = async () => {
+        const counts = await Promise.all(
+          TRUSTED_CLIENT_GRANT_COLLECTIONS.map((name) =>
+            context.connection
+              .collection(name)
+              .countDocuments({ userId: idFilter(throwawayUserId) }),
+          ),
+        );
+        return counts.reduce((sum, count) => sum + count, 0);
+      };
+      expect(await grantsLeft()).toBe(TRUSTED_CLIENT_GRANT_COLLECTIONS.length);
+
+      await updateSettings({ challengeModeEnabled: false });
+
+      await vi.waitFor(async () => expect(await grantsLeft()).toBe(0), BACKGROUND_WORK);
     });
   });
 });

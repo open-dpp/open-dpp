@@ -3,6 +3,7 @@ import { TransactionService } from "../../../database/transaction.service";
 import type { DbSessionOptions } from "../../../database/query-options";
 import { ApiKeysRepository } from "../../../identity/api-keys/infrastructure/api-keys.repository";
 import { SessionsRepository } from "../../../identity/auth/infrastructure/adapters/sessions.repository";
+import { TrustedClientGrantsRepository } from "../../../identity/auth/infrastructure/adapters/trusted-client-grants.repository";
 import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 import { DateTime } from "../../../lib/date-time";
 import { hashChallengeCookieToken } from "../../domain/challenge-cookie-token";
@@ -26,6 +27,7 @@ export class ChallengeSessionEndingService {
     private readonly registry: ChallengeRegistry,
     private readonly sessionsRepository: SessionsRepository,
     private readonly apiKeysRepository: ApiKeysRepository,
+    private readonly trustedClientGrantsRepository: TrustedClientGrantsRepository,
     private readonly transactionService: TransactionService,
     private readonly instanceSettingsService: InstanceSettingsService,
   ) {}
@@ -71,10 +73,15 @@ export class ChallengeSessionEndingService {
     latest.assertMayBeHandedOverAt(DateTime.now(), challengeModeEnabled);
   }
 
-  /** Revokes every sign-in of a throwaway User, and the API keys it made while signed in. */
+  /**
+   * Revokes every sign-in of a throwaway User, the API keys it made and what it granted the
+   * Trusted Client. An access token already issued stays valid until it expires (15 minutes): it
+   * is verified without a lookup.
+   */
   async signOut(throwawayUserId: string, options?: DbSessionOptions): Promise<void> {
     await this.sessionsRepository.deleteAllByUserId(throwawayUserId, options);
     await this.apiKeysRepository.deleteAllByUserId(throwawayUserId, options);
+    await this.trustedClientGrantsRepository.deleteAllByUserId(throwawayUserId, options);
   }
 
   /** A start whose preparation failed: the Participant never saw this Challenge Session. */
@@ -85,8 +92,8 @@ export class ChallengeSessionEndingService {
   /**
    * Switching Challenge Mode off ends every running Challenge Session, and nobody stays signed in
    * as a throwaway User, not even after a session that had already ended, nor through an API key
-   * the throwaway User made. Each Challenge Session is handled in its own transaction; one that
-   * fails is logged and skipped.
+   * or a Trusted Client grant the throwaway User made. Each Challenge Session is handled in its
+   * own transaction; one that fails is logged and skipped.
    */
   async endAllAsSwitchedOff(): Promise<number> {
     const now = DateTime.now();
