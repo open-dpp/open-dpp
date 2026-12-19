@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import type { TestingModule } from "@nestjs/testing";
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
@@ -18,6 +18,7 @@ import { Auth } from "better-auth";
 import sharp from "sharp";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { generateMongoConfig } from "../../database/config";
 import { EmailService } from "../../email/email.service";
 import { AuthModule } from "../../identity/auth/auth.module";
@@ -143,6 +144,7 @@ describe("MediaController", () => {
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     betterAuthHelper.init(module.get<UsersService>(UsersService), module.get<Auth>(AUTH));
     await app.init();
 
@@ -285,7 +287,9 @@ describe("MediaController", () => {
       const { organizationId, list } = await signInToNewOrganization();
       await storeMedia(organizationId, "file.png", "2026-01-01T00:00:00.000Z");
 
-      await list({ limit }).expect(400);
+      const response = await list({ limit }).expect(400);
+
+      expect(response.body).toEqual(schemaValidationError([expect.any(String)]));
     });
 
     it("answers 100 files when no limit is given", async () => {

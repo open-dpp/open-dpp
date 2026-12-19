@@ -1,6 +1,7 @@
 # open-dpp — Domain Language
 
-Glossary of terms specific to open-dpp. Definitions describe what each term _is_, not how it is implemented. Currently focused on the identity / account-management area; extend as other areas are resolved.
+Glossary of terms specific to open-dpp. Definitions describe what each term _is_, not how it is implemented.
+Platform for managing Digital Product Passports, modelled on the IEC 63278 Asset Administration Shell (AAS) standard.
 
 ## Identity & Account
 
@@ -77,3 +78,41 @@ _Avoid_: QR code (names the symbology, not the thing), barcode.
 **Carrier Export**:
 A downloadable file of one Data Carrier, ready to print or embed: the symbol with its quiet zone at a chosen size and quality, together with any text that accompanies it.
 _Not to be confused with_: the Data Carrier itself (the symbol, in whatever form) or the code shown on screen in the back office.
+
+## Passport Structure
+
+**Section**:
+A top-level grouping of fields in a passport or template; an AAS Submodel.
+_Avoid_: Chapter
+
+**Subsection**:
+A grouping of fields nested inside a Section or another Subsection; an AAS SubmodelElementCollection.
+_Avoid_: Group (reserved for table column groups)
+
+**Table**:
+A repeatable set of rows that all share the same columns; an AAS SubmodelElementList.
+_Avoid_: Array
+
+**Column**:
+A template element inside a Table that defines one field every row of the Table carries.
+_Avoid_: Header
+
+**Multi-language text field**:
+A field holding one text per language; an AAS MultiLanguageProperty.
+_Avoid_: Translatable text, i18n field
+
+## EU Semantics
+
+**Official Template**:
+A Template taken from the repository of ready-made templates that an instance's operator has configured. Once imported it belongs to the Organization like any other Template.
+_Not to be confused with_: a Template carrying an EU Semantic Marking (a hand-written file can carry one without being official).
+
+**EU Semantic Marking**:
+A self-declared record on a Template or Passport of which EU semantic model its content originated from: Product Group, optionally Product Sub-Group, and the versions of the core, group and sub-group models. It states origin only; later edits neither change nor remove it. A Passport takes the marking of the Template it is created from.
+_Avoid_: certification, compliance mark, conformance (the marking proves none of these).
+
+**Product Group**:
+The broad category of product an EU semantic model applies to, such as batteries, textiles, or iron and steel.
+
+**Product Sub-Group**:
+A narrower category within one Product Group, such as electric vehicle, light means of transport or industrial batteries. Each Product Group has its own set of Sub-Groups.

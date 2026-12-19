@@ -22,7 +22,6 @@ import {
   CreateApiKeyDtoSchema,
   UpdateApiKeyDtoSchema,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { CursorQueryParam } from "../../../aas/presentation/aas.decorators";
 import { LimitQueryParam } from "../../../digital-product-document/presentation/digital-product-document-decorators";
 import { Pagination } from "../../../pagination/pagination";
@@ -55,7 +54,7 @@ export class ApiKeysController {
   @Post()
   async create(
     @Headers() headers: Record<string, string>,
-    @Body(new ZodValidationPipe(CreateApiKeyDtoSchema)) body: CreateApiKeyDto,
+    @Body({ schema: CreateApiKeyDtoSchema }) body: CreateApiKeyDto,
   ): Promise<CreatedApiKeyDto> {
     const { apiKey, key } = await this.apiKeysService.create(
       body,
@@ -69,7 +68,7 @@ export class ApiKeysController {
     @AuthSession() session: Session,
     @Headers() headers: Record<string, string>,
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(UpdateApiKeyDtoSchema)) body: UpdateApiKeyDto,
+    @Body({ schema: UpdateApiKeyDtoSchema }) body: UpdateApiKeyDto,
   ): Promise<ApiKeyDto> {
     const apiKey = await this.apiKeysService.rename(
       session.userId,

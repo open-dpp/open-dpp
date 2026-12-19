@@ -1,5 +1,130 @@
 # @open-dpp/client
 
+## 7.14.1
+
+### Patch Changes
+
+- [#1511](https://github.com/open-dpp/open-dpp/pull/1511) [`88628e7`](https://github.com/open-dpp/open-dpp/commit/88628e7b58ee7da5feef6f0a856a5010585f4541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.3 → ^8.4.4 (dev)
+
+- [#1511](https://github.com/open-dpp/open-dpp/pull/1511) [`88628e7`](https://github.com/open-dpp/open-dpp/commit/88628e7b58ee7da5feef6f0a856a5010585f4541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.5.0 → ^11.5.2
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+### Patch Changes
+
+- [#1498](https://github.com/open-dpp/open-dpp/pull/1498) [`fc5533f`](https://github.com/open-dpp/open-dpp/commit/fc5533f8980d35391050560e48a69b43389cf8ef) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.2 → ^8.4.3 (dev)
+
+## 7.13.4
+
+No changes in this release.
+
+## 7.13.3
+
+### Patch Changes
+
+- [#1492](https://github.com/open-dpp/open-dpp/pull/1492) [`585a338`](https://github.com/open-dpp/open-dpp/commit/585a33820e662552640b7dc1a46bef926e96425e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.29 → ^11.5.0
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+- [#1494](https://github.com/open-dpp/open-dpp/pull/1494) [`46180dc`](https://github.com/open-dpp/open-dpp/commit/46180dcb0e8ba96923794486a0a71a30688f12d7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.6.1 → ^5.7.1
+
+## 7.13.2
+
+### Patch Changes
+
+- [#1462](https://github.com/open-dpp/open-dpp/pull/1462) [`27fa06d`](https://github.com/open-dpp/open-dpp/commit/27fa06da1f51caa8ecb0b98e07c249774636fda4) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `postcss` ^8.5.34 → ^8.5.35 (dev)
+
+- [#1462](https://github.com/open-dpp/open-dpp/pull/1462) [`27fa06d`](https://github.com/open-dpp/open-dpp/commit/27fa06da1f51caa8ecb0b98e07c249774636fda4) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.27 → ^11.4.29
+
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1435](https://github.com/open-dpp/open-dpp/pull/1435) [`99c9d83`](https://github.com/open-dpp/open-dpp/commit/99c9d83dd000d9392c5387783c38a92f6c1d2338) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.1 → ^8.4.2 (dev)
+
+## 7.12.1
+
+### Patch Changes
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.0 → ^3.4.1 (dev)
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `chart.js` ^4.6.2 → ^4.6.3
+
+- [#1410](https://github.com/open-dpp/open-dpp/pull/1410) [`f8e3ee2`](https://github.com/open-dpp/open-dpp/commit/f8e3ee267c8f08d0afd49c9bdb9e70ca5f1c8f77) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.25 → ^11.4.27
+
+## 7.12.0
+
+### Minor Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`fdb835d`](https://github.com/open-dpp/open-dpp/commit/fdb835dcd62663fa769068fb1d3d766b7ccd2795) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance can require a verified email address before a user creates an organization. Sign-up sends the verification email but does not wait for it, so until now a user with an unconfirmed or made-up address could set up organizations straight away.
+  
+  The new instance setting "Verified email required to create organizations" is off by default, so existing instances behave as before. An admin turns it on on the instance settings page, or the operator sets `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` to `"true"` or `"false"`, which locks the setting on that page.
+  
+  While it is on:
+  
+  - `POST /organizations` answers `403 Forbidden` with the message "You must verify your email address before you can create an organization." to a user whose email address is not verified, whether the request carries a session cookie, an api key or an access token.
+  - The create-organization page shows that user how to verify their address, with a button that sends the verification email again, instead of the form. The link in that email leads back to the page.
+  - A user who verifies their address can create an organization right away, without signing in again.
+  - Admins are exempt, as they are from the "Public creation of organizations enabled" setting. Users invited to an existing organization are not affected.
+  
+  `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
+
 ## 7.11.0
 
 ### Minor Changes

@@ -423,6 +423,38 @@ describe("aasPermissionsForm composable", () => {
     expect(modifyShellMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { disabled: true, saves: 0 },
+    { disabled: false, saves: 1 },
+  ])("saves own permissions only while not disabled: $disabled", async ({ disabled, saves }) => {
+    const security = securityPlainFactory.build(undefined, {
+      transient: {
+        policies: [
+          {
+            subject: { userRole: UserRoleDto.USER, memberRole: MemberRoleDto.MEMBER },
+            object: { idShortPath: "section1" },
+            permissions: [{ permission: Permissions.Read, kindOfPermission: PermissionKind.Allow }],
+          },
+        ],
+      },
+    });
+    mocks.asSubject.mockReturnValue({
+      userRole: UserRoleDto.USER,
+      memberRole: MemberRoleDto.OWNER,
+    });
+    const { savePermissions } = mountHarness({
+      getAccessPermissionRules: () => security.localAccessControl.accessPermissionRules,
+      object: "section1",
+      modifyShell: modifyShellMock,
+      deletePolicyBySubjectAndObject: deletePolicyMock,
+      isDisabled: () => disabled,
+    });
+
+    await savePermissions();
+
+    expect(modifyShellMock).toHaveBeenCalledTimes(saves);
+  });
+
   describe("public fallback", () => {
     const anonymous = { userRole: UserRoleDto.ANONYMOUS };
     const repairer = { userRole: UserRoleDto.USER, guestRole: GuestRoleDto.REPAIRER };

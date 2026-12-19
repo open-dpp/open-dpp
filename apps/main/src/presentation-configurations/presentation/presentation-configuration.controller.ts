@@ -25,7 +25,6 @@ import {
   PresentationConfigurationPatchSchema,
   DigitalProductDocumentTypes,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { EnvironmentService } from "../../aas/presentation/environment.service";
 import { MemberRoleDecorator } from "../../identity/auth/presentation/decorators/member-role.decorator";
@@ -94,7 +93,7 @@ export class PresentationConfigurationController {
   async createForPassport(
     @OrganizationId() organizationId: string,
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(PresentationConfigurationCreateRequestSchema))
+    @Body({ schema: PresentationConfigurationCreateRequestSchema })
     body: PresentationConfigurationCreateRequestDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -133,7 +132,7 @@ export class PresentationConfigurationController {
     @OrganizationId() organizationId: string,
     @Param("id") id: string,
     @Param("configId") configId: string,
-    @Body(new ZodValidationPipe(PresentationConfigurationPatchSchema))
+    @Body({ schema: PresentationConfigurationPatchSchema })
     body: PresentationConfigurationPatchDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -190,7 +189,7 @@ export class PresentationConfigurationController {
   async createForTemplate(
     @OrganizationId() organizationId: string,
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(PresentationConfigurationCreateRequestSchema))
+    @Body({ schema: PresentationConfigurationCreateRequestSchema })
     body: PresentationConfigurationCreateRequestDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -229,7 +228,7 @@ export class PresentationConfigurationController {
     @OrganizationId() organizationId: string,
     @Param("id") id: string,
     @Param("configId") configId: string,
-    @Body(new ZodValidationPipe(PresentationConfigurationPatchSchema))
+    @Body({ schema: PresentationConfigurationPatchSchema })
     body: PresentationConfigurationPatchDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,

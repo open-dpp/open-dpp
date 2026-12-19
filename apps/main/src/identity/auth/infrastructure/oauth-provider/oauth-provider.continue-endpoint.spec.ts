@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../../../test/utils.for.test";
 import { API_PATH, createAuthTestContext } from "./auth.test.context";
 import {
   authorize,
@@ -84,6 +85,7 @@ describe("POST /oauth-provider/continue (sign-up continuation for the SPA)", () 
       .send({});
 
     expect(response.status).toBe(400);
+    expect(response.body).toEqual(schemaValidationError([expect.stringMatching(/^oauthQuery: /)]));
   });
 
   it("refuses a request without a session", async () => {

@@ -1,4 +1,4 @@
-FROM node:26.13.1-slim AS build
+FROM node:26.15.0-slim AS build
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME/bin:$PATH"
@@ -27,7 +27,7 @@ RUN pnpm build
 
 RUN pnpm deploy --filter=@open-dpp/main --prod ./prod/main
 
-FROM node:26.13.1-slim AS production
+FROM node:26.15.0-slim AS production
 
 # Left empty on purpose: an unset APP_VERSION makes the backend fall back to the
 # version of the package.json copied in below, instead of pinning a placeholder.
@@ -55,5 +55,7 @@ USER node
 
 EXPOSE 3000
 
-# Start the server using the production build
-CMD ["sh", "-c", "/startup.sh"]
+# Start the server using the production build. No `sh -c` in front: that shell would stay
+# PID 1 and keep the SIGTERM of `docker stop` to itself, so the backend could never shut down
+# cleanly. startup.sh ends in `exec node`, which makes the backend PID 1.
+CMD ["/startup.sh"]

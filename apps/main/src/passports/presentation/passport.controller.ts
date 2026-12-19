@@ -8,6 +8,7 @@ import type {
   DeletePolicyDto,
   DigitalProductDocumentStatusDtoType,
   DigitalProductDocumentStatusModificationDto,
+  EuSemanticFilterParamsDto,
   MoveSubmodelDto,
   MoveSubmodelElementDto,
   PassportDto,
@@ -57,7 +58,6 @@ import {
   Put,
   Res,
 } from "@nestjs/common";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { match, P } from "ts-pattern";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
@@ -143,6 +143,7 @@ import {
   ApiDownloadActivities,
   ApiGetActivities,
   EndDateQueryParam,
+  EuSemanticQueryParams,
   LimitQueryParam,
   PopulateQueryParam,
   StartDateQueryParam,
@@ -183,6 +184,7 @@ export class PassportController
     @TemplateIdQueryParam() templateIds: string[] | undefined,
     @StartDateQueryParam() startDate: string | undefined,
     @EndDateQueryParam() endDate: string | undefined,
+    @EuSemanticQueryParams() euSemantic: EuSemanticFilterParamsDto,
     @OrganizationId() organizationId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -193,7 +195,7 @@ export class PassportController
       startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
     let pagingResult: PagingResult<any> = await this.passportRepository.findAllByOrganizationId(
       organizationId,
-      { pagination, filter: { status, templateIds, period } },
+      { pagination, filter: { status, templateIds, period, euSemantic } },
     );
     if (populate.includes(Populates.assetAdministrationShells) && pagingResult.items.length > 0) {
       pagingResult = await this.environmentService.populateEnvironmentForPagingResult(
@@ -264,7 +266,7 @@ export class PassportController
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
     @UserIdDecorator() userId: string,
-    @Body(new ZodValidationPipe(DigitalProductDocumentStatusModificationDtoSchema))
+    @Body({ schema: DigitalProductDocumentStatusModificationDtoSchema })
     body: DigitalProductDocumentStatusModificationDto,
   ): Promise<PassportDto> {
     const subject = SubjectAttributes.create({ userRole, memberRole });
@@ -278,7 +280,7 @@ export class PassportController
   @Policy(PolicyKeyList.PASSPORT_CREATE_LIMIT)
   async createPassport(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(PassportRequestCreateDtoSchema)) body: PassportRequestCreateDto,
+    @Body({ schema: PassportRequestCreateDtoSchema }) body: PassportRequestCreateDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
   ): Promise<PassportDto> {
@@ -1179,7 +1181,7 @@ export class PassportController
   @HttpCode(HttpStatus.OK)
   async exportToRegistry(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(PassportRegistryExportRequestDtoSchema))
+    @Body({ schema: PassportRegistryExportRequestDtoSchema })
     body: PassportRegistryExportRequestDto,
     @Res() res: Response,
   ): Promise<void> {

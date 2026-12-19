@@ -1,3 +1,4 @@
+import type { EuSemanticFilterParamsDto } from "@open-dpp/dto";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { ClientSession, Document, Model as MongooseModel } from "mongoose";
 import { ZodObject } from "zod";
@@ -100,6 +101,7 @@ export type FindOptions = {
   filter?: {
     status?: ReadonlyArray<DigitalProductDocumentStatusType>;
     period?: Period;
+    euSemantic?: EuSemanticFilterParamsDto;
   };
 };
 
@@ -112,6 +114,24 @@ function buildStatusFilter(statuses: ReadonlyArray<DigitalProductDocumentStatusT
   return {
     $or: [currentStatusClause, ...(includesDraft ? [{ _schemaVersion: "1.0.0" }] : [])],
   };
+}
+
+const euSemanticPaths: Record<keyof EuSemanticFilterParamsDto, string> = {
+  coreVersion: "euSemantic.core.version",
+  productGroup: "euSemantic.productGroup.code",
+  productGroupVersion: "euSemantic.productGroup.version",
+  productSubGroup: "euSemantic.productSubGroup.code",
+  productSubGroupVersion: "euSemantic.productSubGroup.version",
+};
+
+// Compares leaf values only: a condition on a whole sub-object would require an identical object.
+function buildEuSemanticFilter(filter: EuSemanticFilterParamsDto) {
+  return Object.fromEntries(
+    Object.entries(euSemanticPaths).flatMap(([name, path]) => {
+      const values = filter[name as keyof EuSemanticFilterParamsDto];
+      return values && values.length > 0 ? [[path, { $in: [...values] }]] : [];
+    }),
+  );
 }
 
 export type CursorPageOptions = {
@@ -168,7 +188,7 @@ export async function findAllByOrganizationId<
   options?: FindOptions,
   extraFilter: Record<string, unknown> = {},
 ) {
-  const { status: statuses, period } = options?.filter ?? {};
+  const { status: statuses, period, euSemantic } = options?.filter ?? {};
   const filter = {
     organizationId,
     ...(statuses && statuses.length > 0 ? buildStatusFilter(statuses) : {}),
@@ -180,6 +200,7 @@ export async function findAllByOrganizationId<
           },
         }
       : {}),
+    ...(euSemantic && buildEuSemanticFilter(euSemantic)),
     ...extraFilter,
   };
   return findPageByCursor<V>(docModel, filter, (d) => convertToDomain(d, fromPlain), {

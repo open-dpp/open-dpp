@@ -5,12 +5,14 @@ import {
   buildEmptyExportPayload,
   buildRichExportPayload,
 } from "../../../test/export-payload.fixtures";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { AasModule } from "../../aas/aas.module";
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { Key } from "../../aas/domain/common/key";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Reference } from "../../aas/domain/common/reference";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Property } from "../../aas/domain/submodel-base/property";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
@@ -300,6 +302,7 @@ describe("passportController", () => {
       .set("X-OPEN-DPP-ORGANIZATION-ID", org.id)
       .send();
     expect(invalid.status).toEqual(400);
+    expect(invalid.body).toEqual(schemaValidationError([expect.any(String)]));
   });
 
   it(`/GET Get passport by id`, async () => {
@@ -679,6 +682,20 @@ describe("passportController", () => {
     await ctx.asserts.downloadActivities(createPassport);
   });
 
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const passport = Passport.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(passport);
+      return passport.id;
+    },
+  });
+
   describe("/POST export-to-registry", () => {
     const zipBinaryParser = (res: any, callback: (err: Error | null, body: Buffer) => void) => {
       const chunks: Buffer[] = [];
@@ -916,6 +933,20 @@ describe("passportController", () => {
 
   it("still allows value-only edits on a DataOnly passport", async () => {
     await ctx.asserts.modifySubmodelElementValue(createDataOnlyPassport, savePassport);
+  });
+
+  describe("multi-language text field", () => {
+    it("can be created as a table column", async () => {
+      await ctx.asserts.addMultiLanguageColumn(createPassport, savePassport);
+    });
+
+    it("allows editing name and texts and records the change", async () => {
+      await ctx.asserts.modifyMultiLanguageProperty(createPassport, savePassport);
+    });
+
+    it("allows a value-only edit of a table cell on a DataOnly passport", async () => {
+      await ctx.asserts.modifyMultiLanguagePropertyValue(createDataOnlyPassport, savePassport);
+    });
   });
 
   it("/DELETE passport", async () => {

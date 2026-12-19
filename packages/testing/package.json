@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/testing",
-  "version": "7.11.0",
+  "version": "7.14.1",
   "private": true,
   "description": "",
   "license": "ISC",
@@ -37,5 +37,5 @@
     "@types/supertest": "^6.0.3",
     "typescript": "~6.0.3"
   },
-  "packageManager": "pnpm@11.29.0"
+  "packageManager": "pnpm@11.29.1"
 }
