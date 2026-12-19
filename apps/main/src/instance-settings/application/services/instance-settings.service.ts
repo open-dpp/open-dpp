@@ -1,5 +1,10 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import { EnvService } from "@open-dpp/env";
+import {
+  INSTANCE_SETTINGS_UPDATED_EVENT,
+  InstanceSettingsUpdatedEvent,
+} from "../../domain/events/instance-settings-updated.event";
 import { InstanceSettings, InstanceSettingsDbProps } from "../../domain/instance-settings";
 import { InstanceSettingsRepository } from "../../infrastructure/adapters/instance-settings.repository";
 import { SignupEnabledSetting } from "../../domain/signup-enabled-setting";
@@ -16,6 +21,8 @@ export class InstanceSettingsService {
   constructor(
     private readonly repository: InstanceSettingsRepository,
     private readonly envService: EnvService,
+    // Optional: tests that boot only the settings have no event emitter, and nobody to tell
+    @Optional() private readonly eventEmitter?: EventEmitter2,
   ) {}
 
   async getSettings(): Promise<InstanceSettings> {
@@ -37,8 +44,15 @@ export class InstanceSettingsService {
   async updateSettings(updates: Partial<InstanceSettingsDbProps>): Promise<InstanceSettings> {
     const current = await this.getSettings();
     const updated = current.update(updates);
-    const saved = await this.repository.save(updated);
-    return this.applyEnvOverrides(saved);
+    const saved = this.applyEnvOverrides(await this.repository.save(updated));
+    // Other modules react on their own, e.g. Challenge Mode ends its sessions once switched off
+    this.eventEmitter?.emit(
+      INSTANCE_SETTINGS_UPDATED_EVENT,
+      InstanceSettingsUpdatedEvent.create({
+        challengeModeEnabled: saved.challengeModeEnabled.value,
+      }),
+    );
+    return saved;
   }
 
   private applyEnvOverrides(settings: InstanceSettings): InstanceSettings {

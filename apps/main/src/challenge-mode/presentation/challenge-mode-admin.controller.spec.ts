@@ -171,6 +171,7 @@ describe("ChallengeModeAdminController", () => {
         issuedByName: "First Last",
         expiresAt: newer.expiresAt,
         state: "unused",
+        usedAt: null,
       });
     });
 

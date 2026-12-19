@@ -1410,6 +1410,7 @@
       },
       "states": {
         "unused": "Unbenutzt · läuft am {date} ab",
+        "used": "Benutzt",
         "expired": "Abgelaufen"
       },
       "empty": "Noch keine Aufzeichnungen. Geben Sie zuerst einen Zugangscode aus und führen Sie eine Sitzung durch.",

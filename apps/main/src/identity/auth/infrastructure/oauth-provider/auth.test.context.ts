@@ -56,13 +56,15 @@ export interface AuthTestContextOptions {
   imports?: ModuleMetadata["imports"];
   /** Register the AuthGuard globally, as the production bootstrap does. */
   withAuthGuard?: boolean;
+  /** Providers to replace by a value, e.g. one that would reach the network. */
+  overrides?: ReadonlyArray<{ provide: unknown; useValue: unknown }>;
 }
 
 /** Boots the auth stack with the production prefix, versioning and error filters, on a fresh database. */
 export async function createAuthTestContext(
   options: AuthTestContextOptions = {},
 ): Promise<AuthTestContext> {
-  const moduleRef = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [
       EnvModule.forRoot(),
       MongooseModule.forRootAsync({
@@ -81,8 +83,11 @@ export async function createAuthTestContext(
     providers: options.withAuthGuard ? [{ provide: APP_GUARD, useClass: AuthGuard }] : [],
   })
     .overrideProvider(EmailService)
-    .useValue({ send: vi.fn() })
-    .compile();
+    .useValue({ send: vi.fn() });
+  for (const override of options.overrides ?? []) {
+    builder.overrideProvider(override.provide).useValue(override.useValue);
+  }
+  const moduleRef = await builder.compile();
 
   const app = moduleRef.createNestApplication();
   app.setGlobalPrefix("api");

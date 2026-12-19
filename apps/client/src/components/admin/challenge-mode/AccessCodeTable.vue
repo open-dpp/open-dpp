@@ -26,6 +26,7 @@ function formatDate(value: string): string {
 
 const STATES = {
   unused: { labelKey: "challengeMode.admin.states.unused", severity: "info" },
+  used: { labelKey: "challengeMode.admin.states.used", severity: "success" },
   expired: { labelKey: "challengeMode.admin.states.expired", severity: "secondary" },
 } as const;
 

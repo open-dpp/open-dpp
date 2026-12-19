@@ -17,12 +17,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PARTICIPANT_NAME_MAX_LENGTH = 60;
 
 /** Every Challenge Session ends 3 hours after its start at the latest, in real time. */
-const CHALLENGE_SESSION_TIME_LIMIT_MS = 3 * 60 * 60 * 1000;
+export const CHALLENGE_SESSION_TIME_LIMIT_MS = 3 * 60 * 60 * 1000;
 
 /**
  * Why a Challenge Session ended before its time limit: its last Task ended, the Participant
- * withdrew or signed out, a new start in the same browser replaced it, or Challenge Mode was
- * switched off. Reaching the time limit writes no end; it follows from the start.
+ * withdrew or signed out, a new start in the same browser replaced it, Challenge Mode was
+ * switched off, or its preparation failed before the Participant ever saw it. Reaching the time
+ * limit writes no end; it follows from the start.
  */
 export const ChallengeSessionEndReasonEnum = z.enum([
   "finished",
@@ -30,12 +31,13 @@ export const ChallengeSessionEndReasonEnum = z.enum([
   "signed-out",
   "replaced",
   "switched-off",
+  "failed",
 ]);
 export type ChallengeSessionEndReason = z.infer<typeof ChallengeSessionEndReasonEnum>;
 
 /** Only the outcome that ends the last Task writes "finished". */
 const ExplicitEndReasonEnum = ChallengeSessionEndReasonEnum.exclude(["finished"]);
-type ExplicitEndReason = z.infer<typeof ExplicitEndReasonEnum>;
+export type ExplicitEndReason = z.infer<typeof ExplicitEndReasonEnum>;
 
 const ChallengeSessionEndSchema = z.strictObject({
   at: z.date(),
@@ -58,6 +60,13 @@ const ChallengeSessionPropsSchema = z.strictObject({
   startedAt: z.date(),
   /** Real time: the simulated clock never moves it. */
   deletionDate: z.date(),
+  /** The hash of the token in the Challenge cookie, the Participant's only credential. */
+  cookieTokenHash: z.string().min(1),
+  /**
+   * When the start finished preparing what the Participant starts in. Passports made before it
+   * never complete a Task.
+   */
+  preparedAt: z.date().optional(),
   userId: z.string().min(1).optional(),
   organizationId: z.string().min(1).optional(),
   end: ChallengeSessionEndSchema.optional(),
@@ -86,6 +95,7 @@ export interface ChallengeSessionStartProps {
   startedAt: Date;
   /** `challengeReplayRetentionDays` at the start: it fixes the deletion date promised. */
   retentionDays: number;
+  cookieTokenHash: string;
 }
 
 /** One Participant's run through one Challenge. */
@@ -105,6 +115,7 @@ export class ChallengeSession {
         consent: { text: props.consentText, givenAt: props.startedAt },
         startedAt: props.startedAt,
         deletionDate: new Date(props.startedAt.getTime() + props.retentionDays * DAY_MS),
+        cookieTokenHash: props.cookieTokenHash,
         entries: [],
       }),
     );
@@ -152,6 +163,14 @@ export class ChallengeSession {
     return this.props.deletionDate;
   }
 
+  get cookieTokenHash() {
+    return this.props.cookieTokenHash;
+  }
+
+  get preparedAt() {
+    return this.props.preparedAt;
+  }
+
   get userId() {
     return this.props.userId;
   }
@@ -183,6 +202,23 @@ export class ChallengeSession {
 
   get entries() {
     return this.props.entries;
+  }
+
+  /**
+   * The User the start made for the Participant, whom nobody else signs in as. A Challenge that
+   * starts before sign-up binds the Participant's own User, which is no throwaway.
+   */
+  throwawayUserIdFor(challenge: Challenge): string | undefined {
+    return challenge.start.kind === "prepared-organization" ? this.props.userId : undefined;
+  }
+
+  /** The start has prepared everything the Participant starts in. */
+  withPrepared(at: Date): ChallengeSession {
+    this.assertRunningAt(at);
+    if (this.props.preparedAt !== undefined) {
+      throw new ConflictError(`Challenge Session ${this.props.id} is already prepared`);
+    }
+    return this.withProps({ preparedAt: at });
   }
 
   progress(challenge: Challenge): ChallengeProgress {

@@ -3,7 +3,10 @@ import { InjectModel } from "@nestjs/mongoose";
 import { ConflictError, NotFoundInDatabaseException } from "@open-dpp/exception";
 import { Model } from "mongoose";
 import type { DbSessionOptions } from "../../../database/query-options";
-import type { ChallengeSession } from "../../domain/challenge-session";
+import {
+  CHALLENGE_SESSION_TIME_LIMIT_MS,
+  type ChallengeSession,
+} from "../../domain/challenge-session";
 import {
   ChallengeSessionMapper,
   type ChallengeSessionPersistence,
@@ -77,6 +80,35 @@ export class ChallengeSessionRepository {
       .lean<ChallengeSessionPersistence>()
       .exec();
     return document ? ChallengeSessionMapper.toDomain(document) : null;
+  }
+
+  /** The Challenge Session a request's Challenge cookie names, by the hash of its token. */
+  async findOneByCookieTokenHash(
+    cookieTokenHash: string,
+    options?: DbSessionOptions,
+  ): Promise<ChallengeSession | null> {
+    const document = await this.model
+      .findOne({ cookieTokenHash: { $eq: cookieTokenHash } })
+      .session(options?.session ?? null)
+      .lean<ChallengeSessionPersistence>()
+      .exec();
+    return document ? ChallengeSessionMapper.toDomain(document) : null;
+  }
+
+  /**
+   * Every Challenge Session still within its time limit at `now`, ended or not: a throwaway User
+   * stays signed in until the limit, even after the session ended.
+   */
+  async findAllWithinTimeLimitAt(
+    now: Date,
+    options?: DbSessionOptions,
+  ): Promise<ChallengeSession[]> {
+    const documents = await this.model
+      .find({ startedAt: { $gt: new Date(now.getTime() - CHALLENGE_SESSION_TIME_LIMIT_MS) } })
+      .session(options?.session ?? null)
+      .lean<ChallengeSessionPersistence[]>()
+      .exec();
+    return documents.map((document) => ChallengeSessionMapper.toDomain(document));
   }
 
   async findOneByIdOrFail(id: string, options?: DbSessionOptions): Promise<ChallengeSession> {

@@ -1,7 +1,20 @@
-import { Module } from "@nestjs/common";
+import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { EnvService } from "@open-dpp/env";
+import { DatabaseModule } from "../database/database.module";
+import { AuthModule } from "../identity/auth/auth.module";
+import { AuthController } from "../identity/auth/presentation/auth.controller";
+import { OrganizationsModule } from "../identity/organizations/organizations.module";
 import { UsersModule } from "../identity/users/users.module";
+import { TemplatesModule } from "../templates/templates.module";
+import { ChallengeModeSwitchListener } from "./application/listeners/challenge-mode-switch.listener";
+import { ChallengeSessionEndingService } from "./application/services/challenge-session-ending.service";
+import {
+  CHALLENGE_PREPARATION_TIMEOUT_MS,
+  ChallengeStartService,
+  DEFAULT_CHALLENGE_PREPARATION_TIMEOUT_MS,
+} from "./application/services/challenge-start.service";
+import { PreparedOrganizationPreparation } from "./application/services/prepared-organization.preparation";
 import { InstanceSettingsModule } from "../instance-settings/instance-settings.module";
 import {
   ACCESS_CODE_HASHER,
@@ -18,6 +31,8 @@ import {
   ChallengeSessionSchema,
 } from "./infrastructure/schemas/challenge-session.schema";
 import { ChallengeModeAdminController } from "./presentation/challenge-mode-admin.controller";
+import { ChallengeSignOutMiddleware } from "./presentation/challenge-sign-out.middleware";
+import { ChallengeStartController } from "./presentation/challenge-start.controller";
 
 /** The Challenge definitions the registry checks; tests replace them to prove the check. */
 export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
@@ -30,8 +45,12 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     ]),
     InstanceSettingsModule,
     UsersModule,
+    AuthModule,
+    OrganizationsModule,
+    TemplatesModule,
+    DatabaseModule,
   ],
-  controllers: [ChallengeModeAdminController],
+  controllers: [ChallengeModeAdminController, ChallengeStartController],
   providers: [
     { provide: CHALLENGE_DEFINITIONS, useValue: challengeDefinitions },
     {
@@ -46,10 +65,23 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
         new HmacAccessCodeHasher(envService.get("OPEN_DPP_AUTH_SECRET")),
       inject: [EnvService],
     },
+    {
+      provide: CHALLENGE_PREPARATION_TIMEOUT_MS,
+      useValue: DEFAULT_CHALLENGE_PREPARATION_TIMEOUT_MS,
+    },
     ChallengeSessionRepository,
     AccessCodeRepository,
     AccessCodesService,
+    ChallengeSessionEndingService,
+    PreparedOrganizationPreparation,
+    ChallengeStartService,
+    ChallengeModeSwitchListener,
   ],
   exports: [ChallengeRegistry, ChallengeSessionRepository],
 })
-export class ChallengeModeModule {}
+export class ChallengeModeModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    // better-auth's sign-out runs behind the AuthController's catch-all route
+    consumer.apply(ChallengeSignOutMiddleware).forRoutes(AuthController);
+  }
+}

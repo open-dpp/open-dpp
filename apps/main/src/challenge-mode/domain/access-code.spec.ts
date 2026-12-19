@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ConflictError, ValueError } from "@open-dpp/exception";
-import { AccessCode, type AccessCodeHasher, type AccessCodeIssueProps } from "./access-code";
+import {
+  AccessCode,
+  type AccessCodeHasher,
+  type AccessCodeIssueProps,
+  AccessCodeNotValidError,
+  readTypedAccessCode,
+} from "./access-code";
 import { firstPassport } from "./definitions/first-passport";
 
 const ISSUED_AT = new Date("2027-03-01T09:00:00.000Z");
@@ -128,7 +134,121 @@ describe("AccessCode", () => {
     });
   });
 
+  describe("reading a typed code", () => {
+    it("takes the code as issued", () => {
+      expect(readTypedAccessCode("K7MQ-4XRT")).toBe("K7MQ4XRT");
+    });
+
+    it("forgives lower case, spaces and a missing hyphen", () => {
+      expect(readTypedAccessCode(" k7mq 4xrt ")).toBe("K7MQ4XRT");
+      expect(readTypedAccessCode("k7mq4xrt")).toBe("K7MQ4XRT");
+    });
+
+    it("reads O as 0, and I and L as 1, as Crockford does", () => {
+      expect(readTypedAccessCode("KOMQ-IXLT")).toBe("K0MQ1X1T");
+    });
+
+    it("refuses anything that is not eight code characters", () => {
+      expect(readTypedAccessCode("K7MQ-4XR")).toBeNull();
+      expect(readTypedAccessCode("K7MQ-4XRTZ")).toBeNull();
+      expect(readTypedAccessCode("K7MQ-4XRU")).toBeNull();
+      expect(readTypedAccessCode("")).toBeNull();
+    });
+  });
+
+  describe("redeeming", () => {
+    it("makes the code used by the Challenge Session, at that time", () => {
+      const { accessCode } = issue();
+
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(used.stateAt(daysAfterIssue(1))).toBe("used");
+      expect(used.use).toEqual({ at: daysAfterIssue(1), challengeSessionId: "session-1" });
+    });
+
+    it("stays used after the date the unused code would have expired", () => {
+      const { accessCode } = issue();
+
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(used.stateAt(daysAfterIssue(30))).toBe("used");
+    });
+
+    it("refuses a code issued for another Challenge, as not valid", () => {
+      const { accessCode } = issue();
+
+      expect(() => accessCode.redeemFor("onboarding", "session-1", daysAfterIssue(1))).toThrow(
+        AccessCodeNotValidError,
+      );
+    });
+
+    it("refuses an expired code, as not valid", () => {
+      const { accessCode } = issue();
+
+      expect(() => accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(7))).toThrow(
+        AccessCodeNotValidError,
+      );
+    });
+
+    it("refuses a used code, as not valid", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(() => used.redeemFor(firstPassport.id, "session-2", daysAfterIssue(1))).toThrow(
+        AccessCodeNotValidError,
+      );
+    });
+
+    it("gives one message for every code that is not valid", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(() => used.redeemFor(firstPassport.id, "session-2", daysAfterIssue(1))).toThrow(
+        "This code is not valid",
+      );
+    });
+
+    it("can no longer be deleted by an admin once used", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(() => used.assertDeletableAt(daysAfterIssue(1))).toThrow(ConflictError);
+    });
+  });
+
+  describe("releasing after a failed preparation", () => {
+    it("makes the code unused again, so the Participant can try again", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      const released = used.releasedFrom("session-1");
+
+      expect(released.stateAt(daysAfterIssue(1))).toBe("unused");
+      expect(released.use).toBeUndefined();
+    });
+
+    it("is refused for a code that another Challenge Session used", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(() => used.releasedFrom("session-2")).toThrow(ConflictError);
+    });
+
+    it("is refused for a code nobody used", () => {
+      const { accessCode } = issue();
+
+      expect(() => accessCode.releasedFrom("session-1")).toThrow(ConflictError);
+    });
+  });
+
   describe("fromPlain", () => {
+    it("restores a used code", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(AccessCode.fromPlain(used.toPlain()).toPlain()).toEqual(used.toPlain());
+    });
+
     it("restores what toPlain gave", () => {
       const { accessCode } = issue();
 

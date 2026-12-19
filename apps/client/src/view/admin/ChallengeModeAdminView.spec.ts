@@ -55,6 +55,7 @@ function accessCode(overrides: Partial<AccessCodeDto> = {}): AccessCodeDto {
     issuedByName: "Mara L.",
     expiresAt: "2027-03-08T09:00:00.000Z",
     state: "unused",
+    usedAt: null,
     ...overrides,
   };
 }
@@ -179,6 +180,18 @@ describe("ChallengeModeAdminView", () => {
     expect(unused.text()).toContain("Your first passport");
     expect(unused.text()).toContain("– · ");
     expect(unused.text()).toMatch(/Unused · expires \S+/);
+  });
+
+  it("shows a code that started a Challenge Session as used, without delete", async () => {
+    mocks.getAccessCodes.mockResolvedValue({
+      data: [accessCode({ state: "used", usedAt: "2027-03-02T09:00:00.000Z" })],
+    });
+    await openPage();
+
+    const [used] = codeRows();
+    expect(used.text()).toContain("Used");
+    expect(used.text()).not.toContain("Unused");
+    expect(used.find('[data-testid="delete-access-code"]').exists()).toBe(false);
   });
 
   it("says that no Replays exist yet when no code was issued", async () => {

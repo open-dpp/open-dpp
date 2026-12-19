@@ -67,6 +67,13 @@ export class ChallengeSessionDoc {
   @Prop({ required: true })
   deletionDate: Date;
 
+  // A request finds its Challenge Session by the hash of its Challenge cookie's token
+  @Prop({ required: true, unique: true })
+  cookieTokenHash: string;
+
+  @Prop({ type: Date })
+  preparedAt?: Date;
+
   @Prop({ type: String })
   userId?: string;
 

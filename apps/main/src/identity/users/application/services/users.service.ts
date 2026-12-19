@@ -1,9 +1,9 @@
 import type { Auth } from "better-auth";
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { UpdateProfileDto } from "@open-dpp/dto";
+import type { DisplayLanguageType, UpdateProfileDto } from "@open-dpp/dto";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { AUTH } from "../../../auth/auth.provider";
-import { User } from "../../domain/user";
+import { deriveDisplayName, User } from "../../domain/user";
 import { UserRole, UserRoleType } from "../../domain/user-role.enum";
 import { UsersRepository } from "../../infrastructure/adapters/users.repository";
 
@@ -29,6 +29,33 @@ export class UsersService {
     await this.auth.api.sendVerificationEmail({
       body: { email, callbackURL: callbackPath },
     });
+  }
+
+  /**
+   * A User with a verified address and no password, so without a credential Account. Nobody can
+   * sign in as them except through a session the backend creates. It goes through better-auth,
+   * unlike `createUser`, so that better-auth's user hooks run, as for every sign-up.
+   */
+  async createPasswordlessUser(props: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    preferredLanguage: DisplayLanguageType;
+  }): Promise<User> {
+    const created = await (this.auth.api as any).createUser({
+      body: {
+        email: props.email,
+        name: deriveDisplayName(props.firstName, props.lastName) ?? props.firstName,
+        role: UserRole.USER,
+        data: {
+          firstName: props.firstName,
+          lastName: props.lastName,
+          preferredLanguage: props.preferredLanguage,
+          emailVerified: true,
+        },
+      },
+    });
+    return this.findOneOrFail(created.user.id);
   }
 
   async createUser(email: string, firstName?: string, lastName?: string): Promise<User> {

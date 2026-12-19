@@ -13,11 +13,12 @@ export type ChallengeSummaryDto = z.infer<typeof ChallengeSummaryDtoSchema>;
 
 export const AccessCodeStateDto = {
   UNUSED: "unused",
+  USED: "used",
   EXPIRED: "expired",
 } as const;
 
 export const AccessCodeStateDtoEnum = z.enum(AccessCodeStateDto).meta({
-  description: "Unused until it expires 7 days after it was issued",
+  description: "Unused until it starts a Challenge Session or expires 7 days after it was issued",
   example: AccessCodeStateDto.UNUSED,
 });
 export type AccessCodeStateDtoType = z.infer<typeof AccessCodeStateDtoEnum>;
@@ -35,6 +36,8 @@ export const AccessCodeDtoSchema = z.object({
   issuedByName: z.string().nullable(),
   expiresAt: z.iso.datetime(),
   state: AccessCodeStateDtoEnum,
+  /** When the code started its Challenge Session; null while it is unused or expired. */
+  usedAt: z.iso.datetime().nullable(),
 });
 export type AccessCodeDto = z.infer<typeof AccessCodeDtoSchema>;
 

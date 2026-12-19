@@ -112,6 +112,18 @@ export class TemplateRepository implements IDigitalProductDocumentRepository<Tem
     );
   }
 
+  /** The ids of the shells of every Template of the Organization, without loading the Templates. */
+  async findShellIdsByOrganizationId(organizationId: string): Promise<string[]> {
+    const documents = await this.templateDoc
+      .find(
+        { organizationId: { $eq: organizationId } },
+        { "environment.assetAdministrationShells": 1 },
+      )
+      .lean<Array<{ environment?: { assetAdministrationShells?: string[] } }>>()
+      .exec();
+    return documents.flatMap((document) => document.environment?.assetAdministrationShells ?? []);
+  }
+
   async deleteById(id: string, options?: DbSessionOptions): Promise<void> {
     await this.templateDoc.findByIdAndDelete(id, options);
   }

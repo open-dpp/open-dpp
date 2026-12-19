@@ -49,12 +49,47 @@ export class OrganizationsService {
     userRole: UserRoleType,
   ): Promise<Organization> {
     await this.assertMayCreateOrganization(session, userRole);
-
-    const organization = Organization.create(data);
-    const createdOrganization = await this.organizationsRepository.create(
-      organization,
-      session.userId,
+    const createdOrganization = await this.createWithDefaults(data, session.userId);
+    // Other modules react to this asynchronously (e.g. seeding official templates); org creation
+    // itself doesn't need to know who's listening or what they do with it.
+    this.eventEmitter.emit(
+      ORGANIZATION_CREATED_EVENT,
+      OrganizationCreatedEvent.create({ organizationId: createdOrganization.id }),
     );
+    return createdOrganization;
+  }
+
+  /**
+   * Creates an Organization owned by the User as a system action: the instance settings on who may
+   * create Organizations do not apply, because the system decided it, not the User.
+   *
+   * `onCreated` runs once the Organization exists and before anyone is told, so the caller can
+   * record it before the listeners start; if it throws, nobody is told. The method returns only
+   * once every listener of `organization.created` has finished, so the official Templates are in
+   * place. A listener's own failure is its listener's to log, as with every Organization.
+   */
+  async createOrganizationAsSystem(
+    data: OrganizationCreateProps,
+    ownerId: string,
+    onCreated: (organization: Organization) => Promise<void>,
+  ): Promise<Organization> {
+    const createdOrganization = await this.createWithDefaults(data, ownerId);
+    await onCreated(createdOrganization);
+    await this.eventEmitter.emitAsync(
+      ORGANIZATION_CREATED_EVENT,
+      OrganizationCreatedEvent.create({ organizationId: createdOrganization.id }),
+    );
+    return createdOrganization;
+  }
+
+  /** The Organization with its owner and the default Limits; nobody is told about it yet. */
+  private async createWithDefaults(
+    data: OrganizationCreateProps,
+    ownerId: string,
+  ): Promise<Organization> {
+    const organization = Organization.create(data);
+    // BetterAuth's createOrganization adds the owner as a Member; do not add again.
+    const createdOrganization = await this.organizationsRepository.create(organization, ownerId);
     if (!createdOrganization) {
       throw new BadRequestException();
     }
@@ -67,15 +102,6 @@ export class OrganizationsService {
         error,
       );
     }
-
-    // Other modules react to this asynchronously (e.g. seeding official templates); org creation
-    // itself doesn't need to know who's listening or what they do with it.
-    this.eventEmitter.emit(
-      ORGANIZATION_CREATED_EVENT,
-      OrganizationCreatedEvent.create({ organizationId: createdOrganization.id }),
-    );
-
-    // BetterAuth's createOrganization already adds the session's user as owner; do not add again.
     return createdOrganization;
   }
 

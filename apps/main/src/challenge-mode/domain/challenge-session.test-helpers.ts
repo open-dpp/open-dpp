@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Challenge } from "./challenge";
 import { ChallengeSession, type ChallengeSessionStartProps } from "./challenge-session";
 
@@ -21,6 +22,8 @@ export function startSessionOf(
     consentText: "Mara agrees to the recording.",
     startedAt: SESSION_START,
     retentionDays: 90,
+    // unique, as the stored hashes are
+    cookieTokenHash: `hash-of-token-${randomUUID()}`,
     ...overrides,
   });
 }

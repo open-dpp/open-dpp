@@ -28,6 +28,7 @@ export class ChallengeModeAdminDtoMapper {
       issuedByName: item.issuedByName,
       expiresAt: accessCode.expiresAt.toISOString(),
       state: item.state,
+      usedAt: accessCode.use?.at.toISOString() ?? null,
     });
   }
 

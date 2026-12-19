@@ -11,6 +11,7 @@ function accessCodeDto(overrides: Partial<AccessCodeDto> = {}): AccessCodeDto {
     issuedByName: "Mara L.",
     expiresAt: "2027-03-08T09:00:00.000Z",
     state: "unused",
+    usedAt: null,
     ...overrides,
   };
 }
@@ -22,6 +23,14 @@ describe("accessCode", () => {
 
   it("can be deleted while it is unused", () => {
     expect(makeAccessCode(accessCodeDto()).isDeletable()).toBe(true);
+  });
+
+  it("cannot be deleted once it has started a Challenge Session", () => {
+    expect(
+      makeAccessCode(
+        accessCodeDto({ state: "used", usedAt: "2027-03-02T09:00:00.000Z" }),
+      ).isDeletable(),
+    ).toBe(false);
   });
 
   it("cannot be deleted once it has expired, because cleanup removes it", () => {

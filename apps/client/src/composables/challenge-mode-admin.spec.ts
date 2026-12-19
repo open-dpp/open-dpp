@@ -45,6 +45,7 @@ const UNUSED: AccessCodeDto = {
   issuedByName: "Mara L.",
   expiresAt: "2027-03-08T09:00:00.000Z",
   state: "unused",
+  usedAt: null,
 };
 
 const ISSUED: IssuedAccessCodeDto = { ...UNUSED, id: "code-2", code: "K7MQ-4XRT" };

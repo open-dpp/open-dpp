@@ -69,6 +69,18 @@ export class SessionsService {
     }
   }
 
+  /**
+   * Signs the User in until `expiresAt` and never renews the session, without a password: the
+   * `Set-Cookie` values of the new session.
+   */
+  async createSessionUntil(userId: string, expiresAt: Date): Promise<string[]> {
+    const created = await (this.auth.api as any).createCappedSession({
+      body: { userId, expiresAt: expiresAt.toISOString() },
+      returnHeaders: true,
+    });
+    return (created.headers as Headers).getSetCookie();
+  }
+
   async verifyApiKey(key: string): Promise<VerifiedApiKey | null> {
     const result = await (this.auth.api as any).verifyApiKey({
       body: { key },

@@ -117,6 +117,8 @@ const PreparedOrganizationStartSchema = z.strictObject({
   requiredTemplateGlobalAssetIds: TemplateGlobalAssetIdsSchema,
 });
 
+export type PreparedOrganizationStart = z.infer<typeof PreparedOrganizationStartSchema>;
+
 const ChallengeStartSchema = z.discriminatedUnion("kind", [
   BeforeSignUpStartSchema,
   PreparedOrganizationStartSchema,

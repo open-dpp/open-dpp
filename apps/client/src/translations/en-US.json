@@ -1410,6 +1410,7 @@
       },
       "states": {
         "unused": "Unused · expires {date}",
+        "used": "Used",
         "expired": "Expired"
       },
       "empty": "No Replays yet. Issue an access code and run a session first.",

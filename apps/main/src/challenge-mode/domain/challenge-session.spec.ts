@@ -3,6 +3,7 @@ import { ConflictError, ValueError } from "@open-dpp/exception";
 import type { Challenge } from "./challenge";
 import type { ChallengeSessionStartProps } from "./challenge-session";
 import { minutesAfterStart, SESSION_START, startSessionOf } from "./challenge-session.test-helpers";
+import { firstPassport } from "./definitions/first-passport";
 
 const challenge: Challenge = {
   id: "bike-shop",
@@ -60,6 +61,13 @@ describe("ChallengeSession", () => {
       expect(session.organizationId).toBeUndefined();
       expect(session.end).toBeUndefined();
       expect(session.entries).toEqual([]);
+      expect(session.preparedAt).toBeUndefined();
+    });
+
+    it("keeps the hash of the Challenge cookie's token, by which a request finds it", () => {
+      expect(startSession({ cookieTokenHash: "hash-of-token" }).cookieTokenHash).toBe(
+        "hash-of-token",
+      );
     });
 
     it("keeps the name without surrounding spaces", () => {
@@ -70,6 +78,7 @@ describe("ChallengeSession", () => {
       ["a blank name", { participantName: "   " }],
       ["a name longer than 60 characters", { participantName: "M".repeat(61) }],
       ["a blank consent text", { consentText: " " }],
+      ["no hash of the cookie token", { cookieTokenHash: "" }],
       ["a retention period of no days", { retentionDays: 0 }],
       ["a retention period in part days", { retentionDays: 1.5 }],
     ])("refuses %s", (_case, overrides) => {
@@ -373,7 +382,7 @@ describe("ChallengeSession end", () => {
     expect(rated.end).toEqual({ at: minutes(9), reason: "finished" });
   });
 
-  it.each(["withdrawn", "signed-out", "replaced", "switched-off"] as const)(
+  it.each(["withdrawn", "signed-out", "replaced", "switched-off", "failed"] as const)(
     "ends for the reason %s",
     (reason) => {
       const ended = startSession().withEnd(reason, minutes(20));
@@ -404,6 +413,44 @@ describe("ChallengeSession end", () => {
     expect(() =>
       startSession().withTaskGivenUp(challenge, "sign-up", minutes(THREE_HOURS)),
     ).toThrow(ConflictError);
+  });
+});
+
+describe("ChallengeSession throwaway User", () => {
+  it("is the User a start that prepares an Organization made", () => {
+    const session = startSessionOf(firstPassport).withUserBound("user-1", minutes(1));
+
+    expect(session.throwawayUserIdFor(firstPassport)).toBe("user-1");
+  });
+
+  it("is nobody in a Challenge that starts before sign-up: that User is the Participant's own", () => {
+    const session = startSession().withUserBound("user-1", minutes(1));
+
+    expect(session.throwawayUserIdFor(challenge)).toBeUndefined();
+  });
+
+  it("is nobody before the start has made a User", () => {
+    expect(startSessionOf(firstPassport).throwawayUserIdFor(firstPassport)).toBeUndefined();
+  });
+});
+
+describe("ChallengeSession preparation", () => {
+  it("keeps the moment its preparation finished", () => {
+    const prepared = startSession().withPrepared(minutes(1));
+
+    expect(prepared.preparedAt).toEqual(minutes(1));
+  });
+
+  it("is prepared only once", () => {
+    const prepared = startSession().withPrepared(minutes(1));
+
+    expect(() => prepared.withPrepared(minutes(2))).toThrow(ConflictError);
+  });
+
+  it("is not prepared after its end", () => {
+    const failed = startSession().withEnd("failed", minutes(1));
+
+    expect(() => failed.withPrepared(minutes(2))).toThrow(ConflictError);
   });
 });
 

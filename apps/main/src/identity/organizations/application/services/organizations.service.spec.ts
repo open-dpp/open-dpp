@@ -50,6 +50,7 @@ describe("OrganizationsService", () => {
 
   const mockEventEmitter = {
     emit: vi.fn<EventEmitter2["emit"]>(),
+    emitAsync: vi.fn<EventEmitter2["emitAsync"]>(),
   };
 
   beforeEach(async () => {
@@ -259,5 +260,95 @@ describe("OrganizationsService", () => {
       ORGANIZATION_CREATED_EVENT,
       expect.objectContaining({ organizationId: created.id }),
     );
+  });
+
+  describe("createOrganizationAsSystem", () => {
+    it("ignores the settings on who may create Organizations", async () => {
+      mockInstanceSettingsService.getSettings.mockResolvedValue(
+        InstanceSettings.create({ organizationCreationEnabled: { value: false } }),
+      );
+      mockUsersRepository.isEmailVerified.mockResolvedValue(false);
+      const created = Organization.create({ name: "Nordrad Mobility", metadata: {} });
+      mockOrganizationsRepository.create.mockResolvedValue(created);
+
+      const organization = await service.createOrganizationAsSystem(
+        { name: "Nordrad Mobility", metadata: {} },
+        "user1",
+        async () => undefined,
+      );
+
+      expect(organization).toBe(created);
+      expect(mockOrganizationsRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Nordrad Mobility" }),
+        "user1",
+      );
+      expect(mockPolicyService.ensureDefaultPolicies).toHaveBeenCalledWith(created.id);
+    });
+
+    it("returns only once every listener of organization.created has finished", async () => {
+      const created = Organization.create({ name: "Nordrad Mobility", metadata: {} });
+      mockOrganizationsRepository.create.mockResolvedValue(created);
+      let finishListeners!: () => void;
+      mockEventEmitter.emitAsync.mockReturnValue(
+        new Promise((resolve) => {
+          finishListeners = () => resolve([]);
+        }),
+      );
+
+      let returned = false;
+      const creating = service
+        .createOrganizationAsSystem(
+          { name: "Nordrad Mobility", metadata: {} },
+          "user1",
+          async () => undefined,
+        )
+        .then(() => {
+          returned = true;
+        });
+      await vi.waitFor(() => expect(mockEventEmitter.emitAsync).toHaveBeenCalled());
+
+      expect(mockEventEmitter.emitAsync).toHaveBeenCalledWith(
+        ORGANIZATION_CREATED_EVENT,
+        expect.objectContaining({ organizationId: created.id }),
+      );
+      expect(returned).toBe(false);
+      finishListeners();
+      await creating;
+      expect(returned).toBe(true);
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+    });
+
+    it("lets the caller record the Organization before any listener runs", async () => {
+      const created = Organization.create({ name: "Nordrad Mobility", metadata: {} });
+      mockOrganizationsRepository.create.mockResolvedValue(created);
+      mockEventEmitter.emitAsync.mockResolvedValue([]);
+      const recorded: string[] = [];
+
+      await service.createOrganizationAsSystem(
+        { name: "Nordrad Mobility", metadata: {} },
+        "user1",
+        async (organization) => {
+          recorded.push(organization.id);
+          expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
+        },
+      );
+
+      expect(recorded).toEqual([created.id]);
+      expect(mockEventEmitter.emitAsync).toHaveBeenCalled();
+    });
+
+    it("tells nobody about an Organization the caller could not record", async () => {
+      const created = Organization.create({ name: "Nordrad Mobility", metadata: {} });
+      mockOrganizationsRepository.create.mockResolvedValue(created);
+
+      await expect(
+        service.createOrganizationAsSystem(
+          { name: "Nordrad Mobility", metadata: {} },
+          "user1",
+          () => Promise.reject(new Error("record unavailable")),
+        ),
+      ).rejects.toThrow("record unavailable");
+      expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
+    });
   });
 });

@@ -11,6 +11,7 @@ import { OrganizationsModule } from "../identity/organizations/organizations.mod
 import { PresentationConfigurationsModule } from "../presentation-configurations/presentation-configurations.module";
 import { OrganizationCreatedListener } from "./application/listeners/organization-created.listener";
 import { OfficialTemplatesImportService } from "./application/services/official-templates-import.service";
+import { TemplateAssetsService } from "./application/services/template-assets.service";
 import { TemplateService } from "./application/template.service";
 import { OfficialTemplateRepository } from "./infrastructure/official-template.repository";
 import { TemplateRepository } from "./infrastructure/template.repository";
@@ -43,7 +44,8 @@ import { ActivityHistoryModule } from "../activity-history/activity-history.modu
     OfficialTemplateRepository,
     OfficialTemplatesImportService,
     OrganizationCreatedListener,
+    TemplateAssetsService,
   ],
-  exports: [TemplateRepository, TemplateService],
+  exports: [TemplateRepository, TemplateService, TemplateAssetsService],
 })
 export class TemplatesModule {}

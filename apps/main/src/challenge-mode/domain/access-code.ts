@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { ConflictError, ValueError } from "@open-dpp/exception";
+import { ConflictError, ForbiddenError, ValueError } from "@open-dpp/exception";
 import { z } from "zod";
 import type { Challenge } from "./challenge";
 
@@ -9,6 +9,33 @@ const CODE_GROUP_LENGTH = 4;
 
 /** An unused code stops working 7 days after it was issued. */
 const ACCESS_CODE_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How Crockford reads the characters a code never contains. */
+const LOOK_ALIKES: Readonly<Record<string, string>> = { O: "0", I: "1", L: "1" };
+
+const CODE_CHARACTERS = new RegExp(`^[${CODE_ALPHABET}]{${2 * CODE_GROUP_LENGTH}}$`);
+
+/**
+ * The eight characters of a typed code, as they are hashed, or null if it can't be a code. It
+ * forgives lower case, spaces, the hyphen and the letters that look like digits.
+ */
+export function readTypedAccessCode(typed: string): string | null {
+  const characters = typed
+    .toUpperCase()
+    .replace(/[\s-]/g, "")
+    .replace(/[OIL]/g, (letter) => LOOK_ALIKES[letter]);
+  return CODE_CHARACTERS.test(characters) ? characters : null;
+}
+
+/**
+ * A wrong, used, expired, deleted or other Challenge's code: one answer for all of them, so a
+ * guess learns nothing.
+ */
+export class AccessCodeNotValidError extends ForbiddenError {
+  constructor() {
+    super("This code is not valid");
+  }
+}
 
 const HintSchema = z
   .string()
@@ -25,6 +52,15 @@ const AccessCodePropsSchema = z
     issuedByUserId: z.string().min(1),
     issuedAt: z.date(),
     expiresAt: z.date(),
+    /** The start that used the code up; a failed preparation gives it back. */
+    use: z
+      .strictObject({
+        at: z.date(),
+        challengeSessionId: z.string().min(1),
+      })
+      .optional(),
+    /** The save the Access Code was read with; undefined until it is first saved. */
+    revision: z.number().int().min(0).optional(),
   })
   .refine((props) => props.expiresAt.getTime() > props.issuedAt.getTime(), {
     message: "An Access Code must expire after it was issued",
@@ -33,8 +69,8 @@ const AccessCodePropsSchema = z
 type AccessCodeProps = z.infer<typeof AccessCodePropsSchema>;
 export type AccessCodePlain = AccessCodeProps;
 
-/** What a code is at a given time; "used" follows once a Challenge Session can redeem it. */
-export type AccessCodeState = "unused" | "expired";
+/** What a code is at a given time. A used code stays used; only an unused one expires. */
+export type AccessCodeState = "unused" | "used" | "expired";
 
 /** Turns the eight characters of a code, without the hyphen, into what is stored. */
 export interface AccessCodeHasher {
@@ -138,8 +174,42 @@ export class AccessCode {
     return new Date(this.props.expiresAt);
   }
 
+  /** A copy: nothing a caller changes reaches the Access Code. */
+  get use() {
+    const { use } = this.props;
+    return use && { at: new Date(use.at), challengeSessionId: use.challengeSessionId };
+  }
+
+  get revision() {
+    return this.props.revision;
+  }
+
   stateAt(now: Date): AccessCodeState {
+    if (this.props.use) {
+      return "used";
+    }
     return now.getTime() < this.props.expiresAt.getTime() ? "unused" : "expired";
+  }
+
+  /**
+   * Uses the code up for the start of a Challenge Session. Only an unused code of that Challenge
+   * can start it; every other code is not valid.
+   */
+  redeemFor(challengeId: string, challengeSessionId: string, at: Date): AccessCode {
+    if (challengeId !== this.props.challengeId || this.stateAt(at) !== "unused") {
+      throw new AccessCodeNotValidError();
+    }
+    return this.withProps({ use: { at, challengeSessionId } });
+  }
+
+  /** Gives the code back after the preparation of that Challenge Session failed. */
+  releasedFrom(challengeSessionId: string): AccessCode {
+    if (this.props.use?.challengeSessionId !== challengeSessionId) {
+      throw new ConflictError(
+        `Access Code ${this.props.id} is not used by Challenge Session ${challengeSessionId}`,
+      );
+    }
+    return this.withProps({ use: undefined });
   }
 
   /** Only an unused code can be deleted by an admin; an expired one is left to cleanup. */
@@ -150,5 +220,9 @@ export class AccessCode {
         `Access Code ${this.props.id} is ${state}, only unused codes can be deleted`,
       );
     }
+  }
+
+  private withProps(changes: Partial<AccessCodeProps>): AccessCode {
+    return new AccessCode(parseProps({ ...this.props, ...changes }));
   }
 }

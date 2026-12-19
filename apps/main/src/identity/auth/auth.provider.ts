@@ -27,6 +27,7 @@ import { applyLegalConsent } from "../users/infrastructure/user-legal-consent-ho
 import { oauthProviderAuthOptions } from "./infrastructure/oauth-provider/oauth-provider-plugins";
 import { AUTH_BASE_PATH } from "./auth-base-path";
 import { bootstrapTrustedClient } from "./infrastructure/oauth-provider/trusted-client-upsert";
+import { cappedSessionPlugin } from "./infrastructure/capped-session-plugin";
 import { DisplayLanguageEnum, DisplayLanguageType } from "@open-dpp/dto";
 
 export const AUTH = "auth";
@@ -360,6 +361,7 @@ export const AuthProvider: Provider = {
           },
         }),
         admin({}),
+        cappedSessionPlugin(),
         ...oauthProvider.plugins,
       ],
       database: mongodbAdapter(db, {
