@@ -1,5 +1,9 @@
 # @open-dpp/docs
 
+## 7.14.1
+
+No changes in this release.
+
 ## 7.14.0
 
 ### Minor Changes
