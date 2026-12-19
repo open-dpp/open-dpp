@@ -39,7 +39,7 @@
     "@dotenvx/dotenvx": "^2.38.2",
     "@shadcn/lint": "^0.2.5",
     "@swc/core": "^1.16.31",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@typescript-eslint/parser": "^8.76.0",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.17.0",
@@ -54,7 +54,7 @@
     "zod": "^4.6.7"
   },
   "engines": {
-    "node": ">=26.13.1"
+    "node": ">=26.15.0"
   },
   "packageManager": "pnpm@11.29.1"
 }
