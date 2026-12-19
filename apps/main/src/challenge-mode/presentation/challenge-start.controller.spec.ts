@@ -4,7 +4,6 @@ import type { ChallengeAvailabilityDto, IssuedAccessCodeDto } from "@open-dpp/dt
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import type { Auth } from "better-auth";
 import request from "supertest";
-import { buildEmptyExportPayload } from "../../../test/export-payload.fixtures";
 import { schemaValidationError } from "../../../test/utils.for.test";
 import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.throttler-guard";
 import { SessionsService } from "../../identity/auth/application/services/sessions.service";
@@ -22,92 +21,29 @@ import { TemplateAssetsService } from "../../templates/application/services/temp
 import { OfficialTemplateRepository } from "../../templates/infrastructure/official-template.repository";
 import { CHALLENGE_PREPARATION_TIMEOUT_MS } from "../application/services/challenge-start.service";
 import { ChallengeModeModule } from "../challenge-mode.module";
-import { LIGHT_MEANS_OF_TRANSPORT_TEMPLATE_IDS } from "../domain/definitions/light-means-of-transport";
 import { AccessCodeRepository } from "../infrastructure/adapters/access-code.repository";
+import { LIGHT_MEANS_OF_TRANSPORT_TEMPLATE_IDS } from "../domain/definitions/light-means-of-transport";
 import { ChallengeSessionRepository } from "../infrastructure/adapters/challenge-session.repository";
+import { CHALLENGE_COOKIE_NAME } from "./challenge-cookie";
+import {
+  ACCESS_CODES_PATH,
+  availabilityPath,
+  BACKGROUND_WORK,
+  browserCookies,
+  challengeCookieOf,
+  FakeOfficialTemplates,
+  SESSIONS_PATH,
+  SETTINGS_PATH,
+  setCookiesOf,
+  templateFile,
+} from "./challenge-mode.test-helpers";
 
-const SESSIONS_PATH = `${API_PATH}/challenge-mode/sessions`;
-const ACCESS_CODES_PATH = `${API_PATH}/challenge-mode/access-codes`;
-const SETTINGS_PATH = `${API_PATH}/instance-settings`;
-const CHALLENGE_COOKIE = "open_dpp_challenge";
 const CONTROLLER = "Nordwerk GmbH, Hauptstr. 1, 01067 Dresden";
 const NOTICE_URL = "https://nordwerk.example/privacy/usability";
 /** Short, so a test can wait it out; the real limit is 60 seconds, which the other tests keep. */
 const SHORT_PREPARATION_TIMEOUT_MS = 1_500;
 const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
-/** Work after the response (sign-out, switching off) runs in the background, slowly under load. */
-const BACKGROUND_WORK = { timeout: 10_000, interval: 100 } as const;
-
-function availabilityPath(challengeId: string) {
-  return `${API_PATH}/challenge-mode/challenges/${challengeId}/availability`;
-}
-
-/** A template file with a shell of the given asset, as the official repository serves them. */
-function templateFile(globalAssetId: string | null) {
-  const payload = buildEmptyExportPayload("Type");
-  payload.environment.assetAdministrationShells[0].assetInformation.globalAssetId =
-    globalAssetId as null;
-  return payload;
-}
-
-/** Serves template files from memory instead of GitHub, optionally slowly. */
-class FakeOfficialTemplates {
-  files: Record<string, unknown> = {};
-  delayMs = 0;
-
-  async listTemplateFileNames(): Promise<string[]> {
-    return Object.keys(this.files);
-  }
-
-  async fetchTemplateFile(fileName: string): Promise<unknown> {
-    if (this.delayMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, this.delayMs));
-    }
-    return this.files[fileName];
-  }
-
-  serveLightMeansOfTransport() {
-    this.files = {
-      "battery-lmt.json": templateFile(LIGHT_MEANS_OF_TRANSPORT_TEMPLATE_IDS[0]),
-      "textile.json": templateFile("urn:example:textile"),
-    };
-    this.delayMs = 0;
-  }
-}
-
-/** The `name=value` pairs a browser would send after these `Set-Cookie` headers. */
-function browserCookies(setCookies: readonly string[], before = ""): string {
-  const jar = new Map(
-    before
-      .split("; ")
-      .filter(Boolean)
-      .map((pair) => [pair.slice(0, pair.indexOf("=")), pair] as const),
-  );
-  for (const setCookie of setCookies) {
-    const pair = setCookie.split(";")[0];
-    const name = pair.slice(0, pair.indexOf("="));
-    const expired = /max-age=0(;|$)/i.test(setCookie) || pair.endsWith("=");
-    if (expired) {
-      jar.delete(name);
-    } else {
-      jar.set(name, pair);
-    }
-  }
-  return [...jar.values()].join("; ");
-}
-
-function setCookiesOf(response: request.Response): string[] {
-  const header = response.headers["set-cookie"] as unknown;
-  if (!header) {
-    return [];
-  }
-  return Array.isArray(header) ? header : [String(header)];
-}
-
-function challengeCookieOf(response: request.Response): string | undefined {
-  return setCookiesOf(response).find((setCookie) => setCookie.startsWith(`${CHALLENGE_COOKIE}=`));
-}
 
 describe("Starting a Challenge Session", () => {
   let context: AuthTestContext;
@@ -558,7 +494,7 @@ describe("Starting a Challenge Session", () => {
       expect(response.status).toBe(201);
       expect(response.body.landing).toEqual({ kind: "sign-in" });
       const cookie = browserCookies(setCookiesOf(response));
-      expect(cookie).toMatch(new RegExp(`^${CHALLENGE_COOKIE}=[^;]+$`));
+      expect(cookie).toMatch(new RegExp(`^${CHALLENGE_COOKIE_NAME}=[^;]+$`));
       const challengeSession = await sessionOfCode(issued);
       expect(challengeSession.userId).toBeUndefined();
       expect(challengeSession.organizationId).toBeUndefined();

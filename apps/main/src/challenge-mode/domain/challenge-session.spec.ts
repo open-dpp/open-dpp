@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ConflictError, ValueError } from "@open-dpp/exception";
 import type { Challenge } from "./challenge";
-import type { ChallengeSessionStartProps } from "./challenge-session";
+import type { ChallengeSession, ChallengeSessionStartProps } from "./challenge-session";
 import { minutesAfterStart, SESSION_START, startSessionOf } from "./challenge-session.test-helpers";
 import { firstPassport } from "./definitions/first-passport";
 
@@ -431,6 +431,66 @@ describe("ChallengeSession throwaway User", () => {
 
   it("is nobody before the start has made a User", () => {
     expect(startSessionOf(firstPassport).throwawayUserIdFor(firstPassport)).toBeUndefined();
+  });
+});
+
+describe("ChallengeSession binding what the Participant makes", () => {
+  it("awaits the User who signs up, in a Challenge that starts before sign-up", () => {
+    expect(startSession().awaitsSignedUpUser(challenge, minutes(1))).toBe(true);
+  });
+
+  it("awaits no second User: only the first sign-up counts", () => {
+    const bound = startSession().withUserBound("user-1", minutes(1));
+
+    expect(bound.awaitsSignedUpUser(challenge, minutes(2))).toBe(false);
+  });
+
+  it("awaits no User in a Challenge that prepares its own", () => {
+    expect(startSessionOf(firstPassport).awaitsSignedUpUser(firstPassport, minutes(1))).toBe(false);
+  });
+
+  it.each([
+    [
+      "after its end",
+      (session: ChallengeSession) => session.withEnd("withdrawn", minutes(1)),
+      minutes(2),
+    ],
+    ["after its time limit", (session: ChallengeSession) => session, minutes(3 * 60)],
+  ])("awaits nothing %s", (_case, change, now) => {
+    const withUser = startSession().withUserBound("user-1", minutes(0));
+
+    expect(change(startSession()).awaitsSignedUpUser(challenge, now)).toBe(false);
+    expect(change(withUser).awaitsOrganizationOf(challenge, "user-1", now)).toBe(false);
+  });
+
+  it("awaits the first Organization its bound User creates", () => {
+    const bound = startSession().withUserBound("user-1", minutes(1));
+
+    expect(bound.awaitsOrganizationOf(challenge, "user-1", minutes(2))).toBe(true);
+    expect(bound.awaitsOrganizationOf(challenge, "user-2", minutes(2))).toBe(false);
+  });
+
+  it("awaits no Organization before a User is bound, nor a second one", () => {
+    const withOrganization = startSession()
+      .withUserBound("user-1", minutes(1))
+      .withOrganizationBound("org-1", minutes(2));
+
+    expect(startSession().awaitsOrganizationOf(challenge, "user-1", minutes(2))).toBe(false);
+    expect(withOrganization.awaitsOrganizationOf(challenge, "user-1", minutes(3))).toBe(false);
+  });
+
+  it("awaits nothing for another Challenge than its own", () => {
+    const bound = startSession().withUserBound("user-1", minutes(1));
+    const other: Challenge = { ...challenge, id: "other-shop" };
+
+    expect(startSession().awaitsSignedUpUser(other, minutes(1))).toBe(false);
+    expect(bound.awaitsOrganizationOf(other, "user-1", minutes(2))).toBe(false);
+  });
+
+  it("awaits no Organization in a Challenge that prepares its own", () => {
+    const prepared = startSessionOf(firstPassport).withUserBound("user-1", minutes(1));
+
+    expect(prepared.awaitsOrganizationOf(firstPassport, "user-1", minutes(2))).toBe(false);
   });
 });
 

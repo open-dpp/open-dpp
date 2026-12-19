@@ -104,7 +104,7 @@ export class ChallengeStartService {
     challengeId: string,
     challengeCookieToken: string | undefined,
   ): Promise<ChallengeAvailabilityView> {
-    const settings = await this.consentSettings();
+    const settings = await this.startSettings();
     const challenge = this.registry.find(challengeId);
     const availability = availabilityOf(challenge, settings);
     const running = await this.ending.findRunningInBrowser(challengeCookieToken, DateTime.now());
@@ -127,7 +127,7 @@ export class ChallengeStartService {
    * the code usable.
    */
   async start(request: ChallengeStartRequest, browser: StartingBrowser): Promise<StartedChallenge> {
-    const settings = await this.consentSettings();
+    const settings = await this.startSettings();
     const challenge = this.registry.find(request.challengeId);
     assertChallengeCanStart(challenge, settings);
     const cookieToken = newChallengeCookieToken();
@@ -286,7 +286,8 @@ export class ChallengeStartService {
     }
   }
 
-  private async consentSettings(): Promise<ConsentSettings> {
+  /** What the availability and the consent depend on. */
+  private async startSettings(): Promise<ConsentSettings> {
     const settings = await this.instanceSettingsService.getSettings();
     const origin = this.envService.get("OPEN_DPP_URL").replace(/\/+$/, "");
     return {
@@ -295,6 +296,8 @@ export class ChallengeStartService {
       privacyNoticeUrl: settings.challengePrivacyNoticeUrl.value,
       retentionDays: settings.challengeReplayRetentionDays.value,
       withdrawUrl: `${origin}${WITHDRAW_PATH}`,
+      signupEnabled: settings.signupEnabled.value,
+      organizationCreationEnabled: settings.organizationCreationEnabled.value,
     };
   }
 }

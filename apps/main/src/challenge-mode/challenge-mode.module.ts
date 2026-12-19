@@ -8,6 +8,7 @@ import { OrganizationsModule } from "../identity/organizations/organizations.mod
 import { UsersModule } from "../identity/users/users.module";
 import { TemplatesModule } from "../templates/templates.module";
 import { ChallengeModeSwitchListener } from "./application/listeners/challenge-mode-switch.listener";
+import { ChallengeBindingService } from "./application/services/challenge-binding.service";
 import { ChallengeSessionEndingService } from "./application/services/challenge-session-ending.service";
 import {
   CHALLENGE_PREPARATION_TIMEOUT_MS,
@@ -30,6 +31,7 @@ import {
   ChallengeSessionDoc,
   ChallengeSessionSchema,
 } from "./infrastructure/schemas/challenge-session.schema";
+import { ChallengeBindingListener } from "./presentation/challenge-binding.listener";
 import { ChallengeModeAdminController } from "./presentation/challenge-mode-admin.controller";
 import { ChallengeSignOutMiddleware } from "./presentation/challenge-sign-out.middleware";
 import { ChallengeStartController } from "./presentation/challenge-start.controller";
@@ -76,6 +78,8 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     PreparedOrganizationPreparation,
     ChallengeStartService,
     ChallengeModeSwitchListener,
+    ChallengeBindingService,
+    ChallengeBindingListener,
   ],
   exports: [ChallengeRegistry, ChallengeSessionRepository],
 })

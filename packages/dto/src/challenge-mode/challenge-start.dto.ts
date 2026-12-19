@@ -25,6 +25,8 @@ export const ChallengeUnavailableReasonDto = {
   CHALLENGE_MODE_OFF: "challenge-mode-off",
   UNKNOWN_CHALLENGE: "unknown-challenge",
   RECORDING_NOT_SET_UP: "recording-not-set-up",
+  SIGN_UP_CLOSED: "sign-up-closed",
+  ORGANIZATION_CREATION_CLOSED: "organization-creation-closed",
 } as const;
 export const ChallengeUnavailableReasonDtoEnum = z.enum(ChallengeUnavailableReasonDto);
 export type ChallengeUnavailableReasonDtoType = z.infer<typeof ChallengeUnavailableReasonDtoEnum>;

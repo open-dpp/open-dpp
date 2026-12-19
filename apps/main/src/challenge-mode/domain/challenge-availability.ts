@@ -6,7 +6,9 @@ import type { ConsentFacts } from "./consent-text";
 export type ChallengeUnavailableReason =
   | "challenge-mode-off"
   | "unknown-challenge"
-  | "recording-not-set-up";
+  | "recording-not-set-up"
+  | "sign-up-closed"
+  | "organization-creation-closed";
 
 export type ChallengeAvailability =
   | { available: true }
@@ -17,11 +19,15 @@ export interface AvailabilitySettings {
   challengeModeEnabled: boolean;
   recordingController: string | null;
   privacyNoticeUrl: string | null;
+  signupEnabled: boolean;
+  organizationCreationEnabled: boolean;
 }
 
 /**
  * Whether the Challenge can start, or the first reason why not. A Challenge cannot start until the
- * consent can name who records and link their privacy notice.
+ * consent can name who records and link their privacy notice. One that starts before sign-up needs
+ * the Participant to sign up and create an Organization like anyone else; a prepared Organization
+ * is made as a system action, which those settings do not govern.
  */
 export function availabilityOf(
   challenge: Challenge | undefined,
@@ -36,13 +42,35 @@ export function availabilityOf(
   if (!settings.recordingController || !settings.privacyNoticeUrl) {
     return { available: false, reason: "recording-not-set-up" };
   }
+  if (challenge.start.kind === "before-sign-up") {
+    if (!settings.signupEnabled) {
+      return { available: false, reason: "sign-up-closed" };
+    }
+    if (!settings.organizationCreationEnabled) {
+      return { available: false, reason: "organization-creation-closed" };
+    }
+  }
   return { available: true };
 }
 
+const RECORDING_NOT_SET_UP = "Recording is not set up on this instance";
+
+/**
+ * How the start refuses each reason: a setting an instance admin can change is a conflict with
+ * this message; null answers as if nothing were there.
+ */
+const CONFLICT_MESSAGES: Record<ChallengeUnavailableReason, string | null> = {
+  "challenge-mode-off": null,
+  "unknown-challenge": null,
+  "recording-not-set-up": RECORDING_NOT_SET_UP,
+  "sign-up-closed": "Sign-up is closed on this instance",
+  "organization-creation-closed": "Organization creation is closed on this instance",
+};
+
 /**
  * Refuses a start the availability rules out: while Challenge Mode is off and for an unknown
- * Challenge as if nothing were there (`NotFoundError`), while recording isn't set up with a
- * `ConflictError`.
+ * Challenge as if nothing were there (`NotFoundError`), for a setting that stands in the way with
+ * a `ConflictError`.
  */
 export function assertChallengeCanStart(
   challenge: Challenge | undefined,
@@ -52,8 +80,9 @@ export function assertChallengeCanStart(
   if (availability.available) {
     return;
   }
-  if (availability.reason === "recording-not-set-up") {
-    throw new ConflictError("Recording is not set up on this instance");
+  const conflict = CONFLICT_MESSAGES[availability.reason];
+  if (conflict) {
+    throw new ConflictError(conflict);
   }
   throw new NotFoundError();
 }
@@ -68,7 +97,7 @@ export interface ConsentSettings extends AvailabilitySettings {
 export function consentFactsOf(settings: ConsentSettings): ConsentFacts {
   const { recordingController, privacyNoticeUrl } = settings;
   if (!recordingController || !privacyNoticeUrl) {
-    throw new ConflictError("Recording is not set up on this instance");
+    throw new ConflictError(RECORDING_NOT_SET_UP);
   }
   return {
     controller: recordingController,

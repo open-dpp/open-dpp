@@ -74,7 +74,8 @@ export class ChallengeSessionDoc {
   @Prop({ type: Date })
   preparedAt?: Date;
 
-  @Prop({ type: String })
+  // An Organization's owner finds the Challenge Session that binds the Organization
+  @Prop({ type: String, index: true })
   userId?: string;
 
   @Prop({ type: String })

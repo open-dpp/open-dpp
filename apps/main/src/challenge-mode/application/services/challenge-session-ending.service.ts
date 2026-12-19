@@ -1,5 +1,4 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { ConflictError } from "@open-dpp/exception";
 import { TransactionService } from "../../../database/transaction.service";
 import type { DbSessionOptions } from "../../../database/query-options";
 import { SessionsRepository } from "../../../identity/auth/infrastructure/adapters/sessions.repository";
@@ -8,9 +7,7 @@ import { hashChallengeCookieToken } from "../../domain/challenge-cookie-token";
 import { ChallengeRegistry } from "../../domain/challenge-registry";
 import type { ChallengeSession, ExplicitEndReason } from "../../domain/challenge-session";
 import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
-
-/** A poll of another tab may save in between; each try reloads the Challenge Session first. */
-const MAX_SAVE_TRIES = 3;
+import { retryOnConflict } from "./retry";
 
 type BrowserEndReason = Extract<ExplicitEndReason, "signed-out" | "replaced">;
 
@@ -84,16 +81,7 @@ export class ChallengeSessionEndingService {
 
   /** Reloads and tries again when another request saved the Challenge Session in between. */
   private async end(id: string, reason: ExplicitEndReason): Promise<void> {
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        await this.endIfRunning(id, reason);
-        return;
-      } catch (error) {
-        if (!(error instanceof ConflictError) || attempt >= MAX_SAVE_TRIES) {
-          throw error;
-        }
-      }
-    }
+    await retryOnConflict(() => this.endIfRunning(id, reason));
   }
 
   private async endIfRunning(

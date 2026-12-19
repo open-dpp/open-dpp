@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { ConflictError, NotFoundInDatabaseException } from "@open-dpp/exception";
-import { Model } from "mongoose";
+import { Model, type QueryFilter } from "mongoose";
 import type { DbSessionOptions } from "../../../database/query-options";
 import {
   CHALLENGE_SESSION_TIME_LIMIT_MS,
@@ -74,12 +74,7 @@ export class ChallengeSessionRepository {
   }
 
   async findOneById(id: string, options?: DbSessionOptions): Promise<ChallengeSession | null> {
-    const document = await this.model
-      .findOne({ _id: { $eq: id } })
-      .session(options?.session ?? null)
-      .lean<ChallengeSessionPersistence>()
-      .exec();
-    return document ? ChallengeSessionMapper.toDomain(document) : null;
+    return this.findOneWhere({ _id: { $eq: id } }, options);
   }
 
   /** The Challenge Session a request's Challenge cookie names, by the hash of its token. */
@@ -87,12 +82,15 @@ export class ChallengeSessionRepository {
     cookieTokenHash: string,
     options?: DbSessionOptions,
   ): Promise<ChallengeSession | null> {
-    const document = await this.model
-      .findOne({ cookieTokenHash: { $eq: cookieTokenHash } })
-      .session(options?.session ?? null)
-      .lean<ChallengeSessionPersistence>()
-      .exec();
-    return document ? ChallengeSessionMapper.toDomain(document) : null;
+    return this.findOneWhere({ cookieTokenHash: { $eq: cookieTokenHash } }, options);
+  }
+
+  /** The Challenge Session a User is bound to. A User is only ever bound to one, when it is made. */
+  async findOneByUserId(
+    userId: string,
+    options?: DbSessionOptions,
+  ): Promise<ChallengeSession | null> {
+    return this.findOneWhere({ userId: { $eq: userId } }, options);
   }
 
   /**
@@ -117,5 +115,17 @@ export class ChallengeSessionRepository {
       throw new NotFoundInDatabaseException(ChallengeSessionDoc.name);
     }
     return session;
+  }
+
+  private async findOneWhere(
+    filter: QueryFilter<ChallengeSessionDocument>,
+    options?: DbSessionOptions,
+  ): Promise<ChallengeSession | null> {
+    const document = await this.model
+      .findOne(filter)
+      .session(options?.session ?? null)
+      .lean<ChallengeSessionPersistence>()
+      .exec();
+    return document ? ChallengeSessionMapper.toDomain(document) : null;
   }
 }

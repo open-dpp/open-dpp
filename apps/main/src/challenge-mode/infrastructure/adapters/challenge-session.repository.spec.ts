@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -117,5 +118,16 @@ describe("ChallengeSessionRepository", () => {
     await expect(repository.findOneByIdOrFail("unknown")).rejects.toThrow(
       NotFoundInDatabaseException,
     );
+  });
+
+  it("finds the Challenge Session a User is bound to, and nothing for any other User", async () => {
+    const userId = `user-${randomUUID()}`;
+    const bound = await repository.save(startSession().withUserBound(userId, minutes(1)));
+    await repository.save(startSession());
+
+    const found = await repository.findOneByUserId(userId);
+
+    expect(found?.id).toBe(bound.id);
+    await expect(repository.findOneByUserId(`user-${randomUUID()}`)).resolves.toBeNull();
   });
 });

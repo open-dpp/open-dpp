@@ -212,6 +212,31 @@ export class ChallengeSession {
     return challenge.start.kind === "prepared-organization" ? this.props.userId : undefined;
   }
 
+  /**
+   * A running Challenge that starts before sign-up binds the first User who signs up in the
+   * Participant's browser. A Challenge that prepares its own User binds no other.
+   */
+  awaitsSignedUpUser(challenge: Challenge, now: Date): boolean {
+    return this.bindsWhatTheParticipantMakes(challenge, now) && this.props.userId === undefined;
+  }
+
+  /** Then the first Organization that User creates, whichever Task is active. */
+  awaitsOrganizationOf(challenge: Challenge, ownerId: string, now: Date): boolean {
+    return (
+      this.bindsWhatTheParticipantMakes(challenge, now) &&
+      this.props.userId === ownerId &&
+      this.props.organizationId === undefined
+    );
+  }
+
+  private bindsWhatTheParticipantMakes(challenge: Challenge, now: Date): boolean {
+    return (
+      challenge.id === this.props.challengeId &&
+      challenge.start.kind === "before-sign-up" &&
+      this.isRunningAt(now)
+    );
+  }
+
   /** The start has prepared everything the Participant starts in. */
   withPrepared(at: Date): ChallengeSession {
     this.assertRunningAt(at);

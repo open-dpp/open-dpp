@@ -1,4 +1,5 @@
 import { Logger, Provider } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import { getConnectionToken } from "@nestjs/mongoose";
 import { EnvService } from "@open-dpp/env";
 import { APIError, betterAuth } from "better-auth";
@@ -24,6 +25,7 @@ import { assignOrganizationSlugAsId } from "../organizations/infrastructure/orga
 import { fillMissingDisplayName } from "../users/infrastructure/user-display-name-hook";
 import { recordLastLogin } from "../users/infrastructure/user-last-login-hook";
 import { applyLegalConsent } from "../users/infrastructure/user-legal-consent-hook";
+import { announceSignUp } from "../users/infrastructure/user-signed-up-hook";
 import { oauthProviderAuthOptions } from "./infrastructure/oauth-provider/oauth-provider-plugins";
 import { AUTH_BASE_PATH } from "./auth-base-path";
 import { bootstrapTrustedClient } from "./infrastructure/oauth-provider/trusted-client-upsert";
@@ -99,11 +101,18 @@ export async function ensureAdminSeeded(
 
 export const AuthProvider: Provider = {
   provide: AUTH,
-  inject: [EnvService, EmailService, getConnectionToken()],
+  // Optional: test modules that mount the auth stack without events still boot
+  inject: [
+    EnvService,
+    EmailService,
+    getConnectionToken(),
+    { token: EventEmitter2, optional: true },
+  ],
   useFactory: async (
     configService: EnvService,
     emailService: EmailService,
     mongooseConnection: Connection,
+    eventEmitter: EventEmitter2 | undefined,
   ) => {
     const logger = new Logger("AuthProvider");
 
@@ -307,6 +316,7 @@ export const AuthProvider: Provider = {
           create: {
             before: async (user, context) =>
               fillMissingDisplayName(applyLegalConsent(user, context, legalConsentRequired).data),
+            after: async (user, context) => announceSignUp(eventEmitter, logger, user, context),
           },
           update: {
             before: async (data, context) => guardEmailChangeUpdate(db, logger, data, context),

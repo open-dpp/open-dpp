@@ -7,11 +7,14 @@ import {
   consentFactsOf,
 } from "./challenge-availability";
 import { firstPassport } from "./definitions/first-passport";
+import { onboarding } from "./definitions/onboarding";
 
 const settings: AvailabilitySettings = {
   challengeModeEnabled: true,
   recordingController: "Nordwerk GmbH",
   privacyNoticeUrl: "https://nordwerk.example/privacy",
+  signupEnabled: true,
+  organizationCreationEnabled: true,
 };
 
 describe("availabilityOf", () => {
@@ -45,6 +48,55 @@ describe("availabilityOf", () => {
       reason: "recording-not-set-up",
     });
   });
+
+  describe("a Challenge that starts before sign-up", () => {
+    it("can start while sign-up and Organization creation are open", () => {
+      expect(availabilityOf(onboarding, settings)).toEqual({ available: true });
+    });
+
+    it("says that sign-up is closed, before Organization creation", () => {
+      expect(
+        availabilityOf(onboarding, {
+          ...settings,
+          signupEnabled: false,
+          organizationCreationEnabled: false,
+        }),
+      ).toEqual({ available: false, reason: "sign-up-closed" });
+    });
+
+    it("says that sign-up is closed while Organization creation is open", () => {
+      expect(availabilityOf(onboarding, { ...settings, signupEnabled: false })).toEqual({
+        available: false,
+        reason: "sign-up-closed",
+      });
+    });
+
+    it("says that Organization creation is closed", () => {
+      expect(
+        availabilityOf(onboarding, { ...settings, organizationCreationEnabled: false }),
+      ).toEqual({ available: false, reason: "organization-creation-closed" });
+    });
+
+    it("names recording first, because every Challenge needs it", () => {
+      expect(
+        availabilityOf(onboarding, {
+          ...settings,
+          recordingController: null,
+          signupEnabled: false,
+        }),
+      ).toEqual({ available: false, reason: "recording-not-set-up" });
+    });
+  });
+
+  it("starts a Challenge in a prepared Organization while sign-up and Organization creation are closed", () => {
+    expect(
+      availabilityOf(firstPassport, {
+        ...settings,
+        signupEnabled: false,
+        organizationCreationEnabled: false,
+      }),
+    ).toEqual({ available: true });
+  });
 });
 
 describe("assertChallengeCanStart", () => {
@@ -59,10 +111,14 @@ describe("assertChallengeCanStart", () => {
     expect(() => assertChallengeCanStart(undefined, settings)).toThrow(NotFoundError);
   });
 
-  it("refuses with a conflict while recording isn't set up", () => {
-    expect(() =>
-      assertChallengeCanStart(firstPassport, { ...settings, privacyNoticeUrl: null }),
-    ).toThrow(ConflictError);
+  it.each([
+    ["recording isn't set up", firstPassport, { privacyNoticeUrl: null }],
+    ["sign-up is closed", onboarding, { signupEnabled: false }],
+    ["Organization creation is closed", onboarding, { organizationCreationEnabled: false }],
+  ])("refuses with a conflict while %s", (_case, challenge, closed) => {
+    expect(() => assertChallengeCanStart(challenge, { ...settings, ...closed })).toThrow(
+      ConflictError,
+    );
   });
 });
 
