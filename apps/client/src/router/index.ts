@@ -100,17 +100,17 @@ export const routes: RouteRecordRaw[] = [
       onlyAnonymous: false,
     },
   },
-  // PROTOTYPE (wayfinder #1428): the Challenge start page variants, development builds only
-  ...(import.meta.env.DEV
-    ? [
-        {
-          path: "/challenge/:slug",
-          name: "ChallengeStartPrototype",
-          component: () => import("../view/challenge/prototype/ChallengeStartPrototype.vue"),
-          meta: { layout: "none" as const, public: true },
-        },
-      ]
-    : []),
+  {
+    // Not anonymous-only: a signed-in visitor is told that starting signs them out
+    path: "/challenge/:slug",
+    name: "ChallengeStart",
+    props: true,
+    component: () => import("../view/challenge/ChallengeStartView.vue"),
+    meta: {
+      layout: "none",
+      public: true,
+    },
+  },
   ...AUTH_ROUTES,
   ...ORGANIZATION_ROUTES,
   ...MEDIA_ROUTES,

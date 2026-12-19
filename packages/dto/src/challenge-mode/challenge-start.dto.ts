@@ -54,11 +54,25 @@ export const RunningChallengeSessionDtoSchema = z.object({
 });
 export type RunningChallengeSessionDto = z.infer<typeof RunningChallengeSessionDtoSchema>;
 
+export const ChallengeStartKindDto = {
+  /** On the sign-in page: the Participant creates the User and the Organization. */
+  BEFORE_SIGN_UP: "before-sign-up",
+  /** Signed in, inside an Organization the start prepares. */
+  PREPARED_ORGANIZATION: "prepared-organization",
+} as const;
+export const ChallengeStartKindDtoEnum = z.enum(ChallengeStartKindDto).meta({
+  description: "Where the Participant starts",
+  example: ChallengeStartKindDto.PREPARED_ORGANIZATION,
+});
+export type ChallengeStartKindDtoType = z.infer<typeof ChallengeStartKindDtoEnum>;
+
 /** What the start page learns about a Challenge link before anyone types. */
 export const ChallengeAvailabilityDtoSchema = z.object({
   challengeId: z.string(),
   /** Null for an unknown Challenge. */
   title: LocalizedTextDtoSchema.nullable(),
+  /** Null for an unknown Challenge. */
+  startKind: ChallengeStartKindDtoEnum.nullable(),
   availability: ChallengeAvailabilityStateDtoSchema,
   /** The consent text in every language; null while the Challenge can't start. */
   consent: z.record(DisplayLanguageEnum, ConsentTextDtoSchema).nullable(),

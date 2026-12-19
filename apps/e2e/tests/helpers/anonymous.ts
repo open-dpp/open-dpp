@@ -1,4 +1,9 @@
-import type { Browser, BrowserContext } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  type BrowserContext,
+  request,
+} from "@playwright/test";
 
 /**
  * A truly cookie-less context. Inside @playwright/test, `browser.newContext()`
@@ -9,4 +14,9 @@ import type { Browser, BrowserContext } from "@playwright/test";
  */
 export async function newAnonymousContext(browser: Browser): Promise<BrowserContext> {
   return browser.newContext({ storageState: { cookies: [], origins: [] } });
+}
+
+/** A request context without any cookie, for calls that must not carry a test's session. */
+export async function newAnonymousRequestContext(): Promise<APIRequestContext> {
+  return request.newContext({ storageState: { cookies: [], origins: [] } });
 }

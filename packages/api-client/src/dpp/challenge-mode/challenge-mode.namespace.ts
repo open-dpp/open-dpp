@@ -1,12 +1,18 @@
 import type {
   AccessCodeDto,
+  ChallengeAvailabilityDto,
   ChallengeSummaryDto,
   IssueAccessCodeDto,
   IssuedAccessCodeDto,
+  StartChallengeSessionDto,
+  StartedChallengeSessionDto,
 } from "@open-dpp/dto";
 import type { AxiosInstance } from "axios";
 
-/** The Challenge Mode admin page: Challenges and their Access Codes, for instance admins only. */
+/**
+ * Challenge Mode: the admin page's Challenges and Access Codes, for instance admins only, and the
+ * start page's two anonymous calls.
+ */
 export class ChallengeModeNamespace {
   private readonly basePath = "/challenge-mode";
 
@@ -31,5 +37,20 @@ export class ChallengeModeNamespace {
     return this.axiosInstance.delete<void>(
       `${this.basePath}/access-codes/${encodeURIComponent(id)}`,
     );
+  }
+
+  /** Anonymous. Answers while Challenge Mode is off too, and for an unknown Challenge. */
+  public async getAvailability(challengeId: string) {
+    return this.axiosInstance.get<ChallengeAvailabilityDto>(
+      `${this.basePath}/challenges/${encodeURIComponent(challengeId)}/availability`,
+    );
+  }
+
+  /**
+   * Anonymous. Can take up to a minute while First Passport prepares its Organization. Sets the
+   * Challenge cookie and signs out whoever was signed in in this browser.
+   */
+  public async startSession(data: StartChallengeSessionDto) {
+    return this.axiosInstance.post<StartedChallengeSessionDto>(`${this.basePath}/sessions`, data);
   }
 }

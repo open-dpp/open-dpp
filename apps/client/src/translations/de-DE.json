@@ -1428,6 +1428,53 @@
         "success": "Zugangscode gelöscht.",
         "error": "Der Zugangscode konnte nicht gelöscht werden"
       }
+    },
+    "start": {
+      "kicker": "Usability-Sitzung",
+      "lead": "In dieser Sitzung probieren Sie open-dpp anhand einiger Aufgaben aus, während Ihre Interviewerin oder Ihr Interviewer zusieht. Getestet wird open-dpp, nicht Sie: Was schwer zu bedienen ist, wollen wir gerade herausfinden.",
+      "startsSignedIn": "Sie beginnen angemeldet, in einer für diese Sitzung vorbereiteten Organisation.",
+      "startsBeforeSignUp": "Sie beginnen als jemand, der open-dpp noch nie benutzt hat.",
+      "tasks": "Nach dem Start erscheinen Ihre Aufgaben nacheinander im Aufgabenbereich unten auf der Seite.",
+      "ends": "Die Sitzung endet nach der letzten Aufgabe, spätestens nach 3 Stunden.",
+      "name": {
+        "label": "Ihr Name",
+        "hint": "Ein beliebiger Name oder ein Pseudonym genügt.",
+        "required": "Bitte geben Sie einen Namen ein.",
+        "tooLong": "Bitte höchstens 60 Zeichen."
+      },
+      "code": {
+        "label": "Zugangscode",
+        "hint": "8 Zeichen, zum Beispiel K7MQ-4XRT",
+        "placeholder": "XXXX-XXXX",
+        "format": "Ein Zugangscode hat 8 Zeichen, zum Beispiel K7MQ-4XRT.",
+        "invalid": "Dieser Code ist nicht gültig."
+      },
+      "consentRequired": "Die Sitzung kann nur mit Ihrer Einwilligung in die Aufzeichnung starten.",
+      "submit": "Sitzung starten",
+      "tryAgain": "Erneut versuchen",
+      "busy": {
+        "title": "Ihre Sitzung wird vorbereitet …",
+        "long": "Das kann bis zu einer Minute dauern. Bitte lassen Sie diese Seite geöffnet.",
+        "short": "Bitte lassen Sie diese Seite geöffnet."
+      },
+      "failed": "Die Sitzung konnte nicht vorbereitet werden. Ihr Zugangscode gilt weiterhin. Bitte versuchen Sie es noch einmal.",
+      "throttled": "Zu viele Versuche aus diesem Netzwerk. Bitte warten Sie eine Minute und versuchen Sie es dann erneut.",
+      "signedIn": "Sie sind als {name} angemeldet. Der Start meldet Sie in diesem Browser ab.",
+      "running": "In diesem Browser läuft bereits eine Sitzung: {title}, gestartet um {time}. Der Start beendet sie.",
+      "backToRunning": "Zurück zur laufenden Sitzung",
+      "unavailable": {
+        "title": "Diese Sitzung kann nicht starten",
+        "unknownTitle": "Dieser Link führt zu keiner Sitzung",
+        "line": "Bitte sagen Sie Ihrer Interviewerin oder Ihrem Interviewer Bescheid.",
+        "forInterviewer": "Für Ihre Interviewerin oder Ihren Interviewer",
+        "reasons": {
+          "challenge-mode-off": "Der Challenge-Modus ist auf dieser Instanz ausgeschaltet. Instanz-Admins schalten ihn unter {settings} ein, „{setting}“.",
+          "unknown-challenge": "Unter dieser Adresse gibt es keine Challenge. Diese Instanz bietet /challenge/onboarding und /challenge/first-passport an.",
+          "sign-up-closed": "„{title}“ braucht die Registrierung, die auf dieser Instanz ausgeschaltet ist ({settings}, „{setting}“). Schalten Sie sie ein, oder führen Sie stattdessen „Ihr erster Produktpass“ durch.",
+          "organization-creation-closed": "„{title}“ braucht die Erstellung von Organisationen durch alle Benutzer*innen, die auf dieser Instanz ausgeschaltet ist ({settings}, „{setting}“). Schalten Sie sie ein, oder führen Sie stattdessen „Ihr erster Produktpass“ durch.",
+          "recording-not-set-up": "Die Aufzeichnung ist noch nicht eingerichtet: Unter {settings} fehlen der Name der aufzeichnenden Stelle und der Link zu ihren Datenschutzhinweisen."
+        }
+      }
     }
   }
 }

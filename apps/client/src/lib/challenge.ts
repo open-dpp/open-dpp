@@ -15,3 +15,11 @@ export function makeChallenge(dto: ChallengeSummaryDto): Challenge {
     linkOn: (origin) => `${origin}/challenge/${dto.id}`,
   };
 }
+
+/**
+ * The dock and the recorder stay off on every `/challenge/…` page, so a Challenge Session running
+ * in this browser never sees the Access Code typed on the start page.
+ */
+export function hidesChallengeDock(path: string): boolean {
+  return path.startsWith("/challenge/");
+}

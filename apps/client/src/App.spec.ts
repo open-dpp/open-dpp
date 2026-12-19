@@ -11,7 +11,7 @@ import { i18n } from "./translations/i18n";
 
 // the real service: what matters here is what the mounted `<Toast />` receives
 vi.unmock("primevue/usetoast");
-vi.mock("vue-router", () => ({ useRoute: () => ({ meta: { layout: "none" } }) }));
+vi.mock("vue-router", () => ({ useRoute: () => ({ path: "/", meta: { layout: "none" } }) }));
 vi.mock("./layout/None.vue", () => ({ __esModule: true, default: { render: () => null } }));
 
 let app: VueWrapper | undefined;

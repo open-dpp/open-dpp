@@ -15,6 +15,7 @@ export class ChallengeStartDtoMapper {
     return ChallengeAvailabilityDtoSchema.parse({
       challengeId: view.challengeId,
       title: view.challenge?.title ?? null,
+      startKind: view.challenge?.start.kind ?? null,
       availability: view.availability,
       consent: view.consent,
       runningSession: running

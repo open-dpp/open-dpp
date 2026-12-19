@@ -57,6 +57,14 @@ jobs:
       # organization, so both flows have to be open.
       OPEN_DPP_INSTANCE_SIGNUP_ENABLED: "true"
       OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED: "true"
+      # Challenge Mode, on and set up for recording, so tests/challenge-mode can
+      # start a session. Its tests issue Access Codes as the instance admin
+      # seeded from these credentials on the first start.
+      OPEN_DPP_INSTANCE_CHALLENGE_MODE_ENABLED: "true"
+      OPEN_DPP_INSTANCE_CHALLENGE_RECORDING_CONTROLLER: "open-dpp e2e, privacy@example.test"
+      OPEN_DPP_INSTANCE_CHALLENGE_PRIVACY_NOTICE_URL: "https://example.test/privacy"
+      OPEN_DPP_AUTH_ADMIN_USERNAME: "e2e-admin@example.test"
+      OPEN_DPP_AUTH_ADMIN_PASSWORD: "E2eAdminPassw0rd!"
       # Frontend. Baked into the bundle at build time; apps/client/vite.config.ts
       # points envDir outside the repo, so this has to be a real process env var.
       VITE_API_ROOT: "http://localhost:3000/api"

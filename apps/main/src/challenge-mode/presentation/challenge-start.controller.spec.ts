@@ -153,6 +153,7 @@ describe("Starting a Challenge Session", () => {
       const body: ChallengeAvailabilityDto = response.body;
       expect(body.challengeId).toBe("first-passport");
       expect(body.title).toEqual({ en: "Your first passport", de: "Ihr erster Produktpass" });
+      expect(body.startKind).toBe("prepared-organization");
       expect(body.availability).toEqual({ available: true });
       expect(body.runningSession).toBeNull();
       expect(body.consent?.en.purpose).toContain(CONTROLLER);
@@ -182,6 +183,7 @@ describe("Starting a Challenge Session", () => {
 
       expect(response.status).toBe(200);
       expect(response.body.title).toBeNull();
+      expect(response.body.startKind).toBeNull();
       expect(response.body.availability).toEqual({
         available: false,
         reason: "unknown-challenge",
@@ -197,6 +199,12 @@ describe("Starting a Challenge Session", () => {
         available: false,
         reason: "recording-not-set-up",
       });
+    });
+
+    it("says that Onboarding starts before sign-up", async () => {
+      const response = await server().get(availabilityPath("onboarding"));
+
+      expect(response.body.startKind).toBe("before-sign-up");
     });
 
     it("reports a Challenge Session already running in this browser", async () => {

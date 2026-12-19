@@ -3,6 +3,7 @@ import Toast from "primevue/toast";
 import { computed, defineAsyncComponent, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { useUserDeletedNotice } from "./composables/user-deletion.ts";
+import { hidesChallengeDock } from "./lib/challenge.ts";
 import SafelistTailwindCss from "./SafelistTailwindCss.vue";
 import { useNotificationStore } from "./stores/notification.ts";
 
@@ -37,12 +38,11 @@ const layout = computed(() => {
 <template>
   <SafelistTailwindCss key="safelist" />
   <component :is="layout" key="layout" />
-  <!-- PROTOTYPE (wayfinder #1428): no dock on the start page, so a running session never sees the code typed there;
-       (#1429) nor on the Replay view prototype, whose ?variant= means its own variants -->
+  <!-- PROTOTYPE (wayfinder #1429): not on the Replay view prototype, whose ?variant= means its own variants -->
   <ChallengePanelPrototype
     v-if="
       ChallengePanelPrototype &&
-      !route.path.startsWith('/challenge/') &&
+      !hidesChallengeDock(route.path) &&
       !route.path.startsWith('/admin/replays')
     "
     key="challenge-panel-prototype"

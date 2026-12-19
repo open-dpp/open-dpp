@@ -1,6 +1,6 @@
 import type { AccessCodeDto } from "@open-dpp/dto";
 import { describe, expect, it } from "vitest";
-import { makeAccessCode } from "./access-code.ts";
+import { makeAccessCode, makeTypedAccessCode } from "./access-code.ts";
 
 function accessCodeDto(overrides: Partial<AccessCodeDto> = {}): AccessCodeDto {
   return {
@@ -35,5 +35,32 @@ describe("accessCode", () => {
 
   it("cannot be deleted once it has expired, because cleanup removes it", () => {
     expect(makeAccessCode(accessCodeDto({ state: "expired" })).isDeletable()).toBe(false);
+  });
+});
+
+describe("typedAccessCode", () => {
+  it("shows what is typed in upper case, with a hyphen after the fourth character", () => {
+    expect(makeTypedAccessCode("k7mq4xrt").shown()).toBe("K7MQ-4XRT");
+    expect(makeTypedAccessCode("k7mq4").shown()).toBe("K7MQ-4");
+  });
+
+  it("adds no hyphen before a fifth character is typed", () => {
+    expect(makeTypedAccessCode("k7m").shown()).toBe("K7M");
+    expect(makeTypedAccessCode("K7MQ").shown()).toBe("K7MQ");
+    expect(makeTypedAccessCode("").shown()).toBe("");
+  });
+
+  it("drops spaces, hyphens and everything else that is not a letter or a digit", () => {
+    expect(makeTypedAccessCode(" k7 mq-4x–rt ").shown()).toBe("K7MQ-4XRT");
+    expect(makeTypedAccessCode("K7MQ--4XRT").shown()).toBe("K7MQ-4XRT");
+  });
+
+  it("keeps at most eight characters", () => {
+    expect(makeTypedAccessCode("K7MQ-4XRT-ZZ").shown()).toBe("K7MQ-4XRT");
+  });
+
+  it("is complete with eight characters and not before", () => {
+    expect(makeTypedAccessCode("k7mq 4xrt").isComplete()).toBe(true);
+    expect(makeTypedAccessCode("K7MQ-4XR").isComplete()).toBe(false);
   });
 });
