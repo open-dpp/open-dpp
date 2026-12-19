@@ -52,9 +52,36 @@ export const ADMIN_SETTINGS: RouteRecordRaw = {
   },
 };
 
+// PROTOTYPE (wayfinder #1429): the Replay view variants, development builds only
+const REPLAY_PROTOTYPE_ROUTES: RouteRecordRaw[] = import.meta.env.DEV
+  ? [
+      {
+        path: "replays",
+        name: "ReplaysPrototype",
+        component: () => import("../../view/admin/prototype/ReplaysPrototype.vue"),
+      },
+      {
+        path: "replays/codes",
+        name: "ReplayCodesPrototype",
+        component: () => import("../../view/admin/prototype/ReplaysPrototype.vue"),
+      },
+      {
+        path: "replays/:sessionId",
+        name: "ReplayPrototype",
+        component: () => import("../../view/admin/prototype/ReplaysPrototype.vue"),
+      },
+    ]
+  : [];
+
 export const ADMIN_PARENT: RouteRecordRaw = {
   path: "/admin",
-  children: [ADMIN_BASE, ADMIN_ORGANIZATIONS, ADMIN_USERS, ADMIN_SETTINGS],
+  children: [
+    ADMIN_BASE,
+    ADMIN_ORGANIZATIONS,
+    ADMIN_USERS,
+    ADMIN_SETTINGS,
+    ...REPLAY_PROTOTYPE_ROUTES,
+  ],
 };
 
 export const ADMIN_ROUTES = [ADMIN_PARENT];

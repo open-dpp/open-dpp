@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Bars3Icon } from "@heroicons/vue/24/outline";
-import { ref } from "vue";
+import { defineAsyncComponent, ref } from "vue";
 import { useLayoutStore } from "../stores/layout";
 import Breadcrumbs from "../components/navigation/Breadcrumbs.vue";
 import RingLoader from "../components/navigation/RingLoader.vue";
@@ -9,6 +9,12 @@ import ProfileDropdown from "../components/profile/ProfileDropdown.vue";
 
 const layoutStore = useLayoutStore();
 const sidebarOpen = ref(false);
+// PROTOTYPE (wayfinder #1420): mount point of the top-bar variant, development builds only
+const ChallengePanelTopbarSlot = import.meta.env.DEV
+  ? defineAsyncComponent(
+      () => import("../components/challenge/prototype/ChallengePanelTopbarSlot.vue"),
+    )
+  : undefined;
 </script>
 
 <template>
@@ -43,6 +49,7 @@ const sidebarOpen = ref(false);
         <div class="flex w-full justify-end gap-x-2 md:justify-between">
           <Breadcrumbs class="hidden md:flex" />
           <div class="flex items-center gap-x-2">
+            <ChallengePanelTopbarSlot v-if="ChallengePanelTopbarSlot" />
             <Username />
             <ProfileDropdown />
           </div>

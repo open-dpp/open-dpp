@@ -21,6 +21,8 @@ import LegalLinks from "../legal/LegalLinks.vue";
 import { useOrganizationsStore } from "../../stores/organizations";
 import { useUserStore } from "../../stores/user";
 import { MemberRoleDto } from "@open-dpp/dto";
+// PROTOTYPE (wayfinder #1429): the admin entries of the Replay view variants
+import { replayPrototypeNavItems } from "../../view/admin/prototype/replay-prototype-nav.ts";
 
 const { src } = useBranding();
 const route = useRoute();
@@ -149,6 +151,10 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
           icon: Cog6ToothIcon,
           show: () => role.value === "admin",
         },
+        // PROTOTYPE (wayfinder #1429): the entries the Replay view variants propose
+        ...(import.meta.env.DEV
+          ? replayPrototypeNavItems(String(locale.value).startsWith("de") ? "de" : "en")
+          : []),
       ],
     });
   }
@@ -162,7 +168,7 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
     .filter((group) => group.items.length > 0);
 });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 </script>
 
 <template>
@@ -181,7 +187,7 @@ const { t } = useI18n();
               <router-link
                 class="group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold"
                 :class="[
-                  item.to === route.path
+                  item.to.split('?')[0] === route.path
                     ? 'bg-gray-50 text-black'
                     : 'text-gray-700 hover:bg-gray-50 hover:text-black',
                 ]"
@@ -191,7 +197,7 @@ const { t } = useI18n();
                   :is="item.icon"
                   class="h-6 w-6 shrink-0"
                   :class="[
-                    item.to === route.path ? 'text-black' : 'text-gray-400 group-hover:text-black',
+                    item.to.split('?')[0] === route.path ? 'text-black' : 'text-gray-400 group-hover:text-black',
                   ]"
                   aria-hidden="true"
                 />
