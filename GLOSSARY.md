@@ -116,3 +116,41 @@ The broad category of product an EU semantic model applies to, such as batteries
 
 **Product Sub-Group**:
 A narrower category within one Product Group, such as electric vehicle, light means of transport or industrial batteries. Each Product Group has its own set of Sub-Groups.
+
+## Challenge Mode
+
+**Challenge Mode**:
+A research instrument for moderated usability interviews: while an instance admin has it switched on, **Participants** take **Challenges** and each **Challenge Session** is recorded as a **Replay**. Off by default.
+_Avoid_: demo mode, game mode (there are no rewards, points or levels)
+
+**Challenge**:
+One predefined scenario for a **Participant**: a **Brief** followed by an ordered list of **Tasks**.
+_Not to be confused with_: the code challenge of the OAuth sign-in flow, which is unrelated.
+
+**Brief**:
+The short written scenario a **Challenge** opens with.
+_Avoid_: intro, story
+
+**Task**:
+One goal inside a **Challenge**. A Task says what to achieve, never how.
+_Avoid_: step, mission
+
+**Participant**:
+The person interviewed in a **Challenge Session**: an invited outsider or a developer of open-dpp.
+_Avoid_: tester, player
+
+**Challenge Session**:
+One **Participant**'s run through one **Challenge**.
+_Avoid_: attempt, playthrough
+
+**Replay**:
+The stored recording of a **Challenge Session**, watched by the admins of the instance.
+_Avoid_: video, screen recording
+
+**Access Code**:
+A one-time code an instance admin issues so that one **Participant** can start one **Challenge Session**.
+_Avoid_: invite code, password
+
+**Simulated Clock**:
+The clock of one **Challenge Session**. It runs at real speed, ahead of real time by however far the **Participant** has moved it forward. Only that Challenge Session sees it, and it never changes the record of when something happened.
+_Avoid_: time travel, fake time

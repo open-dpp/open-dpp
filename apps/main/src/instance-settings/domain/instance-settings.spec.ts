@@ -62,6 +62,10 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: false,
         organizationCreationRequiresVerifiedEmail: true,
         permalinkBaseUrl: null,
+        challengeModeEnabled: true,
+        challengeRecordingController: null,
+        challengePrivacyNoticeUrl: null,
+        challengeReplayRetentionDays: 90,
       });
       expect(settings.id).toBe("abc");
       expect(settings.signupEnabled.value).toBeFalsy();
@@ -259,6 +263,10 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: settings.organizationCreationEnabled.value,
         organizationCreationRequiresVerifiedEmail: false,
         permalinkBaseUrl: settings.permalinkBaseUrl.value,
+        challengeModeEnabled: false,
+        challengeRecordingController: null,
+        challengePrivacyNoticeUrl: null,
+        challengeReplayRetentionDays: 90,
       });
     });
 
@@ -277,12 +285,20 @@ describe("InstanceSettings", () => {
       organizationCreationEnabled: true,
       organizationCreationRequiresVerifiedEmail: true,
       permalinkBaseUrl: "https://stored.example.com",
+      challengeModeEnabled: true,
+      challengeRecordingController: "Stored GmbH",
+      challengePrivacyNoticeUrl: "https://stored.example.com/privacy",
+      challengeReplayRetentionDays: 30,
     };
     const fromEnv = {
       signupEnabled: false,
       organizationCreationEnabled: false,
       organizationCreationRequiresVerifiedEmail: false,
       permalinkBaseUrl: "https://env.example.com",
+      challengeModeEnabled: false,
+      challengeRecordingController: "Env GmbH",
+      challengePrivacyNoticeUrl: "https://env.example.com/privacy",
+      challengeReplayRetentionDays: 14,
     };
 
     function storedSettings(): InstanceSettings {
@@ -333,6 +349,13 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: { value: true, locked: undefined },
         organizationCreationRequiresVerifiedEmail: { value: true, locked: undefined },
         permalinkBaseUrl: { value: "https://stored.example.com", locked: undefined },
+        challengeModeEnabled: { value: true, locked: undefined },
+        challengeRecordingController: { value: "Stored GmbH", locked: undefined },
+        challengePrivacyNoticeUrl: {
+          value: "https://stored.example.com/privacy",
+          locked: undefined,
+        },
+        challengeReplayRetentionDays: { value: 30, locked: undefined },
       });
     });
   });
@@ -351,6 +374,10 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: settings.organizationCreationEnabled.toResponse(),
         organizationCreationRequiresVerifiedEmail: { value: false, locked: undefined },
         permalinkBaseUrl: settings.permalinkBaseUrl.toResponse(),
+        challengeModeEnabled: { value: false, locked: undefined },
+        challengeRecordingController: { value: null, locked: undefined },
+        challengePrivacyNoticeUrl: { value: null, locked: undefined },
+        challengeReplayRetentionDays: { value: 90, locked: undefined },
       });
     });
 

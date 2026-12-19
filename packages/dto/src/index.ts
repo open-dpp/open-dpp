@@ -17,6 +17,7 @@ export * from "./api-version.dto";
 export * from "./organizations/invitation.dto";
 
 export * from "./instance-settings/instance-settings.dto";
+export * from "./instance-settings/challenge-mode-settings.schema";
 export * from "./aas/common/qualifier-json-schema";
 export * from "./aas/common/reference-json-schema";
 export * from "./aas/concept-description-json-schema";

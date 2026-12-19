@@ -4,9 +4,19 @@ import { useI18n } from "vue-i18n";
 import { ExclamationTriangleIcon } from "@heroicons/vue/24/solid";
 import apiClient from "../../lib/api-client.ts";
 import { useErrorHandlingStore } from "../../stores/error.handling.ts";
-import { type BooleanSettingsResponseDto, type StringSettingsResponseDto } from "@open-dpp/dto";
+import {
+  type BooleanSettingsResponseDto,
+  ChallengePrivacyNoticeUrlSchema,
+  ChallengeRecordingControllerSchema,
+  ChallengeReplayRetentionDaysSchema,
+  type InstanceSettingsDto,
+  type InstanceSettingsUpdateDto,
+  type StringSettingsResponseDto,
+} from "@open-dpp/dto";
+import { z } from "zod";
 import { authClient } from "../../auth-client.ts";
 import { useNotificationStore } from "../../stores/notification.ts";
+import InstanceSettingTextInput from "../../components/admin/InstanceSettingTextInput.vue";
 
 const { t } = useI18n();
 const errorHandlingStore = useErrorHandlingStore();
@@ -15,9 +25,24 @@ type BooleanInstanceSetting = {
   key:
     | "signupEnabled"
     | "organizationCreationEnabled"
-    | "organizationCreationRequiresVerifiedEmail";
+    | "organizationCreationRequiresVerifiedEmail"
+    | "challengeModeEnabled";
   setting: BooleanSettingsResponseDto;
 };
+
+type ChallengeModeFieldKey =
+  | "challengeRecordingController"
+  | "challengePrivacyNoticeUrl"
+  | "challengeReplayRetentionDays";
+type ChallengeModeFields = Pick<InstanceSettingsDto, ChallengeModeFieldKey>;
+type ChallengeModeFieldChange = Pick<InstanceSettingsUpdateDto, ChallengeModeFieldKey>;
+
+/** Whole days only: "1.5" or "1e2" are refused, not rounded. */
+const RetentionDaysInputSchema = z
+  .string()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .pipe(ChallengeReplayRetentionDaysSchema);
 
 const instanceSettings = ref<BooleanInstanceSetting[]>([
   {
@@ -34,6 +59,16 @@ const instanceSettings = ref<BooleanInstanceSetting[]>([
   },
 ]);
 
+const challengeModeSwitch = ref<BooleanInstanceSetting>({
+  key: "challengeModeEnabled",
+  setting: { value: false },
+});
+const challengeModeFields = ref<ChallengeModeFields>({
+  challengeRecordingController: { value: null },
+  challengePrivacyNoticeUrl: { value: null },
+  challengeReplayRetentionDays: { value: 90 },
+});
+
 const permalinkBaseUrl = ref<StringSettingsResponseDto>({ value: null });
 const effectiveFallback = ref<string>("");
 
@@ -47,6 +82,12 @@ async function fetchSettings() {
     for (const setting of instanceSettings.value) {
       setting.setting = res.data[setting.key];
     }
+    challengeModeSwitch.value.setting = res.data.challengeModeEnabled;
+    challengeModeFields.value = {
+      challengeRecordingController: res.data.challengeRecordingController,
+      challengePrivacyNoticeUrl: res.data.challengePrivacyNoticeUrl,
+      challengeReplayRetentionDays: res.data.challengeReplayRetentionDays,
+    };
     permalinkBaseUrl.value = res.data.permalinkBaseUrl;
     effectiveFallback.value = res.data.effectiveFallback;
   } catch (error) {
@@ -59,9 +100,8 @@ async function fetchSettings() {
   }
 }
 
-async function toggleInstanceSetting(settingKey: string) {
-  const setting = instanceSettings.value.find((s) => s.key === settingKey);
-  if (!setting || setting.setting.locked || isSaving.value) {
+async function toggleInstanceSetting(setting: BooleanInstanceSetting) {
+  if (setting.setting.locked || isSaving.value) {
     return;
   }
   isSaving.value = true;
@@ -73,6 +113,31 @@ async function toggleInstanceSetting(settingKey: string) {
     notificationStore.addSuccessNotification(t("organizations.admin.instanceSettings.saved"));
   } catch (error) {
     setting.setting.value = !setting.setting.value;
+    errorHandlingStore.logErrorWithNotification(
+      t("organizations.admin.instanceSettings.error"),
+      error,
+    );
+  } finally {
+    isSaving.value = false;
+  }
+}
+
+/** Stores one Challenge Mode field; on failure the field shows the stored value again. */
+async function commitChallengeModeField(
+  key: ChallengeModeFieldKey,
+  change: ChallengeModeFieldChange,
+) {
+  if (challengeModeFields.value[key].locked || isSaving.value) return;
+  isSaving.value = true;
+  try {
+    const res = await apiClient.dpp.instanceSettings.update(change);
+    challengeModeFields.value = { ...challengeModeFields.value, [key]: res.data[key] };
+    notificationStore.addSuccessNotification(t("organizations.admin.instanceSettings.saved"));
+  } catch (error) {
+    challengeModeFields.value = {
+      ...challengeModeFields.value,
+      [key]: { ...challengeModeFields.value[key] },
+    };
     errorHandlingStore.logErrorWithNotification(
       t("organizations.admin.instanceSettings.error"),
       error,
@@ -116,13 +181,76 @@ onMounted(async () => {
       <InstanceSettingToogle
         v-for="setting in instanceSettings"
         v-model:model-value="setting.setting.value"
-        @update:model-value="toggleInstanceSetting(setting.key)"
+        @update:model-value="toggleInstanceSetting(setting)"
         :key="setting.key"
         :loading="loading"
         :isSaving="isSaving"
         :isLocked="!!setting.setting.locked"
         :translationKey="setting.key"
       />
+      <section class="mt-3 flex flex-col gap-3">
+        <div class="flex flex-col">
+          <h3 class="font-semibold">
+            {{ t("organizations.admin.instanceSettings.challengeMode.title") }}
+          </h3>
+          <p class="text-sm text-gray-500">
+            {{ t("organizations.admin.instanceSettings.challengeMode.description") }}
+          </p>
+        </div>
+        <InstanceSettingToogle
+          v-model:model-value="challengeModeSwitch.setting.value"
+          @update:model-value="toggleInstanceSetting(challengeModeSwitch)"
+          :key="challengeModeSwitch.key"
+          :loading="loading"
+          :isSaving="isSaving"
+          :isLocked="!!challengeModeSwitch.setting.locked"
+          :translationKey="challengeModeSwitch.key"
+        />
+        <InstanceSettingTextInput
+          :setting="challengeModeFields.challengeRecordingController"
+          :loading="loading"
+          :is-saving="isSaving"
+          translation-key="challengeRecordingController"
+          :schema="ChallengeRecordingControllerSchema"
+          clearable
+          @commit="
+            (value) =>
+              commitChallengeModeField('challengeRecordingController', {
+                challengeRecordingController: value,
+              })
+          "
+        />
+        <InstanceSettingTextInput
+          :setting="challengeModeFields.challengePrivacyNoticeUrl"
+          :loading="loading"
+          :is-saving="isSaving"
+          translation-key="challengePrivacyNoticeUrl"
+          :schema="ChallengePrivacyNoticeUrlSchema"
+          clearable
+          inputmode="url"
+          @commit="
+            (value) =>
+              commitChallengeModeField('challengePrivacyNoticeUrl', {
+                challengePrivacyNoticeUrl: value,
+              })
+          "
+        />
+        <InstanceSettingTextInput
+          :setting="challengeModeFields.challengeReplayRetentionDays"
+          :loading="loading"
+          :is-saving="isSaving"
+          translation-key="challengeReplayRetentionDays"
+          :schema="RetentionDaysInputSchema"
+          inputmode="numeric"
+          @commit="
+            (value) =>
+              value !== null &&
+              commitChallengeModeField('challengeReplayRetentionDays', {
+                challengeReplayRetentionDays: value,
+              })
+          "
+        />
+      </section>
       <div
         data-testid="permalink-danger-zone"
         class="flex flex-col gap-3 rounded-lg border border-red-300 bg-red-50 p-4"

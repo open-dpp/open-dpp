@@ -1,5 +1,10 @@
 import { z } from "zod";
 import { PermalinkBaseUrlSchema } from "../shared/permalink-base-url.schema";
+import {
+  ChallengePrivacyNoticeUrlSchema,
+  ChallengeRecordingControllerSchema,
+  ChallengeReplayRetentionDaysSchema,
+} from "./challenge-mode-settings.schema";
 
 export const BooleanSettingsResponseDtoSchema = z.object({
   value: z.boolean(),
@@ -15,12 +20,23 @@ export const StringSettingsResponseDtoSchema = z.object({
 
 export type StringSettingsResponseDto = z.infer<typeof StringSettingsResponseDtoSchema>;
 
+export const NumberSettingsResponseDtoSchema = z.object({
+  value: z.number(),
+  locked: z.boolean().optional(),
+});
+
+export type NumberSettingsResponseDto = z.infer<typeof NumberSettingsResponseDtoSchema>;
+
 export const InstanceSettingsDtoSchema = z.object({
   id: z.string(),
   signupEnabled: BooleanSettingsResponseDtoSchema,
   organizationCreationEnabled: BooleanSettingsResponseDtoSchema,
   organizationCreationRequiresVerifiedEmail: BooleanSettingsResponseDtoSchema,
   permalinkBaseUrl: StringSettingsResponseDtoSchema,
+  challengeModeEnabled: BooleanSettingsResponseDtoSchema,
+  challengeRecordingController: StringSettingsResponseDtoSchema,
+  challengePrivacyNoticeUrl: StringSettingsResponseDtoSchema,
+  challengeReplayRetentionDays: NumberSettingsResponseDtoSchema,
   effectiveFallback: z.string(),
 });
 
@@ -31,6 +47,10 @@ export const InstanceSettingsUpdateDtoSchema = z.object({
   organizationCreationEnabled: z.boolean().optional(),
   organizationCreationRequiresVerifiedEmail: z.boolean().optional(),
   permalinkBaseUrl: PermalinkBaseUrlSchema.nullable().optional(),
+  challengeModeEnabled: z.boolean().optional(),
+  challengeRecordingController: ChallengeRecordingControllerSchema.nullable().optional(),
+  challengePrivacyNoticeUrl: ChallengePrivacyNoticeUrlSchema.nullable().optional(),
+  challengeReplayRetentionDays: ChallengeReplayRetentionDaysSchema.optional(),
 });
 
 export type InstanceSettingsUpdateDto = z.infer<typeof InstanceSettingsUpdateDtoSchema>;

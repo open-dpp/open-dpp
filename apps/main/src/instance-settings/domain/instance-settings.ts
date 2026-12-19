@@ -9,6 +9,15 @@ import { SignupEnabledSetting } from "./signup-enabled-setting";
 import { OrganizationCreationEnabledSetting } from "./organization-creation-enabled-setting";
 import { OrganizationCreationRequiresVerifiedEmailSetting } from "./organization-creation-requires-verified-email-setting";
 import { PermalinkBaseUrlSetting } from "./permalink-base-url-setting";
+import { ChallengeModeEnabledSetting } from "./challenge-mode-enabled-setting";
+import { ChallengeRecordingControllerSetting } from "./challenge-recording-controller-setting";
+import { ChallengePrivacyNoticeUrlSetting } from "./challenge-privacy-notice-url-setting";
+import { ChallengeReplayRetentionDaysSetting } from "./challenge-replay-retention-days-setting";
+import {
+  NumberInstanceSetting,
+  NumberInstanceSettingCreateProps,
+  NumberInstanceSettingResponse,
+} from "./number-instance-setting";
 import {
   StringInstanceSetting,
   StringInstanceSettingCreateProps,
@@ -23,11 +32,19 @@ type StringInstanceSettingCreatePropsWithoutName = Omit<
   StringInstanceSettingCreateProps,
   "name" | "envName"
 >;
+type NumberInstanceSettingCreatePropsWithoutName = Omit<
+  NumberInstanceSettingCreateProps,
+  "name" | "envName"
+>;
 export interface InstanceSettingsCreateProps {
   signupEnabled?: BooleanInstanceSettingCreatePropsWithoutName;
   organizationCreationEnabled?: BooleanInstanceSettingCreatePropsWithoutName;
   organizationCreationRequiresVerifiedEmail?: BooleanInstanceSettingCreatePropsWithoutName;
   permalinkBaseUrl?: StringInstanceSettingCreatePropsWithoutName;
+  challengeModeEnabled?: BooleanInstanceSettingCreatePropsWithoutName;
+  challengeRecordingController?: StringInstanceSettingCreatePropsWithoutName;
+  challengePrivacyNoticeUrl?: StringInstanceSettingCreatePropsWithoutName;
+  challengeReplayRetentionDays?: NumberInstanceSettingCreatePropsWithoutName;
 }
 
 export interface InstanceSettingsDbProps {
@@ -36,6 +53,10 @@ export interface InstanceSettingsDbProps {
   organizationCreationEnabled: boolean;
   organizationCreationRequiresVerifiedEmail: boolean;
   permalinkBaseUrl: string | null;
+  challengeModeEnabled: boolean;
+  challengeRecordingController: string | null;
+  challengePrivacyNoticeUrl: string | null;
+  challengeReplayRetentionDays: number;
 }
 
 export interface InstanceSettingsResponseProps {
@@ -44,6 +65,10 @@ export interface InstanceSettingsResponseProps {
   organizationCreationEnabled: BooleanInstanceSettingResponse;
   organizationCreationRequiresVerifiedEmail: BooleanInstanceSettingResponse;
   permalinkBaseUrl: StringInstanceSettingResponse;
+  challengeModeEnabled: BooleanInstanceSettingResponse;
+  challengeRecordingController: StringInstanceSettingResponse;
+  challengePrivacyNoticeUrl: StringInstanceSettingResponse;
+  challengeReplayRetentionDays: NumberInstanceSettingResponse;
 }
 
 export interface EnvOverrideProps {
@@ -51,6 +76,10 @@ export interface EnvOverrideProps {
   organizationCreationEnabled?: boolean;
   organizationCreationRequiresVerifiedEmail?: boolean;
   permalinkBaseUrl?: string;
+  challengeModeEnabled?: boolean;
+  challengeRecordingController?: string;
+  challengePrivacyNoticeUrl?: string;
+  challengeReplayRetentionDays?: number;
 }
 
 export class InstanceSettings {
@@ -60,6 +89,10 @@ export class InstanceSettings {
     public readonly organizationCreationEnabled: OrganizationCreationEnabledSetting,
     public readonly organizationCreationRequiresVerifiedEmail: OrganizationCreationRequiresVerifiedEmailSetting,
     public readonly permalinkBaseUrl: StringInstanceSetting,
+    public readonly challengeModeEnabled: ChallengeModeEnabledSetting,
+    public readonly challengeRecordingController: StringInstanceSetting,
+    public readonly challengePrivacyNoticeUrl: StringInstanceSetting,
+    public readonly challengeReplayRetentionDays: NumberInstanceSetting,
   ) {}
 
   public static create(props: InstanceSettingsCreateProps = {}): InstanceSettings {
@@ -77,6 +110,10 @@ export class InstanceSettings {
       props.permalinkBaseUrl
         ? PermalinkBaseUrlSetting.create(props.permalinkBaseUrl)
         : PermalinkBaseUrlSetting.create({}),
+      ChallengeModeEnabledSetting.create(props.challengeModeEnabled ?? {}),
+      ChallengeRecordingControllerSetting.create(props.challengeRecordingController),
+      ChallengePrivacyNoticeUrlSetting.create(props.challengePrivacyNoticeUrl),
+      ChallengeReplayRetentionDaysSetting.create(props.challengeReplayRetentionDays),
     );
   }
 
@@ -89,6 +126,10 @@ export class InstanceSettings {
         value: props.organizationCreationRequiresVerifiedEmail,
       }),
       PermalinkBaseUrlSetting.create({ value: props.permalinkBaseUrl }),
+      ChallengeModeEnabledSetting.create({ value: props.challengeModeEnabled }),
+      ChallengeRecordingControllerSetting.create({ value: props.challengeRecordingController }),
+      ChallengePrivacyNoticeUrlSetting.create({ value: props.challengePrivacyNoticeUrl }),
+      ChallengeReplayRetentionDaysSetting.create({ value: props.challengeReplayRetentionDays }),
     );
   }
 
@@ -101,6 +142,10 @@ export class InstanceSettings {
         overrides.organizationCreationRequiresVerifiedEmail,
       ),
       this.permalinkBaseUrl.withEnvOverrides(overrides.permalinkBaseUrl),
+      this.challengeModeEnabled.withEnvOverrides(overrides.challengeModeEnabled),
+      this.challengeRecordingController.withEnvOverrides(overrides.challengeRecordingController),
+      this.challengePrivacyNoticeUrl.withEnvOverrides(overrides.challengePrivacyNoticeUrl),
+      this.challengeReplayRetentionDays.withEnvOverrides(overrides.challengeReplayRetentionDays),
     );
   }
 
@@ -113,6 +158,10 @@ export class InstanceSettings {
         props.organizationCreationRequiresVerifiedEmail,
       ),
       this.permalinkBaseUrl.update(props.permalinkBaseUrl),
+      this.challengeModeEnabled.update(props.challengeModeEnabled),
+      this.challengeRecordingController.update(props.challengeRecordingController),
+      this.challengePrivacyNoticeUrl.update(props.challengePrivacyNoticeUrl),
+      this.challengeReplayRetentionDays.update(props.challengeReplayRetentionDays),
     );
   }
 
@@ -146,6 +195,10 @@ export class InstanceSettings {
       organizationCreationRequiresVerifiedEmail:
         this.organizationCreationRequiresVerifiedEmail.storedValue,
       permalinkBaseUrl: this.permalinkBaseUrl.storedValue,
+      challengeModeEnabled: this.challengeModeEnabled.storedValue,
+      challengeRecordingController: this.challengeRecordingController.storedValue,
+      challengePrivacyNoticeUrl: this.challengePrivacyNoticeUrl.storedValue,
+      challengeReplayRetentionDays: this.challengeReplayRetentionDays.storedValue,
     };
   }
 
@@ -157,6 +210,10 @@ export class InstanceSettings {
       organizationCreationRequiresVerifiedEmail:
         this.organizationCreationRequiresVerifiedEmail.toResponse(),
       permalinkBaseUrl: this.permalinkBaseUrl.toResponse(),
+      challengeModeEnabled: this.challengeModeEnabled.toResponse(),
+      challengeRecordingController: this.challengeRecordingController.toResponse(),
+      challengePrivacyNoticeUrl: this.challengePrivacyNoticeUrl.toResponse(),
+      challengeReplayRetentionDays: this.challengeReplayRetentionDays.toResponse(),
     };
   }
 }

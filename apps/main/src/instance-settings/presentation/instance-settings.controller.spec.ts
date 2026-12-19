@@ -140,3 +140,159 @@ describe("InstanceSettingsController — verified email requirement for organiza
     expect(anonymous.body).not.toHaveProperty("organizationCreationRequiresVerifiedEmail");
   });
 });
+
+describe("InstanceSettingsController — Challenge Mode settings", () => {
+  const SETTINGS_PATH = `${API_PATH}/instance-settings`;
+  let app: INestApplication;
+  let adminCookie: string;
+  let userCookie: string;
+
+  beforeAll(async () => {
+    const testApp = await createAuthTestContext({
+      imports: [EventEmitterModule.forRoot(), InstanceSettingsModule],
+      withAuthGuard: true,
+    });
+    app = testApp.app;
+    const { user: admin } = await testApp.betterAuthHelper.createUser({ role: UserRole.ADMIN });
+    adminCookie = await testApp.betterAuthHelper.signAsUser(admin.id);
+    const { user } = await testApp.betterAuthHelper.createUser();
+    userCookie = await testApp.betterAuthHelper.signAsUser(user.id);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function readSettings() {
+    return request(app.getHttpServer()).get(SETTINGS_PATH).set("Cookie", adminCookie);
+  }
+
+  function changeSettings(body: Record<string, unknown>, cookie = adminCookie) {
+    return request(app.getHttpServer()).patch(SETTINGS_PATH).set("Cookie", cookie).send(body);
+  }
+
+  it("is off and not locked on a fresh instance", async () => {
+    const response = await readSettings();
+
+    expect(response.status).toBe(200);
+    expect(response.body.challengeModeEnabled).toEqual({ value: false });
+  });
+
+  it("refuses to switch Challenge Mode on for a user who is not an admin", async () => {
+    const response = await changeSettings({ challengeModeEnabled: true }, userCookie);
+
+    expect(response.status).toBe(403);
+    expect((await readSettings()).body.challengeModeEnabled).toEqual({ value: false });
+  });
+
+  it("lets an admin switch Challenge Mode on and keeps it on", async () => {
+    const response = await changeSettings({ challengeModeEnabled: true });
+
+    expect(response.status).toBe(200);
+    expect(response.body.challengeModeEnabled).toEqual({ value: true });
+    expect((await readSettings()).body.challengeModeEnabled).toEqual({ value: true });
+  });
+
+  describe("who records", () => {
+    const CONTROLLER = "Nordwerk GmbH, Hauptstr. 1, 01067 Dresden, privacy@nordwerk.example";
+
+    it("is not set on a fresh instance", async () => {
+      expect((await readSettings()).body.challengeRecordingController).toEqual({ value: null });
+    });
+
+    it("stores the name and address an admin enters, without surrounding spaces", async () => {
+      const response = await changeSettings({ challengeRecordingController: `  ${CONTROLLER} ` });
+
+      expect(response.status).toBe(200);
+      expect(response.body.challengeRecordingController).toEqual({ value: CONTROLLER });
+      expect((await readSettings()).body.challengeRecordingController).toEqual({
+        value: CONTROLLER,
+      });
+    });
+
+    it("is cleared again by an admin", async () => {
+      await changeSettings({ challengeRecordingController: CONTROLLER });
+
+      const response = await changeSettings({ challengeRecordingController: null });
+
+      expect(response.status).toBe(200);
+      expect(response.body.challengeRecordingController).toEqual({ value: null });
+    });
+
+    it.each([
+      ["empty", "   "],
+      ["longer than 200 characters", "x".repeat(201)],
+      ["more than one line", "Nordwerk GmbH\nHauptstr. 1"],
+    ])("rejects a value that is %s", async (_case: string, value: string) => {
+      const response = await changeSettings({ challengeRecordingController: value });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("accepts exactly 200 characters", async () => {
+      const response = await changeSettings({ challengeRecordingController: "x".repeat(200) });
+
+      expect(response.status).toBe(200);
+    });
+  });
+
+  describe("privacy notice for recordings", () => {
+    const NOTICE_URL = "https://nordwerk.example/datenschutz/usability-interviews";
+
+    it("is not set on a fresh instance", async () => {
+      expect((await readSettings()).body.challengePrivacyNoticeUrl).toEqual({ value: null });
+    });
+
+    it("stores the link an admin enters and clears it again", async () => {
+      const stored = await changeSettings({ challengePrivacyNoticeUrl: NOTICE_URL });
+
+      expect(stored.status).toBe(200);
+      expect(stored.body.challengePrivacyNoticeUrl).toEqual({ value: NOTICE_URL });
+      expect((await readSettings()).body.challengePrivacyNoticeUrl).toEqual({ value: NOTICE_URL });
+
+      const cleared = await changeSettings({ challengePrivacyNoticeUrl: null });
+
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.challengePrivacyNoticeUrl).toEqual({ value: null });
+    });
+
+    it.each([
+      "nordwerk.example/datenschutz",
+      "ftp://nordwerk.example/notice",
+      "javascript:alert(1)",
+    ])("rejects %p, which is not an http(s) link", async (value: string) => {
+      const response = await changeSettings({ challengePrivacyNoticeUrl: value });
+
+      expect(response.status).toBe(400);
+    });
+  });
+
+  describe("how long recordings are kept", () => {
+    it("is 90 days on a fresh instance", async () => {
+      expect((await readSettings()).body.challengeReplayRetentionDays).toEqual({ value: 90 });
+    });
+
+    it.each([1, 30, 365])("stores %p days an admin enters", async (days: number) => {
+      const response = await changeSettings({ challengeReplayRetentionDays: days });
+
+      expect(response.status).toBe(200);
+      expect(response.body.challengeReplayRetentionDays).toEqual({ value: days });
+      expect((await readSettings()).body.challengeReplayRetentionDays).toEqual({ value: days });
+    });
+
+    it.each([
+      ["no days", 0],
+      ["more than a year", 366],
+      ["part of a day", 1.5],
+      ["a text", "90"],
+      ["nothing", null],
+    ])("rejects %s", async (_case: string, value: unknown) => {
+      await changeSettings({ challengeReplayRetentionDays: 30 });
+
+      const response = await changeSettings({ challengeReplayRetentionDays: value });
+
+      expect(response.status).toBe(400);
+      expect((await readSettings()).body.challengeReplayRetentionDays).toEqual({ value: 30 });
+    });
+  });
+});

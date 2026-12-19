@@ -34,6 +34,18 @@ function isTrustProxyValue(value: string): boolean {
 const emptyAsUndefined = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === "" ? undefined : v), schema);
 
+/** Optional text on one line, trimmed, of at most `max` characters; `KEY=""` counts as unset. */
+const optionalSingleLine = (max: number) =>
+  emptyAsUndefined(
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(max)
+      .refine((value) => !/[\r\n]/.test(value), { message: "must be a single line" })
+      .optional(),
+  );
+
 /** An optional http(s) URL; `KEY=""` counts as unset. */
 const optionalHttpUrl = () => emptyAsUndefined(z.url({ protocol: /^https?$/ }).optional());
 
@@ -180,6 +192,14 @@ export const envSchema = z
     OPEN_DPP_INSTANCE_SIGNUP_ENABLED: asStrictBoolean.optional(),
     OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED: asStrictBoolean.optional(),
     OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL: asStrictBoolean.optional(),
+    OPEN_DPP_INSTANCE_CHALLENGE_MODE_ENABLED: asStrictBoolean.optional(),
+    // Whoever records Challenge Sessions, as the consent names them (same rule as the setting)
+    OPEN_DPP_INSTANCE_CHALLENGE_RECORDING_CONTROLLER: optionalSingleLine(200),
+    OPEN_DPP_INSTANCE_CHALLENGE_PRIVACY_NOTICE_URL: optionalHttpUrl(),
+    // Whole days, 1 to 365 (same rule as the setting)
+    OPEN_DPP_INSTANCE_CHALLENGE_REPLAY_RETENTION_DAYS: emptyAsUndefined(
+      z.coerce.number().int().min(1).max(365).optional(),
+    ),
     // Default Caps
     OPEN_DPP_DEFAULT_MODEL_CREATE_CAP: z.coerce.number().min(0).optional().default(0),
     OPEN_DPP_DEFAULT_AI_TOKEN_QUOTA: z.coerce.number().min(0).optional().default(0),

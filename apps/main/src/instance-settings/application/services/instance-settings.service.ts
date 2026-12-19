@@ -6,6 +6,10 @@ import { SignupEnabledSetting } from "../../domain/signup-enabled-setting";
 import { OrganizationCreationEnabledSetting } from "../../domain/organization-creation-enabled-setting";
 import { OrganizationCreationRequiresVerifiedEmailSetting } from "../../domain/organization-creation-requires-verified-email-setting";
 import { PermalinkBaseUrlSetting } from "../../domain/permalink-base-url-setting";
+import { ChallengeModeEnabledSetting } from "../../domain/challenge-mode-enabled-setting";
+import { ChallengeRecordingControllerSetting } from "../../domain/challenge-recording-controller-setting";
+import { ChallengePrivacyNoticeUrlSetting } from "../../domain/challenge-privacy-notice-url-setting";
+import { ChallengeReplayRetentionDaysSetting } from "../../domain/challenge-replay-retention-days-setting";
 
 @Injectable()
 export class InstanceSettingsService {
@@ -52,6 +56,14 @@ export class InstanceSettingsService {
       organizationCreationEnabled: envOrganizationCreationEnabled,
       organizationCreationRequiresVerifiedEmail: envOrganizationCreationRequiresVerifiedEmail,
       permalinkBaseUrl: envPermalinkBaseUrl,
+      challengeModeEnabled: this.envService.get(ChallengeModeEnabledSetting.ENV_NAME),
+      challengeRecordingController: this.envService.get(
+        ChallengeRecordingControllerSetting.ENV_NAME,
+      ),
+      challengePrivacyNoticeUrl: this.envService.get(ChallengePrivacyNoticeUrlSetting.ENV_NAME),
+      challengeReplayRetentionDays: this.envService.get(
+        ChallengeReplayRetentionDaysSetting.ENV_NAME,
+      ),
     });
   }
 }

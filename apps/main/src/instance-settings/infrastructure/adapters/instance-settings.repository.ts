@@ -34,7 +34,7 @@ export class InstanceSettingsRepository {
     return await save(
       persistable,
       this.model,
-      InstanceSettingsDocVersion.v1_4_0,
+      InstanceSettingsDocVersion.v1_5_0,
       this.fromPlain.bind(this),
     );
   }

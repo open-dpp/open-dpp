@@ -691,6 +691,32 @@
           "effectiveFallback": "Aktuell wirksam: {url}",
           "invalid": "Muss eine gültige http(s)-URL ohne Query oder Fragment sein."
         },
+        "challengeMode": {
+          "title": "Challenge-Modus",
+          "description": "Ein Forschungsinstrument für moderierte Usability-Interviews. Teilnehmende bearbeiten eine Challenge mit einem Zugangscode, und die Sitzung wird für die Administrator*innen dieser Instanz aufgezeichnet."
+        },
+        "challengeModeEnabled": {
+          "title": "Challenge-Modus aktiviert",
+          "description": "Wenn aktiviert, können Administrator*innen Zugangscodes ausgeben, und Challenge-Links funktionieren. Wenn deaktiviert, wird nichts aufgezeichnet."
+        },
+        "challengeRecordingController": {
+          "title": "Aufzeichnende Stelle",
+          "description": "Name und Anschrift der Stelle, die Challenge-Sitzungen aufzeichnet. Die Einwilligung nennt sie als Verantwortliche, z. B. „Nordwerk GmbH, Hauptstr. 1, 01067 Dresden, privacy{'@'}nordwerk.example“.",
+          "placeholder": "Firma, Anschrift, Datenschutzkontakt",
+          "invalid": "Muss eine Zeile mit höchstens 200 Zeichen sein."
+        },
+        "challengePrivacyNoticeUrl": {
+          "title": "Datenschutzhinweise zur Aufzeichnung",
+          "description": "Link zu Ihren eigenen Datenschutzhinweisen für aufgezeichnete Challenge-Sitzungen. Die Einwilligung verlinkt darauf.",
+          "placeholder": "https://example.com/datenschutz/usability-interviews",
+          "invalid": "Muss eine gültige http(s)-URL sein."
+        },
+        "challengeReplayRetentionDays": {
+          "title": "Aufzeichnungen aufbewahren (Tage)",
+          "description": "Aufzeichnungen und alles über Teilnehmende werden nach so vielen Tagen gelöscht. Eine kürzere Frist gilt auch für bereits aufgezeichnete Sitzungen, eine längere nur für neue.",
+          "placeholder": "90",
+          "invalid": "Muss eine ganze Zahl von Tagen zwischen 1 und 365 sein."
+        },
         "saved": "Einstellungen erfolgreich gespeichert",
         "error": "Fehler beim Speichern der Einstellungen",
         "errorLoading": "Fehler beim Laden der Einstellungen",

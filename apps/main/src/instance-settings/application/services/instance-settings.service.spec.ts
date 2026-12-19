@@ -239,12 +239,18 @@ describe("InstanceSettingsService", () => {
         organizationCreationEnabled: true,
         organizationCreationRequiresVerifiedEmail: true,
         permalinkBaseUrl: "https://stored.example.com",
+        challengeModeEnabled: true,
+        challengeRecordingController: "Stored GmbH",
+        challengePrivacyNoticeUrl: null,
+        challengeReplayRetentionDays: 30,
       });
       mockRepository.findOne.mockResolvedValue(existing);
       mockEnvService.get.mockImplementation((key: string) => {
         if (key === OrganizationCreationEnabledSetting.ENV_NAME) return false;
         if (key === OrganizationCreationRequiresVerifiedEmailSetting.ENV_NAME) return false;
         if (key === PermalinkBaseUrlSetting.ENV_NAME) return "https://env.example.com";
+        if (key === "OPEN_DPP_INSTANCE_CHALLENGE_MODE_ENABLED") return false;
+        if (key === "OPEN_DPP_INSTANCE_CHALLENGE_REPLAY_RETENTION_DAYS") return 14;
         return undefined;
       });
 
@@ -257,6 +263,10 @@ describe("InstanceSettingsService", () => {
         organizationCreationEnabled: true,
         organizationCreationRequiresVerifiedEmail: true,
         permalinkBaseUrl: "https://stored.example.com",
+        challengeModeEnabled: true,
+        challengeRecordingController: "Stored GmbH",
+        challengePrivacyNoticeUrl: null,
+        challengeReplayRetentionDays: 30,
       });
       expect(result.toResponse()).toEqual({
         id: "settings-1",
@@ -264,7 +274,78 @@ describe("InstanceSettingsService", () => {
         organizationCreationEnabled: { value: false, locked: true },
         organizationCreationRequiresVerifiedEmail: { value: false, locked: true },
         permalinkBaseUrl: { value: "https://env.example.com", locked: true },
+        challengeModeEnabled: { value: false, locked: true },
+        challengeRecordingController: { value: "Stored GmbH", locked: undefined },
+        challengePrivacyNoticeUrl: { value: null, locked: undefined },
+        challengeReplayRetentionDays: { value: 14, locked: true },
       });
+    });
+  });
+
+  describe("Challenge Mode settings under environment variables", () => {
+    function withEnv(values: Record<string, unknown>) {
+      mockEnvService.get.mockImplementation((key: string) => values[key]);
+    }
+
+    it("switches Challenge Mode by OPEN_DPP_INSTANCE_CHALLENGE_MODE_ENABLED and locks it", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        InstanceSettings.create({ challengeModeEnabled: { value: false } }),
+      );
+      withEnv({ OPEN_DPP_INSTANCE_CHALLENGE_MODE_ENABLED: true });
+
+      const result = await service.getSettings();
+
+      expect(result.toResponse().challengeModeEnabled).toEqual({ value: true, locked: true });
+      await expect(service.updateSettings({ challengeModeEnabled: false })).rejects.toThrow(
+        ValueError,
+      );
+      expect(mockRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("names whoever records by OPEN_DPP_INSTANCE_CHALLENGE_RECORDING_CONTROLLER and locks it", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        InstanceSettings.create({ challengeRecordingController: { value: "Stored GmbH" } }),
+      );
+      withEnv({ OPEN_DPP_INSTANCE_CHALLENGE_RECORDING_CONTROLLER: "Nordwerk GmbH" });
+
+      const result = await service.getSettings();
+
+      expect(result.toResponse().challengeRecordingController).toEqual({
+        value: "Nordwerk GmbH",
+        locked: true,
+      });
+      await expect(
+        service.updateSettings({ challengeRecordingController: "Other GmbH" }),
+      ).rejects.toThrow(ValueError);
+    });
+
+    it("links the privacy notice from OPEN_DPP_INSTANCE_CHALLENGE_PRIVACY_NOTICE_URL and locks it", async () => {
+      mockRepository.findOne.mockResolvedValue(InstanceSettings.create());
+      withEnv({ OPEN_DPP_INSTANCE_CHALLENGE_PRIVACY_NOTICE_URL: "https://nordwerk.example/p" });
+
+      const result = await service.getSettings();
+
+      expect(result.toResponse().challengePrivacyNoticeUrl).toEqual({
+        value: "https://nordwerk.example/p",
+        locked: true,
+      });
+      await expect(service.updateSettings({ challengePrivacyNoticeUrl: null })).rejects.toThrow(
+        ValueError,
+      );
+    });
+
+    it("keeps Replays as long as OPEN_DPP_INSTANCE_CHALLENGE_REPLAY_RETENTION_DAYS says and locks it", async () => {
+      mockRepository.findOne.mockResolvedValue(
+        InstanceSettings.create({ challengeReplayRetentionDays: { value: 30 } }),
+      );
+      withEnv({ OPEN_DPP_INSTANCE_CHALLENGE_REPLAY_RETENTION_DAYS: 14 });
+
+      const result = await service.getSettings();
+
+      expect(result.toResponse().challengeReplayRetentionDays).toEqual({ value: 14, locked: true });
+      await expect(service.updateSettings({ challengeReplayRetentionDays: 60 })).rejects.toThrow(
+        ValueError,
+      );
     });
   });
 

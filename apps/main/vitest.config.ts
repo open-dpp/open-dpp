@@ -34,6 +34,9 @@ export default mergeConfig(
         OPEN_DPP_MAIL_PASSWORD: "admin",
         OPEN_DPP_MAIL_SENDER_ADDRESS: "test@open-dpp.de",
         OPEN_DPP_AUTH_SECRET: "test-auth-secret",
+        // .env.dev.example fills these in for local Challenges; tests start from an unset instance
+        OPEN_DPP_INSTANCE_CHALLENGE_RECORDING_CONTROLLER: "",
+        OPEN_DPP_INSTANCE_CHALLENGE_PRIVACY_NOTICE_URL: "",
       },
       // Nest testing modules against Mongo take a while to build in `beforeAll`, so hooks
       // get the same ceiling as tests (Vitest's hook default is 10 s).

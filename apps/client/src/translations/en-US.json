@@ -691,6 +691,32 @@
           "effectiveFallback": "Currently effective: {url}",
           "invalid": "Must be a valid http(s) URL without a query or fragment."
         },
+        "challengeMode": {
+          "title": "Challenge Mode",
+          "description": "A research instrument for moderated usability interviews. A Participant takes a Challenge with an Access Code, and the session is recorded for the admins of this instance."
+        },
+        "challengeModeEnabled": {
+          "title": "Challenge Mode enabled",
+          "description": "When enabled, admins can issue Access Codes and Challenge links work. When disabled, nothing is recorded."
+        },
+        "challengeRecordingController": {
+          "title": "Who records",
+          "description": "Name and address of whoever records Challenge sessions. The consent names them as the controller, e.g. “Nordwerk GmbH, Hauptstr. 1, 01067 Dresden, privacy{'@'}nordwerk.example”.",
+          "placeholder": "Company, address, privacy contact",
+          "invalid": "Must be one line of at most 200 characters."
+        },
+        "challengePrivacyNoticeUrl": {
+          "title": "Privacy notice for recordings",
+          "description": "Link to your own privacy notice for recorded Challenge sessions. The consent links to it.",
+          "placeholder": "https://example.com/privacy/usability-interviews",
+          "invalid": "Must be a valid http(s) URL."
+        },
+        "challengeReplayRetentionDays": {
+          "title": "Keep recordings for (days)",
+          "description": "Recordings and everything about a Participant are deleted after this many days. A shorter period also applies to sessions already recorded, a longer one only to new sessions.",
+          "placeholder": "90",
+          "invalid": "Must be a whole number of days from 1 to 365."
+        },
         "saved": "Settings saved successfully",
         "error": "Error saving settings",
         "errorLoading": "Error loading settings",

@@ -103,4 +103,80 @@ describe("InstanceSettingsRepository", () => {
     expect(found!.signupEnabled.value).toBe(false);
     expect(found!.organizationCreationRequiresVerifiedEmail.value).toBe(false);
   });
+
+  describe("Challenge Mode settings", () => {
+    const SETTINGS_BEFORE_CHALLENGE_MODE = {
+      _id: "settings-before-challenge-mode",
+      signupEnabled: true,
+      organizationCreationEnabled: true,
+      organizationCreationRequiresVerifiedEmail: true,
+      permalinkBaseUrl: null,
+      _schemaVersion: "1.4.0",
+    };
+
+    function challengeModeSettingsOf(settings: InstanceSettings) {
+      const {
+        challengeModeEnabled,
+        challengeRecordingController,
+        challengePrivacyNoticeUrl,
+        challengeReplayRetentionDays,
+      } = settings.toResponse();
+      return {
+        challengeModeEnabled,
+        challengeRecordingController,
+        challengePrivacyNoticeUrl,
+        challengeReplayRetentionDays,
+      };
+    }
+
+    it("round-trips all four through MongoDB", async () => {
+      await repository.save(
+        InstanceSettings.create({
+          challengeModeEnabled: { value: true },
+          challengeRecordingController: { value: "Nordwerk GmbH, Hauptstr. 1" },
+          challengePrivacyNoticeUrl: { value: "https://nordwerk.example/privacy" },
+          challengeReplayRetentionDays: { value: 30 },
+        }),
+      );
+
+      const found = await repository.findOne();
+
+      expect(challengeModeSettingsOf(found!)).toEqual({
+        challengeModeEnabled: { value: true },
+        challengeRecordingController: { value: "Nordwerk GmbH, Hauptstr. 1" },
+        challengePrivacyNoticeUrl: { value: "https://nordwerk.example/privacy" },
+        challengeReplayRetentionDays: { value: 30 },
+      });
+    });
+
+    it("reads settings stored before Challenge Mode existed as off, not set up, 90 days", async () => {
+      await model.collection.insertOne(SETTINGS_BEFORE_CHALLENGE_MODE as never);
+
+      const found = await repository.findOne();
+
+      expect(found!.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+      expect(challengeModeSettingsOf(found!)).toEqual({
+        challengeModeEnabled: { value: false },
+        challengeRecordingController: { value: null },
+        challengePrivacyNoticeUrl: { value: null },
+        challengeReplayRetentionDays: { value: 90 },
+      });
+    });
+
+    it("keeps those defaults when such settings are saved again", async () => {
+      await model.collection.insertOne(SETTINGS_BEFORE_CHALLENGE_MODE as never);
+      const stored = await repository.findOne();
+
+      await repository.save(stored!.update({ signupEnabled: false }));
+      const found = await repository.findOne();
+
+      expect(found!.signupEnabled.value).toBe(false);
+      expect(challengeModeSettingsOf(found!)).toEqual({
+        challengeModeEnabled: { value: false },
+        challengeRecordingController: { value: null },
+        challengePrivacyNoticeUrl: { value: null },
+        challengeReplayRetentionDays: { value: 90 },
+      });
+    });
+  });
 });

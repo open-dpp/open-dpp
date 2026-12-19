@@ -353,6 +353,84 @@ describe("validateEnv — OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIF
   });
 });
 
+describe("validateEnv — OPEN_DPP_INSTANCE_CHALLENGE_MODE_ENABLED", () => {
+  const NAME = "OPEN_DPP_INSTANCE_CHALLENGE_MODE_ENABLED";
+
+  it("is unset by default, leaving the switch to the admin", () => {
+    expect(validateEnv(baseEnv)[NAME]).toBeUndefined();
+  });
+
+  it.each([
+    ["true", true],
+    ["false", false],
+  ])("reads %p as a boolean", (value: string, expected: boolean) => {
+    expect(validateEnv({ ...baseEnv, [NAME]: value })[NAME]).toBe(expected);
+  });
+
+  it.each(["yes", "1", ""])("rejects %p", (value: string) => {
+    expect(() => validateEnv({ ...baseEnv, [NAME]: value })).toThrow(NAME);
+  });
+});
+
+describe("validateEnv — OPEN_DPP_INSTANCE_CHALLENGE_RECORDING_CONTROLLER", () => {
+  const NAME = "OPEN_DPP_INSTANCE_CHALLENGE_RECORDING_CONTROLLER";
+
+  it.each([undefined, ""])("leaves the setting to the admin when it is %p", (value) => {
+    expect(validateEnv({ ...baseEnv, [NAME]: value })[NAME]).toBeUndefined();
+  });
+
+  it("reads one line of name and address, without surrounding spaces", () => {
+    expect(validateEnv({ ...baseEnv, [NAME]: " Nordwerk GmbH, Hauptstr. 1 " })[NAME]).toBe(
+      "Nordwerk GmbH, Hauptstr. 1",
+    );
+  });
+
+  it.each(["Nordwerk GmbH\nHauptstr. 1", "x".repeat(201), "   "])("rejects %p", (value: string) => {
+    expect(() => validateEnv({ ...baseEnv, [NAME]: value })).toThrow(NAME);
+  });
+});
+
+describe("validateEnv — OPEN_DPP_INSTANCE_CHALLENGE_PRIVACY_NOTICE_URL", () => {
+  const NAME = "OPEN_DPP_INSTANCE_CHALLENGE_PRIVACY_NOTICE_URL";
+
+  it.each([undefined, ""])("leaves the setting to the admin when it is %p", (value) => {
+    expect(validateEnv({ ...baseEnv, [NAME]: value })[NAME]).toBeUndefined();
+  });
+
+  it("reads an https link", () => {
+    expect(validateEnv({ ...baseEnv, [NAME]: "https://nordwerk.example/privacy" })[NAME]).toBe(
+      "https://nordwerk.example/privacy",
+    );
+  });
+
+  it.each(["nordwerk.example/privacy", "ftp://nordwerk.example/privacy"])(
+    "rejects %p",
+    (value: string) => {
+      expect(() => validateEnv({ ...baseEnv, [NAME]: value })).toThrow(NAME);
+    },
+  );
+});
+
+describe("validateEnv — OPEN_DPP_INSTANCE_CHALLENGE_REPLAY_RETENTION_DAYS", () => {
+  const NAME = "OPEN_DPP_INSTANCE_CHALLENGE_REPLAY_RETENTION_DAYS";
+
+  it.each([undefined, ""])("leaves the setting to the admin when it is %p", (value) => {
+    expect(validateEnv({ ...baseEnv, [NAME]: value })[NAME]).toBeUndefined();
+  });
+
+  it.each([
+    ["1", 1],
+    ["90", 90],
+    ["365", 365],
+  ])("reads %p as a number of days", (value: string, expected: number) => {
+    expect(validateEnv({ ...baseEnv, [NAME]: value })[NAME]).toBe(expected);
+  });
+
+  it.each(["0", "366", "1.5", "ninety", "-5"])("rejects %p", (value: string) => {
+    expect(() => validateEnv({ ...baseEnv, [NAME]: value })).toThrow(NAME);
+  });
+});
+
 describe("validateEnv — AI SDK debug switches", () => {
   it.each(["MISTRAL_DEBUG", "LANGCHAIN_VERBOSE"])("accepts %s unset or empty", (name: string) => {
     expect(() => validateEnv(baseEnv)).not.toThrow();

@@ -1,6 +1,7 @@
 import process from "node:process";
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument } from "mongoose";
+import { ChallengeReplayRetentionDaysSetting } from "../../domain/challenge-replay-retention-days-setting";
 
 export type InstanceSettingsDocument = HydratedDocument<InstanceSettingsSchema>;
 
@@ -10,6 +11,7 @@ export const InstanceSettingsDocVersion = {
   v1_2_0: "1.2.0",
   v1_3_0: "1.3.0",
   v1_4_0: "1.4.0",
+  v1_5_0: "1.5.0",
 } as const;
 type InstanceSettingsDocVersionType =
   (typeof InstanceSettingsDocVersion)[keyof typeof InstanceSettingsDocVersion];
@@ -31,9 +33,21 @@ export class InstanceSettingsSchema {
   @Prop({ required: false, default: null, type: String })
   permalinkBaseUrl: string | null;
 
+  @Prop({ required: true, default: false })
+  challengeModeEnabled: boolean;
+
+  @Prop({ required: false, default: null, type: String })
+  challengeRecordingController: string | null;
+
+  @Prop({ required: false, default: null, type: String })
+  challengePrivacyNoticeUrl: string | null;
+
+  @Prop({ required: true, default: ChallengeReplayRetentionDaysSetting.DEFAULT_DAYS })
+  challengeReplayRetentionDays: number;
+
   @Prop({
     required: true,
-    default: InstanceSettingsDocVersion.v1_4_0,
+    default: InstanceSettingsDocVersion.v1_5_0,
     enum: Object.values(InstanceSettingsDocVersion),
     type: String,
   })
