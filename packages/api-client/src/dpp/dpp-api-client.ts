@@ -3,6 +3,7 @@ import type { ApiClientOptions, IApiClient } from "../api-client";
 import { createAxiosClient } from "../api-client";
 import { BrandingNamespace } from "./branding/branding.namespace";
 import { BulkImportNamespace } from "./bulk-import/bulk-import.namespace";
+import { ChallengeModeNamespace } from "./challenge-mode/challenge-mode.namespace";
 import { GuestAccessNamespace } from "./guest-access/guest-access.namespace";
 import { InstanceSettingsNamespace } from "./instance-settings/instance-settings.namespace";
 import { AasIntegrationNamespace } from "./integrations/aas-integration.namespace";
@@ -31,6 +32,7 @@ export class DppApiClient implements IApiClient {
   public instanceSettings!: InstanceSettingsNamespace;
   public policies!: PoliciesNamespace;
   public oauthProvider!: OAuthProviderNamespace;
+  public challengeMode!: ChallengeModeNamespace;
   private axiosInstance!: AxiosInstance;
   private options: ApiClientOptions;
 
@@ -66,5 +68,6 @@ export class DppApiClient implements IApiClient {
     this.instanceSettings = new InstanceSettingsNamespace(this.axiosInstance);
     this.policies = new PoliciesNamespace(this.axiosInstance);
     this.oauthProvider = new OAuthProviderNamespace(this.axiosInstance);
+    this.challengeMode = new ChallengeModeNamespace(this.axiosInstance);
   }
 }

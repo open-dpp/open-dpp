@@ -11,6 +11,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { AllApiVersions, LatestApiVersionWithPrefixDto } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -91,6 +92,7 @@ export async function createAuthTestContext(
     new NotFoundExceptionFilter(),
     new ValueErrorFilter(),
     new ForbiddenExceptionFilter(),
+    new ConflictErrorFilter(),
   );
   app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: AllApiVersions });

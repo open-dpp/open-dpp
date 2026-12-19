@@ -1391,5 +1391,42 @@
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
     "imprint": "Imprint"
+  },
+  "challengeMode": {
+    "admin": {
+      "title": "Challenge Mode",
+      "challengeLinks": "Challenge links",
+      "copyLink": "Copy link",
+      "issueCode": "Issue access code",
+      "issueError": "Could not issue an access code",
+      "loadError": "Could not load Challenge Mode",
+      "modeOff": "Challenge Mode is off. Access codes can be issued and used only while it is on.",
+      "openSettings": "Go to Settings",
+      "columns": {
+        "code": "Code",
+        "challenge": "Challenge",
+        "issuedBy": "Issued by",
+        "state": "State"
+      },
+      "states": {
+        "unused": "Unused · expires {date}",
+        "expired": "Expired"
+      },
+      "empty": "No Replays yet. Issue an access code and run a session first.",
+      "issued": {
+        "title": "Access code issued",
+        "hint": "This code is shown only now. It works for one start of “{challenge}” until {date}.",
+        "copyCode": "Copy code",
+        "done": "Done"
+      },
+      "delete": {
+        "action": "Delete access code",
+        "header": "Delete access code {code}?",
+        "message": "It can no longer be used.",
+        "confirm": "Delete",
+        "success": "Access code deleted.",
+        "error": "Could not delete the access code"
+      }
+    }
   }
 }

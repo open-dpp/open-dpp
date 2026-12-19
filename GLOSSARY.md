@@ -148,7 +148,7 @@ The stored recording of a **Challenge Session**, watched by the admins of the in
 _Avoid_: video, screen recording
 
 **Access Code**:
-A one-time code an instance admin issues so that one **Participant** can start one **Challenge Session**.
+A one-time code an instance admin issues so that one **Participant** can start one **Challenge Session** of one **Challenge**.
 _Avoid_: invite code, password
 
 **Simulated Clock**:

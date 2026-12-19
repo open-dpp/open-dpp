@@ -19,6 +19,11 @@ export class ChallengeRegistry {
   find(challengeId: string): Challenge | undefined {
     return this.challenges.get(challengeId);
   }
+
+  /** Every Challenge, in the order of the definitions. */
+  all(): readonly Challenge[] {
+    return [...this.challenges.values()];
+  }
 }
 
 function parseChallenge(definition: unknown, index: number): Challenge {

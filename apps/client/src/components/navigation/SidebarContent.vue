@@ -12,6 +12,7 @@ import {
   UserGroupIcon,
   UserPlusIcon,
   CircleStackIcon,
+  PlayCircleIcon,
 } from "@heroicons/vue/24/outline";
 import { ChartBarIcon, CloudIcon, LinkIcon } from "@heroicons/vue/16/solid";
 import { computed, onMounted, type FunctionalComponent } from "vue";
@@ -149,6 +150,12 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
           name: t("organizations.admin.settings"),
           to: "/admin/settings",
           icon: Cog6ToothIcon,
+          show: () => role.value === "admin",
+        },
+        {
+          name: t("challengeMode.admin.title"),
+          to: "/admin/challenge-mode",
+          icon: PlayCircleIcon,
           show: () => role.value === "admin",
         },
         // PROTOTYPE (wayfinder #1429): the entries the Replay view variants propose

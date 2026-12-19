@@ -1391,5 +1391,42 @@
     "privacyPolicy": "Datenschutzerklärung",
     "termsOfService": "Nutzungsbedingungen",
     "imprint": "Impressum"
+  },
+  "challengeMode": {
+    "admin": {
+      "title": "Challenge-Modus",
+      "challengeLinks": "Challenge-Links",
+      "copyLink": "Link kopieren",
+      "issueCode": "Zugangscode ausgeben",
+      "issueError": "Der Zugangscode konnte nicht ausgegeben werden",
+      "loadError": "Der Challenge-Modus konnte nicht geladen werden",
+      "modeOff": "Der Challenge-Modus ist aus. Zugangscodes lassen sich nur ausgeben und benutzen, solange er an ist.",
+      "openSettings": "Zu den Einstellungen",
+      "columns": {
+        "code": "Code",
+        "challenge": "Challenge",
+        "issuedBy": "Ausgegeben von",
+        "state": "Status"
+      },
+      "states": {
+        "unused": "Unbenutzt · läuft am {date} ab",
+        "expired": "Abgelaufen"
+      },
+      "empty": "Noch keine Aufzeichnungen. Geben Sie zuerst einen Zugangscode aus und führen Sie eine Sitzung durch.",
+      "issued": {
+        "title": "Zugangscode ausgegeben",
+        "hint": "Dieser Code wird nur jetzt angezeigt. Er gilt bis {date} für einen Start von „{challenge}“.",
+        "copyCode": "Code kopieren",
+        "done": "Fertig"
+      },
+      "delete": {
+        "action": "Zugangscode löschen",
+        "header": "Zugangscode {code} löschen?",
+        "message": "Er lässt sich dann nicht mehr benutzen.",
+        "confirm": "Löschen",
+        "success": "Zugangscode gelöscht.",
+        "error": "Der Zugangscode konnte nicht gelöscht werden"
+      }
+    }
   }
 }

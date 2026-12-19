@@ -52,6 +52,16 @@ export const ADMIN_SETTINGS: RouteRecordRaw = {
   },
 };
 
+export const ADMIN_CHALLENGE_MODE: RouteRecordRaw = {
+  path: "challenge-mode",
+  name: "AdminChallengeModeView",
+  component: () => import("../../view/admin/ChallengeModeAdminView.vue"),
+  beforeEnter: (to: RouteLocationNormalizedGeneric) => {
+    const layoutStore = useLayoutStore();
+    layoutStore.breadcrumbs = adminListBreadCrumbs(to);
+  },
+};
+
 // PROTOTYPE (wayfinder #1429): the Replay view variants, development builds only
 const REPLAY_PROTOTYPE_ROUTES: RouteRecordRaw[] = import.meta.env.DEV
   ? [
@@ -80,6 +90,7 @@ export const ADMIN_PARENT: RouteRecordRaw = {
     ADMIN_ORGANIZATIONS,
     ADMIN_USERS,
     ADMIN_SETTINGS,
+    ADMIN_CHALLENGE_MODE,
     ...REPLAY_PROTOTYPE_ROUTES,
   ],
 };

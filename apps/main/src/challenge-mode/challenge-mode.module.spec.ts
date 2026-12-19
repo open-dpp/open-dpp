@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
@@ -12,6 +13,8 @@ function compileModule(definitions?: readonly unknown[]) {
   const builder = Test.createTestingModule({
     imports: [
       EnvModule.forRoot(),
+      // the app provides it globally; the Users module needs it
+      EventEmitterModule.forRoot(),
       MongooseModule.forRootAsync({
         imports: [EnvModule],
         useFactory: (configService: EnvService) => ({ ...generateMongoConfig(configService) }),
