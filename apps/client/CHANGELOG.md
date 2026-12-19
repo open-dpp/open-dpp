@@ -1,5 +1,17 @@
 # @open-dpp/client
 
+## 7.14.1
+
+### Patch Changes
+
+- [#1511](https://github.com/open-dpp/open-dpp/pull/1511) [`88628e7`](https://github.com/open-dpp/open-dpp/commit/88628e7b58ee7da5feef6f0a856a5010585f4541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.3 → ^8.4.4 (dev)
+
+- [#1511](https://github.com/open-dpp/open-dpp/pull/1511) [`88628e7`](https://github.com/open-dpp/open-dpp/commit/88628e7b58ee7da5feef6f0a856a5010585f4541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.5.0 → ^11.5.2
+
 ## 7.14.0
 
 ### Minor Changes

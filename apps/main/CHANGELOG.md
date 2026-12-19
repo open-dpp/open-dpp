@@ -1,5 +1,15 @@
 # @open-dpp/main
 
+## 7.14.1
+
+### Patch Changes
+
+- [#1358](https://github.com/open-dpp/open-dpp/pull/1358) [`da982be`](https://github.com/open-dpp/open-dpp/commit/da982be1e30143de05b349617b56dd11a25ecf9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+
 ## 7.14.0
 
 ### Minor Changes
