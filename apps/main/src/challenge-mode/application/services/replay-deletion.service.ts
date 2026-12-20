@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
+import type { DbSessionOptions } from "../../../database/query-options";
 import { TransactionService } from "../../../database/transaction.service";
+import { UsersRepository } from "../../../identity/users/infrastructure/adapters/users.repository";
 import { DateTime } from "../../../lib/date-time";
+import { ChallengeRegistry } from "../../domain/challenge-registry";
 import type { ChallengeSession, ReplayDeletion } from "../../domain/challenge-session";
 import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
 import { ReplayBatchRepository } from "../../infrastructure/adapters/replay-batch.repository";
@@ -21,6 +24,8 @@ export class ReplayDeletionService {
     private readonly challengeSessionRepository: ChallengeSessionRepository,
     private readonly replayBatchRepository: ReplayBatchRepository,
     private readonly transactionService: TransactionService,
+    private readonly registry: ChallengeRegistry,
+    private readonly usersRepository: UsersRepository,
   ) {}
 
   /**
@@ -60,9 +65,9 @@ export class ReplayDeletionService {
   }
 
   /**
-   * Deletes the batches and changes the Challenge Session in one transaction. An upload writes the
-   * Challenge Session as well, so a racing one either comes first and its batch is deleted here,
-   * or comes after and finds the Replay deleted.
+   * Deletes the batches, renames the throwaway User and changes the Challenge Session in one
+   * transaction. An upload writes the Challenge Session as well, so a racing one either comes first
+   * and its batch is deleted here, or comes after and finds the Replay deleted.
    */
   private async deleteReplayOf(
     challengeSessionId: string,
@@ -76,8 +81,30 @@ export class ReplayDeletionService {
         );
         const deleted = latest.withReplayDeleted(deletion);
         await this.replayBatchRepository.deleteAllOf(challengeSessionId, options);
+        await this.renameThrowawayUser(deleted, options);
         return this.challengeSessionRepository.save(deleted, options);
       }),
     );
+  }
+
+  /**
+   * The throwaway User a start made carries the Participant's name until cleanup deletes it; it
+   * gets a neutral one now. A Challenge that starts before sign-up binds the Participant's own
+   * account, which keeps its name.
+   */
+  private async renameThrowawayUser(
+    challengeSession: ChallengeSession,
+    options: DbSessionOptions,
+  ): Promise<void> {
+    const challenge = this.registry.find(challengeSession.challengeId);
+    const userId = challenge && challengeSession.throwawayUserIdFor(challenge);
+    // cleanup may have deleted it already
+    const user = userId && (await this.usersRepository.findOneById(userId, options));
+    if (user) {
+      await this.usersRepository.update(
+        user.withName(challengeSession.nameForThrowawayUser(), user.lastName),
+        options,
+      );
+    }
   }
 }

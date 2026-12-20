@@ -97,14 +97,20 @@ describe("ChallengeSession deletion of its Replay", () => {
     expect(withdrawn.progress(onboarding)).toEqual({ tasks: [], finished: false });
   });
 
-  it("names the throwaway User after the Participant, until the name is deleted", () => {
-    const session = sessionWithOutcomes();
+  it.each([
+    ["de", "Teilnehmer*in"],
+    ["en", "Participant"],
+  ] as const)(
+    "names the throwaway User after the Participant, then neutrally (%s) once the name is deleted",
+    (language, neutral) => {
+      const session = startSessionOf(onboarding, { language });
 
-    expect(session.nameForThrowawayUser()).toBe("Mara");
-    expect(() =>
-      session.withReplayDeleted({ at: minutes(5), by: "participant" }).nameForThrowawayUser(),
-    ).toThrow(ConflictError);
-  });
+      const deleted = session.withReplayDeleted({ at: minutes(5), by: "participant" });
+
+      expect(session.nameForThrowawayUser()).toBe("Mara");
+      expect(deleted.nameForThrowawayUser()).toBe(neutral);
+    },
+  );
 
   it("takes no batch after a deletion, not even within 30 seconds of an ordinary end", () => {
     const endedAt = minutes(10);

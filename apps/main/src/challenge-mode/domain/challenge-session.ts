@@ -34,6 +34,12 @@ const CLOCK_STEP_MS: Record<ClockStep, number> = { hour: HOUR_MS, day: DAY_MS, w
 
 const PARTICIPANT_NAME_MAX_LENGTH = 60;
 
+/** What a throwaway User is called once the Participant's name is deleted. */
+const NEUTRAL_PARTICIPANT_NAME: Record<DisplayLanguageType, string> = {
+  de: "Teilnehmer*in",
+  en: "Participant",
+};
+
 /** Every Challenge Session ends 3 hours after its start at the latest, in real time. */
 export const CHALLENGE_SESSION_TIME_LIMIT_MS = 3 * HOUR_MS;
 
@@ -347,12 +353,12 @@ export class ChallengeSession {
     });
   }
 
-  /** The first name of the throwaway User a start makes; a deletion took the name away. */
+  /**
+   * The first name of the throwaway User a start makes: the Participant's name, and a neutral one
+   * once a deletion took the name away, so no copy of it outlives the deletion.
+   */
   nameForThrowawayUser(): string {
-    if (this.props.participantName === undefined) {
-      throw new ConflictError(`The name of Challenge Session ${this.props.id} is deleted`);
-    }
-    return this.props.participantName;
+    return this.props.participantName ?? NEUTRAL_PARTICIPANT_NAME[this.props.language];
   }
 
   /**

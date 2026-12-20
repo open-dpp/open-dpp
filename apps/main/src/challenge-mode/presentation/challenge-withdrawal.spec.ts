@@ -3,8 +3,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { AccessCodeDto, ChallengeProgressDto, ReplayDto } from "@open-dpp/dto";
 import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.throttler-guard";
 import { API_PATH } from "../../identity/auth/infrastructure/oauth-provider/auth.test.context";
+import { UsersRepository } from "../../identity/users/infrastructure/adapters/users.repository";
+import { newChallengeCookieToken } from "../domain/challenge-cookie-token";
+import { startSessionOf } from "../domain/challenge-session.test-helpers";
 import { onboarding } from "../domain/definitions/onboarding";
-import { ACCESS_CODES_PATH } from "./challenge-mode.test-helpers";
+import { CHALLENGE_COOKIE_NAME } from "./challenge-cookie";
+import { ACCESS_CODES_PATH, FakeOfficialTemplates } from "./challenge-mode.test-helpers";
 import {
   CHALLENGE_MODE_ON,
   createParticipantTestApp,
@@ -24,9 +28,10 @@ const FIRST_EVENT_MS = 1_803_895_200_000;
 
 describe("Withdrawal and deletion of a Challenge Session", () => {
   let harness: ParticipantTestApp;
+  const officialTemplates = new FakeOfficialTemplates();
 
   beforeAll(async () => {
-    harness = await createParticipantTestApp();
+    harness = await createParticipantTestApp(officialTemplates);
     // Requests run in parallel here: on an app that does not listen, supertest closes the server
     // after the first answer and resets the others
     await harness.app.listen(0);
@@ -34,6 +39,7 @@ describe("Withdrawal and deletion of a Challenge Session", () => {
 
   beforeEach(async () => {
     vi.spyOn(UserOrIpThrottlerGuard.prototype, "canActivate").mockResolvedValue(true);
+    officialTemplates.serveLightMeansOfTransport();
     await harness.updateSettings(CHALLENGE_MODE_ON);
   });
 
@@ -139,9 +145,13 @@ describe("Withdrawal and deletion of a Challenge Session", () => {
     async ({ by, remove }) => {
       const started = await startWithOutcomes();
       await finish(started.cookie);
-      const { participantName, entries, replay, revision: _revision, ...kept } = (
-        await harness.sessions.findOneByIdOrFail(started.challengeSession.id)
-      ).toPlain();
+      const {
+        participantName,
+        entries,
+        replay,
+        revision: _revision,
+        ...kept
+      } = (await harness.sessions.findOneByIdOrFail(started.challengeSession.id)).toPlain();
       expect([participantName, entries.length, replay?.batchCount]).toEqual(["Mara L.", 3, 1]);
 
       const response = await remove(started);
@@ -182,6 +192,49 @@ describe("Withdrawal and deletion of a Challenge Session", () => {
         (await harness.sessions.findOneByIdOrFail(challengeSession.id)).replay,
       ).toBeUndefined();
     }
+  });
+
+  describe("the User the session is bound to", () => {
+    async function namesOf(userId: string | undefined) {
+      const user = await harness.moduleRef.get(UsersRepository).findOneById(userId!);
+      return { firstName: user?.firstName, name: user?.name };
+    }
+
+    it("renames First Passport's throwaway User neutrally, since it carried the Participant's name", async () => {
+      const { challengeSession, cookie } = await harness.startIn("first-passport");
+      expect(await namesOf(challengeSession.userId)).toEqual({
+        firstName: "Mara L.",
+        name: "Mara L.",
+      });
+
+      expect((await stopAndDelete(cookie)).status).toBe(200);
+
+      expect(await namesOf(challengeSession.userId)).toEqual({
+        firstName: "Teilnehmer*in",
+        name: "Teilnehmer*in",
+      });
+    });
+
+    it("leaves Onboarding's User alone: it is the Participant's own account", async () => {
+      const { user } = await harness.context.betterAuthHelper.createUser();
+      const cookieToken = newChallengeCookieToken();
+      const started = startSessionOf(onboarding, {
+        startedAt: new Date(),
+        cookieTokenHash: cookieToken.hash,
+      });
+      const challengeSession = await harness.sessions.save(
+        started.withUserBound(user.id, new Date()),
+      );
+
+      const before = await namesOf(user.id);
+      expect(before.name).toEqual(expect.any(String));
+
+      const response = await stopAndDelete(`${CHALLENGE_COOKIE_NAME}=${cookieToken.token}`);
+
+      expect(response.status).toBe(200);
+      expect((await harness.sessions.findOneByIdOrFail(challengeSession.id)).userId).toBe(user.id);
+      expect(await namesOf(user.id)).toEqual(before);
+    });
   });
 
   describe("Stop and delete recording", () => {

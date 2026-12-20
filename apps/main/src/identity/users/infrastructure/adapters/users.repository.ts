@@ -124,7 +124,7 @@ export class UsersRepository {
     return documents.map((doc) => UserMapper.toDomain(doc));
   }
 
-  async update(user: User): Promise<User | null> {
+  async update(user: User, options?: DbSessionOptions): Promise<User | null> {
     if (!ObjectId.isValid(user.id)) {
       return null;
     }
@@ -133,7 +133,7 @@ export class UsersRepository {
     const document = await this.userModel.findOneAndUpdate(
       { _id: new ObjectId(user.id) },
       { $set: fields },
-      { new: true },
+      { new: true, session: options?.session },
     );
     if (!document) return null;
     return UserMapper.toDomain(document);
