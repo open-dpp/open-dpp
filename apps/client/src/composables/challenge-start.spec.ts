@@ -279,7 +279,7 @@ describe("useChallengeStart", () => {
 
       expect(page.errors.value).toEqual({
         name: "challengeMode.start.name.required",
-        code: "challengeMode.start.code.format",
+        code: "challengeMode.accessCode.format",
         consent: "challengeMode.start.consentRequired",
       });
       expect(mocks.startSession).not.toHaveBeenCalled();
@@ -333,7 +333,7 @@ describe("useChallengeStart", () => {
 
       await page.start();
 
-      expect(page.errors.value.code).toBe("challengeMode.start.code.format");
+      expect(page.errors.value.code).toBe("challengeMode.accessCode.format");
       expect(mocks.startSession).not.toHaveBeenCalled();
     });
   });
@@ -397,14 +397,14 @@ describe("useChallengeStart", () => {
 
       expect(page.busy.value).toBe(false);
       expect(page.codeRejected.value).toBe(true);
-      expect(page.errors.value.code).toBe("challengeMode.start.code.invalid");
+      expect(page.errors.value.code).toBe("challengeMode.accessCode.invalid");
       expect(page.failure.value).toBeNull();
       expect(page.name.value).toBe("  Mara L. ");
       expect(page.consented.value).toBe(true);
 
       page.code.value = "K7MQ-4XRT ";
 
-      expect(page.errors.value.code).toBe("challengeMode.start.code.invalid");
+      expect(page.errors.value.code).toBe("challengeMode.accessCode.invalid");
 
       page.code.value = "K7MQ-4XRZ";
 

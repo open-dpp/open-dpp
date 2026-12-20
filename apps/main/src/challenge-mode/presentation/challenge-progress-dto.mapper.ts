@@ -51,6 +51,7 @@ export class ChallengeProgressDtoMapper {
       startedAt: challengeSession.startedAt.toISOString(),
       timeLimitAt: challengeSession.timeLimitAt.toISOString(),
       end: end ? { at: end.at.toISOString(), reason: end.reason } : null,
+      replayDeletedAt: challengeSession.replayDeletion?.at.toISOString() ?? null,
       taskCount: challenge.tasks.length,
       tasks: visibleTasks,
       finished,

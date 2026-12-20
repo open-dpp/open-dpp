@@ -10,7 +10,9 @@ import {
   type IssuedAccessCode,
 } from "../../domain/access-code";
 import { ChallengeRegistry } from "../../domain/challenge-registry";
+import type { ChallengeSession } from "../../domain/challenge-session";
 import { AccessCodeRepository } from "../../infrastructure/adapters/access-code.repository";
+import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
 
 /** Hashes Access Codes; the module binds it to an HMAC keyed with the auth secret. */
 export const ACCESS_CODE_HASHER = Symbol("ACCESS_CODE_HASHER");
@@ -21,6 +23,8 @@ export interface AccessCodeListItem {
   state: AccessCodeState;
   /** The issuing admin's name, or null once their account is deleted. */
   issuedByName: string | null;
+  /** The Challenge Session the code started; null while it is unused or expired. */
+  challengeSession: ChallengeSession | null;
 }
 
 /** A newly issued Access Code, with the code itself, which is shown only this once. */
@@ -36,6 +40,7 @@ export class AccessCodesService {
     private readonly registry: ChallengeRegistry,
     private readonly instanceSettingsService: InstanceSettingsService,
     private readonly usersService: UsersService,
+    private readonly challengeSessionRepository: ChallengeSessionRepository,
     @Inject(ACCESS_CODE_HASHER) private readonly hasher: AccessCodeHasher,
   ) {}
 
@@ -77,12 +82,34 @@ export class AccessCodesService {
     accessCodes: readonly AccessCode[],
     now: Date,
   ): Promise<AccessCodeListItem[]> {
-    const names = await this.issuerNames(accessCodes);
-    return accessCodes.map((accessCode) => ({
-      accessCode,
-      state: accessCode.stateAt(now),
-      issuedByName: names.get(accessCode.issuedByUserId) ?? null,
-    }));
+    const [names, challengeSessions] = await Promise.all([
+      this.issuerNames(accessCodes),
+      this.challengeSessionsStartedBy(accessCodes),
+    ]);
+    return accessCodes.map((accessCode) => {
+      const challengeSessionId = accessCode.use?.challengeSessionId;
+      return {
+        accessCode,
+        state: accessCode.stateAt(now),
+        issuedByName: names.get(accessCode.issuedByUserId) ?? null,
+        challengeSession: (challengeSessionId && challengeSessions.get(challengeSessionId)) || null,
+      };
+    });
+  }
+
+  private async challengeSessionsStartedBy(
+    accessCodes: readonly AccessCode[],
+  ): Promise<Map<string, ChallengeSession>> {
+    const ids = accessCodes.flatMap((accessCode) =>
+      accessCode.use ? [accessCode.use.challengeSessionId] : [],
+    );
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const challengeSessions = await this.challengeSessionRepository.findAllByIds(ids);
+    return new Map(
+      challengeSessions.map((challengeSession) => [challengeSession.id, challengeSession]),
+    );
   }
 
   private async issuerNames(accessCodes: readonly AccessCode[]): Promise<Map<string, string>> {

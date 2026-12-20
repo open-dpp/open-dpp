@@ -13,6 +13,7 @@ import type {
   StartChallengeSessionDto,
   StartedChallengeSessionDto,
   TaskRatingRequestDto,
+  WithdrawChallengeSessionDto,
 } from "@open-dpp/dto";
 import type { AxiosInstance } from "axios";
 
@@ -107,6 +108,33 @@ export class ChallengeModeNamespace {
    */
   public async uploadReplayBatch(batch: ReplayBatchUploadDto) {
     return this.axiosInstance.post<void>(`${this.currentPath}/replay-batches`, batch);
+  }
+
+  /**
+   * "Stop and delete recording": deletes this browser's Challenge Session's Replay, the
+   * Participant's name and every outcome at once, and ends the session as withdrawn if it still
+   * runs. The answer shows the end. 409 once there is nothing left to delete.
+   */
+  public async withdrawCurrentSession() {
+    return this.axiosInstance.post<ChallengeProgressDto>(`${this.currentPath}/withdrawal`);
+  }
+
+  /**
+   * Anonymous, from any browser, and while Challenge Mode is off too: the Access Code the session
+   * started with deletes what Stop and delete deletes. 204 deleted, 409 nothing left to delete,
+   * 403 a code that started no session, 429 more than 5 tries a minute.
+   */
+  public async withdrawWithAccessCode(accessCode: string) {
+    const body: WithdrawChallengeSessionDto = { accessCode };
+    return this.axiosInstance.post<void>(`${this.basePath}/withdrawals`, body);
+  }
+
+  /**
+   * For instance admins: deletes what a withdrawal deletes. 409 while the session runs, and once
+   * there is nothing left to delete.
+   */
+  public async deleteReplay(challengeSessionId: string) {
+    return this.axiosInstance.delete<void>(this.replayPath(challengeSessionId));
   }
 
   /**

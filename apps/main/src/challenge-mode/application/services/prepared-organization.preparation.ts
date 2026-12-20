@@ -45,7 +45,7 @@ export class PreparedOrganizationPreparation {
     signal.throwIfAborted();
     const user = await this.usersService.createPasswordlessUser({
       email: `participant-${randomBytes(8).toString("hex")}@${THROWAWAY_EMAIL_DOMAIN}`,
-      firstName: challengeSession.participantName,
+      firstName: challengeSession.nameForThrowawayUser(),
       lastName: "",
       preferredLanguage: challengeSession.language,
     });

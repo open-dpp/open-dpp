@@ -133,9 +133,14 @@ const TasksSchema = z
     message: "Task ids must be unique within a Challenge",
   });
 
+/** Slugs of other pages under `/challenge/`, which no Challenge link may take. */
+const RESERVED_CHALLENGE_SLUGS: ReadonlySet<string> = new Set(["withdraw"]);
+
 export const ChallengeSchema = z.strictObject({
   /** The slug of the Challenge link, the same in every language. */
-  id: SlugSchema,
+  id: SlugSchema.refine((slug) => !RESERVED_CHALLENGE_SLUGS.has(slug), {
+    message: "is the path of another page under /challenge/",
+  }),
   title: LocalizedTextSchema,
   brief: LocalizedTextSchema,
   start: ChallengeStartSchema,

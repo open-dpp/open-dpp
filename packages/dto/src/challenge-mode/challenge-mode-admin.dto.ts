@@ -23,6 +23,30 @@ export const AccessCodeStateDtoEnum = z.enum(AccessCodeStateDto).meta({
 });
 export type AccessCodeStateDtoType = z.infer<typeof AccessCodeStateDtoEnum>;
 
+export const ReplayDeleterDto = {
+  /** The Participant withdrew. */
+  PARTICIPANT: "participant",
+  /** An instance admin deleted the Replay. */
+  ADMIN: "admin",
+} as const;
+export const ReplayDeleterDtoEnum = z.enum(ReplayDeleterDto);
+export type ReplayDeleterDtoType = z.infer<typeof ReplayDeleterDtoEnum>;
+
+/** When and by whom a Challenge Session's Replay, Participant name and Task outcomes were deleted. */
+export const ReplayDeletionDtoSchema = z.object({
+  at: z.iso.datetime(),
+  by: ReplayDeleterDtoEnum,
+});
+export type ReplayDeletionDto = z.infer<typeof ReplayDeletionDtoSchema>;
+
+/** The Challenge Session a used Access Code started, as far as the list needs it. */
+export const AccessCodeChallengeSessionDtoSchema = z.object({
+  id: z.string(),
+  /** Null until the Replay is deleted. */
+  replayDeletion: ReplayDeletionDtoSchema.nullable(),
+});
+export type AccessCodeChallengeSessionDto = z.infer<typeof AccessCodeChallengeSessionDtoSchema>;
+
 /** An Access Code as the list shows it: never the code itself, only its first four characters. */
 export const AccessCodeDtoSchema = z.object({
   id: z.string(),
@@ -38,6 +62,8 @@ export const AccessCodeDtoSchema = z.object({
   state: AccessCodeStateDtoEnum,
   /** When the code started its Challenge Session; null while it is unused or expired. */
   usedAt: z.iso.datetime().nullable(),
+  /** The Challenge Session the code started; null while it is unused or expired. */
+  challengeSession: AccessCodeChallengeSessionDtoSchema.nullable(),
 });
 export type AccessCodeDto = z.infer<typeof AccessCodeDtoSchema>;
 

@@ -13,14 +13,12 @@ import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.thrott
 import { extractBetterAuthHeaders } from "../../identity/auth/domain/better-auth-headers";
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { ChallengeStartService } from "../application/services/challenge-start.service";
+import { ACCESS_CODE_RATE_LIMIT } from "./access-code-rate-limit";
 import { challengeCookieTokenOf, challengeSetCookie } from "./challenge-cookie";
 import { ChallengeStartDtoMapper } from "./challenge-start-dto.mapper";
 
 /** A Challenge's slug as the link names it; an unknown one is answered, not refused. */
 const ChallengeIdParamSchema = z.string().min(1).max(100);
-
-/** Starts per minute and network: single-use codes of 40 bits cannot be guessed at this rate. */
-const START_RATE_LIMIT = { limit: 5, ttl: 60_000 } as const;
 
 /** The Participant's way in: anonymous, because nobody is signed in before a Challenge starts. */
 @Controller("challenge-mode")
@@ -47,7 +45,7 @@ export class ChallengeStartController {
   @Post("sessions")
   @AllowAnonymous()
   @UseGuards(UserOrIpThrottlerGuard)
-  @Throttle({ default: START_RATE_LIMIT })
+  @Throttle({ default: ACCESS_CODE_RATE_LIMIT })
   async start(
     @Body({ schema: StartChallengeSessionDtoSchema }) body: StartChallengeSessionDto,
     @Headers() headers: Record<string, string>,

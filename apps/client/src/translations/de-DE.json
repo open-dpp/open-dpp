@@ -1411,6 +1411,8 @@
       "states": {
         "unused": "Unbenutzt · läuft am {date} ab",
         "used": "Benutzt",
+        "usedWithdrawn": "Benutzt · widerrufen",
+        "usedDeleted": "Benutzt · gelöscht",
         "expired": "Abgelaufen"
       },
       "empty": "Noch keine Aufzeichnungen. Geben Sie zuerst einen Zugangscode aus und führen Sie eine Sitzung durch.",
@@ -1429,6 +1431,13 @@
         "error": "Der Zugangscode konnte nicht gelöscht werden"
       }
     },
+    "accessCode": {
+      "label": "Zugangscode",
+      "hint": "8 Zeichen, zum Beispiel K7MQ-4XRT",
+      "placeholder": "XXXX-XXXX",
+      "format": "Ein Zugangscode hat 8 Zeichen, zum Beispiel K7MQ-4XRT.",
+      "invalid": "Dieser Code ist nicht gültig."
+    },
     "start": {
       "kicker": "Usability-Sitzung",
       "lead": "In dieser Sitzung probieren Sie open-dpp anhand einiger Aufgaben aus, während Ihre Interviewerin oder Ihr Interviewer zusieht. Getestet wird open-dpp, nicht Sie: Was schwer zu bedienen ist, wollen wir gerade herausfinden.",
@@ -1441,13 +1450,6 @@
         "hint": "Ein beliebiger Name oder ein Pseudonym genügt.",
         "required": "Bitte geben Sie einen Namen ein.",
         "tooLong": "Bitte höchstens 60 Zeichen."
-      },
-      "code": {
-        "label": "Zugangscode",
-        "hint": "8 Zeichen, zum Beispiel K7MQ-4XRT",
-        "placeholder": "XXXX-XXXX",
-        "format": "Ein Zugangscode hat 8 Zeichen, zum Beispiel K7MQ-4XRT.",
-        "invalid": "Dieser Code ist nicht gültig."
       },
       "consentRequired": "Die Sitzung kann nur mit Ihrer Einwilligung in die Aufzeichnung starten.",
       "submit": "Sitzung starten",
@@ -1474,6 +1476,19 @@
           "organization-creation-closed": "„{title}“ braucht die Erstellung von Organisationen durch alle Benutzer*innen, die auf dieser Instanz ausgeschaltet ist ({settings}, „{setting}“). Schalten Sie sie ein, oder führen Sie stattdessen „Ihr erster Produktpass“ durch.",
           "recording-not-set-up": "Die Aufzeichnung ist noch nicht eingerichtet: Unter {settings} fehlen der Name der aufzeichnenden Stelle und der Link zu ihren Datenschutzhinweisen."
         }
+      }
+    },
+    "withdraw": {
+      "title": "Aufzeichnung löschen",
+      "text": "Geben Sie den Zugangscode ein, mit dem Sie die Sitzung gestartet haben. Die Aufzeichnung, Ihr Name und Ihre Angaben werden sofort gelöscht.",
+      "submit": "Aufzeichnung löschen",
+      "outcomes": {
+        "deleted": "Ihre Aufzeichnung wurde gelöscht.",
+        "already-deleted": "Zu diesem Code gibt es keine Aufzeichnung mehr."
+      },
+      "failures": {
+        "throttled": "@:challengeMode.start.throttled",
+        "failed": "Die Aufzeichnung konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
       }
     }
   }

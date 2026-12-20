@@ -141,6 +141,12 @@ describe("ChallengeRegistry", () => {
     expect(() => ChallengeRegistry.create([definition])).toThrow(ValueError);
   });
 
+  it("refuses the id withdraw: /challenge/withdraw is the withdrawal page", () => {
+    expect(() => ChallengeRegistry.create([validChallenge({ id: "withdraw" })])).toThrow(
+      ValueError,
+    );
+  });
+
   it("refuses two Challenges with the same id", () => {
     expect(() => ChallengeRegistry.create([validChallenge(), validChallenge()])).toThrow(
       ValueError,

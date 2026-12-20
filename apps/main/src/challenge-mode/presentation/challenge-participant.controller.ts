@@ -26,6 +26,7 @@ import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.thrott
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { ChallengeParticipantService } from "../application/services/challenge-participant.service";
 import { ChallengeReplayService } from "../application/services/challenge-replay.service";
+import { ReplayDeletionService } from "../application/services/replay-deletion.service";
 import { challengeCookieTokenOf } from "./challenge-cookie";
 import { ChallengeProgressDtoMapper } from "./challenge-progress-dto.mapper";
 
@@ -50,6 +51,7 @@ export class ChallengeParticipantController {
   constructor(
     private readonly participantService: ChallengeParticipantService,
     private readonly replayService: ChallengeReplayService,
+    private readonly replayDeletionService: ReplayDeletionService,
   ) {}
 
   /** Polled every 2 seconds by every tab that shows the dock. */
@@ -102,6 +104,23 @@ export class ChallengeParticipantController {
       challengeCookieTokenOf(cookieHeader),
       taskId,
       body,
+    );
+    return ChallengeProgressDtoMapper.toDto(view);
+  }
+
+  /**
+   * Withdrawal ("Stop and delete recording" in the dock): deletes the Replay, the Participant's
+   * name and every Task outcome at once, and ends the Challenge Session as withdrawn if it still
+   * runs. 409 once there is nothing left to delete.
+   */
+  @Post("withdrawal")
+  @AllowAnonymous()
+  @HttpCode(HttpStatus.OK)
+  async withdraw(
+    @Headers("cookie") cookieHeader: string | undefined,
+  ): Promise<ChallengeProgressDto> {
+    const view = await this.replayDeletionService.withdrawCurrentSession(
+      challengeCookieTokenOf(cookieHeader),
     );
     return ChallengeProgressDtoMapper.toDto(view);
   }

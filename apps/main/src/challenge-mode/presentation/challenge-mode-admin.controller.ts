@@ -29,6 +29,7 @@ import { UserHasRole } from "../../identity/auth/presentation/decorators/user-ha
 import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { AccessCodesService } from "../application/services/access-codes.service";
 import { ChallengeReplayService } from "../application/services/challenge-replay.service";
+import { ReplayDeletionService } from "../application/services/replay-deletion.service";
 import { ChallengeRegistry } from "../domain/challenge-registry";
 import { ChallengeModeAdminDtoMapper } from "./challenge-mode-admin-dto.mapper";
 import { ChallengeReplayDtoMapper } from "./challenge-replay-dto.mapper";
@@ -48,6 +49,7 @@ export class ChallengeModeAdminController {
     private readonly registry: ChallengeRegistry,
     private readonly accessCodesService: AccessCodesService,
     private readonly replayService: ChallengeReplayService,
+    private readonly replayDeletionService: ReplayDeletionService,
   ) {}
 
   @Get("challenges")
@@ -91,6 +93,21 @@ export class ChallengeModeAdminController {
   ): Promise<ReplayDto> {
     const replay = await this.replayService.replayOf(challengeSessionId);
     return ChallengeReplayDtoMapper.toReplayDto(replay);
+  }
+
+  /**
+   * Deletes what a withdrawal deletes: the Replay, the Participant's name and every Task outcome.
+   * 409 while the Challenge Session runs, since no admin action ends one, and once there is
+   * nothing left to delete.
+   */
+  @Delete("sessions/:challengeSessionId/replay")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UserHasRole([UserRole.ADMIN])
+  async deleteReplay(
+    @Param("challengeSessionId", { schema: ChallengeSessionIdParamSchema })
+    challengeSessionId: string,
+  ): Promise<void> {
+    await this.replayDeletionService.deleteAsAdmin(challengeSessionId);
   }
 
   /**

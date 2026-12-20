@@ -1411,6 +1411,8 @@
       "states": {
         "unused": "Unused · expires {date}",
         "used": "Used",
+        "usedWithdrawn": "Used · withdrawn",
+        "usedDeleted": "Used · deleted",
         "expired": "Expired"
       },
       "empty": "No Replays yet. Issue an access code and run a session first.",
@@ -1429,6 +1431,13 @@
         "error": "Could not delete the access code"
       }
     },
+    "accessCode": {
+      "label": "Access code",
+      "hint": "8 characters, like K7MQ-4XRT",
+      "placeholder": "XXXX-XXXX",
+      "format": "An access code has 8 characters, like K7MQ-4XRT.",
+      "invalid": "This code is not valid."
+    },
     "start": {
       "kicker": "Usability session",
       "lead": "In this session you try out open-dpp with a few tasks while your interviewer watches. We are testing open-dpp, not you: whatever is hard to do is exactly what we want to find.",
@@ -1441,13 +1450,6 @@
         "hint": "Any name or alias will do.",
         "required": "Please enter a name.",
         "tooLong": "Please use at most 60 characters."
-      },
-      "code": {
-        "label": "Access code",
-        "hint": "8 characters, like K7MQ-4XRT",
-        "placeholder": "XXXX-XXXX",
-        "format": "An access code has 8 characters, like K7MQ-4XRT.",
-        "invalid": "This code is not valid."
       },
       "consentRequired": "The session can only start with your consent to the recording.",
       "submit": "Start session",
@@ -1474,6 +1476,19 @@
           "organization-creation-closed": "“{title}” needs every user to be able to create an organization, which is switched off on this instance ({settings}, “{setting}”). Switch it on, or run “Your first passport” instead.",
           "recording-not-set-up": "Recording isn't set up yet: the name of whoever records and the link to their privacy notice are missing under {settings}."
         }
+      }
+    },
+    "withdraw": {
+      "title": "Delete your recording",
+      "text": "Type the access code you started the session with. The recording, your name and your answers are deleted at once.",
+      "submit": "Delete recording",
+      "outcomes": {
+        "deleted": "Your recording has been deleted.",
+        "already-deleted": "There is no recording for this code any more."
+      },
+      "failures": {
+        "throttled": "@:challengeMode.start.throttled",
+        "failed": "The recording could not be deleted. Please try again."
       }
     }
   }

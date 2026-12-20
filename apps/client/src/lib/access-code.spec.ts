@@ -12,6 +12,7 @@ function accessCodeDto(overrides: Partial<AccessCodeDto> = {}): AccessCodeDto {
     expiresAt: "2027-03-08T09:00:00.000Z",
     state: "unused",
     usedAt: null,
+    challengeSession: null,
     ...overrides,
   };
 }
@@ -62,5 +63,43 @@ describe("typedAccessCode", () => {
   it("is complete with eight characters and not before", () => {
     expect(makeTypedAccessCode("k7mq 4xrt").isComplete()).toBe(true);
     expect(makeTypedAccessCode("K7MQ-4XR").isComplete()).toBe(false);
+  });
+});
+
+describe("accessCode in the list", () => {
+  const used = { state: "used", usedAt: "2027-03-02T09:00:00.000Z" } as const;
+
+  it.each([
+    ["unused", accessCodeDto(), "unused"],
+    ["expired", accessCodeDto({ state: "expired" }), "expired"],
+    [
+      "used, its Replay kept",
+      accessCodeDto({ ...used, challengeSession: { id: "s-1", replayDeletion: null } }),
+      "used",
+    ],
+    [
+      "used, its Participant withdrew",
+      accessCodeDto({
+        ...used,
+        challengeSession: {
+          id: "s-1",
+          replayDeletion: { at: "2027-03-02T10:00:00.000Z", by: "participant" },
+        },
+      }),
+      "used-withdrawn",
+    ],
+    [
+      "used, its Replay deleted by an admin",
+      accessCodeDto({
+        ...used,
+        challengeSession: {
+          id: "s-1",
+          replayDeletion: { at: "2027-03-02T10:00:00.000Z", by: "admin" },
+        },
+      }),
+      "used-deleted",
+    ],
+  ] as const)("reads a code that is %s as %s", (_case, dto, expected) => {
+    expect(makeAccessCode(dto).listState()).toBe(expected);
   });
 });

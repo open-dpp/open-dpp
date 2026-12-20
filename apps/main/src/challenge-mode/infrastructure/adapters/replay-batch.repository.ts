@@ -49,6 +49,14 @@ export class ReplayBatchRepository {
     return found !== null;
   }
 
+  /** Deletes every batch of a Challenge Session's Replay. */
+  async deleteAllOf(challengeSessionId: string, options?: DbSessionOptions): Promise<void> {
+    await this.model
+      .deleteMany({ challengeSessionId: { $eq: challengeSessionId } })
+      .session(options?.session ?? null)
+      .exec();
+  }
+
   /** What every batch of a Challenge Session's Replay tells about its segment. */
   async findMetaOf(challengeSessionId: string): Promise<ReplayBatchMeta[]> {
     const documents = await this.model

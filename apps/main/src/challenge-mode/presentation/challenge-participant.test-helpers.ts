@@ -84,7 +84,10 @@ export async function createParticipantTestApp(
     return response.body;
   }
 
-  /** Starts a Challenge in a fresh browser: its Challenge Session and the cookies the browser holds. */
+  /**
+   * Starts a Challenge in a fresh browser: its Challenge Session, the cookies the browser holds and
+   * the Access Code it started with.
+   */
   async function startIn(challengeId: string) {
     const issued = await issueCode(challengeId);
     const response = await server().post(SESSIONS_PATH).send({
@@ -97,7 +100,11 @@ export async function createParticipantTestApp(
     expect(response.status).toBe(201);
     const used = await accessCodes.findOneByIdOrFail(issued.id);
     const challengeSession = await sessions.findOneByIdOrFail(used.use!.challengeSessionId);
-    return { challengeSession, cookie: browserCookies(setCookiesOf(response)) };
+    return {
+      challengeSession,
+      cookie: browserCookies(setCookiesOf(response)),
+      accessCode: issued.code,
+    };
   }
 
   async function poll(cookie: string): Promise<ChallengeProgressDto> {
@@ -141,6 +148,7 @@ export async function createParticipantTestApp(
     server,
     updateSettings,
     startIn,
+    issueCode,
     poll,
     rate,
     markDone,

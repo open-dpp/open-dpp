@@ -1,7 +1,6 @@
 import {
   ChallengeUnavailableReasonDto,
   type ChallengeUnavailableReasonDtoType,
-  type DisplayLanguageType,
   type StartChallengeSessionDto,
   StartChallengeSessionDtoSchema,
 } from "@open-dpp/dto";
@@ -10,14 +9,13 @@ import { isAxiosError } from "axios";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { authClient } from "../auth-client.ts";
-import { makeTypedAccessCode } from "../lib/access-code.ts";
 import apiClient from "../lib/api-client.ts";
 import { makeChallengeAvailability } from "../lib/challenge-availability.ts";
 import { makeChallengeLanding } from "../lib/challenge-landing.ts";
+import { useAccessCodeField } from "./access-code-field.ts";
+import { useChallengeLanguage } from "./challenge-language.ts";
 import { navigateTo } from "../lib/navigation.ts";
-import { getShortLocale } from "../stores/language.ts";
 import { HTTPCode } from "../stores/http-codes.ts";
-import { convertLanguageToLocale } from "../translations/util.ts";
 
 const TEXTS = "challengeMode.start";
 const SETTINGS = "organizations.admin.instanceSettings";
@@ -85,12 +83,7 @@ export function useChallengeStart(challengeId: string) {
     answered.value = true;
   }
 
-  const language = computed<DisplayLanguageType>({
-    get: () => getShortLocale(locale.value),
-    set: (next) => {
-      locale.value = convertLanguageToLocale(next);
-    },
-  });
+  const language = useChallengeLanguage();
 
   const availability = computed(() =>
     availabilityDto.value ? makeChallengeAvailability(availabilityDto.value) : null,
@@ -240,21 +233,9 @@ const ParticipantNameSchema = StartChallengeSessionDtoSchema.shape.participantNa
 /** Name, Access Code and consent, each with its error once the Participant has tried to start. */
 function useStartForm(t: (key: string) => string) {
   const name = ref("");
-  const typedCode = ref("");
   const consented = ref(false);
   const attempted = ref(false);
-  /** The backend said "This code is not valid" for the code as it still stands. */
-  const codeRejected = ref(false);
-
-  const code = computed({
-    get: () => typedCode.value,
-    set: (typed: string) => {
-      const shown = makeTypedAccessCode(typed).shown();
-      if (shown === typedCode.value) return;
-      typedCode.value = shown;
-      codeRejected.value = false;
-    },
-  });
+  const accessCode = useAccessCodeField(t);
 
   const nameError = computed(() => {
     const parsed = ParticipantNameSchema.safeParse(name.value);
@@ -262,30 +243,22 @@ function useStartForm(t: (key: string) => string) {
     const tooLong = parsed.error.issues.some((issue) => issue.code === "too_big");
     return t(`${TEXTS}.name.${tooLong ? "tooLong" : "required"}`);
   });
-  const codeError = computed(() =>
-    makeTypedAccessCode(typedCode.value).isComplete() ? null : t(`${TEXTS}.code.format`),
-  );
   const consentError = computed(() => (consented.value ? null : t(`${TEXTS}.consentRequired`)));
 
   const errors = computed(() => ({
     name: attempted.value ? nameError.value : null,
-    code: codeRejected.value
-      ? t(`${TEXTS}.code.invalid`)
-      : attempted.value
-        ? codeError.value
-        : null,
+    code: accessCode.errorAfter(attempted.value),
     consent: attempted.value ? consentError.value : null,
   }));
 
   /** Shows every error from now on; true when the start can be sent. */
   function check(): boolean {
     attempted.value = true;
-    return !nameError.value && !codeError.value && !consentError.value;
+    return !nameError.value && accessCode.isComplete.value && !consentError.value;
   }
 
-  function rejectCode() {
-    codeRejected.value = true;
-  }
-
+  const code = accessCode.code;
+  const codeRejected = accessCode.rejected;
+  const rejectCode = accessCode.reject;
   return { name, code, consented, codeRejected, errors, check, rejectCode };
 }

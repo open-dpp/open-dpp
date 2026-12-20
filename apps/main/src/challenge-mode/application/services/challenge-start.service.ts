@@ -7,12 +7,7 @@ import { SessionsService } from "../../../identity/auth/application/services/ses
 import type { BetterAuthHeaders } from "../../../identity/auth/domain/better-auth-headers";
 import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 import { DateTime } from "../../../lib/date-time";
-import {
-  type AccessCode,
-  type AccessCodeHasher,
-  AccessCodeNotValidError,
-  readTypedAccessCode,
-} from "../../domain/access-code";
+import { type AccessCode, AccessCodeNotValidError } from "../../domain/access-code";
 import type { Challenge } from "../../domain/challenge";
 import {
   assertChallengeCanStart,
@@ -27,10 +22,10 @@ import { ChallengeSession } from "../../domain/challenge-session";
 import { type ConsentText, consentTextIn, storedConsentText } from "../../domain/consent-text";
 import { AccessCodeRepository } from "../../infrastructure/adapters/access-code.repository";
 import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
-import { ACCESS_CODE_HASHER } from "./access-codes.service";
 import { ChallengeSessionEndingService } from "./challenge-session-ending.service";
 import { mergeSetCookies } from "./merge-set-cookies";
 import { PreparedOrganizationPreparation } from "./prepared-organization.preparation";
+import { TypedAccessCodeFinder } from "./typed-access-code.finder";
 
 /** How long a start may prepare before the Participant sees an error; tests shorten it. */
 export const CHALLENGE_PREPARATION_TIMEOUT_MS = Symbol("CHALLENGE_PREPARATION_TIMEOUT_MS");
@@ -88,7 +83,7 @@ export class ChallengeStartService {
     private readonly accessCodeRepository: AccessCodeRepository,
     private readonly challengeSessionRepository: ChallengeSessionRepository,
     private readonly transactionService: TransactionService,
-    @Inject(ACCESS_CODE_HASHER) private readonly hasher: AccessCodeHasher,
+    private readonly typedAccessCodeFinder: TypedAccessCodeFinder,
     private readonly preparation: PreparedOrganizationPreparation,
     private readonly ending: ChallengeSessionEndingService,
     private readonly sessionsService: SessionsService,
@@ -155,13 +150,7 @@ export class ChallengeStartService {
     typedCode: string,
     challenge: Challenge,
   ): Promise<{ challengeSession: ChallengeSession; accessCode: AccessCode }> {
-    const characters = readTypedAccessCode(typedCode);
-    const accessCode = characters
-      ? await this.accessCodeRepository.findOneByCodeHash(this.hasher.hash(characters))
-      : null;
-    if (!accessCode) {
-      throw new AccessCodeNotValidError();
-    }
+    const accessCode = await this.typedAccessCodeFinder.find(typedCode);
     const redeemed = accessCode.redeemFor(
       challenge.id,
       challengeSession.id,
@@ -245,9 +234,11 @@ export class ChallengeStartService {
     }
   }
 
+  /** Reads the Challenge Session as it stands now: its Participant may have withdrawn meanwhile. */
   private async release(accessCode: AccessCode, challengeSessionId: string): Promise<void> {
     try {
-      await this.accessCodeRepository.save(accessCode.releasedFrom(challengeSessionId));
+      const latest = await this.challengeSessionRepository.findOneByIdOrFail(challengeSessionId);
+      await this.accessCodeRepository.save(accessCode.releasedFrom(latest));
     } catch (error) {
       this.logger.error(
         `Access Code ${accessCode.id} stays used by the failed Challenge Session ${challengeSessionId}`,

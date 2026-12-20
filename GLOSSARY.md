@@ -151,6 +151,10 @@ _Avoid_: video, screen recording
 A one-time code an instance admin issues so that one **Participant** can start one **Challenge Session** of one **Challenge**.
 _Avoid_: invite code, password
 
+**Withdrawal**:
+A **Participant** taking back their consent to the recording: the **Replay**, their name and every **Task** outcome of their **Challenge Session** are deleted at once, and a Challenge Session that still runs ends. During the session it happens in its own browser; afterwards, from any browser, with the **Access Code** it started with. An instance admin's delete of a Replay deletes the same, but only once the Challenge Session has ended.
+_Avoid_: opt-out, cancellation
+
 **Simulated Clock**:
 The clock of one **Challenge Session**. It runs at real speed, ahead of real time by however far the **Participant** has moved it forward. Only that Challenge Session sees it, and it never changes the record of when something happened. The Participant moves it one step at a time: an hour, a day or a week. Such a clock step is never a **Task**.
 _Avoid_: time travel, fake time

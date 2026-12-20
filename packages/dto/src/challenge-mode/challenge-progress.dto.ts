@@ -86,9 +86,14 @@ export const ChallengeProgressDtoSchema = z.object({
   timeLimitAt: z.iso.datetime(),
   /** Null while the Challenge Session runs. */
   end: ChallengeSessionEndDtoSchema.nullable(),
+  /**
+   * When the Replay, the Participant's name and every outcome were deleted: withdrawn by the
+   * Participant or deleted by an instance admin. No Task is shown then. Null until then.
+   */
+  replayDeletedAt: z.iso.datetime().nullable(),
   /** Every Task of the Challenge, hidden ones included. */
   taskCount: z.number().int().min(1),
-  /** The Tasks the Participant can see, in order: the n-th is Task n. */
+  /** The Tasks the Participant can see, in order: the n-th is Task n. None once deleted. */
   tasks: z.array(VisibleTaskDtoSchema),
   /** Every Task has ended, and no rating is pending. */
   finished: z.boolean(),

@@ -4,7 +4,8 @@ import { ChallengeModeNamespace } from "./challenge-mode.namespace";
 function makeNamespace() {
   const get = vi.fn().mockResolvedValue({ data: {} });
   const post = vi.fn().mockResolvedValue({ data: {} });
-  const axios = { get, post } as any;
+  const del = vi.fn().mockResolvedValue({ data: undefined });
+  const axios = { get, post, delete: del } as any;
   return { ns: new ChallengeModeNamespace(axios), axios };
 }
 
@@ -137,6 +138,38 @@ describe("ChallengeModeNamespace for Replays", () => {
 
     expect(axios.get).toHaveBeenCalledExactlyOnceWith(
       "/challenge-mode/sessions/session%2F1/replay/segments/segment%20a/events",
+    );
+  });
+});
+
+describe("ChallengeModeNamespace for withdrawal and deletion", () => {
+  it("withdrawCurrentSession() posts Stop and delete for this browser's Challenge Session", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.withdrawCurrentSession();
+
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/current/withdrawal",
+    );
+  });
+
+  it("withdrawWithAccessCode() posts the code as typed", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.withdrawWithAccessCode("k7mq 4xrt");
+
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith("/challenge-mode/withdrawals", {
+      accessCode: "k7mq 4xrt",
+    });
+  });
+
+  it("deleteReplay() deletes one Challenge Session's Replay, its id encoded", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.deleteReplay("session 1/x");
+
+    expect(axios.delete).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/session%201%2Fx/replay",
     );
   });
 });

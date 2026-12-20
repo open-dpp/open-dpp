@@ -5,7 +5,7 @@ import localizedFormat from "dayjs/plugin/localizedFormat";
 import { Button, Column, DataTable, Tag } from "primevue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { makeAccessCode } from "../../../lib/access-code.ts";
+import { type AccessCodeListState, makeAccessCode } from "../../../lib/access-code.ts";
 import { makeChallenge } from "../../../lib/challenge.ts";
 
 dayjs.extend(localizedFormat);
@@ -27,14 +27,16 @@ function formatDate(value: string): string {
 const STATES = {
   unused: { labelKey: "challengeMode.admin.states.unused", severity: "info" },
   used: { labelKey: "challengeMode.admin.states.used", severity: "success" },
+  "used-withdrawn": { labelKey: "challengeMode.admin.states.usedWithdrawn", severity: "secondary" },
+  "used-deleted": { labelKey: "challengeMode.admin.states.usedDeleted", severity: "secondary" },
   expired: { labelKey: "challengeMode.admin.states.expired", severity: "secondary" },
-} as const;
+} as const satisfies Record<AccessCodeListState, { labelKey: string; severity: string }>;
 
 const rows = computed(() =>
   accessCodes.map((dto) => {
     const accessCode = makeAccessCode(dto);
     const challenge = challenges.find((candidate) => candidate.id === dto.challengeId);
-    const state = STATES[dto.state];
+    const state = STATES[accessCode.listState()];
     return {
       dto,
       code: accessCode.maskedCode(),

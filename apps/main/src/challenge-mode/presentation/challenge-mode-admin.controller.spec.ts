@@ -172,6 +172,7 @@ describe("ChallengeModeAdminController", () => {
         expiresAt: newer.expiresAt,
         state: "unused",
         usedAt: null,
+        challengeSession: null,
       });
     });
 

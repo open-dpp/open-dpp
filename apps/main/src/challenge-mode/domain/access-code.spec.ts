@@ -221,7 +221,7 @@ describe("AccessCode", () => {
       const { accessCode } = issue();
       const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
 
-      const released = used.releasedFrom("session-1");
+      const released = used.releasedFrom({ id: "session-1" });
 
       expect(released.stateAt(daysAfterIssue(1))).toBe("unused");
       expect(released.use).toBeUndefined();
@@ -231,13 +231,55 @@ describe("AccessCode", () => {
       const { accessCode } = issue();
       const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
 
-      expect(() => used.releasedFrom("session-2")).toThrow(ConflictError);
+      expect(() => used.releasedFrom({ id: "session-2" })).toThrow(ConflictError);
     });
 
     it("is refused for a code nobody used", () => {
       const { accessCode } = issue();
 
-      expect(() => accessCode.releasedFrom("session-1")).toThrow(ConflictError);
+      expect(() => accessCode.releasedFrom({ id: "session-1" })).toThrow(ConflictError);
+    });
+
+    it("is refused once the Participant withdrew with the code during the preparation", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(() =>
+        used.releasedFrom({
+          id: "session-1",
+          replayDeletion: { at: daysAfterIssue(1), by: "participant" },
+        }),
+      ).toThrow(ConflictError);
+    });
+  });
+
+  describe("withdrawing with the code", () => {
+    it("names the Challenge Session the code started", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(used.challengeSessionIdToWithdraw()).toBe("session-1");
+    });
+
+    it("keeps naming it after the unused code would have expired", () => {
+      const { accessCode } = issue();
+      const used = accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1));
+
+      expect(used.stateAt(daysAfterIssue(30))).toBe("used");
+      expect(used.challengeSessionIdToWithdraw()).toBe("session-1");
+    });
+
+    it.each([
+      ["unused", () => issue().accessCode],
+      [
+        "given back after a failed start",
+        () =>
+          issue()
+            .accessCode.redeemFor(firstPassport.id, "session-1", daysAfterIssue(1))
+            .releasedFrom({ id: "session-1" }),
+      ],
+    ])("refuses a code that is %s, as not valid", (_case, accessCode) => {
+      expect(() => accessCode().challengeSessionIdToWithdraw()).toThrow(AccessCodeNotValidError);
     });
   });
 

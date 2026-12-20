@@ -2,6 +2,7 @@
 import { Button, Card, Checkbox, InputText, Message } from "primevue";
 import { type ComponentPublicInstance, nextTick, onMounted, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import ChallengeAccessCodeField from "../../components/challenge/ChallengeAccessCodeField.vue";
 import ChallengeConsentText from "../../components/challenge/start/ChallengeConsentText.vue";
 import ChallengeLanguageSwitch from "../../components/challenge/start/ChallengeLanguageSwitch.vue";
 import ChallengeStartBusy from "../../components/challenge/start/ChallengeStartBusy.vue";
@@ -38,13 +39,13 @@ onMounted(load);
 const busyRegion = useTemplateRef<InstanceType<typeof ChallengeStartBusy>>("busyRegion");
 const unavailableCard =
   useTemplateRef<InstanceType<typeof ChallengeUnavailable>>("unavailableCard");
-const codeInput = useTemplateRef<ComponentPublicInstance>("codeInput");
+const codeField = useTemplateRef<InstanceType<typeof ChallengeAccessCodeField>>("codeField");
 const startButton = useTemplateRef<ComponentPublicInstance>("startButton");
 
 const FOCUSABLE: Record<StartFocus, () => { focus: () => void } | null | undefined> = {
   wait: () => busyRegion.value,
   card: () => unavailableCard.value,
-  code: () => codeInput.value?.$el as HTMLElement | undefined,
+  code: () => codeField.value,
   retry: () => startButton.value?.$el as HTMLElement | undefined,
 };
 
@@ -53,14 +54,6 @@ watch(focus, async (target) => {
   await nextTick();
   FOCUSABLE[target]()?.focus();
 });
-
-// A character the code drops leaves the code unchanged, so the field would keep showing it.
-async function typeCode(typed: string | undefined) {
-  code.value = typed ?? "";
-  await nextTick();
-  const input = codeInput.value?.$el as HTMLInputElement | undefined;
-  if (input && input.value !== code.value) input.value = code.value;
-}
 </script>
 
 <template>
@@ -131,41 +124,13 @@ async function typeCode(typed: string | undefined) {
                 </p>
               </div>
 
-              <div class="flex flex-col gap-1.5">
-                <label for="challenge-code" class="text-ink text-sm font-medium">
-                  {{ t("challengeMode.start.code.label") }}
-                </label>
-                <!-- room for a code typed with spaces and hyphens; it keeps 8 characters -->
-                <InputText
-                  id="challenge-code"
-                  ref="codeInput"
-                  :model-value="code"
-                  autocomplete="off"
-                  autocapitalize="characters"
-                  spellcheck="false"
-                  :placeholder="t('challengeMode.start.code.placeholder')"
-                  maxlength="16"
-                  class="font-mono tracking-widest uppercase"
-                  :disabled="busy"
-                  :invalid="!!errors.code"
-                  :aria-describedby="errors.code ? 'challenge-code-error' : 'challenge-code-hint'"
-                  fluid
-                  @update:model-value="typeCode"
-                />
-                <Message
-                  v-if="errors.code"
-                  id="challenge-code-error"
-                  size="small"
-                  severity="error"
-                  variant="simple"
-                  data-testid="challenge-code-error"
-                >
-                  {{ errors.code }}
-                </Message>
-                <p v-else id="challenge-code-hint" class="text-ink-muted text-xs">
-                  {{ t("challengeMode.start.code.hint") }}
-                </p>
-              </div>
+              <ChallengeAccessCodeField
+                id="challenge-code"
+                ref="codeField"
+                v-model="code"
+                :error="errors.code"
+                :disabled="busy"
+              />
 
               <section
                 v-if="consentText"

@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { ConflictError, ForbiddenError, ValueError } from "@open-dpp/exception";
 import { z } from "zod";
 import type { Challenge } from "./challenge";
+import type { ReplayDeletion } from "./challenge-session";
 
 /** Crockford's base32: no I, L, O or U, so a code survives being read aloud. 32 symbols, 5 bits each. */
 const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -202,11 +203,31 @@ export class AccessCode {
     return this.withProps({ use: { at, challengeSessionId } });
   }
 
-  /** Gives the code back after the preparation of that Challenge Session failed. */
-  releasedFrom(challengeSessionId: string): AccessCode {
-    if (this.props.use?.challengeSessionId !== challengeSessionId) {
+  /**
+   * The Challenge Session this code started, which its Participant withdraws with it. An unused or
+   * expired code, and one given back after a failed start, is not valid.
+   */
+  challengeSessionIdToWithdraw(): string {
+    if (!this.props.use) {
+      throw new AccessCodeNotValidError();
+    }
+    return this.props.use.challengeSessionId;
+  }
+
+  /**
+   * Gives the code back after the preparation of that Challenge Session failed, as it stands now.
+   * A Participant who withdrew with the code meanwhile keeps it used, so it reads withdrawn and
+   * starts nothing more.
+   */
+  releasedFrom(challengeSession: { id: string; replayDeletion?: ReplayDeletion }): AccessCode {
+    if (this.props.use?.challengeSessionId !== challengeSession.id) {
       throw new ConflictError(
-        `Access Code ${this.props.id} is not used by Challenge Session ${challengeSessionId}`,
+        `Access Code ${this.props.id} is not used by Challenge Session ${challengeSession.id}`,
+      );
+    }
+    if (challengeSession.replayDeletion) {
+      throw new ConflictError(
+        `Access Code ${this.props.id} was used to withdraw Challenge Session ${challengeSession.id}`,
       );
     }
     return this.withProps({ use: undefined });

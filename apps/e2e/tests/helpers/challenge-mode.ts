@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { ApiBase, AuthBase, EnvConfig } from "../config";
 import { newAnonymousRequestContext } from "./anonymous";
 
@@ -62,4 +63,18 @@ export async function issueAccessCode(challengeId: string): Promise<string> {
   } finally {
     await admin.dispose();
   }
+}
+
+/**
+ * Starts an Onboarding session through its start page, in English, and waits for the sign-in page
+ * it lands on. The page's browser then holds the Challenge cookie.
+ */
+export async function startOnboardingIn(page: Page, accessCode: string): Promise<void> {
+  await page.goto(`${EnvConfig.OPEN_DPP_URL}/challenge/onboarding`);
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByLabel("Your name").fill("E2E Participant");
+  await page.getByLabel("Access code").fill(accessCode);
+  await page.locator("#challenge-consent").check();
+  await page.getByRole("button", { name: "Start session" }).click();
+  await page.waitForURL((url) => url.pathname === "/signin", { timeout: 30_000 });
 }

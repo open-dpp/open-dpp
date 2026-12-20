@@ -44,7 +44,7 @@ export class ChallengeSessionRepository {
   async save(session: ChallengeSession, options?: DbSessionOptions): Promise<ChallengeSession> {
     const persistence = {
       ...ChallengeSessionMapper.toPersistence(session),
-      _schemaVersion: ChallengeSessionSchemaVersion.v1_0_0,
+      _schemaVersion: ChallengeSessionSchemaVersion.v1_1_0,
     };
     const saved =
       session.revision === undefined
@@ -83,6 +83,14 @@ export class ChallengeSessionRepository {
 
   async findOneById(id: string, options?: DbSessionOptions): Promise<ChallengeSession | null> {
     return this.findOneWhere({ _id: { $eq: id } }, options);
+  }
+
+  async findAllByIds(ids: readonly string[]): Promise<ChallengeSession[]> {
+    const documents = await this.model
+      .find({ _id: { $in: [...ids] } })
+      .lean<ChallengeSessionPersistence[]>()
+      .exec();
+    return documents.map((document) => ChallengeSessionMapper.toDomain(document));
   }
 
   /** The Challenge Session a request's Challenge cookie names, by the hash of its token. */

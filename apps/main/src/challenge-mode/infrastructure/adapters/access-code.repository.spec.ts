@@ -95,7 +95,7 @@ describe("AccessCodeRepository", () => {
       inserted.redeemFor(firstPassport.id, "session-1", A_DAY_LATER),
     );
 
-    await repository.save(used.releasedFrom("session-1"));
+    await repository.save(used.releasedFrom({ id: "session-1" }));
 
     const found = await repository.findOneByIdOrFail(accessCode.id);
     expect(found.use).toBeUndefined();

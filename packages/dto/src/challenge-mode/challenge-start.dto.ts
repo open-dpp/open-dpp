@@ -83,16 +83,22 @@ const PARTICIPANT_NAME_MAX_LENGTH = 60;
 /** Room for a code typed with spaces; the backend reads it leniently. */
 const TYPED_ACCESS_CODE_MAX_LENGTH = 32;
 
+/**
+ * An Access Code as the Participant typed it. Its format is not checked here: every code that
+ * isn't valid gets the same answer.
+ */
+export const TypedAccessCodeDtoSchema = z.string().max(TYPED_ACCESS_CODE_MAX_LENGTH).meta({
+  description: "As typed: case, spaces and the hyphen do not matter",
+  example: "K7MQ-4XRT",
+});
+
 export const StartChallengeSessionDtoSchema = z.object({
   challengeId: z.string().min(1),
   participantName: z.string().trim().min(1).max(PARTICIPANT_NAME_MAX_LENGTH).meta({
     description: "Any name or alias",
     example: "Mara L.",
   }),
-  accessCode: z.string().max(TYPED_ACCESS_CODE_MAX_LENGTH).meta({
-    description: "As typed: case, spaces and the hyphen do not matter",
-    example: "K7MQ-4XRT",
-  }),
+  accessCode: TypedAccessCodeDtoSchema,
   /** There is no Challenge Session without consent to the recording. */
   consent: z.literal(true),
   /** The session's language: the consent stored, and the throwaway User's language. */

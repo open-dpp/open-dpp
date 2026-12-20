@@ -1,4 +1,15 @@
-import { type AccessCodeDto, AccessCodeStateDto } from "@open-dpp/dto";
+import {
+  type AccessCodeDto,
+  AccessCodeStateDto,
+  type AccessCodeStateDtoType,
+  ReplayDeleterDto,
+} from "@open-dpp/dto";
+
+/**
+ * What the list says about a code: its own state, and for a used one whether the Participant
+ * withdrew or an instance admin deleted the Replay of the Challenge Session it started.
+ */
+export type AccessCodeListState = AccessCodeStateDtoType | "used-withdrawn" | "used-deleted";
 
 /** An Access Code as the Challenge Mode admin page lists it. The code itself is never known. */
 export interface AccessCode {
@@ -6,12 +17,20 @@ export interface AccessCode {
   maskedCode: () => string;
   /** Only an unused code can be deleted; cleanup removes an expired one. */
   isDeletable: () => boolean;
+  listState: () => AccessCodeListState;
 }
 
 export function makeAccessCode(dto: AccessCodeDto): AccessCode {
   return {
     maskedCode: () => `${dto.hint}-····`,
     isDeletable: () => dto.state === AccessCodeStateDto.UNUSED,
+    listState: () => {
+      const deletedBy = dto.challengeSession?.replayDeletion?.by;
+      if (dto.state !== AccessCodeStateDto.USED || !deletedBy) {
+        return dto.state;
+      }
+      return deletedBy === ReplayDeleterDto.PARTICIPANT ? "used-withdrawn" : "used-deleted";
+    },
   };
 }
 

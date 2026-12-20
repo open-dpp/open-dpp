@@ -101,6 +101,16 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // Withdrawal after the end, from any browser, while Challenge Mode is off too
+    path: "/challenge/withdraw",
+    name: "ChallengeWithdraw",
+    component: () => import("../view/challenge/ChallengeWithdrawView.vue"),
+    meta: {
+      layout: "none",
+      public: true,
+    },
+  },
+  {
     // Not anonymous-only: a signed-in visitor is told that starting signs them out
     path: "/challenge/:slug",
     name: "ChallengeStart",

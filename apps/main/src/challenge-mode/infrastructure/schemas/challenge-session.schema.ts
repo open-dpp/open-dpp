@@ -6,12 +6,16 @@ import type { ChallengeSessionEntry } from "../../domain/challenge-session-entry
 import {
   type ChallengeSessionEndReason,
   ChallengeSessionEndReasonEnum,
+  type ReplayDeleter,
+  ReplayDeleterEnum,
 } from "../../domain/challenge-session";
 
 const CHALLENGE_SESSION_COLLECTION = "challenge_sessions";
 
 export const ChallengeSessionSchemaVersion = {
   v1_0_0: "1.0.0",
+  /** The name became optional and `replayDeletion` was added: withdrawal deletes the name. */
+  v1_1_0: "1.1.0",
 } as const;
 export type ChallengeSessionSchemaVersionType =
   (typeof ChallengeSessionSchemaVersion)[keyof typeof ChallengeSessionSchemaVersion];
@@ -68,6 +72,16 @@ class ReplaySummaryDoc {
 }
 const ReplaySummaryDocSchema = SchemaFactory.createForClass(ReplaySummaryDoc);
 
+@Schema({ _id: false })
+class ReplayDeletionDoc {
+  @Prop({ required: true })
+  at: Date;
+
+  @Prop({ required: true, enum: ReplayDeleterEnum.options, type: String })
+  by: ReplayDeleter;
+}
+const ReplayDeletionDocSchema = SchemaFactory.createForClass(ReplayDeletionDoc);
+
 export type ChallengeSessionDocument = HydratedDocument<ChallengeSessionDoc>;
 
 /** One Participant's run through one Challenge. The Challenge Mode module owns this collection. */
@@ -84,8 +98,9 @@ export class ChallengeSessionDoc {
   @Prop({ required: true })
   challengeId: string;
 
-  @Prop({ required: true })
-  participantName: string;
+  // Deleted with the Replay
+  @Prop({ type: String })
+  participantName?: string;
 
   @Prop({ required: true, enum: DisplayLanguageEnum.options, type: String })
   language: DisplayLanguageType;
@@ -124,6 +139,10 @@ export class ChallengeSessionDoc {
   @Prop({ type: ReplaySummaryDocSchema })
   replay?: ReplaySummaryDoc;
 
+  // Set once the Participant withdrew or an instance admin deleted the Replay
+  @Prop({ type: ReplayDeletionDocSchema })
+  replayDeletion?: ReplayDeletionDoc;
+
   // Counts the saves: 0 on insert, plus one with every later save. A save only succeeds while the
   // stored revision is the one the Challenge Session was read with.
   @Prop({ type: Number, required: true, default: 0 })
@@ -131,7 +150,7 @@ export class ChallengeSessionDoc {
 
   @Prop({
     required: true,
-    default: ChallengeSessionSchemaVersion.v1_0_0,
+    default: ChallengeSessionSchemaVersion.v1_1_0,
     enum: Object.values(ChallengeSessionSchemaVersion),
     type: String,
   })

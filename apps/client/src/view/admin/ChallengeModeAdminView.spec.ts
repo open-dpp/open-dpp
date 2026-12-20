@@ -56,6 +56,7 @@ function accessCode(overrides: Partial<AccessCodeDto> = {}): AccessCodeDto {
     expiresAt: "2027-03-08T09:00:00.000Z",
     state: "unused",
     usedAt: null,
+    challengeSession: null,
     ...overrides,
   };
 }
@@ -192,6 +193,42 @@ describe("ChallengeModeAdminView", () => {
     expect(used.text()).toContain("Used");
     expect(used.text()).not.toContain("Unused");
     expect(used.find('[data-testid="delete-access-code"]').exists()).toBe(false);
+  });
+
+  it("shows a withdrawn session's code as used · withdrawn and a deleted Replay's as used · deleted", async () => {
+    const used = { state: "used", usedAt: "2027-03-02T09:00:00.000Z" } as const;
+    mocks.getAccessCodes.mockResolvedValue({
+      data: [
+        accessCode({
+          ...used,
+          id: "code-1",
+          challengeSession: {
+            id: "session-1",
+            replayDeletion: { at: "2027-03-02T10:00:00.000Z", by: "participant" },
+          },
+        }),
+        accessCode({
+          ...used,
+          id: "code-2",
+          challengeSession: {
+            id: "session-2",
+            replayDeletion: { at: "2027-03-03T10:00:00.000Z", by: "admin" },
+          },
+        }),
+        accessCode({
+          ...used,
+          id: "code-3",
+          challengeSession: { id: "session-3", replayDeletion: null },
+        }),
+      ],
+    });
+    await openPage();
+
+    expect(codeRows().map((row) => row.find(".p-tag").text())).toEqual([
+      "Used · withdrawn",
+      "Used · deleted",
+      "Used",
+    ]);
   });
 
   it("says that no Replays exist yet when no code was issued", async () => {

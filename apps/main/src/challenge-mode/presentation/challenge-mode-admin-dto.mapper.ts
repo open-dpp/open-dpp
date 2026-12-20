@@ -11,6 +11,11 @@ import type {
   IssuedAccessCodeItem,
 } from "../application/services/access-codes.service";
 import type { Challenge } from "../domain/challenge";
+import type { ReplayDeletion } from "../domain/challenge-session";
+
+function replayDeletionDtoOf(deletion: ReplayDeletion | undefined) {
+  return deletion ? { at: deletion.at.toISOString(), by: deletion.by } : null;
+}
 
 export class ChallengeModeAdminDtoMapper {
   static toChallengeSummaryDto(challenge: Challenge): ChallengeSummaryDto {
@@ -29,6 +34,10 @@ export class ChallengeModeAdminDtoMapper {
       expiresAt: accessCode.expiresAt.toISOString(),
       state: item.state,
       usedAt: accessCode.use?.at.toISOString() ?? null,
+      challengeSession: item.challengeSession && {
+        id: item.challengeSession.id,
+        replayDeletion: replayDeletionDtoOf(item.challengeSession.replayDeletion),
+      },
     });
   }
 

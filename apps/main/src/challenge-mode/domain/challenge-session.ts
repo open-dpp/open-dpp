@@ -95,6 +95,13 @@ export class ReplayCutOffError extends ConflictError {
   }
 }
 
+/** The Replay was withdrawn or deleted already: there is nothing left to delete. */
+export class ReplayAlreadyDeletedError extends ConflictError {
+  constructor(challengeSessionId: string) {
+    super(`The Replay of Challenge Session ${challengeSessionId} is deleted already`);
+  }
+}
+
 /** Only the outcome that ends the last Task writes "finished". */
 const ExplicitEndReasonEnum = ChallengeSessionEndReasonEnum.exclude(["finished"]);
 export type ExplicitEndReason = z.infer<typeof ExplicitEndReasonEnum>;
@@ -112,6 +119,20 @@ export interface ChallengeSessionEndSeen {
   reason: ChallengeSessionEndSeenReason;
 }
 
+/** Who deleted the Replay: the Participant, by withdrawing, or an instance admin. */
+export const ReplayDeleterEnum = z.enum(["participant", "admin"]);
+export type ReplayDeleter = z.infer<typeof ReplayDeleterEnum>;
+
+/**
+ * The Replay, the Participant's name and every outcome were deleted at `at`. Only the consent
+ * record and the ids cleanup needs remain.
+ */
+const ReplayDeletionSchema = z.strictObject({
+  at: z.date(),
+  by: ReplayDeleterEnum,
+});
+export type ReplayDeletion = z.infer<typeof ReplayDeletionSchema>;
+
 const ConsentSchema = z.strictObject({
   /** The consent text exactly as shown, with the operator and the number of days filled in. */
   text: z.string().trim().min(1),
@@ -121,8 +142,8 @@ const ConsentSchema = z.strictObject({
 const ChallengeSessionPropsSchema = z.strictObject({
   id: z.string().min(1),
   challengeId: z.string().min(1),
-  /** Any name or alias the Participant gave. */
-  participantName: z.string().trim().min(1).max(PARTICIPANT_NAME_MAX_LENGTH),
+  /** Any name or alias the Participant gave; deleted with the Replay. */
+  participantName: z.string().trim().min(1).max(PARTICIPANT_NAME_MAX_LENGTH).optional(),
   language: DisplayLanguageEnum,
   consent: ConsentSchema,
   startedAt: z.date(),
@@ -139,8 +160,9 @@ const ChallengeSessionPropsSchema = z.strictObject({
   organizationId: z.string().min(1).optional(),
   end: ChallengeSessionEndSchema.optional(),
   entries: z.array(ChallengeSessionEntrySchema).readonly(),
-  /** Absent until the first batch of the Replay is stored. */
+  /** Absent until the first batch of the Replay is stored, and again once it is deleted. */
   replay: ReplaySummarySchema.optional(),
+  replayDeletion: ReplayDeletionSchema.optional(),
   /** The save the Challenge Session was read with; undefined until it is first saved. */
   revision: z.number().int().min(0).optional(),
 });
@@ -296,11 +318,51 @@ export class ChallengeSession {
     return this.props.replay;
   }
 
+  get replayDeletion(): ReplayDeletion | undefined {
+    return this.props.replayDeletion;
+  }
+
+  /**
+   * Deletes the Replay, the Participant's name and every outcome; the consent record and the ids
+   * of the User and Organization stay for cleanup. A Participant who withdraws while the Challenge
+   * Session runs ends it as withdrawn; an instance admin can delete only once it has ended.
+   */
+  withReplayDeleted(deletion: ReplayDeletion): ChallengeSession {
+    if (this.props.replayDeletion) {
+      throw new ReplayAlreadyDeletedError(this.props.id);
+    }
+    const { at, by } = deletion;
+    const running = this.isRunningAt(at);
+    if (running && by === "admin") {
+      throw new ConflictError(
+        `Challenge Session ${this.props.id} still runs; only its Participant can end it`,
+      );
+    }
+    const ended = running ? this.withEnd("withdrawn", at) : this;
+    return ended.withProps({
+      participantName: undefined,
+      entries: [],
+      replay: undefined,
+      replayDeletion: deletion,
+    });
+  }
+
+  /** The first name of the throwaway User a start makes; a deletion took the name away. */
+  nameForThrowawayUser(): string {
+    if (this.props.participantName === undefined) {
+      throw new ConflictError(`The name of Challenge Session ${this.props.id} is deleted`);
+    }
+    return this.props.participantName;
+  }
+
   /**
    * Whether a batch of the Replay received at `at` still counts: while the Challenge Session runs,
-   * and for a short grace period after an ordinary end.
+   * and for a short grace period after an ordinary end, but never once the Replay is deleted.
    */
   private takesReplayBatchesAt(at: Date): boolean {
+    if (this.props.replayDeletion) {
+      return false;
+    }
     const end = this.endSeenAt(at);
     return (
       end === undefined ||
@@ -414,7 +476,14 @@ export class ChallengeSession {
     return this.withProps({ preparedAt: at });
   }
 
+  /**
+   * Computed from the outcomes. Once they are deleted no Task shows, and only the stored end tells
+   * whether every Task had ended.
+   */
   progress(challenge: Challenge): ChallengeProgress {
+    if (this.props.replayDeletion) {
+      return { tasks: [], finished: this.props.end?.reason === "finished" };
+    }
     return computeProgress(challenge, this.props.startedAt, this.props.entries);
   }
 

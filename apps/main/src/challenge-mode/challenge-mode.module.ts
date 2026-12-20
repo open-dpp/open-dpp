@@ -15,6 +15,8 @@ import { ChallengeModeSwitchListener } from "./application/listeners/challenge-m
 import { ChallengeBindingService } from "./application/services/challenge-binding.service";
 import { ChallengeParticipantService } from "./application/services/challenge-participant.service";
 import { ChallengeReplayService } from "./application/services/challenge-replay.service";
+import { ReplayDeletionService } from "./application/services/replay-deletion.service";
+import { TypedAccessCodeFinder } from "./application/services/typed-access-code.finder";
 import { ParticipantSessionFinder } from "./application/services/participant-session.finder";
 import { ChallengeFactsReader } from "./application/services/challenge-facts.reader";
 import { ChallengeSessionEndingService } from "./application/services/challenge-session-ending.service";
@@ -47,6 +49,7 @@ import { ChallengeModeAdminController } from "./presentation/challenge-mode-admi
 import { ChallengeParticipantController } from "./presentation/challenge-participant.controller";
 import { ChallengeSignOutMiddleware } from "./presentation/challenge-sign-out.middleware";
 import { ChallengeStartController } from "./presentation/challenge-start.controller";
+import { ChallengeWithdrawalController } from "./presentation/challenge-withdrawal.controller";
 import { SimulatedClockMiddleware } from "./presentation/simulated-clock.middleware";
 
 /** The Challenge definitions the registry checks; tests replace them to prove the check. */
@@ -74,6 +77,7 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     ChallengeModeAdminController,
     ChallengeStartController,
     ChallengeParticipantController,
+    ChallengeWithdrawalController,
   ],
   providers: [
     { provide: CHALLENGE_DEFINITIONS, useValue: challengeDefinitions },
@@ -106,6 +110,8 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     ChallengeParticipantService,
     ReplayBatchRepository,
     ChallengeReplayService,
+    ReplayDeletionService,
+    TypedAccessCodeFinder,
     ChallengeFactsReader,
     SimulatedClockReader,
   ],
