@@ -1,15 +1,20 @@
 import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { EnvService } from "@open-dpp/env";
+import { AasModule } from "../aas/aas.module";
 import { DatabaseModule } from "../database/database.module";
 import { ApiKeysModule } from "../identity/api-keys/api-keys.module";
 import { AuthModule } from "../identity/auth/auth.module";
 import { AuthController } from "../identity/auth/presentation/auth.controller";
 import { OrganizationsModule } from "../identity/organizations/organizations.module";
 import { UsersModule } from "../identity/users/users.module";
+import { PassportsModule } from "../passports/passports.module";
+import { PermalinkModule } from "../permalink/permalink.module";
 import { TemplatesModule } from "../templates/templates.module";
 import { ChallengeModeSwitchListener } from "./application/listeners/challenge-mode-switch.listener";
 import { ChallengeBindingService } from "./application/services/challenge-binding.service";
+import { ChallengeParticipantService } from "./application/services/challenge-participant.service";
+import { ChallengeFactsReader } from "./application/services/challenge-facts.reader";
 import { ChallengeSessionEndingService } from "./application/services/challenge-session-ending.service";
 import {
   CHALLENGE_PREPARATION_TIMEOUT_MS,
@@ -34,6 +39,7 @@ import {
 } from "./infrastructure/schemas/challenge-session.schema";
 import { ChallengeBindingListener } from "./presentation/challenge-binding.listener";
 import { ChallengeModeAdminController } from "./presentation/challenge-mode-admin.controller";
+import { ChallengeParticipantController } from "./presentation/challenge-participant.controller";
 import { ChallengeSignOutMiddleware } from "./presentation/challenge-sign-out.middleware";
 import { ChallengeStartController } from "./presentation/challenge-start.controller";
 
@@ -52,9 +58,16 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     ApiKeysModule,
     OrganizationsModule,
     TemplatesModule,
+    PassportsModule,
+    PermalinkModule,
+    AasModule,
     DatabaseModule,
   ],
-  controllers: [ChallengeModeAdminController, ChallengeStartController],
+  controllers: [
+    ChallengeModeAdminController,
+    ChallengeStartController,
+    ChallengeParticipantController,
+  ],
   providers: [
     { provide: CHALLENGE_DEFINITIONS, useValue: challengeDefinitions },
     {
@@ -82,6 +95,8 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     ChallengeModeSwitchListener,
     ChallengeBindingService,
     ChallengeBindingListener,
+    ChallengeParticipantService,
+    ChallengeFactsReader,
   ],
   exports: [ChallengeRegistry, ChallengeSessionRepository],
 })

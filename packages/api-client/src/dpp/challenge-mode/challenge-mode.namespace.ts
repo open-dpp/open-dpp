@@ -1,17 +1,21 @@
 import type {
   AccessCodeDto,
   ChallengeAvailabilityDto,
+  ChallengeProgressDto,
+  ChallengeReportDto,
   ChallengeSummaryDto,
   IssueAccessCodeDto,
   IssuedAccessCodeDto,
   StartChallengeSessionDto,
   StartedChallengeSessionDto,
+  TaskRatingRequestDto,
 } from "@open-dpp/dto";
 import type { AxiosInstance } from "axios";
 
 /**
- * Challenge Mode: the admin page's Challenges and Access Codes, for instance admins only, and the
- * start page's two anonymous calls.
+ * Challenge Mode: the admin page's Challenges and Access Codes, for instance admins only, the
+ * start page's two anonymous calls, and the Participant's calls, which the Challenge cookie of the
+ * browser authorizes.
  */
 export class ChallengeModeNamespace {
   private readonly basePath = "/challenge-mode";
@@ -52,5 +56,41 @@ export class ChallengeModeNamespace {
    */
   public async startSession(data: StartChallengeSessionDto) {
     return this.axiosInstance.post<StartedChallengeSessionDto>(`${this.basePath}/sessions`, data);
+  }
+
+  /**
+   * The dock's poll: checks the active Task, then answers with the state of this browser's
+   * Challenge Session. 403 without one, 404 while Challenge Mode is off.
+   */
+  public async getProgress() {
+    return this.axiosInstance.get<ChallengeProgressDto>(this.currentPath);
+  }
+
+  /** "I've done this", on the active Task if the Participant marks it done. */
+  public async markTaskDone(taskId: string) {
+    return this.axiosInstance.post<ChallengeProgressDto>(`${this.taskPath(taskId)}/done`);
+  }
+
+  /** There is no way back to a Task given up. */
+  public async giveUpTask(taskId: string) {
+    return this.axiosInstance.post<ChallengeProgressDto>(`${this.taskPath(taskId)}/give-up`);
+  }
+
+  /** Once per completed Task: a score and/or a comment, or a skip. */
+  public async rateTask(taskId: string, rating: TaskRatingRequestDto) {
+    return this.axiosInstance.post<ChallengeProgressDto>(`${this.taskPath(taskId)}/rating`, rating);
+  }
+
+  /** What only the browser can tell, such as a Data Carrier download. */
+  public async report(report: ChallengeReportDto) {
+    return this.axiosInstance.post<void>(`${this.currentPath}/reports`, report);
+  }
+
+  private get currentPath() {
+    return `${this.basePath}/sessions/current`;
+  }
+
+  private taskPath(taskId: string) {
+    return `${this.currentPath}/tasks/${encodeURIComponent(taskId)}`;
   }
 }

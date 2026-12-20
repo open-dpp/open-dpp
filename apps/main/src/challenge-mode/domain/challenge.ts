@@ -36,6 +36,7 @@ const ExpectedValueSchema = z.discriminatedUnion("type", [
   ExpectedTextValueSchema,
   ExpectedMassValueSchema,
 ]);
+export type ExpectedValue = z.infer<typeof ExpectedValueSchema>;
 
 const UserBoundConditionSchema = z.strictObject({
   kind: z.literal("user-bound"),
@@ -78,6 +79,7 @@ const TaskConditionSchema = z.discriminatedUnion("kind", [
   PassportPublishedConditionSchema,
   DataCarrierDownloadedConditionSchema,
 ]);
+export type TaskCondition = z.infer<typeof TaskConditionSchema>;
 
 const CompletionByConditionSchema = z.strictObject({
   by: z.literal("condition"),

@@ -17,8 +17,15 @@ import {
   ChallengeSessionSchemaVersion,
 } from "../schemas/challenge-session.schema";
 
-const CHALLENGE_SESSION_CHANGED_MESSAGE =
-  "The Challenge Session was changed in the meantime, please reload it and try again";
+/**
+ * Another request saved the Challenge Session after it was read, for example the poll of another
+ * tab. Unlike a conflict the domain decides, trying again on a fresh read can succeed.
+ */
+export class ChallengeSessionChangedError extends ConflictError {
+  constructor() {
+    super("The Challenge Session was changed in the meantime, please reload it and try again");
+  }
+}
 
 @Injectable()
 export class ChallengeSessionRepository {
@@ -30,7 +37,8 @@ export class ChallengeSessionRepository {
   /**
    * Saves a new Challenge Session, or replaces a stored one if it still has the revision it was
    * read with. Otherwise another request appended entries in the meantime, for example the poll of
-   * another tab, and writing would drop them: a `ConflictError`. Callers reload and decide again.
+   * another tab, and writing would drop them: a `ChallengeSessionChangedError`. Callers reload and
+   * decide again.
    * Returns the Challenge Session with its new revision, so continue with the returned one.
    */
   async save(session: ChallengeSession, options?: DbSessionOptions): Promise<ChallengeSession> {
@@ -68,7 +76,7 @@ export class ChallengeSessionRepository {
       .lean<ChallengeSessionPersistence>()
       .exec();
     if (!replaced) {
-      throw new ConflictError(CHALLENGE_SESSION_CHANGED_MESSAGE);
+      throw new ChallengeSessionChangedError();
     }
     return replaced;
   }

@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type request from "supertest";
-import { buildEmptyExportPayload } from "../../../test/export-payload.fixtures";
+import { baseElement, buildEmptyExportPayload } from "../../../test/export-payload.fixtures";
 import { LIGHT_MEANS_OF_TRANSPORT_TEMPLATE_IDS } from "../domain/definitions/light-means-of-transport";
 import { API_PATH } from "../../identity/auth/infrastructure/oauth-provider/auth.test.context";
 import { CHALLENGE_COOKIE_NAME } from "./challenge-cookie";
@@ -22,6 +23,52 @@ export function templateFile(globalAssetId: string | null) {
   return payload;
 }
 
+function property(idShort: string, valueType: "String" | "Double", value: string) {
+  return { ...baseElement(), modelType: "Property", idShort, valueType, value, valueId: null };
+}
+
+/**
+ * The battery Template for Light Means of Transport as First Passport reads it: the paths and
+ * example values of the official file's `identifiersAndProductData`, and nothing else of it.
+ */
+export function batteryTemplateFile(globalAssetId: string) {
+  const payload = templateFile(globalAssetId);
+  const [shell] = payload.environment.assetAdministrationShells;
+  const submodelId = randomUUID();
+  const submodelReference = {
+    type: "ModelReference",
+    referredSemanticId: null,
+    keys: [{ type: "Submodel", value: submodelId }],
+  };
+  const submodel = {
+    ...baseElement(),
+    id: submodelId,
+    idShort: "identifiersAndProductData",
+    administration: null,
+    kind: null,
+    submodelElements: [
+      property("batteryModelIdentifier", "String", "VB-E36-14"),
+      {
+        ...baseElement(),
+        modelType: "SubmodelElementCollection",
+        idShort: "batteryMass",
+        value: [
+          property("gramKilogramUnit", "String", "kg"),
+          property("gramKilogramValue", "Double", "2.6"),
+        ],
+      },
+    ],
+  };
+  return {
+    ...payload,
+    environment: {
+      ...payload.environment,
+      assetAdministrationShells: [{ ...shell, submodels: [submodelReference] }],
+      submodels: [submodel],
+    },
+  };
+}
+
 /** Serves template files from memory instead of GitHub, optionally slowly. */
 export class FakeOfficialTemplates {
   files: Record<string, unknown> = {};
@@ -40,7 +87,7 @@ export class FakeOfficialTemplates {
 
   serveLightMeansOfTransport() {
     this.files = {
-      "battery-lmt.json": templateFile(LIGHT_MEANS_OF_TRANSPORT_TEMPLATE_IDS[0]),
+      "battery-lmt.json": batteryTemplateFile(LIGHT_MEANS_OF_TRANSPORT_TEMPLATE_IDS[0]),
       "textile.json": templateFile("urn:example:textile"),
     };
     this.delayMs = 0;

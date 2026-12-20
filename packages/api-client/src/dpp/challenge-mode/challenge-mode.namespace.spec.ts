@@ -34,3 +34,56 @@ describe("ChallengeModeNamespace for the start page", () => {
     expect(axios.post).toHaveBeenCalledExactlyOnceWith("/challenge-mode/sessions", body);
   });
 });
+
+describe("ChallengeModeNamespace for the Participant's Challenge Session", () => {
+  it("getProgress() asks about the Challenge Session of this browser", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.getProgress();
+
+    expect(axios.get).toHaveBeenCalledExactlyOnceWith("/challenge-mode/sessions/current");
+  });
+
+  it("markTaskDone() and giveUpTask() post to the Task, its id encoded", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.markTaskDone("customer view");
+    await ns.giveUpTask("label/code");
+
+    expect(axios.post.mock.calls).toEqual([
+      ["/challenge-mode/sessions/current/tasks/customer%20view/done"],
+      ["/challenge-mode/sessions/current/tasks/label%2Fcode/give-up"],
+    ]);
+  });
+
+  it("rateTask() posts the rating as given, a skip too", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.rateTask("passport", { outcome: "sent", score: 4, comment: "Found it." });
+    await ns.rateTask("passport", { outcome: "skipped" });
+
+    expect(axios.post.mock.calls).toEqual([
+      [
+        "/challenge-mode/sessions/current/tasks/passport/rating",
+        { outcome: "sent", score: 4, comment: "Found it." },
+      ],
+      ["/challenge-mode/sessions/current/tasks/passport/rating", { outcome: "skipped" }],
+    ]);
+  });
+
+  it("report() posts what only the browser can tell", async () => {
+    const { ns, axios } = makeNamespace();
+    const report = {
+      kind: "data-carrier-downloaded" as const,
+      permalinkId: "permalink-1",
+      format: "png" as const,
+    };
+
+    await ns.report(report);
+
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/current/reports",
+      report,
+    );
+  });
+});

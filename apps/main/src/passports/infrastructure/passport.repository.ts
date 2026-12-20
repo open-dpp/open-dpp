@@ -6,6 +6,7 @@ import { DbSessionOptions } from "../../database/query-options";
 import { DigitalProductDocumentStatus } from "../../digital-product-document/domain/digital-product-document-status";
 import { PassportEditingMode } from "../../digital-product-document/domain/editing-mode";
 import {
+  convertToDomain,
   findAllByOrganizationId,
   findByIds,
   findOne,
@@ -116,6 +117,23 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
 
   async countByOrganizationId(organizationId: string): Promise<number> {
     return await this.passportDoc.countDocuments({ organizationId }).exec();
+  }
+
+  /** The Passports of an Organization made from a Template at or after `since`, oldest first. */
+  async findAllFromTemplateCreatedSince(organizationId: string, since: Date): Promise<Passport[]> {
+    const documents = await this.passportDoc
+      .find({
+        organizationId: { $eq: organizationId },
+        templateId: { $ne: null },
+        createdAt: { $gte: since },
+      })
+      .sort({ createdAt: 1, _id: 1 })
+      .exec();
+    return Promise.all(
+      documents.map((document) =>
+        convertToDomain(document, this.fromPlainWithMigration.bind(this)),
+      ),
+    );
   }
 
   async findByIds(ids: string[]): Promise<Map<string, Passport>> {

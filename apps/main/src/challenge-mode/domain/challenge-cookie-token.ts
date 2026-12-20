@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { ForbiddenError } from "@open-dpp/exception";
 
 /** 256 bits: the token is the Participant's only credential for Challenge actions. */
 const TOKEN_BYTES = 32;
@@ -18,4 +19,11 @@ export function hashChallengeCookieToken(token: string): string {
 export function newChallengeCookieToken(): ChallengeCookieToken {
   const token = randomBytes(TOKEN_BYTES).toString("base64url");
   return { token, hash: hashChallengeCookieToken(token) };
+}
+
+/** The browser holds no Challenge cookie, or one that names no Challenge Session. */
+export class NoChallengeSessionError extends ForbiddenError {
+  constructor() {
+    super("This browser has no Challenge Session");
+  }
 }

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { DisplayLanguageEnum } from "../users/display-language.dto";
-
-const LocalizedTextDtoSchema = z.record(DisplayLanguageEnum, z.string());
+import { LocalizedTextDtoSchema } from "./localized-text.dto";
 
 /** One point of the consent, e.g. what is recorded, with its label set in bold. */
 export const ConsentItemDtoSchema = z.object({ label: z.string(), text: z.string() });

@@ -30,7 +30,10 @@ function finishedSession() {
     .withTaskCompleted(firstPassport, "visible-to-everyone", { at: minutes(13), alreadyMet: true })
     .withTaskMarkedDone(firstPassport, "customer-view", minutes(15))
     .withRatingSkipped(firstPassport, "customer-view", minutes(16))
-    .withDataCarrierDownloaded({ at: minutes(18), permalinkId: "permalink-1", format: "svg" })
+    .withDataCarrierDownloaded(
+      { at: minutes(18), permalinkId: "permalink-1", format: "svg" },
+      "org-1",
+    )
     .withTaskCompleted(firstPassport, "label-code", { at: minutes(19), alreadyMet: false })
     .withRatingSent(firstPassport, "label-code", { at: minutes(20), score: 2 });
 }

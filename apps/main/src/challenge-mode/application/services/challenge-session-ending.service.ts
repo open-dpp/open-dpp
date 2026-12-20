@@ -10,7 +10,7 @@ import { hashChallengeCookieToken } from "../../domain/challenge-cookie-token";
 import { ChallengeRegistry } from "../../domain/challenge-registry";
 import type { ChallengeSession, ExplicitEndReason } from "../../domain/challenge-session";
 import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
-import { retryOnConflict } from "./retry";
+import { retryOnStaleSave } from "./retry";
 
 type BrowserEndReason = Extract<ExplicitEndReason, "signed-out" | "replaced">;
 
@@ -118,7 +118,7 @@ export class ChallengeSessionEndingService {
 
   /** Reloads and tries again when another request saved the Challenge Session in between. */
   private async end(id: string, reason: ExplicitEndReason): Promise<void> {
-    await retryOnConflict(() => this.endIfRunning(id, reason));
+    await retryOnStaleSave(() => this.endIfRunning(id, reason));
   }
 
   private async endIfRunning(

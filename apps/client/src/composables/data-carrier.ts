@@ -17,6 +17,7 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import apiClient from "../lib/api-client.ts";
+import { reportCarrierExportDownload } from "../lib/challenge-report.ts";
 import { downloadBlob, fileNameFromContentDisposition } from "../lib/download.ts";
 import { useErrorHandlingStore } from "../stores/error.handling.ts";
 import { useCopyToClipboard } from "./copy-to-clipboard.ts";
@@ -115,15 +116,15 @@ export function useDataCarrier(
 
   async function download(format: CarrierExportFormatType) {
     downloading.value = format;
+    const permalinkId = toValue(permalink).id;
     try {
-      const response = await apiClient.dpp.permalinks.getCarrierExport(toValue(permalink).id, {
-        format,
-      });
+      const response = await apiClient.dpp.permalinks.getCarrierExport(permalinkId, { format });
       downloadBlob(
         response.data,
         fileNameFromContentDisposition(response.headers["content-disposition"]) ??
           `data-carrier.${format}`,
       );
+      reportCarrierExportDownload(permalinkId, format);
     } catch (error) {
       logErrorWithNotification(t("dataCarrier.downloadError"), error);
     } finally {

@@ -1,4 +1,5 @@
 import { flushPromises } from "@vue/test-utils";
+import { AxiosError } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, ref } from "vue";
 import {
@@ -7,17 +8,17 @@ import {
   useDataCarrier,
 } from "./data-carrier.ts";
 
-const { getCarrierExport, downloadBlob, logErrorWithNotification, copyToClipboard } = vi.hoisted(
-  () => ({
+const { getCarrierExport, report, downloadBlob, logErrorWithNotification, copyToClipboard } =
+  vi.hoisted(() => ({
     getCarrierExport: vi.fn(),
+    report: vi.fn(),
     downloadBlob: vi.fn(),
     logErrorWithNotification: vi.fn(),
     copyToClipboard: vi.fn(),
-  }),
-);
+  }));
 
 vi.mock("../lib/api-client", () => ({
-  default: { dpp: { permalinks: { getCarrierExport } } },
+  default: { dpp: { permalinks: { getCarrierExport }, challengeMode: { report } } },
 }));
 vi.mock("../lib/download", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/download")>()),
@@ -65,6 +66,7 @@ describe("useDataCarrier", () => {
     createObjectURL.mockImplementation(() => `blob:carrier-${++objectUrls}`);
     globalThis.URL.createObjectURL = createObjectURL;
     globalThis.URL.revokeObjectURL = revokeObjectURL;
+    report.mockResolvedValue({ status: 204 });
     getCarrierExport.mockImplementation(async (id: string, params: { format: string }) => ({
       data: new Blob([params.format === "svg" ? "<svg/>" : "png"]),
       headers: {
@@ -253,6 +255,87 @@ describe("useDataCarrier", () => {
       expect(downloadBlob).not.toHaveBeenCalled();
       expect(logErrorWithNotification).toHaveBeenCalledWith("dataCarrier.downloadError", error);
       expect(carrier.downloading.value).toBeNull();
+    });
+  });
+
+  describe("the report to a running Challenge Session", () => {
+    function refusal(status: number) {
+      return new AxiosError("refused", undefined, undefined, undefined, {
+        status,
+        data: {},
+      } as never);
+    }
+
+    it.each(["svg", "png"] as const)("tells it about a downloaded %s", async (format) => {
+      const { carrier } = setup();
+      await flushPromises();
+
+      await carrier.download(format);
+
+      expect(report).toHaveBeenCalledExactlyOnceWith({
+        kind: "data-carrier-downloaded",
+        permalinkId: openDppPermalink.id,
+        format,
+      });
+    });
+
+    it("tells it nothing when the code is only drawn on screen", async () => {
+      setup();
+      await flushPromises();
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it("tells it nothing about a download that failed", async () => {
+      const { carrier } = setup();
+      await flushPromises();
+      getCarrierExport.mockRejectedValueOnce(new Error("network"));
+
+      await carrier.download("png");
+
+      expect(report).not.toHaveBeenCalled();
+    });
+
+    it("never makes the download wait for it", async () => {
+      const { carrier } = setup();
+      await flushPromises();
+      report.mockReturnValueOnce(new Promise(() => {}));
+
+      await carrier.download("png");
+
+      expect(downloadBlob).toHaveBeenCalledOnce();
+      expect(carrier.downloading.value).toBeNull();
+    });
+
+    it.each([403, 404, 409])(
+      "stays quiet when it is refused with %i: no Challenge Session, the mode off, or ended",
+      async (status) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const { carrier } = setup();
+        await flushPromises();
+        report.mockRejectedValueOnce(refusal(status));
+
+        await carrier.download("png");
+        await flushPromises();
+
+        expect(downloadBlob).toHaveBeenCalledOnce();
+        expect(logErrorWithNotification).not.toHaveBeenCalled();
+        expect(warn).not.toHaveBeenCalled();
+      },
+    );
+
+    it("warns in the console, without a notification, when it fails otherwise", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { carrier } = setup();
+      await flushPromises();
+      const failure = refusal(500);
+      report.mockRejectedValueOnce(failure);
+
+      await carrier.download("png");
+      await flushPromises();
+
+      expect(logErrorWithNotification).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(expect.any(String), failure);
     });
   });
 

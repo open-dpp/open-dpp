@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConflictError, ValueError } from "@open-dpp/exception";
+import { ConflictError, NotFoundError, ValueError } from "@open-dpp/exception";
 import type { Challenge } from "./challenge";
 import type { ChallengeSession, ChallengeSessionStartProps } from "./challenge-session";
 import { minutesAfterStart, SESSION_START, startSessionOf } from "./challenge-session.test-helpers";
@@ -559,20 +559,38 @@ describe("ChallengeSession bindings and reports", () => {
     expect(() => ended.withUserBound("user-1", minutes(21))).toThrow(ConflictError);
   });
 
-  it("keeps a reported Data Carrier download, whatever Task is active", () => {
-    const session = startSession().withDataCarrierDownloaded({
+  it("keeps a reported download of its Organization's Permalink, whatever Task is active", () => {
+    const withOrganization = startSession().withOrganizationBound("org-1", minutes(1));
+
+    const session = withOrganization.withDataCarrierDownloaded(
+      { at: minutes(30), permalinkId: "permalink-1", format: "png" },
+      "org-1",
+    );
+
+    expect(session.entries.at(-1)).toEqual({
+      kind: "data-carrier-downloaded",
       at: minutes(30),
       permalinkId: "permalink-1",
       format: "png",
     });
+    expect(session.downloadedPermalinkIds).toEqual(["permalink-1"]);
+  });
 
-    expect(session.entries).toEqual([
-      {
-        kind: "data-carrier-downloaded",
-        at: minutes(30),
-        permalinkId: "permalink-1",
-        format: "png",
-      },
-    ]);
+  it.each([
+    ["of another Organization", "org-2"],
+    ["of no Organization known", undefined],
+  ])("refuses a reported download of a Permalink %s", (_, permalinkOrganizationId) => {
+    const withOrganization = startSession().withOrganizationBound("org-1", minutes(1));
+    const report = { at: minutes(30), permalinkId: "permalink-1", format: "png" } as const;
+
+    expect(() =>
+      withOrganization.withDataCarrierDownloaded(report, permalinkOrganizationId),
+    ).toThrow(NotFoundError);
+  });
+
+  it("refuses a reported download while it has no Organization", () => {
+    const report = { at: minutes(30), permalinkId: "permalink-1", format: "png" } as const;
+
+    expect(() => startSession().withDataCarrierDownloaded(report, "org-1")).toThrow(NotFoundError);
   });
 });

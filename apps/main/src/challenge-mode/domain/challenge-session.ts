@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DisplayLanguageEnum, type DisplayLanguageType } from "@open-dpp/dto";
-import { ConflictError, ValueError } from "@open-dpp/exception";
+import { ConflictError, NotFoundError, ValueError } from "@open-dpp/exception";
 import { z } from "zod";
 import type { Challenge, Task, TaskCompletion } from "./challenge";
 import { type ChallengeProgress, computeProgress, type TaskProgress } from "./challenge-progress";
@@ -43,6 +43,12 @@ const ChallengeSessionEndSchema = z.strictObject({
   at: z.date(),
   reason: ChallengeSessionEndReasonEnum,
 });
+
+/** An end as the Participant sees it: a stored one, or reaching the time limit. */
+export interface ChallengeSessionEndSeen {
+  at: Date;
+  reason: ChallengeSessionEndReason | "time-limit";
+}
 
 const ConsentSchema = z.strictObject({
   /** The consent text exactly as shown, with the operator and the number of days filled in. */
@@ -189,7 +195,15 @@ export class ChallengeSession {
 
   /** Nothing counts once the Challenge Session has ended or reached its time limit. */
   isRunningAt(now: Date): boolean {
-    return this.props.end === undefined && now < this.timeLimitAt;
+    return this.endSeenAt(now) === undefined;
+  }
+
+  /** How the Challenge Session ended, as seen at `now`: also by its time limit, which is never stored. */
+  endSeenAt(now: Date): ChallengeSessionEndSeen | undefined {
+    if (this.props.end) {
+      return this.props.end;
+    }
+    return now < this.timeLimitAt ? undefined : { at: this.timeLimitAt, reason: "time-limit" };
   }
 
   withEnd(reason: ExplicitEndReason, at: Date): ChallengeSession {
@@ -263,6 +277,16 @@ export class ChallengeSession {
     return computeProgress(challenge, this.props.startedAt, this.props.entries);
   }
 
+  /** The Task the Participant works on now, and since when: none while a rating is pending. */
+  activeTaskOf(challenge: Challenge): { task: Task; since: Date } | undefined {
+    const { tasks } = this.progress(challenge);
+    const index = tasks.findIndex((progress) => progress.state === "active");
+    const active = tasks[index];
+    return active?.state === "active"
+      ? { task: challenge.tasks[index], since: active.since }
+      : undefined;
+  }
+
   /**
    * The User the start made or the sign-up hook bound. The id stays when the outcomes are deleted,
    * so cleanup still finds the User; the entry keeps the time for the Replay's timeline.
@@ -284,9 +308,28 @@ export class ChallengeSession {
     });
   }
 
-  /** The client reported a Data Carrier download. It counts whatever Task is active. */
-  withDataCarrierDownloaded(report: Omit<DataCarrierDownloadedEntry, "kind">): ChallengeSession {
+  /**
+   * The client reported downloading a Carrier Export of a Permalink, which belongs to a Passport of
+   * `permalinkOrganizationId`. It is kept, whatever Task is active, only for the Challenge Session's
+   * own Organization; whether that Passport counts is decided when a condition is checked.
+   */
+  withDataCarrierDownloaded(
+    report: Omit<DataCarrierDownloadedEntry, "kind">,
+    permalinkOrganizationId: string | undefined,
+  ): ChallengeSession {
+    const { organizationId } = this.props;
+    if (organizationId === undefined || permalinkOrganizationId !== organizationId) {
+      throw new NotFoundError(`Permalink ${report.permalinkId} is not of this Challenge Session`);
+    }
     return this.withEntry({ kind: "data-carrier-downloaded", ...report });
+  }
+
+  /** The Permalinks whose Carrier Exports the Participant reported downloading, each once. */
+  get downloadedPermalinkIds(): string[] {
+    const permalinkIds = this.props.entries.flatMap((entry) =>
+      entry.kind === "data-carrier-downloaded" ? [entry.permalinkId] : [],
+    );
+    return [...new Set(permalinkIds)];
   }
 
   /** A check first saw the goal of the active Task met. Only a Task with a condition completes so. */
