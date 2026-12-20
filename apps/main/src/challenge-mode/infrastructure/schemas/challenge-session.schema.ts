@@ -36,6 +36,38 @@ class ChallengeSessionEndDoc {
 }
 const ChallengeSessionEndDocSchema = SchemaFactory.createForClass(ChallengeSessionEndDoc);
 
+@Schema({ _id: false })
+class ReplayCutOffDoc {
+  @Prop({ required: true })
+  at: Date;
+
+  @Prop({ required: true })
+  tabId: string;
+
+  @Prop({ required: true })
+  segmentId: string;
+}
+const ReplayCutOffDocSchema = SchemaFactory.createForClass(ReplayCutOffDoc);
+
+@Schema({ _id: false })
+class ReplaySummaryDoc {
+  @Prop({ required: true })
+  bytes: number;
+
+  @Prop({ required: true })
+  batchCount: number;
+
+  @Prop({ required: true })
+  firstEventAt: Date;
+
+  @Prop({ required: true })
+  lastEventAt: Date;
+
+  @Prop({ type: ReplayCutOffDocSchema })
+  cutOff?: ReplayCutOffDoc;
+}
+const ReplaySummaryDocSchema = SchemaFactory.createForClass(ReplaySummaryDoc);
+
 export type ChallengeSessionDocument = HydratedDocument<ChallengeSessionDoc>;
 
 /** One Participant's run through one Challenge. The Challenge Mode module owns this collection. */
@@ -87,6 +119,10 @@ export class ChallengeSessionDoc {
   // One shape per entry kind; the domain checks every entry with its Zod schema on read and write
   @Prop({ type: [MongooseSchema.Types.Mixed], required: true, default: [] })
   entries: ChallengeSessionEntry[];
+
+  // Absent until the first batch of the Replay is stored; the batches live in their own collection
+  @Prop({ type: ReplaySummaryDocSchema })
+  replay?: ReplaySummaryDoc;
 
   // Counts the saves: 0 on insert, plus one with every later save. A save only succeeds while the
   // stored revision is the one the Challenge Session was read with.

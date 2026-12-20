@@ -12,6 +12,14 @@ import {
   type RatingSentEntry,
   type TaskCompletedEntry,
 } from "./challenge-session-entry";
+import {
+  type MeasuredReplayBatch,
+  MeasuredReplayBatchSchema,
+  type ReplaySummary,
+  ReplaySummarySchema,
+  withBatchCounted,
+  wouldPassCap,
+} from "./replay-summary";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -30,6 +38,12 @@ const PARTICIPANT_NAME_MAX_LENGTH = 60;
 export const CHALLENGE_SESSION_TIME_LIMIT_MS = 3 * HOUR_MS;
 
 /**
+ * How long after an ordinary end a batch of the Replay still counts: the batch holding the last
+ * click usually arrives after the end.
+ */
+export const REPLAY_GRACE_PERIOD_MS = 30_000;
+
+/**
  * Why a Challenge Session ended before its time limit: its last Task ended, the Participant
  * withdrew or signed out, a new start in the same browser replaced it, Challenge Mode was
  * switched off, or its preparation failed before the Participant ever saw it. Reaching the time
@@ -45,6 +59,42 @@ export const ChallengeSessionEndReasonEnum = z.enum([
 ]);
 export type ChallengeSessionEndReason = z.infer<typeof ChallengeSessionEndReasonEnum>;
 
+/**
+ * The ends after which the Replay still takes batches for a while. After a withdrawal the Replay is
+ * gone; a switched-off mode or a failed start records nothing more.
+ */
+const ORDINARY_ENDS: ReadonlySet<ChallengeSessionEndSeenReason> = new Set([
+  "finished",
+  "signed-out",
+  "replaced",
+  "time-limit",
+]);
+
+/** The Challenge Session takes no more batches of its Replay. */
+export class ReplayClosedError extends ConflictError {
+  constructor(challengeSessionId: string) {
+    super(`Challenge Session ${challengeSessionId} takes no more recording`);
+  }
+}
+
+/**
+ * The segment is held by another Challenge Session: after a new start in the same browser, a tab
+ * of the old one sends on under the new cookie. A segment belongs to the session of its first
+ * batch, so two Participants' recordings never mix.
+ */
+export class ReplaySegmentElsewhereError extends ConflictError {
+  constructor(segmentId: string) {
+    super(`Segment ${segmentId} belongs to another Challenge Session`);
+  }
+}
+
+/** The Replay reached its cap; the Challenge Session runs on unrecorded. */
+export class ReplayCutOffError extends ConflictError {
+  constructor(challengeSessionId: string) {
+    super(`The Replay of Challenge Session ${challengeSessionId} is cut off`);
+  }
+}
+
 /** Only the outcome that ends the last Task writes "finished". */
 const ExplicitEndReasonEnum = ChallengeSessionEndReasonEnum.exclude(["finished"]);
 export type ExplicitEndReason = z.infer<typeof ExplicitEndReasonEnum>;
@@ -54,10 +104,12 @@ const ChallengeSessionEndSchema = z.strictObject({
   reason: ChallengeSessionEndReasonEnum,
 });
 
+export type ChallengeSessionEndSeenReason = ChallengeSessionEndReason | "time-limit";
+
 /** An end as the Participant sees it: a stored one, or reaching the time limit. */
 export interface ChallengeSessionEndSeen {
   at: Date;
-  reason: ChallengeSessionEndReason | "time-limit";
+  reason: ChallengeSessionEndSeenReason;
 }
 
 const ConsentSchema = z.strictObject({
@@ -87,6 +139,8 @@ const ChallengeSessionPropsSchema = z.strictObject({
   organizationId: z.string().min(1).optional(),
   end: ChallengeSessionEndSchema.optional(),
   entries: z.array(ChallengeSessionEntrySchema).readonly(),
+  /** Absent until the first batch of the Replay is stored. */
+  replay: ReplaySummarySchema.optional(),
   /** The save the Challenge Session was read with; undefined until it is first saved. */
   revision: z.number().int().min(0).optional(),
 });
@@ -112,6 +166,16 @@ export interface ChallengeSessionStartProps {
   /** `challengeReplayRetentionDays` at the start: it fixes the deletion date promised. */
   retentionDays: number;
   cookieTokenHash: string;
+}
+
+/** What became of a batch of the Replay, and the Challenge Session that results. */
+export interface ReplayBatchDecision {
+  challengeSession: ChallengeSession;
+  /**
+   * Set when the batch would have passed the cap: it is not stored, the cut-off is. Save the
+   * Challenge Session first, then throw it.
+   */
+  refusal?: ReplayCutOffError;
 }
 
 /** One Participant's run through one Challenge. */
@@ -226,6 +290,73 @@ export class ChallengeSession {
 
   get entries() {
     return this.props.entries;
+  }
+
+  get replay(): ReplaySummary | undefined {
+    return this.props.replay;
+  }
+
+  /**
+   * Whether a batch of the Replay received at `at` still counts: while the Challenge Session runs,
+   * and for a short grace period after an ordinary end.
+   */
+  private takesReplayBatchesAt(at: Date): boolean {
+    const end = this.endSeenAt(at);
+    return (
+      end === undefined ||
+      (ORDINARY_ENDS.has(end.reason) && at.getTime() - end.at.getTime() <= REPLAY_GRACE_PERIOD_MS)
+    );
+  }
+
+  /**
+   * Counts a batch of the Replay, received at `at`, in its summary; or, if it would take the
+   * Replay past its cap, cuts the Replay off instead and hands back the refusal. `segmentHolderId`
+   * is the Challenge Session that already holds a batch of the segment, if any.
+   */
+  withReplayBatch(
+    batch: MeasuredReplayBatch,
+    at: Date,
+    segmentHolderId: string | undefined,
+  ): ReplayBatchDecision {
+    const measured = MeasuredReplayBatchSchema.safeParse(batch);
+    if (!measured.success) {
+      throw new ValueError(`Invalid Replay batch: ${z.prettifyError(measured.error)}`);
+    }
+    this.assertTakesReplayBatchOf(batch.segmentId, at, segmentHolderId);
+    const replay = this.props.replay;
+    // A single batch never passes the cap, so only a Replay with batches is cut off
+    if (replay && wouldPassCap(replay, measured.data)) {
+      const { tabId, segmentId } = measured.data;
+      return {
+        challengeSession: this.withProps({
+          replay: { ...replay, cutOff: { at, tabId, segmentId } },
+        }),
+        refusal: new ReplayCutOffError(this.props.id),
+      };
+    }
+    return {
+      challengeSession: this.withProps({ replay: withBatchCounted(replay, measured.data) }),
+    };
+  }
+
+  /**
+   * Refuses a batch once the Challenge Session takes no more, once the Replay is cut off, and of a
+   * segment another Challenge Session holds.
+   */
+  private assertTakesReplayBatchOf(
+    segmentId: string,
+    at: Date,
+    segmentHolderId: string | undefined,
+  ): void {
+    if (!this.takesReplayBatchesAt(at)) {
+      throw new ReplayClosedError(this.props.id);
+    }
+    if (this.props.replay?.cutOff) {
+      throw new ReplayCutOffError(this.props.id);
+    }
+    if (segmentHolderId !== undefined && segmentHolderId !== this.props.id) {
+      throw new ReplaySegmentElsewhereError(segmentId);
+    }
   }
 
   /**

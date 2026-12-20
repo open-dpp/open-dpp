@@ -7,6 +7,9 @@ import type {
   ClockStepDtoType,
   IssueAccessCodeDto,
   IssuedAccessCodeDto,
+  ReplayBatchUploadDto,
+  ReplayDto,
+  ReplayEventDto,
   StartChallengeSessionDto,
   StartedChallengeSessionDto,
   TaskRatingRequestDto,
@@ -14,9 +17,9 @@ import type {
 import type { AxiosInstance } from "axios";
 
 /**
- * Challenge Mode: the admin page's Challenges and Access Codes, for instance admins only, the
- * start page's two anonymous calls, and the Participant's calls, which the Challenge cookie of the
- * browser authorizes.
+ * Challenge Mode: the admin page's Challenges, Access Codes and Replays, for instance admins only,
+ * the start page's two anonymous calls, and the Participant's calls, which the Challenge cookie of
+ * the browser authorizes.
  */
 export class ChallengeModeNamespace {
   private readonly basePath = "/challenge-mode";
@@ -95,6 +98,37 @@ export class ChallengeModeNamespace {
   /** What only the browser can tell, such as a Data Carrier download. */
   public async report(report: ChallengeReportDto) {
     return this.axiosInstance.post<void>(`${this.currentPath}/reports`, report);
+  }
+
+  /**
+   * One numbered batch of the Replay from this tab's recorder. 409 once the Challenge Session takes
+   * no more batches, or once the Replay is cut off at its cap: stop recording on either. A page
+   * being hidden needs `fetch` with `keepalive` instead.
+   */
+  public async uploadReplayBatch(batch: ReplayBatchUploadDto) {
+    return this.axiosInstance.post<void>(`${this.currentPath}/replay-batches`, batch);
+  }
+
+  /**
+   * For instance admins: a Replay without its events, its segments in the order they started and
+   * where it was cut off. Answers while Challenge Mode is off, and for a running session too.
+   */
+  public async getReplay(challengeSessionId: string) {
+    return this.axiosInstance.get<ReplayDto>(this.replayPath(challengeSessionId));
+  }
+
+  /**
+   * For instance admins: one segment's events, in order. Untrusted input from the Participant's
+   * browser: play them only in rrweb's sandboxed iframe.
+   */
+  public async getReplaySegmentEvents(challengeSessionId: string, segmentId: string) {
+    return this.axiosInstance.get<ReplayEventDto[]>(
+      `${this.replayPath(challengeSessionId)}/segments/${encodeURIComponent(segmentId)}/events`,
+    );
+  }
+
+  private replayPath(challengeSessionId: string) {
+    return `${this.basePath}/sessions/${encodeURIComponent(challengeSessionId)}/replay`;
   }
 
   private get currentPath() {

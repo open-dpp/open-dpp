@@ -20,6 +20,7 @@ import {
 import type { Auth } from "better-auth";
 import type { Connection } from "mongoose";
 import { BetterAuthHelper } from "../../../../../test/better-auth-helper";
+import { applyBodySizeHandler } from "../../../../body-handler";
 import { generateMongoConfig } from "../../../../database/config";
 import { EmailService } from "../../../../email/email.service";
 import { OrganizationsModule } from "../../../organizations/organizations.module";
@@ -58,6 +59,11 @@ export interface AuthTestContextOptions {
   withAuthGuard?: boolean;
   /** Providers to replace by a value, e.g. one that would reach the network. */
   overrides?: ReadonlyArray<{ provide: unknown; useValue: unknown }>;
+  /**
+   * Parse bodies as the production bootstrap does, with the per-route limits of
+   * `applyBodySizeHandler`, instead of Nest's default parser with its 100 kB limit.
+   */
+  productionBodyParsing?: boolean;
 }
 
 /** Boots the auth stack with the production prefix, versioning and error filters, on a fresh database. */
@@ -89,7 +95,12 @@ export async function createAuthTestContext(
   }
   const moduleRef = await builder.compile();
 
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication(
+    options.productionBodyParsing ? { bodyParser: false } : undefined,
+  );
+  if (options.productionBodyParsing) {
+    applyBodySizeHandler(app);
+  }
   app.setGlobalPrefix("api");
   // the domain-error filters of the production bootstrap (main.ts)
   app.useGlobalFilters(

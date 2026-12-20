@@ -16,6 +16,8 @@ import {
   ClockMoveRequestDtoSchema,
   type ChallengeReportDto,
   ChallengeReportDtoSchema,
+  type ReplayBatchUploadDto,
+  ReplayBatchUploadDtoSchema,
   type TaskRatingRequestDto,
   TaskRatingRequestDtoSchema,
 } from "@open-dpp/dto";
@@ -23,6 +25,7 @@ import { z } from "zod";
 import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.throttler-guard";
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { ChallengeParticipantService } from "../application/services/challenge-participant.service";
+import { ChallengeReplayService } from "../application/services/challenge-replay.service";
 import { challengeCookieTokenOf } from "./challenge-cookie";
 import { ChallengeProgressDtoMapper } from "./challenge-progress-dto.mapper";
 
@@ -35,13 +38,19 @@ const TaskIdParamSchema = z.string().min(1).max(100);
  */
 const ENTRY_RATE_LIMIT = { limit: 30, ttl: 60_000 } as const;
 
+/** Every tab uploads about 12 batches a minute, so this allows 10 tabs. */
+const REPLAY_UPLOAD_RATE_LIMIT = { limit: 120, ttl: 60_000 } as const;
+
 /**
  * The Participant's Challenge Session in this browser. Anonymous to the sign-in, because Onboarding
  * runs before any User exists: the Challenge cookie is the only credential.
  */
 @Controller("challenge-mode/sessions/current")
 export class ChallengeParticipantController {
-  constructor(private readonly participantService: ChallengeParticipantService) {}
+  constructor(
+    private readonly participantService: ChallengeParticipantService,
+    private readonly replayService: ChallengeReplayService,
+  ) {}
 
   /** Polled every 2 seconds by every tab that shows the dock. */
   @Get()
@@ -128,5 +137,23 @@ export class ChallengeParticipantController {
     @Body({ schema: ChallengeReportDtoSchema }) body: ChallengeReportDto,
   ): Promise<void> {
     await this.participantService.report(challengeCookieTokenOf(cookieHeader), body);
+  }
+
+  /**
+   * One numbered batch of the Replay from the recorder of one tab, stored once. 409 once the
+   * Challenge Session takes no more batches (30 seconds after an ordinary end, at once after a
+   * withdrawal), once the Replay is cut off, and for a segment another Challenge Session holds,
+   * as after a new start in the same browser; the recorder stops on any of them.
+   */
+  @Post("replay-batches")
+  @AllowAnonymous()
+  @UseGuards(UserOrIpThrottlerGuard)
+  @Throttle({ default: REPLAY_UPLOAD_RATE_LIMIT })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async uploadReplayBatch(
+    @Headers("cookie") cookieHeader: string | undefined,
+    @Body({ schema: ReplayBatchUploadDtoSchema }) body: ReplayBatchUploadDto,
+  ): Promise<void> {
+    await this.replayService.upload(challengeCookieTokenOf(cookieHeader), body);
   }
 }

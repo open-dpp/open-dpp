@@ -14,6 +14,8 @@ import { TemplatesModule } from "../templates/templates.module";
 import { ChallengeModeSwitchListener } from "./application/listeners/challenge-mode-switch.listener";
 import { ChallengeBindingService } from "./application/services/challenge-binding.service";
 import { ChallengeParticipantService } from "./application/services/challenge-participant.service";
+import { ChallengeReplayService } from "./application/services/challenge-replay.service";
+import { ParticipantSessionFinder } from "./application/services/participant-session.finder";
 import { ChallengeFactsReader } from "./application/services/challenge-facts.reader";
 import { ChallengeSessionEndingService } from "./application/services/challenge-session-ending.service";
 import {
@@ -33,11 +35,13 @@ import { challengeDefinitions } from "./domain/definitions/challenge-definitions
 import { AccessCodeRepository } from "./infrastructure/adapters/access-code.repository";
 import { ChallengeSessionRepository } from "./infrastructure/adapters/challenge-session.repository";
 import { HmacAccessCodeHasher } from "./infrastructure/adapters/hmac-access-code-hasher";
+import { ReplayBatchRepository } from "./infrastructure/adapters/replay-batch.repository";
 import { AccessCodeDoc, AccessCodeSchema } from "./infrastructure/schemas/access-code.schema";
 import {
   ChallengeSessionDoc,
   ChallengeSessionSchema,
 } from "./infrastructure/schemas/challenge-session.schema";
+import { ReplayBatchDoc, ReplayBatchSchema } from "./infrastructure/schemas/replay-batch.schema";
 import { ChallengeBindingListener } from "./presentation/challenge-binding.listener";
 import { ChallengeModeAdminController } from "./presentation/challenge-mode-admin.controller";
 import { ChallengeParticipantController } from "./presentation/challenge-participant.controller";
@@ -53,6 +57,7 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     MongooseModule.forFeature([
       { name: ChallengeSessionDoc.name, schema: ChallengeSessionSchema },
       { name: AccessCodeDoc.name, schema: AccessCodeSchema },
+      { name: ReplayBatchDoc.name, schema: ReplayBatchSchema },
     ]),
     InstanceSettingsModule,
     UsersModule,
@@ -97,7 +102,10 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     ChallengeModeSwitchListener,
     ChallengeBindingService,
     ChallengeBindingListener,
+    ParticipantSessionFinder,
     ChallengeParticipantService,
+    ReplayBatchRepository,
+    ChallengeReplayService,
     ChallengeFactsReader,
     SimulatedClockReader,
   ],

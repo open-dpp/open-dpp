@@ -1,14 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { CarrierExportFormatType } from "@open-dpp/dto";
-import { NotFoundError } from "@open-dpp/exception";
-import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 import { DateTime } from "../../../lib/date-time";
 import type { Challenge, TaskCondition } from "../../domain/challenge";
-import {
-  hashChallengeCookieToken,
-  NoChallengeSessionError,
-} from "../../domain/challenge-cookie-token";
-import { ChallengeRegistry } from "../../domain/challenge-registry";
 import type { ChallengeSession, ClockStep } from "../../domain/challenge-session";
 import { isConditionMet } from "../../domain/task-condition";
 import {
@@ -18,6 +11,7 @@ import {
 } from "../../domain/task-evaluation";
 import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
 import { ChallengeFactsReader } from "./challenge-facts.reader";
+import { type FoundInBrowser, ParticipantSessionFinder } from "./participant-session.finder";
 import { retryOnStaleSave } from "./retry";
 
 /** What only the browser can tell: it downloaded a Carrier Export of a Permalink. */
@@ -39,8 +33,6 @@ export interface ParticipantView {
   now: Date;
 }
 
-type FoundInBrowser = Omit<ParticipantView, "now">;
-
 /** What a change makes of the latest Challenge Session at `now`; the same one if nothing changes. */
 type Change = (latest: ChallengeSession, now: Date) => Promise<ChallengeSession>;
 
@@ -54,8 +46,7 @@ export class ChallengeParticipantService {
 
   constructor(
     private readonly challengeSessionRepository: ChallengeSessionRepository,
-    private readonly registry: ChallengeRegistry,
-    private readonly instanceSettingsService: InstanceSettingsService,
+    private readonly sessionFinder: ParticipantSessionFinder,
     private readonly factsReader: ChallengeFactsReader,
   ) {}
 
@@ -64,7 +55,7 @@ export class ChallengeParticipantService {
    * too, without checking, so the dock can show how it ended.
    */
   async progress(cookieToken: string | undefined): Promise<ParticipantView> {
-    const found = await this.findInBrowser(cookieToken);
+    const found = await this.sessionFinder.findInBrowser(cookieToken);
     const now = DateTime.now();
     if (!found.challengeSession.isRunningAt(now)) {
       return { ...found, now };
@@ -112,7 +103,7 @@ export class ChallengeParticipantService {
    * a goal the moved clock meets is met at the next poll. Two tabs moving at once both count.
    */
   async moveClock(cookieToken: string | undefined, step: ClockStep): Promise<ParticipantView> {
-    const found = await this.findInBrowser(cookieToken);
+    const found = await this.sessionFinder.findInBrowser(cookieToken);
     return this.saveLatest(found, async (latest, now) => latest.withClockMoved(step, now));
   }
 
@@ -125,7 +116,7 @@ export class ChallengeParticipantService {
     cookieToken: string | undefined,
     report: CarrierExportDownloadReport,
   ): Promise<void> {
-    const found = await this.findInBrowser(cookieToken);
+    const found = await this.sessionFinder.findInBrowser(cookieToken);
     const permalinkOrganizationId = await this.factsReader.organizationOfPermalink(
       report.permalinkId,
     );
@@ -145,7 +136,7 @@ export class ChallengeParticipantService {
     cookieToken: string | undefined,
     outcome: (latest: ChallengeSession, challenge: Challenge, now: Date) => ChallengeSession,
   ): Promise<ParticipantView> {
-    const found = await this.findInBrowser(cookieToken);
+    const found = await this.sessionFinder.findInBrowser(cookieToken);
     return this.saveLatest(found, async (latest, now) => {
       const changed = outcome(latest, found.challenge, now);
       return completeTasksAlreadyMet(
@@ -200,22 +191,5 @@ export class ChallengeParticipantService {
         return false;
       }
     };
-  }
-
-  private async findInBrowser(cookieToken: string | undefined): Promise<FoundInBrowser> {
-    const settings = await this.instanceSettingsService.getSettings();
-    if (!settings.challengeModeEnabled.value) {
-      throw new NotFoundError();
-    }
-    const challengeSession =
-      cookieToken &&
-      (await this.challengeSessionRepository.findOneByCookieTokenHash(
-        hashChallengeCookieToken(cookieToken),
-      ));
-    const challenge = challengeSession && this.registry.find(challengeSession.challengeId);
-    if (!challengeSession || !challenge) {
-      throw new NoChallengeSessionError();
-    }
-    return { challengeSession, challenge };
   }
 }

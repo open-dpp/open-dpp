@@ -100,3 +100,43 @@ describe("ChallengeModeNamespace for the Participant's Challenge Session", () =>
     );
   });
 });
+
+describe("ChallengeModeNamespace for Replays", () => {
+  it("uploadReplayBatch() posts the batch of this browser's Challenge Session as given", async () => {
+    const { ns, axios } = makeNamespace();
+    const batch = {
+      tabId: "tab-1",
+      segmentId: "segment-a",
+      number: 3,
+      sentAt: 1_803_895_205_000,
+      events: [{ type: 3, timestamp: 1_803_895_204_000, data: { source: 2 } }],
+    };
+
+    await ns.uploadReplayBatch(batch);
+
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/current/replay-batches",
+      batch,
+    );
+  });
+
+  it("getReplay() asks about one Challenge Session's Replay, its id encoded", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.getReplay("session/1");
+
+    expect(axios.get).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/session%2F1/replay",
+    );
+  });
+
+  it("getReplaySegmentEvents() asks for one segment's events, both ids encoded", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.getReplaySegmentEvents("session/1", "segment a");
+
+    expect(axios.get).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/session%2F1/replay/segments/segment%20a/events",
+    );
+  });
+});

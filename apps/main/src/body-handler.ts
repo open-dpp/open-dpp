@@ -2,9 +2,13 @@ import type { INestApplication } from "@nestjs/common";
 import { EnvService } from "@open-dpp/env";
 import express from "express";
 
+/** The most a Replay upload may carry; a constant in code, not a setting. */
+const REPLAY_UPLOAD_JSON_LIMIT = "5mb";
+
 /**
  * Applies body size handling and JSON parsing middleware to the provided Nest application.
- * It selects a larger JSON body limit for specific integration routes, relaxes strict JSON
+ * It selects a larger JSON body limit for specific integration routes and a smaller one for
+ * Challenge Mode's Replay uploads, relaxes strict JSON
  * parsing for the AAS "$value" endpoints (which can receive a bare JSON scalar), and provides
  * robust error handling for payload too large and invalid JSON parsing errors.
  */
@@ -14,6 +18,12 @@ export function applyBodySizeHandler(app: INestApplication) {
   // Single JSON body parser selector based on a precise integration route match
   const integrationRouteRegex = /^(?:\/api)?\/integration(?:\/|$)/;
   const betterAuthRouteRegex = /^(?:\/api)?\/auth(?:\/|$)/;
+  // A batch of a Replay: the passport editor's full snapshot may be several times the 200 kB
+  // measured on the sign-in page, and nothing larger is ever stored. Case and a trailing slash are
+  // ignored, as routing ignores them.
+  const replayUploadRouteRegex =
+    /^(?:\/api)?(?:\/v\d+)?\/challenge-mode\/sessions\/current\/replay-batches\/?$/i;
+  const replayUploadJsonParser = express.json({ limit: REPLAY_UPLOAD_JSON_LIMIT });
   const defaultJsonLimit = configService.get("OPEN_DPP_JSON_LIMIT_DEFAULT");
   const integrationJsonLimit = configService.get("OPEN_DPP_JSON_LIMIT_INTEGRATION");
   const defaultJsonParser = express.json({ limit: defaultJsonLimit });
@@ -33,6 +43,9 @@ export function applyBodySizeHandler(app: INestApplication) {
     }
     if (isValueEndpoint(req.path)) {
       return valueEndpointJsonParser(req, res, next);
+    }
+    if (replayUploadRouteRegex.test(req.path)) {
+      return replayUploadJsonParser(req, res, next);
     }
     const parser = integrationRouteRegex.test(req.path) ? integrationJsonParser : defaultJsonParser;
     return parser(req, res, next);

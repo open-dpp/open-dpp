@@ -6,6 +6,7 @@ import request from "supertest";
 import {
   API_PATH,
   type AuthTestContext,
+  type AuthTestContextOptions,
   createAuthTestContext,
 } from "../../identity/auth/infrastructure/oauth-provider/auth.test.context";
 import { UserRole } from "../../identity/users/domain/user-role.enum";
@@ -44,6 +45,7 @@ export const CHALLENGE_MODE_ON = {
 export async function createParticipantTestApp(
   officialTemplates?: FakeOfficialTemplates,
   extraImports: NonNullable<ModuleMetadata["imports"]> = [],
+  options: Pick<AuthTestContextOptions, "productionBodyParsing"> = {},
 ) {
   const context: AuthTestContext = await createAuthTestContext({
     imports: [
@@ -53,6 +55,7 @@ export async function createParticipantTestApp(
       ...extraImports,
     ],
     withAuthGuard: true,
+    productionBodyParsing: options.productionBodyParsing,
     overrides: officialTemplates
       ? [{ provide: OfficialTemplateRepository, useValue: officialTemplates }]
       : [],
@@ -134,6 +137,7 @@ export async function createParticipantTestApp(
     app,
     moduleRef,
     sessions,
+    adminCookie,
     server,
     updateSettings,
     startIn,
