@@ -9,7 +9,7 @@ import {
   NoChallengeSessionError,
 } from "../../domain/challenge-cookie-token";
 import { ChallengeRegistry } from "../../domain/challenge-registry";
-import type { ChallengeSession } from "../../domain/challenge-session";
+import type { ChallengeSession, ClockStep } from "../../domain/challenge-session";
 import { isConditionMet } from "../../domain/task-condition";
 import {
   completeActiveTask,
@@ -105,6 +105,15 @@ export class ChallengeParticipantService {
             comment: answer.comment,
           }),
     );
+  }
+
+  /**
+   * Moves the Simulated Clock forward by one step. A move brings no Task up, so it checks nothing:
+   * a goal the moved clock meets is met at the next poll. Two tabs moving at once both count.
+   */
+  async moveClock(cookieToken: string | undefined, step: ClockStep): Promise<ParticipantView> {
+    const found = await this.findInBrowser(cookieToken);
+    return this.saveLatest(found, async (latest, now) => latest.withClockMoved(step, now));
   }
 
   /**

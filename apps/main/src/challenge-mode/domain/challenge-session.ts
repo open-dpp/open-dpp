@@ -7,17 +7,27 @@ import { type ChallengeProgress, computeProgress, type TaskProgress } from "./ch
 import {
   type ChallengeSessionEntry,
   ChallengeSessionEntrySchema,
+  type ClockMovedEntry,
   type DataCarrierDownloadedEntry,
   type RatingSentEntry,
   type TaskCompletedEntry,
 } from "./challenge-session-entry";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * The steps the Participant moves the Simulated Clock forward by. Fixed milliseconds, so across a
+ * daylight-saving change the hour shown is off by one.
+ */
+const ClockStepEnum = z.enum(["hour", "day", "week"]);
+export type ClockStep = z.infer<typeof ClockStepEnum>;
+const CLOCK_STEP_MS: Record<ClockStep, number> = { hour: HOUR_MS, day: DAY_MS, week: 7 * DAY_MS };
 
 const PARTICIPANT_NAME_MAX_LENGTH = 60;
 
 /** Every Challenge Session ends 3 hours after its start at the latest, in real time. */
-export const CHALLENGE_SESSION_TIME_LIMIT_MS = 3 * 60 * 60 * 1000;
+export const CHALLENGE_SESSION_TIME_LIMIT_MS = 3 * HOUR_MS;
 
 /**
  * Why a Challenge Session ended before its time limit: its last Task ended, the Participant
@@ -322,6 +332,37 @@ export class ChallengeSession {
       throw new NotFoundError(`Permalink ${report.permalinkId} is not of this Challenge Session`);
     }
     return this.withEntry({ kind: "data-carrier-downloaded", ...report });
+  }
+
+  /**
+   * How far the Simulated Clock runs ahead of real time at `now`: what the Participant's moves add
+   * up to while the Challenge Session runs, and 0 once it has ended.
+   */
+  clockOffsetAt(now: Date): number {
+    return this.isRunningAt(now) ? this.clockOffsetMs : 0;
+  }
+
+  /**
+   * The Participant moved the Simulated Clock forward by one step, at real time `at`. There is no
+   * way back: a Challenge about expiry must not be undone.
+   */
+  withClockMoved(step: ClockStep, at: Date): ChallengeSession {
+    if (!ClockStepEnum.safeParse(step).success) {
+      throw new ValueError(`The Simulated Clock moves by an hour, a day or a week, not by ${step}`);
+    }
+    return this.withEntry({
+      kind: "clock-moved",
+      at,
+      offsetMs: this.clockOffsetMs + CLOCK_STEP_MS[step],
+    });
+  }
+
+  /** What the moves add up to: the offset after the latest one. */
+  private get clockOffsetMs(): number {
+    const latestMove = this.props.entries.findLast(
+      (entry): entry is ClockMovedEntry => entry.kind === "clock-moved",
+    );
+    return latestMove?.offsetMs ?? 0;
   }
 
   /** The Permalinks whose Carrier Exports the Participant reported downloading, each once. */

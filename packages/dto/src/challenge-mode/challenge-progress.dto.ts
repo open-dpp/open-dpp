@@ -92,8 +92,28 @@ export const ChallengeProgressDtoSchema = z.object({
   tasks: z.array(VisibleTaskDtoSchema),
   /** Every Task has ended, and no rating is pending. */
   finished: z.boolean(),
+  /**
+   * How far the Simulated Clock runs ahead of real time, in milliseconds: what the Participant's
+   * moves add up to while the Challenge Session runs, and 0 once it has ended.
+   */
+  clockOffsetMs: z.number().int().min(0),
 });
 export type ChallengeProgressDto = z.infer<typeof ChallengeProgressDtoSchema>;
+
+export const ClockStepDto = {
+  HOUR: "hour",
+  DAY: "day",
+  WEEK: "week",
+} as const;
+export const ClockStepDtoEnum = z.enum(ClockStepDto);
+export type ClockStepDtoType = z.infer<typeof ClockStepDtoEnum>;
+
+/**
+ * Moves the Simulated Clock forward by one step; the server decides how far. Strict, so the browser
+ * can never name an offset of its own.
+ */
+export const ClockMoveRequestDtoSchema = z.strictObject({ step: ClockStepDtoEnum });
+export type ClockMoveRequestDto = z.infer<typeof ClockMoveRequestDtoSchema>;
 
 const RATING_COMMENT_MAX_LENGTH = 2000;
 

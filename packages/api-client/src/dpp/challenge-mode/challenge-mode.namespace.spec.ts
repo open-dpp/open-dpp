@@ -86,4 +86,17 @@ describe("ChallengeModeNamespace for the Participant's Challenge Session", () =>
       report,
     );
   });
+
+  it("moveClock() posts the step only; the server decides how far", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.moveClock("week");
+
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/current/clock-moves",
+      {
+        step: "week",
+      },
+    );
+  });
 });

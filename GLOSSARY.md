@@ -152,5 +152,5 @@ A one-time code an instance admin issues so that one **Participant** can start o
 _Avoid_: invite code, password
 
 **Simulated Clock**:
-The clock of one **Challenge Session**. It runs at real speed, ahead of real time by however far the **Participant** has moved it forward. Only that Challenge Session sees it, and it never changes the record of when something happened.
+The clock of one **Challenge Session**. It runs at real speed, ahead of real time by however far the **Participant** has moved it forward. Only that Challenge Session sees it, and it never changes the record of when something happened. The Participant moves it one step at a time: an hour, a day or a week. Such a clock step is never a **Task**.
 _Avoid_: time travel, fake time

@@ -52,6 +52,7 @@ describe("The Participant's endpoints", () => {
           .server()
           .post(`${CURRENT_PATH}/reports`)
           .send({ kind: "data-carrier-downloaded", permalinkId: "p-1", format: "svg" }),
+      () => harness.server().post(`${CURRENT_PATH}/clock-moves`).send({ step: "day" }),
     ];
     const statuses: number[] = [];
     for (const call of calls) {
@@ -71,27 +72,25 @@ describe("The Participant's endpoints", () => {
   }
 
   it("refuses every call without a Challenge cookie", async () => {
-    expect(await everyCall()).toEqual([403, 403, 403, 403, 403]);
+    expect(await everyCall()).toEqual([403, 403, 403, 403, 403, 403]);
   });
 
   it("refuses every call whose Challenge cookie names no Challenge Session", async () => {
     const unknown = `${CHALLENGE_COOKIE_NAME}=${newChallengeCookieToken().token}`;
 
-    expect(await everyCall(unknown)).toEqual([403, 403, 403, 403, 403]);
+    expect(await everyCall(unknown)).toEqual([403, 403, 403, 403, 403, 403]);
   });
 
   it("answers every call as if nothing were there while Challenge Mode is off", async () => {
     const { cookie } = await harness.startIn("onboarding");
     await harness.updateSettings({ challengeModeEnabled: false });
 
-    expect(await everyCall(cookie)).toEqual([404, 404, 404, 404, 404]);
+    expect(await everyCall(cookie)).toEqual([404, 404, 404, 404, 404, 404]);
   });
 
   it("answers after the last Task how it ended, and refuses every further outcome", async () => {
     const { cookie } = await harness.startIn("onboarding");
-    for (const taskId of ["own-access", "email-proof", "organization"]) {
-      expect((await harness.giveUp(cookie, taskId)).status).toBe(200);
-    }
+    await harness.giveUpEveryTask(cookie, onboarding);
 
     const progress = await harness.poll(cookie);
     const repeated = await harness.giveUp(cookie, "organization");

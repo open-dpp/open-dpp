@@ -4,6 +4,7 @@ import type {
   ChallengeProgressDto,
   ChallengeReportDto,
   ChallengeSummaryDto,
+  ClockStepDtoType,
   IssueAccessCodeDto,
   IssuedAccessCodeDto,
   StartChallengeSessionDto,
@@ -79,6 +80,16 @@ export class ChallengeModeNamespace {
   /** Once per completed Task: a score and/or a comment, or a skip. */
   public async rateTask(taskId: string, rating: TaskRatingRequestDto) {
     return this.axiosInstance.post<ChallengeProgressDto>(`${this.taskPath(taskId)}/rating`, rating);
+  }
+
+  /**
+   * Moves the Simulated Clock forward by one step. The answer carries the new offset, which the
+   * client shows only once it is there. 409 once the Challenge Session has ended.
+   */
+  public async moveClock(step: ClockStepDtoType) {
+    return this.axiosInstance.post<ChallengeProgressDto>(`${this.currentPath}/clock-moves`, {
+      step,
+    });
   }
 
   /** What only the browser can tell, such as a Data Carrier download. */

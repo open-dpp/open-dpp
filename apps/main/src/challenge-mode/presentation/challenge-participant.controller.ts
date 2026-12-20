@@ -12,6 +12,8 @@ import {
 import { Throttle } from "@nestjs/throttler";
 import {
   type ChallengeProgressDto,
+  type ClockMoveRequestDto,
+  ClockMoveRequestDtoSchema,
   type ChallengeReportDto,
   ChallengeReportDtoSchema,
   type TaskRatingRequestDto,
@@ -27,8 +29,11 @@ import { ChallengeProgressDtoMapper } from "./challenge-progress-dto.mapper";
 /** A Task id as the dock got it; an unknown one is refused by the domain. */
 const TaskIdParamSchema = z.string().min(1).max(100);
 
-/** Every report is its own entry; the limit keeps the Challenge Session document bounded. */
-const REPORT_RATE_LIMIT = { limit: 30, ttl: 60_000 } as const;
+/**
+ * Every report and every clock move is its own entry; the limit keeps the Challenge Session document
+ * bounded.
+ */
+const ENTRY_RATE_LIMIT = { limit: 30, ttl: 60_000 } as const;
 
 /**
  * The Participant's Challenge Session in this browser. Anonymous to the sign-in, because Onboarding
@@ -92,11 +97,31 @@ export class ChallengeParticipantController {
     return ChallengeProgressDtoMapper.toDto(view);
   }
 
+  /**
+   * Moves the Simulated Clock forward by one step. The answer carries the new offset; the browser
+   * shows it only once the answer is there.
+   */
+  @Post("clock-moves")
+  @AllowAnonymous()
+  @UseGuards(UserOrIpThrottlerGuard)
+  @Throttle({ default: ENTRY_RATE_LIMIT })
+  @HttpCode(HttpStatus.OK)
+  async moveClock(
+    @Headers("cookie") cookieHeader: string | undefined,
+    @Body({ schema: ClockMoveRequestDtoSchema }) body: ClockMoveRequestDto,
+  ): Promise<ChallengeProgressDto> {
+    const view = await this.participantService.moveClock(
+      challengeCookieTokenOf(cookieHeader),
+      body.step,
+    );
+    return ChallengeProgressDtoMapper.toDto(view);
+  }
+
   /** What only the browser can tell. Fire and forget: the client never waits for it. */
   @Post("reports")
   @AllowAnonymous()
   @UseGuards(UserOrIpThrottlerGuard)
-  @Throttle({ default: REPORT_RATE_LIMIT })
+  @Throttle({ default: ENTRY_RATE_LIMIT })
   @HttpCode(HttpStatus.NO_CONTENT)
   async report(
     @Headers("cookie") cookieHeader: string | undefined,

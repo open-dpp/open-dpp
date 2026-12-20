@@ -1,4 +1,4 @@
-import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
+import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { EnvService } from "@open-dpp/env";
 import { AasModule } from "../aas/aas.module";
@@ -22,6 +22,7 @@ import {
   DEFAULT_CHALLENGE_PREPARATION_TIMEOUT_MS,
 } from "./application/services/challenge-start.service";
 import { PreparedOrganizationPreparation } from "./application/services/prepared-organization.preparation";
+import { SimulatedClockReader } from "./application/services/simulated-clock.reader";
 import { InstanceSettingsModule } from "../instance-settings/instance-settings.module";
 import {
   ACCESS_CODE_HASHER,
@@ -42,6 +43,7 @@ import { ChallengeModeAdminController } from "./presentation/challenge-mode-admi
 import { ChallengeParticipantController } from "./presentation/challenge-participant.controller";
 import { ChallengeSignOutMiddleware } from "./presentation/challenge-sign-out.middleware";
 import { ChallengeStartController } from "./presentation/challenge-start.controller";
+import { SimulatedClockMiddleware } from "./presentation/simulated-clock.middleware";
 
 /** The Challenge definitions the registry checks; tests replace them to prove the check. */
 export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
@@ -97,6 +99,7 @@ export const CHALLENGE_DEFINITIONS = Symbol("CHALLENGE_DEFINITIONS");
     ChallengeBindingListener,
     ChallengeParticipantService,
     ChallengeFactsReader,
+    SimulatedClockReader,
   ],
   exports: [ChallengeRegistry, ChallengeSessionRepository],
 })
@@ -104,5 +107,7 @@ export class ChallengeModeModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     // better-auth's sign-out runs behind the AuthController's catch-all route
     consumer.apply(ChallengeSignOutMiddleware).forRoutes(AuthController);
+    // Before the guards, on every route: work a request starts keeps its offset
+    consumer.apply(SimulatedClockMiddleware).forRoutes({ path: "*", method: RequestMethod.ALL });
   }
 }

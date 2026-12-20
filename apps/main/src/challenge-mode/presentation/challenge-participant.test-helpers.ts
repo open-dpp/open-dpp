@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import type { ModuleMetadata } from "@nestjs/common";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import type { ChallengeProgressDto, IssuedAccessCodeDto } from "@open-dpp/dto";
 import request from "supertest";
@@ -11,6 +12,7 @@ import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { InstanceSettingsModule } from "../../instance-settings/instance-settings.module";
 import { OfficialTemplateRepository } from "../../templates/infrastructure/official-template.repository";
 import { ChallengeModeModule } from "../challenge-mode.module";
+import type { Challenge } from "../domain/challenge";
 import { AccessCodeRepository } from "../infrastructure/adapters/access-code.repository";
 import { ChallengeSessionRepository } from "../infrastructure/adapters/challenge-session.repository";
 import {
@@ -36,11 +38,20 @@ export const CHALLENGE_MODE_ON = {
 
 /**
  * The backend with Challenge Mode, an instance admin, and the calls a Participant's browser makes.
- * Official Templates come from `officialTemplates` if given, else from GitHub.
+ * Official Templates come from `officialTemplates` if given, else from GitHub. `extraImports` adds
+ * modules only a spec needs, such as a probe.
  */
-export async function createParticipantTestApp(officialTemplates?: FakeOfficialTemplates) {
+export async function createParticipantTestApp(
+  officialTemplates?: FakeOfficialTemplates,
+  extraImports: NonNullable<ModuleMetadata["imports"]> = [],
+) {
   const context: AuthTestContext = await createAuthTestContext({
-    imports: [EventEmitterModule.forRoot(), InstanceSettingsModule, ChallengeModeModule],
+    imports: [
+      EventEmitterModule.forRoot(),
+      InstanceSettingsModule,
+      ChallengeModeModule,
+      ...extraImports,
+    ],
     withAuthGuard: true,
     overrides: officialTemplates
       ? [{ provide: OfficialTemplateRepository, useValue: officialTemplates }]
@@ -107,6 +118,17 @@ export async function createParticipantTestApp(officialTemplates?: FakeOfficialT
     return server().post(`${CURRENT_PATH}/tasks/${taskId}/give-up`).set("Cookie", cookie);
   }
 
+  /** Ends the Challenge Session by giving up every Task of its Challenge, in order. */
+  async function giveUpEveryTask(cookie: string, challenge: Challenge) {
+    for (const task of challenge.tasks) {
+      expect((await giveUp(cookie, task.id)).status).toBe(200);
+    }
+  }
+
+  function moveClock(cookie: string, body: Record<string, unknown>) {
+    return server().post(`${CURRENT_PATH}/clock-moves`).set("Cookie", cookie).send(body);
+  }
+
   return {
     context,
     app,
@@ -119,6 +141,8 @@ export async function createParticipantTestApp(officialTemplates?: FakeOfficialT
     rate,
     markDone,
     giveUp,
+    giveUpEveryTask,
+    moveClock,
   };
 }
 

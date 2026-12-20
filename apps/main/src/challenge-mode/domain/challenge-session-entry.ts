@@ -75,6 +75,17 @@ const DataCarrierDownloadedEntrySchema = z.strictObject({
 });
 export type DataCarrierDownloadedEntry = z.infer<typeof DataCarrierDownloadedEntrySchema>;
 
+/**
+ * The Participant moved the Simulated Clock forward. `at` is real time; `offsetMs` is how far the
+ * clock runs ahead of real time after the move.
+ */
+const ClockMovedEntrySchema = z.strictObject({
+  kind: z.literal("clock-moved"),
+  at: z.date(),
+  offsetMs: z.number().int().positive(),
+});
+export type ClockMovedEntry = z.infer<typeof ClockMovedEntrySchema>;
+
 /** What happened in a Challenge Session. Entries are only ever appended, never changed. */
 export const ChallengeSessionEntrySchema = z.discriminatedUnion("kind", [
   UserBoundEntrySchema,
@@ -85,6 +96,7 @@ export const ChallengeSessionEntrySchema = z.discriminatedUnion("kind", [
   RatingSentEntrySchema,
   RatingSkippedEntrySchema,
   DataCarrierDownloadedEntrySchema,
+  ClockMovedEntrySchema,
 ]);
 export type ChallengeSessionEntry = z.infer<typeof ChallengeSessionEntrySchema>;
 

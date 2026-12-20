@@ -54,6 +54,7 @@ export class ChallengeProgressDtoMapper {
       taskCount: challenge.tasks.length,
       tasks: visibleTasks,
       finished,
+      clockOffsetMs: challengeSession.clockOffsetAt(now),
     });
   }
 }
