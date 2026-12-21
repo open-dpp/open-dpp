@@ -5,7 +5,7 @@
 
 How many passports, bytes of media and Members an Organization has is now stored with its limits and kept up to date with every write, instead of being counted on every request. The limits behave as before, with one exception: a limit now holds exactly when requests run at the same time. Before, two passports created at the same moment could both take the last free place.
 
-Media uploads and deletes now run in one transaction with the usage. An upload that is refused or fails removes its file from the bucket again. A delete removes the media first and its stored file after that: if the file cannot be removed, the media is gone and the unused file stays in the bucket, where before the media stayed.
+Media uploads and deletes now run in one transaction with the usage. An upload that is refused, or whose media cannot be saved, removes its file from the bucket again. The file stays in two cases: when the commit of the transaction fails, because the media may be stored then, and when the removal itself fails, which is logged. A delete removes the media first and its stored file after that: if the file cannot be removed, the media is gone and the unused file stays in the bucket, where before the media stayed.
 
 A migration stores the usage of every existing Organization and removes policy documents that concurrent requests had created twice for one Organization.
 
