@@ -46,7 +46,7 @@ importers:
         specifier: ^4.23.16
         version: 4.23.16
       turbo:
-        specifier: ^2.11.16
+        specifier: ^2.11.17
         version: 2.11.17
       typescript:
         specifier: ~6.0.3
