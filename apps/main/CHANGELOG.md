@@ -1,5 +1,15 @@
 # @open-dpp/main
 
+## 7.14.3
+
+### Patch Changes
+
+- [#1520](https://github.com/open-dpp/open-dpp/pull/1520) [`c3ce86f`](https://github.com/open-dpp/open-dpp/commit/c3ce86f68e7d15403edaa92f3dd57be8864104b3) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+  - @open-dpp/main: `supertest` ^7.2.2 → ^7.3.2 (dev)
+  - @open-dpp/testing: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+
 ## 7.14.2
 
 ### Patch Changes
