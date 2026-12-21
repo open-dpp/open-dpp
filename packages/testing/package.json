@@ -34,7 +34,7 @@
     "@tsconfig/node-lts": "^26.0.1",
     "@tsconfig/node-ts": "^23.6.5",
     "@types/lodash": "^4.17.28",
-    "@types/supertest": "^6.0.3",
+    "@types/supertest": "^7.2.1",
     "typescript": "~6.0.3"
   },
   "packageManager": "pnpm@11.29.1"
