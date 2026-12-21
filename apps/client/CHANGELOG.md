@@ -1,5 +1,14 @@
 # @open-dpp/client
 
+## 7.14.4
+
+### Patch Changes
+
+- [#1377](https://github.com/open-dpp/open-dpp/pull/1377) [`aec3a7c`](https://github.com/open-dpp/open-dpp/commit/aec3a7c3ed925c781610733245050bb0a06c2669) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.0 → ^3.5.1
+  - @open-dpp/main: `dompurify` ^3.5.0 → ^3.5.1
+
 ## 7.14.3
 
 No changes in this release.
