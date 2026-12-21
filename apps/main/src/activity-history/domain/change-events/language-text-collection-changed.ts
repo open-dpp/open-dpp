@@ -109,3 +109,25 @@ export class DescriptionChanged extends LanguageTextCollectionChanged implements
     );
   }
 }
+
+export class MultiLanguagePropertyValueChanged
+  extends LanguageTextCollectionChanged
+  implements IChangeEvent
+{
+  static create(data: LanguageTextChangedCreateProps) {
+    return new MultiLanguagePropertyValueChanged(
+      ChangeEventTypes.MultiLanguagePropertyValueChanged,
+      data.path,
+      createLanguageTextChanges(data),
+    );
+  }
+
+  static fromPlain(data: unknown): IChangeEvent {
+    const parsed = LanguageTextCollectionChangedSchema.parse(data);
+    return new MultiLanguagePropertyValueChanged(
+      ChangeEventTypes.MultiLanguagePropertyValueChanged,
+      IdShortPath.create({ path: parsed.path }),
+      parsed.values,
+    );
+  }
+}

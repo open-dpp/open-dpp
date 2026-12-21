@@ -1,5 +1,114 @@
 # @open-dpp/client
 
+## 7.14.4
+
+### Patch Changes
+
+- [#1377](https://github.com/open-dpp/open-dpp/pull/1377) [`aec3a7c`](https://github.com/open-dpp/open-dpp/commit/aec3a7c3ed925c781610733245050bb0a06c2669) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.0 → ^3.5.1
+  - @open-dpp/main: `dompurify` ^3.5.0 → ^3.5.1
+
+## 7.14.3
+
+No changes in this release.
+
+## 7.14.2
+
+### Patch Changes
+
+- [#1518](https://github.com/open-dpp/open-dpp/pull/1518) [`843bc99`](https://github.com/open-dpp/open-dpp/commit/843bc99ddddc46c32b94db0ac5c4ffed58d45a9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.1 → ^3.4.2 (dev)
+
+- [#1518](https://github.com/open-dpp/open-dpp/pull/1518) [`843bc99`](https://github.com/open-dpp/open-dpp/commit/843bc99ddddc46c32b94db0ac5c4ffed58d45a9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.1 → ^5.7.2
+
+- [#1521](https://github.com/open-dpp/open-dpp/pull/1521) [`a31eac2`](https://github.com/open-dpp/open-dpp/commit/a31eac21d24176e3fde24b1f627090c9e5ac4ca3) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `unplugin-vue-components` ^31.1.0 → ^32.1.0 (dev)
+
+- [#1526](https://github.com/open-dpp/open-dpp/pull/1526) [`e3526bf`](https://github.com/open-dpp/open-dpp/commit/e3526bf1cd79d7bedce936f9e9df318ac5234b7e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.2 → ^3.4.3 (dev)
+
+- [#1526](https://github.com/open-dpp/open-dpp/pull/1526) [`e3526bf`](https://github.com/open-dpp/open-dpp/commit/e3526bf1cd79d7bedce936f9e9df318ac5234b7e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.2 → ^5.7.5
+
+- [#1527](https://github.com/open-dpp/open-dpp/pull/1527) [`46f506b`](https://github.com/open-dpp/open-dpp/commit/46f506b905d9535742b55268e373c1c3d9255948) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `zod-vue-i18n` ^0.0.10 → ^0.0.11
+
+## 7.14.1
+
+### Patch Changes
+
+- [#1511](https://github.com/open-dpp/open-dpp/pull/1511) [`88628e7`](https://github.com/open-dpp/open-dpp/commit/88628e7b58ee7da5feef6f0a856a5010585f4541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.3 → ^8.4.4 (dev)
+
+- [#1511](https://github.com/open-dpp/open-dpp/pull/1511) [`88628e7`](https://github.com/open-dpp/open-dpp/commit/88628e7b58ee7da5feef6f0a856a5010585f4541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.5.0 → ^11.5.2
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+### Patch Changes
+
+- [#1498](https://github.com/open-dpp/open-dpp/pull/1498) [`fc5533f`](https://github.com/open-dpp/open-dpp/commit/fc5533f8980d35391050560e48a69b43389cf8ef) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.2 → ^8.4.3 (dev)
+
+## 7.13.4
+
+No changes in this release.
+
+## 7.13.3
+
+### Patch Changes
+
+- [#1492](https://github.com/open-dpp/open-dpp/pull/1492) [`585a338`](https://github.com/open-dpp/open-dpp/commit/585a33820e662552640b7dc1a46bef926e96425e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.29 → ^11.5.0
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+- [#1494](https://github.com/open-dpp/open-dpp/pull/1494) [`46180dc`](https://github.com/open-dpp/open-dpp/commit/46180dcb0e8ba96923794486a0a71a30688f12d7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.6.1 → ^5.7.1
+
+## 7.13.2
+
+### Patch Changes
+
+- [#1462](https://github.com/open-dpp/open-dpp/pull/1462) [`27fa06d`](https://github.com/open-dpp/open-dpp/commit/27fa06da1f51caa8ecb0b98e07c249774636fda4) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `postcss` ^8.5.34 → ^8.5.35 (dev)
+
+- [#1462](https://github.com/open-dpp/open-dpp/pull/1462) [`27fa06d`](https://github.com/open-dpp/open-dpp/commit/27fa06da1f51caa8ecb0b98e07c249774636fda4) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.4.27 → ^11.4.29
+
 ## 7.13.1
 
 ### Patch Changes

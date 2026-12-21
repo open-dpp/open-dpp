@@ -1,5 +1,120 @@
 # @open-dpp/main
 
+## 7.14.4
+
+### Patch Changes
+
+- [#1377](https://github.com/open-dpp/open-dpp/pull/1377) [`aec3a7c`](https://github.com/open-dpp/open-dpp/commit/aec3a7c3ed925c781610733245050bb0a06c2669) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.0 → ^3.5.1
+  - @open-dpp/main: `dompurify` ^3.5.0 → ^3.5.1
+
+## 7.14.3
+
+### Patch Changes
+
+- [#1520](https://github.com/open-dpp/open-dpp/pull/1520) [`c3ce86f`](https://github.com/open-dpp/open-dpp/commit/c3ce86f68e7d15403edaa92f3dd57be8864104b3) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+  - @open-dpp/main: `supertest` ^7.2.2 → ^7.3.2 (dev)
+  - @open-dpp/testing: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+
+## 7.14.2
+
+### Patch Changes
+
+- [#1517](https://github.com/open-dpp/open-dpp/pull/1517) [`ee6bd5a`](https://github.com/open-dpp/open-dpp/commit/ee6bd5aa24d6b11e6575c18c3b702bccee21860b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.5 → ^1.5.6
+
+- [#1519](https://github.com/open-dpp/open-dpp/pull/1519) [`9b8c7f5`](https://github.com/open-dpp/open-dpp/commit/9b8c7f594615bf1b0a6e67e4cdac0da0fdf41b8c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.3 → ^12.7.2
+
+## 7.14.1
+
+### Patch Changes
+
+- [#1358](https://github.com/open-dpp/open-dpp/pull/1358) [`da982be`](https://github.com/open-dpp/open-dpp/commit/da982be1e30143de05b349617b56dd11a25ecf9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+### Patch Changes
+
+- [#1499](https://github.com/open-dpp/open-dpp/pull/1499) [`98e2d88`](https://github.com/open-dpp/open-dpp/commit/98e2d884acb6426283e5ce54d9ef9b2849295b12) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.4 → ^1.5.5
+
+- [#1500](https://github.com/open-dpp/open-dpp/pull/1500) [`d174a18`](https://github.com/open-dpp/open-dpp/commit/d174a189fa147815190ba982a4f51e79e93c446c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.11 → ^1.6.12
+
+## 7.13.4
+
+### Patch Changes
+
+- [#1312](https://github.com/open-dpp/open-dpp/pull/1312) [`3e6d6e2`](https://github.com/open-dpp/open-dpp/commit/3e6d6e286f78f7d51e188be0933939c854a18b41) Thanks [@florianBieck](https://github.com/florianBieck)! - Request validation moved to NestJS's built-in schema validation. A request with an invalid body, query parameter or path parameter is still answered with 400; the response body is now the NestJS standard one, `{ "statusCode": 400, "error": "Bad Request", "message": ["newEmail: Invalid email address"] }`, with one message per problem, prefixed by the field it concerns. The former body, `{ "message": "Validation failed", "errors": [...] }` with the raw Zod issues, is no longer sent. Keys named `__proto__`, `prototype` or `constructor` are now removed from a request body or query before it is validated.
+
+## 7.13.3
+
+### Patch Changes
+
+- [#1491](https://github.com/open-dpp/open-dpp/pull/1491) [`62f9b21`](https://github.com/open-dpp/open-dpp/commit/62f9b218d71286a2db6e7c2c1df37b49cc59edea) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.6 → ^10.6.7
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+- [#1495](https://github.com/open-dpp/open-dpp/pull/1495) [`cb8429a`](https://github.com/open-dpp/open-dpp/commit/cb8429a530bc44b2f1ea179f35b3b9fb6d2be694) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^11.5.0 → ^12.0.0 (dev)
+
+## 7.13.2
+
+### Patch Changes
+
+- [#1461](https://github.com/open-dpp/open-dpp/pull/1461) [`a26b8d1`](https://github.com/open-dpp/open-dpp/commit/a26b8d1b74267fddca8203fb80f8a64cd156d710) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.4 → ^10.6.6
+
+- [#1485](https://github.com/open-dpp/open-dpp/pull/1485) [`aea4377`](https://github.com/open-dpp/open-dpp/commit/aea43775f73a49c6de0c0b1b5ff5e5ed803b4b9f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^11.4.0 → ^11.5.0 (dev)
+
 ## 7.13.1
 
 ### Patch Changes

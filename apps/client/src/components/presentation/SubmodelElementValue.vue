@@ -7,14 +7,16 @@ import type {
 import { DataTypeDef } from "@open-dpp/dto";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { usePresentationLanguage } from "../../composables/presentation-language.ts";
 import { usePassportStore } from "../../stores/passport";
 import formatDateValueForDisplay from "../../lib/date-value.ts";
 import MediaFieldView from "../media/MediaFieldView.vue";
 import PresentationComponentRenderer from "./PresentationComponentRenderer.vue";
 import List from "./Table.vue";
 import SubmodelElementCollection from "./SubmodelElementCollection.vue";
-import { z } from "zod";
 import { isSafeHref } from "../../lib/urls.ts";
+import { makeLanguageText, makeSubmodelElement } from "../../lib/submodel-element.ts";
+import { convertLocaleToLanguage } from "../../translations/util.ts";
 
 const { element, path, config } = defineProps<{
   element: SubmodelElementResponseDto;
@@ -22,15 +24,23 @@ const { element, path, config } = defineProps<{
   config?: PresentationConfigurationDto | null;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const presentationLanguage = usePresentationLanguage();
 const passportStore = usePassportStore();
 // Public media is fetched through the permalink the passport was loaded with, so access to a
 // passport's files ends together with the permalink. Empty outside the public page (editor).
 const permalinkIdOrSlug = computed(() => passportStore.permalinkIdOrSlug);
+
+const submodelElement = computed(() => makeSubmodelElement(element));
+const displayText = computed(() =>
+  makeLanguageText(submodelElement.value.languageTexts()).toDisplayText(
+    presentationLanguage?.value ?? convertLocaleToLanguage(locale.value),
+  ),
+);
 </script>
 
 <template>
-  <div v-if="element.value == null" class="mt-1 text-sm/6 font-semibold text-red-800 sm:mt-2">
+  <div v-if="!submodelElement.hasValue()" class="mt-1 text-sm/6 font-semibold text-red-800 sm:mt-2">
     {{ t("presentation.missingValue") }}
   </div>
   <PresentationComponentRenderer v-else :element="element" :path="path" :config="config">
@@ -61,6 +71,12 @@ const permalinkIdOrSlug = computed(() => passportStore.permalinkIdOrSlug);
       <template v-else>
         {{ element.value }}
       </template>
+    </dd>
+    <dd
+      v-else-if="element.modelType === 'MultiLanguageProperty'"
+      class="mt-1 text-sm/6 text-gray-700 sm:mt-2"
+    >
+      <span class="whitespace-pre-line" v-text="displayText" />
     </dd>
     <MediaFieldView
       v-else-if="element.modelType === 'File' && typeof element.value === 'string'"

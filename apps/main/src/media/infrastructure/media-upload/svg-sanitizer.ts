@@ -206,8 +206,9 @@ function replaceCdataSectionsWithText(root: Element, window: DOMWindow): void {
   }
 }
 
-function findSvgRoot(fragment: DocumentFragment): Element {
-  const root = fragment.firstElementChild;
+/** DOMPurify returns no fragment for input it cannot parse; that is rejected like an empty one. */
+function findSvgRoot(fragment: DocumentFragment | null): Element {
+  const root = fragment?.firstElementChild;
   if (!root || root.localName !== "svg" || root.namespaceURI !== SVG_NAMESPACE) {
     throw new ValueError("The SVG image has no content left after removing unsafe parts.");
   }

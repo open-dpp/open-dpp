@@ -3,7 +3,7 @@ import type { Auth } from "better-auth";
 import type { Model } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { VersioningType } from "@nestjs/common";
+import { StandardSchemaValidationPipe, VersioningType } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
@@ -19,6 +19,7 @@ import {
 } from "@open-dpp/exception";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
 import { AasModule } from "../../aas/aas.module";
 import { Environment } from "../../aas/domain/environment";
@@ -88,6 +89,7 @@ describe("UniqueProductIdentifierController", () => {
     upiRepository = moduleRef.get(UniqueProductIdentifierRepository, { strict: false });
 
     app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     app.useGlobalFilters(
       new NotFoundInDatabaseExceptionFilter(),
       new NotFoundExceptionFilter(),
@@ -289,6 +291,7 @@ describe("UniqueProductIdentifierController", () => {
         .send({ referenceId: passport.id, gtin: "0400638133393X" });
 
       expect(response.status).toEqual(400);
+      expect(response.body).toEqual(schemaValidationError());
     });
   });
 

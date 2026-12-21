@@ -5,6 +5,7 @@ export const ChangeEventTypes = {
   DescriptionChanged: "DescriptionChanged",
   PropertyValueChanged: "PropertyValueChanged",
   FileValueChanged: "FileValueChanged",
+  MultiLanguagePropertyValueChanged: "MultiLanguagePropertyValueChanged",
   ReferenceElementValueChanged: "ReferenceElementChanged",
   RowAdded: "RowAdded",
   RowDeleted: "RowDeleted",

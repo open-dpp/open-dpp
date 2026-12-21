@@ -23,7 +23,6 @@ import {
   UniqueProductIdentifierPaginationDtoSchema,
   UpdateGs1UniqueProductIdentifierRequestSchema,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { CursorQueryParam } from "../../aas/presentation/aas.decorators";
 import { LimitQueryParam } from "../../digital-product-document/presentation/digital-product-document-decorators";
@@ -82,7 +81,7 @@ export class UniqueProductIdentifierController {
     @OrganizationId() orgId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
-    @Body(new ZodValidationPipe(CreateGs1UniqueProductIdentifierRequestSchema))
+    @Body({ schema: CreateGs1UniqueProductIdentifierRequestSchema })
     body: CreateGs1UniqueProductIdentifierRequest,
   ) {
     const subject = SubjectAttributes.create({ userRole, memberRole });
@@ -107,7 +106,7 @@ export class UniqueProductIdentifierController {
     @OrganizationId() orgId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
-    @Body(new ZodValidationPipe(CreateInternalUniqueProductIdentifierRequestSchema))
+    @Body({ schema: CreateInternalUniqueProductIdentifierRequestSchema })
     body: CreateInternalUniqueProductIdentifierRequest,
   ) {
     const subject = SubjectAttributes.create({ userRole, memberRole });
@@ -129,7 +128,7 @@ export class UniqueProductIdentifierController {
     @Param("id") id: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
-    @Body(new ZodValidationPipe(UpdateGs1UniqueProductIdentifierRequestSchema))
+    @Body({ schema: UpdateGs1UniqueProductIdentifierRequestSchema })
     body: UpdateGs1UniqueProductIdentifierRequest,
   ) {
     const upiSnapshot = await this.upiCollectionService.get(id);

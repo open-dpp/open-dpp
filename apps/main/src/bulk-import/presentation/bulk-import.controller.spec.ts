@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ import {
 } from "@open-dpp/exception";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { EnvironmentService } from "../../aas/presentation/environment.service";
 import { SubmodelRequest } from "../../aas/presentation/requests/submodel.request";
@@ -74,6 +75,7 @@ describe("BulkImport controllers", () => {
       new NotFoundExceptionFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
   });
 
@@ -216,6 +218,24 @@ describe("BulkImport controllers", () => {
       .set("Cookie", userCookie)
       .set(ORGANIZATION_ID_HEADER, org.id);
     expect(getAfterDeleteResponse.status).toEqual(404);
+  });
+
+  it("rejects creating a config whose template id is not a UUID with 400", async () => {
+    const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+
+    const response = await request(app.getHttpServer())
+      .post("/bulk-import/configs")
+      .set("Cookie", userCookie)
+      .set(ORGANIZATION_ID_HEADER, org.id)
+      .send({
+        templateId: "not-a-uuid",
+        name: "ERP export",
+        idField: "sku",
+        submodelMappings: [submodelFieldMapping()],
+      });
+
+    expect(response.status).toEqual(400);
+    expect(response.body).toEqual(schemaValidationError([expect.stringMatching(/^templateId: /)]));
   });
 
   it("rejects creating a config against a template from another organization", async () => {

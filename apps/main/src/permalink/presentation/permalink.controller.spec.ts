@@ -3,7 +3,7 @@ import type { Auth } from "better-auth";
 import type { Model } from "mongoose";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { VersioningType } from "@nestjs/common";
+import { StandardSchemaValidationPipe, VersioningType } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
@@ -23,6 +23,7 @@ import {
 } from "@open-dpp/exception";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
 import { AasModule } from "../../aas/aas.module";
 import { Environment } from "../../aas/domain/environment";
@@ -103,6 +104,7 @@ describe("PermalinkController", () => {
     });
 
     app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     app.useGlobalFilters(
       new NotFoundInDatabaseExceptionFilter(),
       new NotFoundExceptionFilter(),
@@ -201,6 +203,19 @@ describe("PermalinkController", () => {
     );
 
     expect(response.status).toEqual(404);
+  });
+
+  it(`/GET rejects an id that is neither a UUID nor a slug with 400`, async () => {
+    const response = await request(app.getHttpServer()).get(
+      `/${LatestApiVersionWithPrefixDto}/p/Not_A_Slug`,
+    );
+
+    expect(response.status).toEqual(400);
+    expect(response.body).toEqual(
+      schemaValidationError([
+        "Must be a UUID or a kebab-case slug (2-64 chars, lowercase alphanumerics)",
+      ]),
+    );
   });
 
   it(`/GET permalink by passport id`, async () => {

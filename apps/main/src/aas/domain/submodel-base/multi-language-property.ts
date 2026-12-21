@@ -28,6 +28,7 @@ import { AccessResult } from "../security/access-allowed";
 export class MultiLanguageProperty implements ISubmodelElement {
   private _displayName: Array<LanguageText>;
   private _description: Array<LanguageText>;
+  private _value: Array<LanguageText>;
   private _parentPointer = Pointer.create({});
 
   private constructor(
@@ -40,11 +41,12 @@ export class MultiLanguageProperty implements ISubmodelElement {
     public readonly supplementalSemanticIds: Array<Reference>,
     public readonly qualifiers: Qualifier[],
     public readonly embeddedDataSpecifications: Array<EmbeddedDataSpecification>,
-    public value: LanguageText[],
+    value: LanguageText[],
     public readonly valueId: Reference | null = null,
   ) {
     this.displayName = displayName;
     this.description = description;
+    this.value = value;
   }
 
   setParentPointer(parentPointer: Pointer): void {
@@ -86,6 +88,15 @@ export class MultiLanguageProperty implements ISubmodelElement {
 
   get description(): Array<LanguageText> {
     return this._description;
+  }
+
+  set value(value: Array<LanguageText>) {
+    hasUniqueLanguagesOrFail(value);
+    this._value = value;
+  }
+
+  get value(): Array<LanguageText> {
+    return this._value;
   }
 
   static create(

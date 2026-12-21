@@ -1,5 +1,73 @@
 # @open-dpp/testing
 
+## 7.14.4
+
+No changes in this release.
+
+## 7.14.3
+
+### Patch Changes
+
+- [#1520](https://github.com/open-dpp/open-dpp/pull/1520) [`c3ce86f`](https://github.com/open-dpp/open-dpp/commit/c3ce86f68e7d15403edaa92f3dd57be8864104b3) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+  - @open-dpp/main: `supertest` ^7.2.2 → ^7.3.2 (dev)
+  - @open-dpp/testing: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+
+## 7.14.2
+
+### Patch Changes
+
+- [#1519](https://github.com/open-dpp/open-dpp/pull/1519) [`9b8c7f5`](https://github.com/open-dpp/open-dpp/commit/9b8c7f594615bf1b0a6e67e4cdac0da0fdf41b8c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.3 → ^12.7.2
+
+## 7.14.1
+
+No changes in this release.
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+No changes in this release.
+
+## 7.13.4
+
+No changes in this release.
+
+## 7.13.3
+
+No changes in this release.
+
+## 7.13.2
+
+No changes in this release.
+
 ## 7.13.1
 
 ### Patch Changes

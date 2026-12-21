@@ -21,6 +21,9 @@ import { useAasAbility } from "../../composables/aas-ability.ts";
 import { SubmodelBaseFormSchema } from "../../lib/submodel-base-form.ts";
 import { convertLocaleToLanguage } from "../../translations/util.ts";
 import FileField from "./form/FileField.vue";
+import MultiLanguageCell from "./MultiLanguageCell.vue";
+import type { Row } from "../../lib/table/columns.ts";
+import { makeTableRow } from "../../lib/table/table-row.ts";
 import FormContainer from "./form/FormContainer.vue";
 import PropertyValue from "./PropertyValue.vue";
 import SubmodelBaseForm from "./SubmodelBaseForm.vue";
@@ -113,7 +116,6 @@ const {
   buildColumnMenu,
   buildRowMenu,
   formatCellValue,
-  resolveFieldValue,
   setFieldValue,
   openNestedTable,
   hasParentTable,
@@ -164,8 +166,14 @@ async function submit() {
   })();
 }
 
-function rowCountOfTableCell(cellData: any, field: string): number {
-  const fieldValueParsed = ValueSchema.safeParse(resolveFieldValue(cellData, field));
+function tableRow(cellData: Row, rowIndex: number) {
+  return makeTableRow(cellData, rowsContext.value[rowIndex] ?? {});
+}
+
+function rowCountOfTableCell(cellData: Row, rowIndex: number, field: string): number {
+  const fieldValueParsed = ValueSchema.safeParse(
+    tableRow(cellData, rowIndex).resolveFieldValue(field),
+  );
   if (fieldValueParsed.success) {
     return Number(fieldValueParsed.data ?? 0);
   }
@@ -421,16 +429,16 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
               :id="`${rowIndex}-${field}`"
               v-model:content-type="resolveContext(rowIndex, field).contentType"
               :disabled="!canEditCellValues"
-              :model-value="resolveFieldValue(cellData, field) ?? undefined"
+              :model-value="tableRow(cellData, rowIndex).resolveFieldValue(field) ?? undefined"
               @update:model-value="(value) => onFileChange(value, cellData, rowIndex, field)"
             />
             <MediaFieldView
               v-else-if="
                 !canEditCellValues &&
                 flatCol.plain.modelType === AasSubmodelElements.File &&
-                resolveFieldValue(cellData, field) != null
+                tableRow(cellData, rowIndex).resolveFieldValue(field) != null
               "
-              :media-id="resolveFieldValue(cellData, field)!"
+              :media-id="tableRow(cellData, rowIndex).resolveFieldValue(field)!"
             />
             <PropertyValue
               :class="[minPropertyColumnWidth[flatCol.plain.valueType] ?? '']"
@@ -442,7 +450,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
                   flatCol.plain.valueType === DataTypeDef.Boolean)
               "
               :id="`${rowIndex}-${field}`"
-              :model-value="resolveFieldValue(cellData, field)"
+              :model-value="tableRow(cellData, rowIndex).resolveFieldValue(field)"
               :value-type="flatCol.plain.valueType"
               withinList
               @update:model-value="
@@ -458,22 +466,38 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             <span
               v-else-if="
                 flatCol.plain.modelType === AasSubmodelElements.Property &&
-                resolveFieldValue(cellData, field) != null
+                tableRow(cellData, rowIndex).resolveFieldValue(field) != null
               "
             >
-              {{ formatCellValue(resolveFieldValue(cellData, field) as string, flatCol) }}
+              {{
+                formatCellValue(
+                  tableRow(cellData, rowIndex).resolveFieldValue(field) as string,
+                  flatCol,
+                )
+              }}
             </span>
             <Button
               v-else-if="flatCol.plain.modelType === AasSubmodelElements.SubmodelElementList"
               :label="t('aasEditor.table.rows')"
               v-tooltip.top="t('aasEditor.table.edit')"
               :aria-label="t('aasEditor.table.edit')"
-              :badge="rowCountOfTableCell(cellData, field).toFixed()"
+              :badge="rowCountOfTableCell(cellData, rowIndex, field).toFixed()"
               icon="pi pi-table"
               severity="secondary"
               size="small"
               outlined
               @click="openNestedTable(rowIndex, flatCol)"
+            />
+            <MultiLanguageCell
+              v-else-if="flatCol.plain.modelType === AasSubmodelElements.MultiLanguageProperty"
+              :model-value="tableRow(cellData, rowIndex).resolveFieldTexts(field)"
+              :language="convertLocaleToLanguage(locale)"
+              :header="flatCol.label"
+              :editable="canEditCellValues"
+              @update:model-value="
+                (texts) =>
+                  onCellEditComplete({ data: cellData, newValue: texts, field, index: rowIndex })
+              "
             />
             <InputText v-else autofocus fluid readonly :disabled="!canEditCellValues" />
           </div>
@@ -483,6 +507,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
             canEditCellValues &&
             flatCol.plain.modelType !== AasSubmodelElements.File &&
             flatCol.plain.modelType !== AasSubmodelElements.SubmodelElementList &&
+            flatCol.plain.modelType !== AasSubmodelElements.MultiLanguageProperty &&
             !(
               flatCol.plain.modelType === AasSubmodelElements.Property &&
               (flatCol.plain.valueType === DataTypeDef.Date ||
@@ -495,7 +520,7 @@ const missingPermissionsMsg = t("aasEditor.security.missingPermission");
           <PropertyValue
             v-if="flatCol.plain.modelType === AasSubmodelElements.Property"
             :id="`${rowIndex}-${field}`"
-            :model-value="resolveFieldValue(editorData, field)"
+            :model-value="tableRow(editorData, rowIndex).resolveFieldValue(field)"
             :value-type="flatCol.plain.valueType"
             withinList
             @update:model-value="(value) => setFieldValue(editorData, field, value ?? null)"

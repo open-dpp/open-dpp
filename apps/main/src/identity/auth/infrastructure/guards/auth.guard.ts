@@ -7,7 +7,6 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { EnvService } from "@open-dpp/env";
 import { randomUUID } from "node:crypto";
 import { describeError } from "../../../../lib/describe-error";
 import { MembersRepository } from "../../../organizations/infrastructure/adapters/members.repository";
@@ -59,7 +58,6 @@ export class AuthGuard implements CanActivate {
   constructor(
     @Inject(Reflector)
     private readonly reflector: Reflector,
-    private readonly configService: EnvService,
     private readonly sessionsService: SessionsService,
     private readonly membersRepository: MembersRepository,
     private readonly usersRepository: UsersRepository,

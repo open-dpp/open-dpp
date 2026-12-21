@@ -168,7 +168,7 @@ export const envSchema = z
     OPEN_DPP_AUTH_CLOUD_DISCOVERY_URL: z.string().optional(),
     OPEN_DPP_AUTH_ADMIN_USERNAME: z.string().optional(),
     OPEN_DPP_AUTH_ADMIN_PASSWORD: z.string().optional(),
-    // OAuth Provider — open-dpp as identity provider for one Trusted Client (CONTEXT.md).
+    // OAuth Provider — open-dpp as identity provider for one Trusted Client (GLOSSARY.md).
     // Off by default; when on, the client variables are required and validated (see
     // superRefine), when off they are ignored. EnvService.getTrustedClient() parses them.
     OPEN_DPP_OAUTH_PROVIDER_ENABLED: asStrictBoolean.optional().default(false),

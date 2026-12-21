@@ -5,6 +5,7 @@ import {
   buildEmptyExportPayload,
   buildRichExportPayload,
 } from "../../../test/export-payload.fixtures";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { AasModule } from "../../aas/aas.module";
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { Key } from "../../aas/domain/common/key";
@@ -301,6 +302,7 @@ describe("passportController", () => {
       .set("X-OPEN-DPP-ORGANIZATION-ID", org.id)
       .send();
     expect(invalid.status).toEqual(400);
+    expect(invalid.body).toEqual(schemaValidationError([expect.any(String)]));
   });
 
   it(`/GET Get passport by id`, async () => {
@@ -931,6 +933,20 @@ describe("passportController", () => {
 
   it("still allows value-only edits on a DataOnly passport", async () => {
     await ctx.asserts.modifySubmodelElementValue(createDataOnlyPassport, savePassport);
+  });
+
+  describe("multi-language text field", () => {
+    it("can be created as a table column", async () => {
+      await ctx.asserts.addMultiLanguageColumn(createPassport, savePassport);
+    });
+
+    it("allows editing name and texts and records the change", async () => {
+      await ctx.asserts.modifyMultiLanguageProperty(createPassport, savePassport);
+    });
+
+    it("allows a value-only edit of a table cell on a DataOnly passport", async () => {
+      await ctx.asserts.modifyMultiLanguagePropertyValue(createDataOnlyPassport, savePassport);
+    });
   });
 
   it("/DELETE passport", async () => {

@@ -1,5 +1,83 @@
 # @open-dpp/api-client
 
+## 7.14.4
+
+No changes in this release.
+
+## 7.14.3
+
+No changes in this release.
+
+## 7.14.2
+
+No changes in this release.
+
+## 7.14.1
+
+### Patch Changes
+
+- [#1358](https://github.com/open-dpp/open-dpp/pull/1358) [`da982be`](https://github.com/open-dpp/open-dpp/commit/da982be1e30143de05b349617b56dd11a25ecf9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+
+- [#1508](https://github.com/open-dpp/open-dpp/pull/1508) [`c6e832a`](https://github.com/open-dpp/open-dpp/commit/c6e832a3dd14fb52f8bb4750847632ab9cedf664) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.71.0 → ^4.71.1 (dev)
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+### Patch Changes
+
+- [#1497](https://github.com/open-dpp/open-dpp/pull/1497) [`5ddf561`](https://github.com/open-dpp/open-dpp/commit/5ddf5613ce1a51de8a97d0cda6f49a159a0c1e7d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `msw` ^3.0.10 → ^3.0.11 (dev)
+
+## 7.13.4
+
+No changes in this release.
+
+## 7.13.3
+
+### Patch Changes
+
+- [#1490](https://github.com/open-dpp/open-dpp/pull/1490) [`6adee53`](https://github.com/open-dpp/open-dpp/commit/6adee53482de5a2e68c6596e1669ce4ea73a39b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.70.2 → ^4.71.0 (dev)
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+## 7.13.2
+
+### Patch Changes
+
+- [#1465](https://github.com/open-dpp/open-dpp/pull/1465) [`32c90d6`](https://github.com/open-dpp/open-dpp/commit/32c90d61d78502b5544dce0ca0c2957c8cbcd999) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `@rollup/plugin-typescript` ^12.3.1 → ^12.4.0 (dev)
+
+- [#1488](https://github.com/open-dpp/open-dpp/pull/1488) [`7471aef`](https://github.com/open-dpp/open-dpp/commit/7471aef739e42e287320513b940de9b7cecbfb0d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.69.3 → ^4.70.2 (dev)
+
 ## 7.13.1
 
 ### Patch Changes

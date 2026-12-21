@@ -25,9 +25,12 @@ export function resolveLanguageTexts(
   locale: string,
   fallback: string,
 ): string {
-  const shortLocale = locale.split("-")[0];
+  const primaryLanguage = locale.split("-")[0];
 
-  let option = options.find((opt) => opt.language === shortLocale);
+  // The complete tag first: "zh-Hans" and "zh-Hant" differ only behind the primary language.
+  let option =
+    options.find((opt) => opt.language === locale) ??
+    options.find((opt) => opt.language === primaryLanguage);
 
   if (!option) {
     option = options.find((opt) => opt.language === "en");

@@ -35,7 +35,7 @@ import {
   ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES,
   PolicyKeyList,
 } from "@open-dpp/dto";
-import { NotFoundInDatabaseException, ZodValidationPipe } from "@open-dpp/exception";
+import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { z } from "zod";
 
 /**
@@ -87,7 +87,7 @@ export class MediaController {
   @Get("by-organization")
   async getFileInfoByOrganization(
     @OrganizationId() organizationId: string,
-    @Query("limit", new ZodValidationPipe(MediaPageLimitSchema)) limit: number,
+    @Query("limit", { schema: MediaPageLimitSchema }) limit: number,
     @CursorQueryParam() cursor: string | undefined,
   ): Promise<MediaInfoPaginationDto> {
     const page = await this.filesService.findPageByOrganizationId(

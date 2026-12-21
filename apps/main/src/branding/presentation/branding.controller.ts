@@ -2,12 +2,7 @@ import type express from "express";
 import { readFile } from "node:fs/promises";
 import { Body, Controller, Get, NotFoundException, Param, Put, Res } from "@nestjs/common";
 import { type BrandingDto, BrandingDtoSchema } from "@open-dpp/dto";
-import {
-  NotFoundError,
-  NotFoundInDatabaseException,
-  ValueError,
-  ZodValidationPipe,
-} from "@open-dpp/exception";
+import { NotFoundError, NotFoundInDatabaseException, ValueError } from "@open-dpp/exception";
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
 import { MediaService } from "../../media/infrastructure/media.service";
@@ -47,7 +42,7 @@ export class BrandingController {
   @Put()
   async setOrganizationBranding(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(BrandingDtoSchema)) branding: BrandingDto,
+    @Body({ schema: BrandingDtoSchema }) branding: BrandingDto,
   ): Promise<BrandingDto> {
     return BrandingDtoSchema.parse(
       (await this.brandingRepository.save(Branding.fromPlain(branding, organizationId))).toPlain(),
