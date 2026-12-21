@@ -32,11 +32,9 @@ export class MediaService {
   private readonly logger = new Logger(MediaService.name);
   private readonly client: S3Client;
   private readonly bucketNameDefault: string;
-  private readonly bucketNameProfilePictures: string;
   private readonly pathDelimiter = "/";
   private readonly fallbackMediaVersionId = "unversioned";
 
-  private readonly configService: EnvService;
   private mediaDoc: Model<MediaDoc>;
 
   constructor(
@@ -44,7 +42,6 @@ export class MediaService {
     @InjectModel(MediaDoc.name)
     mediaDoc: Model<MediaDoc>,
   ) {
-    this.configService = configService;
     this.mediaDoc = mediaDoc;
     this.client = new S3Client({
       endPoint: configService.get("OPEN_DPP_S3_ENDPOINT") as string,
@@ -55,9 +52,6 @@ export class MediaService {
       region: "nbg1",
     });
     this.bucketNameDefault = configService.get("OPEN_DPP_S3_DEFAULT_BUCKET") as string;
-    this.bucketNameProfilePictures = configService.get(
-      "OPEN_DPP_S3_PROFILE_PICTURE_BUCKET",
-    ) as string;
   }
 
   buildBucketPath(objectName: string, remoteFolders: string[] = []) {
