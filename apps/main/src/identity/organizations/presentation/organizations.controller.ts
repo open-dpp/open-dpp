@@ -7,7 +7,6 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
-  Logger,
   Param,
   Patch,
   Post,
@@ -42,8 +41,6 @@ import { Policy } from "../../../policy/presentation/policy.decorator";
 
 @Controller("organizations")
 export class OrganizationsController {
-  private readonly logger = new Logger(OrganizationsController.name);
-
   constructor(
     private readonly organizationsService: OrganizationsService,
     private readonly organizationsRepository: OrganizationsRepository,
