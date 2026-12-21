@@ -1,6 +1,6 @@
 ---
-"@open-dpp/main": major
-"@open-dpp/api-client": major
+"@open-dpp/main": minor
+"@open-dpp/api-client": minor
 "@open-dpp/client": minor
 ---
 
