@@ -64,10 +64,27 @@ _Note_: "Usage quotas" is the title of the page that shows both Limits and Quota
 
 ## Permalink
 
+**Permalink**:
+A public address under which a passport is presented. A passport can have several, and deleting one withdraws that address without touching the passport.
+
 **Official Permalink**:
 The one Permalink of a passport whose public URL is published to the EU registry as the passport's unique product identifier. A passport with Permalinks always has exactly one. While the passport is a draft the choice can be moved to another Permalink, and deleting the Official Permalink hands the role to the newest remaining one. From publication on the choice is fixed.
 _Avoid_: primary Permalink; default Permalink (the one created automatically, which need not stay official).
 _Not to be confused with_: a Unique Product Identifier recorded on the passport, which identifies the product but is not itself what the registry receives.
+
+## Passport & Media
+
+**Permalink-gated Media**:
+A passport's media as the public can reach it: only through one of that passport's Permalinks, so access ends when the Permalink is deleted or the passport is unpublished. A Member of the owning Organization can reach a draft's media the same way.
+_Not to be confused with_: a Member's own media access inside the Organization, which needs no Permalink.
+
+**Referenced Media**:
+A media item a passport points at, as the value of a File element or as a default thumbnail of one of its shells. Only Referenced Media that the passport's Organization owns is reachable through the passport's Permalinks; a pointer at another Organization's media resolves to nothing.
+_Avoid_: attached file, linked media.
+
+**Organization Logo**:
+The one media item an Organization designates in its branding. It is the only media an Organization exposes to the public on its own, without a Permalink.
+_Not to be confused with_: the instance logo (the deployment's default branding shown when an Organization has none).
 
 ## Data Carrier
 

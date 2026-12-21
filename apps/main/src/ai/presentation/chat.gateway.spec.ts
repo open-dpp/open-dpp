@@ -1,6 +1,5 @@
 import type { Socket } from "socket.io";
 import type { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
-import type { UniqueProductIdentifierRepository } from "../../unique-product-identifier/infrastructure/unique-product-identifier.repository";
 import type { CapturedLogs } from "../chat-logs.test-helpers";
 import type { ChatService } from "../chat.service";
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,14 +20,7 @@ describe("ChatGateway", () => {
     const permalinkApplicationService = {
       resolveToPassport: vi.fn(async () => ({ passport: { id: "passport-1" } })),
     } as unknown as PermalinkApplicationService;
-    const uniqueProductIdentifierRepository = {
-      findOneByReferencedId: vi.fn(async () => ({ uuid: "upi-1" })),
-    } as unknown as UniqueProductIdentifierRepository;
-    gateway = new ChatGateway(
-      { askAgent } as unknown as ChatService,
-      permalinkApplicationService,
-      uniqueProductIdentifierRepository,
-    );
+    gateway = new ChatGateway({ askAgent } as unknown as ChatService, permalinkApplicationService);
     client = { data: {}, emit: vi.fn() } as unknown as Socket;
     logs = captureLogs();
   });
@@ -55,7 +47,7 @@ describe("ChatGateway", () => {
 
     await gateway.handleMessage({ msg: CHAT_CONTENT, permalink: "permalink-1" }, client);
 
-    expect(askAgent).toHaveBeenCalledExactlyOnceWith(CHAT_CONTENT, "upi-1", user);
+    expect(askAgent).toHaveBeenCalledExactlyOnceWith(CHAT_CONTENT, "passport-1", user);
   });
 
   it("logs a failing chat without the error message that quotes the chat", async () => {

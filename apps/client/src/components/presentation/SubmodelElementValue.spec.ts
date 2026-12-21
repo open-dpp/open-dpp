@@ -26,6 +26,10 @@ vi.mock("./SubmodelElementCollection.vue", () => ({
 vi.mock("../media/MediaFieldView.vue", () => ({
   default: { name: "MediaFieldView", render: () => null },
 }));
+// The passport store imports api-client.ts as well. Empty is its value outside the public page.
+vi.mock("../../stores/passport", () => ({
+  usePassportStore: () => ({ permalinkIdOrSlug: "" }),
+}));
 
 function render(value: { language: string; text: string }[], locale: string) {
   localeRef.value = locale;

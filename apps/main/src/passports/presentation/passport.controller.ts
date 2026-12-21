@@ -52,7 +52,6 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
-  NotFoundException,
   Param,
   Post,
   Put,
@@ -132,7 +131,6 @@ import { Period } from "../../time/period";
 import { PagingResult } from "../../pagination/paging-result";
 import { Policy } from "../../policy/presentation/policy.decorator";
 import { PresentationConfigurationService } from "../../presentation-configurations/application/services/presentation-configuration.service";
-import { UniqueProductIdentifierRepository } from "../../unique-product-identifier/infrastructure/unique-product-identifier.repository";
 import { EuRegistryExportService } from "../application/services/eu-registry-export.service";
 import { writeRegistryExportZip } from "./registry-export-zip.writer";
 import { PassportService } from "../application/services/passport.service";
@@ -166,7 +164,6 @@ export class PassportController
   constructor(
     private readonly environmentService: EnvironmentService,
     private readonly passportRepository: PassportRepository,
-    private readonly uniqueProductIdentifierRepository: UniqueProductIdentifierRepository,
     private readonly passportService: PassportService,
     private readonly aasSerializationService: AasSerializationService,
     @Inject(forwardRef(() => PermalinkApplicationService))
@@ -223,26 +220,6 @@ export class PassportController
         organizationId,
       );
     return PassportDtoSchema.parse(passport.toPlain());
-  }
-
-  @Get(":id/unique-product-identifier")
-  async getUniqueProductIdentifierOfPassport(
-    @OrganizationId() organizationId: string,
-    @IdParam() id: string,
-    @UserRoleDecorator() userRole: UserRoleType,
-    @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
-  ): Promise<{ uuid: string }> {
-    const subject = SubjectAttributes.create({ userRole, memberRole });
-    await this.passportService.digitalProductDocumentService.loadDigitalProductDocumentAndCheckOwnership(
-      id,
-      subject,
-      organizationId,
-    );
-    const upi = await this.uniqueProductIdentifierRepository.findOneByReferencedId(id);
-    if (!upi) {
-      throw new NotFoundException(`No UniqueProductIdentifier found for passport ${id}`);
-    }
-    return { uuid: upi.uuid };
   }
 
   @Delete(":id")
@@ -1204,9 +1181,8 @@ export class PassportController
       body,
       organizationId,
       async (p, options) => {
+        // Imports do not auto-mint a canonical UPI either.
         await this.passportRepository.save(p, options);
-        const upid = p.createUniqueProductIdentifier();
-        await this.uniqueProductIdentifierRepository.save(upid, options);
       },
       async (p, options) => {
         const importedConfigs = await this.presentationConfigurationService.findExistingForPassport(

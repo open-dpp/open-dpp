@@ -11,7 +11,6 @@ import { Server, Socket } from "socket.io";
 import { WebsocketAuthGuard } from "../../identity/auth/infrastructure/guards/websocket-auth.guard";
 import { OptionalAuth } from "../../identity/auth/presentation/decorators/optional-auth.decorator";
 import { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
-import { UniqueProductIdentifierRepository } from "../../unique-product-identifier/infrastructure/unique-product-identifier.repository";
 import { logChatError } from "../chat-error-log";
 import { ChatService } from "../chat.service";
 import { LatestApiVersionWithPrefixDto } from "@open-dpp/dto";
@@ -28,7 +27,6 @@ export class ChatGateway {
   constructor(
     private readonly chatService: ChatService,
     private readonly permalinkApplicationService: PermalinkApplicationService,
-    private readonly uniqueProductIdentifierRepository: UniqueProductIdentifierRepository,
   ) {}
 
   @OptionalAuth()
@@ -44,17 +42,10 @@ export class ChatGateway {
         message.permalink,
         { userId: client.data.user?.id },
       );
-      const upi = await this.uniqueProductIdentifierRepository.findOneByReferencedId(passport.id);
-      if (!upi) {
-        this.logger.error(
-          `No UniqueProductIdentifier found for passport ${passport.id} (permalink=${message.permalink})`,
-        );
-        throw new Error("No product identifier found for the provided permalink");
-      }
 
       // What the caller may read is decided by the passport's own organization, not by an
       // organization the client names in the handshake
-      const reply = await this.chatService.askAgent(message.msg, upi.uuid, client.data.user);
+      const reply = await this.chatService.askAgent(message.msg, passport.id, client.data.user);
       client.emit("botMessage", reply);
       const endTime = Date.now();
       const executionTime = endTime - startTime;

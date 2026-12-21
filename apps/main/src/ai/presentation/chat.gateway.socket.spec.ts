@@ -6,7 +6,6 @@ import { LatestApiVersionWithPrefixDto } from "@open-dpp/dto";
 import { io, type Socket } from "socket.io-client";
 import { WebsocketAuthGuard } from "../../identity/auth/infrastructure/guards/websocket-auth.guard";
 import { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
-import { UniqueProductIdentifierRepository } from "../../unique-product-identifier/infrastructure/unique-product-identifier.repository";
 import { ChatService } from "../chat.service";
 import { ChatGateway } from "./chat.gateway";
 
@@ -29,10 +28,6 @@ describe("ChatGateway behind the global validation pipe", () => {
         ChatGateway,
         { provide: ChatService, useValue: { askAgent } },
         { provide: PermalinkApplicationService, useValue: { resolveToPassport } },
-        {
-          provide: UniqueProductIdentifierRepository,
-          useValue: { findOneByReferencedId: async () => ({ uuid: "upi-1" }) },
-        },
       ],
     })
       .overrideGuard(WebsocketAuthGuard)
@@ -75,6 +70,6 @@ describe("ChatGateway behind the global validation pipe", () => {
     expect(resolveToPassport).toHaveBeenCalledExactlyOnceWith("permalink-1", {
       userId: undefined,
     });
-    expect(askAgent).toHaveBeenCalledExactlyOnceWith(QUESTION, "upi-1", undefined);
+    expect(askAgent).toHaveBeenCalledExactlyOnceWith(QUESTION, "passport-1", undefined);
   });
 });

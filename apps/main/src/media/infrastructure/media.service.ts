@@ -96,55 +96,6 @@ export class MediaService {
     return this.removeById(id);
   }
 
-  async uploadFileOfProductPassport(
-    originalFilename: string,
-    buffer: Buffer,
-    dataFieldId: string,
-    uniqueProductIdentifier: string,
-    createdByUserId: string,
-    ownedByOrganizationId: string,
-  ) {
-    // Processed first: a rejected file must not remove the media it was meant to replace.
-    const processor = await detectMediaProcessor(buffer);
-    const processed = await processor.process(buffer, MEDIA_UPLOAD_MIME_TYPES);
-    const findMedia = await this.mediaDoc.find({
-      dataFieldId,
-      uniqueProductIdentifier,
-    });
-    if (findMedia.length > 0) {
-      await this.mediaDoc.deleteMany({
-        dataFieldId,
-        uniqueProductIdentifier,
-      });
-    }
-    const uploadInfo = await this.uploadFile(
-      this.bucketNameDefault,
-      processed.buffer,
-      dataFieldId,
-      [BucketDefaultPaths.PRODUCT_PASSPORT_FILES, uniqueProductIdentifier],
-      processed.buffer.length,
-      processed.mimeType,
-    );
-    const media = Media.create({
-      createdByUserId,
-      ownedByOrganizationId,
-      title: originalFilename,
-      description: originalFilename,
-      mimeType: processed.mimeType,
-      fileExtension: processed.fileExtension,
-      size: processed.buffer.length,
-      originalFilename,
-      uniqueProductIdentifier,
-      dataFieldId,
-      bucket: uploadInfo.location.bucket,
-      objectName: uploadInfo.location.objectName,
-      eTag: uploadInfo.info.etag,
-      versionId: uploadInfo.info.versionId || this.fallbackMediaVersionId,
-    });
-    await this.save(media);
-    return media;
-  }
-
   async uploadMedia(
     originalFilename: string,
     buffer: Buffer,
@@ -197,15 +148,6 @@ export class MediaService {
     }
     const objectName = this.buildBucketPath(remoteFileBaseName, remoteFolders);
     return await this.client.getObject(bucketName, objectName);
-  }
-
-  async getFilestreamOfProductPassport(dataFieldId: string, uniqueProductIdentifier: string) {
-    const media = await this.findOneDppFileOrFail(dataFieldId, uniqueProductIdentifier);
-    const stream = await this.getFilestreamOfMedia(media);
-    return {
-      stream,
-      media,
-    };
   }
 
   async getFilestreamById(id: string) {
@@ -287,17 +229,6 @@ export class MediaService {
       throw new NotFoundInDatabaseException(Media.name);
     }
     return this.convertToDomain(mediaDocument);
-  }
-
-  async findOneDppFileOrFail(dataFieldId: string, uniqueProductIdentifier: string) {
-    const mediaDocuments = await this.mediaDoc.find({
-      dataFieldId,
-      uniqueProductIdentifier,
-    });
-    if (mediaDocuments.length === 0) {
-      throw new NotFoundInDatabaseException(Media.name);
-    }
-    return this.convertToDomain(mediaDocuments[0]); // Assuming there's only one match
   }
 
   async findAll() {
