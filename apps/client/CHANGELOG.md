@@ -1,5 +1,33 @@
 # @open-dpp/client
 
+## 7.14.2
+
+### Patch Changes
+
+- [#1518](https://github.com/open-dpp/open-dpp/pull/1518) [`843bc99`](https://github.com/open-dpp/open-dpp/commit/843bc99ddddc46c32b94db0ac5c4ffed58d45a9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.1 → ^3.4.2 (dev)
+
+- [#1518](https://github.com/open-dpp/open-dpp/pull/1518) [`843bc99`](https://github.com/open-dpp/open-dpp/commit/843bc99ddddc46c32b94db0ac5c4ffed58d45a9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.1 → ^5.7.2
+
+- [#1521](https://github.com/open-dpp/open-dpp/pull/1521) [`a31eac2`](https://github.com/open-dpp/open-dpp/commit/a31eac21d24176e3fde24b1f627090c9e5ac4ca3) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `unplugin-vue-components` ^31.1.0 → ^32.1.0 (dev)
+
+- [#1526](https://github.com/open-dpp/open-dpp/pull/1526) [`e3526bf`](https://github.com/open-dpp/open-dpp/commit/e3526bf1cd79d7bedce936f9e9df318ac5234b7e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.2 → ^3.4.3 (dev)
+
+- [#1526](https://github.com/open-dpp/open-dpp/pull/1526) [`e3526bf`](https://github.com/open-dpp/open-dpp/commit/e3526bf1cd79d7bedce936f9e9df318ac5234b7e) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.2 → ^5.7.5
+
+- [#1527](https://github.com/open-dpp/open-dpp/pull/1527) [`46f506b`](https://github.com/open-dpp/open-dpp/commit/46f506b905d9535742b55268e373c1c3d9255948) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `zod-vue-i18n` ^0.0.10 → ^0.0.11
+
 ## 7.14.1
 
 ### Patch Changes
