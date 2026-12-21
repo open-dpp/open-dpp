@@ -43,7 +43,7 @@ describe("ChatGateway behind the global validation pipe", () => {
     app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.listen(0);
 
-    // the IPv6 loopback, where no foreign IPv4-only listener can take the port (see test/setup-file.ts)
+    // the IPv6 loopback, where no foreign IPv4-only listener can take the port (see test/supertest-loopback.spec.ts)
     const { port, family } = app.getHttpServer().address() as AddressInfo;
     const host = family === "IPv6" ? "[::1]" : "127.0.0.1";
     client = io(`http://${host}:${port}`, {
