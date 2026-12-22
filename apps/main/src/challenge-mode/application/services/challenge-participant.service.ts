@@ -108,6 +108,15 @@ export class ChallengeParticipantService {
   }
 
   /**
+   * Close, after the end: the browser may drop its Challenge cookie, so the dock goes. Nothing is
+   * stored; the Challenge Session stays as it is until its deletion date.
+   */
+  async close(cookieToken: string | undefined): Promise<void> {
+    const found = await this.sessionFinder.findInBrowser(cookieToken);
+    found.challengeSession.assertMayBeClosedAt(DateTime.now());
+  }
+
+  /**
    * Records a download whatever Task is active; the domain keeps it only for a Permalink of the
    * Challenge Session's Organization. A report brings no Task up, so it checks nothing: a condition
    * on downloads is met at the next poll.

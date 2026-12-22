@@ -153,6 +153,14 @@ describe("ChallengeModeNamespace for withdrawal and deletion", () => {
     );
   });
 
+  it("closeCurrentSession() has the backend drop this browser's Challenge cookie", async () => {
+    const { ns, axios } = makeNamespace();
+
+    await ns.closeCurrentSession();
+
+    expect(axios.delete).toHaveBeenCalledExactlyOnceWith("/challenge-mode/sessions/current");
+  });
+
   it("withdrawWithAccessCode() posts the code as typed", async () => {
     const { ns, axios } = makeNamespace();
 

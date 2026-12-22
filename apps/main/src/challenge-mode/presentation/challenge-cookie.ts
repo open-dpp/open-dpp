@@ -13,6 +13,11 @@ export function challengeCookieTokenOf(cookieHeader: string | undefined): string
   return undefined;
 }
 
+/** The Challenge cookie is `Secure` wherever open-dpp is served over HTTPS. */
+export function challengeCookieIsSecure(openDppUrl: string): boolean {
+  return openDppUrl.startsWith("https:");
+}
+
 /**
  * HttpOnly, so no script reads the Participant's only credential; on every path, so every tab of
  * the browser shows the dock; until the deletion date, so withdrawal works there until then.
@@ -26,4 +31,9 @@ export function challengeSetCookie(token: string, expires: Date, secure: boolean
     "SameSite=Lax",
     ...(secure ? ["Secure"] : []),
   ].join("; ");
+}
+
+/** Expires the Challenge cookie at once; the same attributes as the cookie it replaces. */
+export function challengeDroppedCookie(secure: boolean): string {
+  return challengeSetCookie("", new Date(0), secure);
 }

@@ -2,6 +2,7 @@
 import Toast from "primevue/toast";
 import { computed, defineAsyncComponent, onMounted } from "vue";
 import { useRoute } from "vue-router";
+import ChallengeDock from "./components/challenge/dock/ChallengeDock.vue";
 import { useUserDeletedNotice } from "./composables/user-deletion.ts";
 import { hidesChallengeDock } from "./lib/challenge.ts";
 import SafelistTailwindCss from "./SafelistTailwindCss.vue";
@@ -21,12 +22,6 @@ onMounted(() => {
 const LayoutDefault = defineAsyncComponent(() => import("./layout/Main.vue"));
 const LayoutPresentation = defineAsyncComponent(() => import("./layout/Presentation.vue"));
 const LayoutNone = defineAsyncComponent(() => import("./layout/None.vue"));
-// PROTOTYPE (wayfinder #1420): the Challenge panel variants, development builds only
-const ChallengePanelPrototype = import.meta.env.DEV
-  ? defineAsyncComponent(
-      () => import("./components/challenge/prototype/ChallengePanelPrototype.vue"),
-    )
-  : undefined;
 
 const layout = computed(() => {
   if (route.meta.layout === "presentation") return LayoutPresentation;
@@ -38,15 +33,8 @@ const layout = computed(() => {
 <template>
   <SafelistTailwindCss key="safelist" />
   <component :is="layout" key="layout" />
-  <!-- PROTOTYPE (wayfinder #1429): not on the Replay view prototype, whose ?variant= means its own variants -->
-  <ChallengePanelPrototype
-    v-if="
-      ChallengePanelPrototype &&
-      !hidesChallengeDock(route.path) &&
-      !route.path.startsWith('/admin/replays')
-    "
-    key="challenge-panel-prototype"
-  />
+  <!-- every frame, so every tab of a Participant's browser shows the Challenge Session -->
+  <ChallengeDock v-if="!hidesChallengeDock(route.path)" key="challenge-dock" />
   <!-- below 440px the default 25rem no longer fits between the 20px margins -->
   <Toast :breakpoints="{ '440px': { width: 'calc(100% - 40px)' } }" />
   <ConfirmDialog class="w-11/12 md:w-1/2" />

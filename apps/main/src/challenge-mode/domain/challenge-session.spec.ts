@@ -507,6 +507,22 @@ describe("ChallengeSession hand-over at the end of its start", () => {
   });
 });
 
+describe("ChallengeSession Close", () => {
+  it("is closed once it has ended", () => {
+    const ended = startSession().withEnd("signed-out", minutes(1));
+
+    expect(() => ended.assertMayBeClosedAt(minutes(2))).not.toThrow();
+  });
+
+  it("is closed once it has passed its time limit", () => {
+    expect(() => startSession().assertMayBeClosedAt(minutes(3 * 60))).not.toThrow();
+  });
+
+  it("is refused with a conflict while it runs", () => {
+    expect(() => startSession().assertMayBeClosedAt(minutes(1))).toThrow(ConflictError);
+  });
+});
+
 describe("ChallengeSession preparation", () => {
   it("keeps the moment its preparation finished", () => {
     const prepared = startSession().withPrepared(minutes(1));

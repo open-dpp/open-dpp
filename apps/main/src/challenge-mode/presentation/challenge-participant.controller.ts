@@ -1,12 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
   HttpStatus,
   Param,
   Post,
+  Res,
   UseGuards,
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
@@ -21,13 +23,19 @@ import {
   type TaskRatingRequestDto,
   TaskRatingRequestDtoSchema,
 } from "@open-dpp/dto";
+import { EnvService } from "@open-dpp/env";
+import type { Response } from "express";
 import { z } from "zod";
 import { UserOrIpThrottlerGuard } from "../../common/throttler/user-or-ip.throttler-guard";
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { ChallengeParticipantService } from "../application/services/challenge-participant.service";
 import { ChallengeReplayService } from "../application/services/challenge-replay.service";
 import { ReplayDeletionService } from "../application/services/replay-deletion.service";
-import { challengeCookieTokenOf } from "./challenge-cookie";
+import {
+  challengeCookieIsSecure,
+  challengeCookieTokenOf,
+  challengeDroppedCookie,
+} from "./challenge-cookie";
 import { ChallengeProgressDtoMapper } from "./challenge-progress-dto.mapper";
 
 /** A Task id as the dock got it; an unknown one is refused by the domain. */
@@ -52,6 +60,7 @@ export class ChallengeParticipantController {
     private readonly participantService: ChallengeParticipantService,
     private readonly replayService: ChallengeReplayService,
     private readonly replayDeletionService: ReplayDeletionService,
+    private readonly envService: EnvService,
   ) {}
 
   /** Polled every 2 seconds by every tab that shows the dock. */
@@ -62,6 +71,24 @@ export class ChallengeParticipantController {
   ): Promise<ChallengeProgressDto> {
     const view = await this.participantService.progress(challengeCookieTokenOf(cookieHeader));
     return ChallengeProgressDtoMapper.toDto(view);
+  }
+
+  /**
+   * Close, once the Challenge Session has ended: drops the Challenge cookie, so the dock goes from
+   * every tab of the browser. 409 while the session runs.
+   */
+  @Delete()
+  @AllowAnonymous()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async close(
+    @Headers("cookie") cookieHeader: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.participantService.close(challengeCookieTokenOf(cookieHeader));
+    response.setHeader(
+      "Set-Cookie",
+      challengeDroppedCookie(challengeCookieIsSecure(this.envService.get("OPEN_DPP_URL"))),
+    );
   }
 
   /** "I've done this": only on the active Task, and only if the Participant marks it done. */

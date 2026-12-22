@@ -91,6 +91,11 @@ export const ChallengeProgressDtoSchema = z.object({
    * Participant or deleted by an instance admin. No Task is shown then. Null until then.
    */
   replayDeletedAt: z.iso.datetime().nullable(),
+  /**
+   * The deletion date promised at the start: by then the Replay, the Participant's name and every
+   * outcome are gone, and the Challenge cookie expires.
+   */
+  deletionDate: z.iso.datetime(),
   /** Every Task of the Challenge, hidden ones included. */
   taskCount: z.number().int().min(1),
   /** The Tasks the Participant can see, in order: the n-th is Task n. None once deleted. */

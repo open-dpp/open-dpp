@@ -120,6 +120,15 @@ export class ChallengeModeNamespace {
   }
 
   /**
+   * Close, once the Challenge Session has ended: the backend expires the Challenge cookie, so no tab
+   * of this browser shows the dock any more. Nothing is deleted: the session stays until its
+   * deletion date. 409 while it runs.
+   */
+  public async closeCurrentSession() {
+    return this.axiosInstance.delete<void>(this.currentPath);
+  }
+
+  /**
    * Anonymous, from any browser, and while Challenge Mode is off too: the Access Code the session
    * started with deletes what Stop and delete deletes. 204 deleted, 409 nothing left to delete,
    * 403 a code that started no session, 429 more than 5 tries a minute.

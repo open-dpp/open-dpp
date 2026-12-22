@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { challengeCookieTokenOf, challengeSetCookie } from "./challenge-cookie";
+import {
+  challengeCookieIsSecure,
+  challengeCookieTokenOf,
+  challengeDroppedCookie,
+  challengeSetCookie,
+} from "./challenge-cookie";
 
 describe("the Challenge cookie", () => {
   it("is found among the other cookies of a request", () => {
@@ -22,5 +27,17 @@ describe("the Challenge cookie", () => {
       "open_dpp_challenge=tok-1; Path=/; Expires=Sun, 30 May 2027 09:00:00 GMT; HttpOnly; SameSite=Lax",
     );
     expect(challengeSetCookie("tok-1", expires, true)).toMatch(/; Secure$/);
+  });
+
+  it("is Secure wherever open-dpp is served over https", () => {
+    expect(challengeCookieIsSecure("https://dpp.example.com")).toBe(true);
+    expect(challengeCookieIsSecure("http://localhost:3000")).toBe(false);
+  });
+
+  it("is dropped by one that expired long ago, with the same attributes", () => {
+    expect(challengeDroppedCookie(false)).toBe(
+      "open_dpp_challenge=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax",
+    );
+    expect(challengeDroppedCookie(true)).toMatch(/; Secure$/);
   });
 });

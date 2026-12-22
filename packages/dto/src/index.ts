@@ -23,6 +23,7 @@ export * from "./challenge-mode/challenge-start.dto";
 export * from "./challenge-mode/challenge-progress.dto";
 export * from "./challenge-mode/challenge-replay.dto";
 export * from "./challenge-mode/challenge-withdrawal.dto";
+export * from "./challenge-mode/localized-text.dto";
 export * from "./aas/common/qualifier-json-schema";
 export * from "./aas/common/reference-json-schema";
 export * from "./aas/concept-description-json-schema";

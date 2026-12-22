@@ -308,6 +308,18 @@ export class ChallengeSession {
     return now < this.timeLimitAt ? undefined : { at: this.timeLimitAt, reason: "time-limit" };
   }
 
+  /**
+   * Close drops the Challenge cookie from the Participant's browser. While the Challenge Session
+   * runs, that cookie is the only way to its Tasks, so only an ended one can be closed.
+   */
+  assertMayBeClosedAt(now: Date): void {
+    if (this.isRunningAt(now)) {
+      throw new ConflictError(
+        `Challenge Session ${this.props.id} still runs; only an ended one can be closed`,
+      );
+    }
+  }
+
   withEnd(reason: ExplicitEndReason, at: Date): ChallengeSession {
     if (!ExplicitEndReasonEnum.safeParse(reason).success) {
       throw new ValueError(`A Challenge Session cannot be ended as ${reason}`);

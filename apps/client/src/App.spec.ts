@@ -11,8 +11,16 @@ import { i18n } from "./translations/i18n";
 
 // the real service: what matters here is what the mounted `<Toast />` receives
 vi.unmock("primevue/usetoast");
-vi.mock("vue-router", () => ({ useRoute: () => ({ path: "/", meta: { layout: "none" } }) }));
+const route = vi.hoisted(() => ({ path: "/", meta: { layout: "none" } }));
+vi.mock("vue-router", () => ({ useRoute: () => route }));
 vi.mock("./layout/None.vue", () => ({ __esModule: true, default: { render: () => null } }));
+vi.mock("./components/challenge/dock/ChallengeDock.vue", async () => {
+  const { h } = await import("vue");
+  return {
+    __esModule: true,
+    default: { render: () => h("div", { "data-testid": "challenge-dock" }) },
+  };
+});
 
 let app: VueWrapper | undefined;
 
@@ -30,6 +38,7 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   sessionStorage.clear();
+  route.path = "/";
 });
 
 describe("App", () => {
@@ -62,5 +71,27 @@ describe("App", () => {
 
     expect(document.body.textContent.split(notice)).toHaveLength(2);
     expect(sessionStorage.getItem(USER_DELETED_NOTICE_KEY)).toBeNull();
+  });
+
+  it("shows the Challenge dock on every page", async () => {
+    route.path = "/passports";
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
+    mountApp(pinia);
+    await flushPromises();
+
+    expect(app!.find('[data-testid="challenge-dock"]').exists()).toBe(true);
+  });
+
+  it("keeps the Challenge dock off the Challenge pages, where the Access Code is typed", async () => {
+    route.path = "/challenge/first-passport";
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
+    mountApp(pinia);
+    await flushPromises();
+
+    expect(app!.find('[data-testid="challenge-dock"]').exists()).toBe(false);
   });
 });

@@ -14,7 +14,11 @@ import { extractBetterAuthHeaders } from "../../identity/auth/domain/better-auth
 import { AllowAnonymous } from "../../identity/auth/presentation/decorators/allow-anonymous.decorator";
 import { ChallengeStartService } from "../application/services/challenge-start.service";
 import { ACCESS_CODE_RATE_LIMIT } from "./access-code-rate-limit";
-import { challengeCookieTokenOf, challengeSetCookie } from "./challenge-cookie";
+import {
+  challengeCookieIsSecure,
+  challengeCookieTokenOf,
+  challengeSetCookie,
+} from "./challenge-cookie";
 import { ChallengeStartDtoMapper } from "./challenge-start-dto.mapper";
 
 /** A Challenge's slug as the link names it; an unknown one is answered, not refused. */
@@ -55,7 +59,7 @@ export class ChallengeStartController {
       challengeCookieToken: challengeCookieTokenOf(headers.cookie),
       authHeaders: extractBetterAuthHeaders(headers),
     });
-    const secure = this.envService.get("OPEN_DPP_URL").startsWith("https:");
+    const secure = challengeCookieIsSecure(this.envService.get("OPEN_DPP_URL"));
     response.setHeader("Set-Cookie", [
       ...started.setCookies,
       challengeSetCookie(started.cookieToken, started.challengeSession.deletionDate, secure),

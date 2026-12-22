@@ -53,6 +53,7 @@ describe("The Participant's endpoints", () => {
           .post(`${CURRENT_PATH}/reports`)
           .send({ kind: "data-carrier-downloaded", permalinkId: "p-1", format: "svg" }),
       () => harness.server().post(`${CURRENT_PATH}/clock-moves`).send({ step: "day" }),
+      () => harness.server().delete(CURRENT_PATH),
     ];
     const statuses: number[] = [];
     for (const call of calls) {
@@ -72,20 +73,20 @@ describe("The Participant's endpoints", () => {
   }
 
   it("refuses every call without a Challenge cookie", async () => {
-    expect(await everyCall()).toEqual([403, 403, 403, 403, 403, 403]);
+    expect(await everyCall()).toEqual([403, 403, 403, 403, 403, 403, 403]);
   });
 
   it("refuses every call whose Challenge cookie names no Challenge Session", async () => {
     const unknown = `${CHALLENGE_COOKIE_NAME}=${newChallengeCookieToken().token}`;
 
-    expect(await everyCall(unknown)).toEqual([403, 403, 403, 403, 403, 403]);
+    expect(await everyCall(unknown)).toEqual([403, 403, 403, 403, 403, 403, 403]);
   });
 
   it("answers every call as if nothing were there while Challenge Mode is off", async () => {
     const { cookie } = await harness.startIn("onboarding");
     await harness.updateSettings({ challengeModeEnabled: false });
 
-    expect(await everyCall(cookie)).toEqual([404, 404, 404, 404, 404, 404]);
+    expect(await everyCall(cookie)).toEqual([404, 404, 404, 404, 404, 404, 404]);
   });
 
   it("answers after the last Task how it ended, and refuses every further outcome", async () => {
@@ -113,6 +114,39 @@ describe("The Participant's endpoints", () => {
     });
     expect(progress.tasks).toEqual([expect.objectContaining({ state: "active" })]);
     expect(late.status).toBe(409);
+  });
+
+  it("names the deletion date the Challenge Session promised at its start", async () => {
+    const { challengeSession, cookie } = await harness.startIn("onboarding");
+
+    const progress = await harness.poll(cookie);
+
+    expect(progress.deletionDate).toBe(challengeSession.deletionDate.toISOString());
+  });
+
+  it("drops the Challenge cookie on Close once the Challenge Session has ended", async () => {
+    const { cookie } = await harness.startIn("onboarding");
+    await harness.giveUpEveryTask(cookie, onboarding);
+
+    const response = await harness.server().delete(CURRENT_PATH).set("Cookie", cookie);
+
+    expect(response.status).toBe(204);
+    const dropped = [response.headers["set-cookie"] ?? []]
+      .flat()
+      .find((setCookie: string) => setCookie.startsWith(`${CHALLENGE_COOKIE_NAME}=`));
+    expect(dropped).toMatch(new RegExp(`^${CHALLENGE_COOKIE_NAME}=;`));
+    expect(dropped).toContain("Path=/");
+    expect(dropped).toContain("HttpOnly");
+    expect(dropped).toContain("Expires=Thu, 01 Jan 1970 00:00:00 GMT");
+  });
+
+  it("keeps the Challenge cookie on Close while the Challenge Session runs", async () => {
+    const { cookie } = await harness.startIn("onboarding");
+
+    const response = await harness.server().delete(CURRENT_PATH).set("Cookie", cookie);
+
+    expect(response.status).toBe(409);
+    expect(response.headers["set-cookie"]).toBeUndefined();
   });
 
   it("only ever appends outcomes, never changes one", async () => {
