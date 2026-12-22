@@ -3,6 +3,7 @@ import { OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import { createDocument } from "zod-openapi";
 import { digitalProductDocumentPaths } from "./digital-product-document.paths";
 import { brandingPaths } from "./branding.path";
+import { customDomainPaths } from "./custom-domain.paths";
 import { apiKeyPaths } from "./api-key.paths";
 import { userPaths } from "./user.paths";
 import { organizationsPaths } from "./organization.paths";
@@ -37,6 +38,7 @@ const document = createDocument({
   paths: {
     ...digitalProductDocumentPaths,
     ...brandingPaths,
+    ...customDomainPaths,
     ...userPaths,
     ...apiKeyPaths,
     ...organizationsPaths,
@@ -72,6 +74,11 @@ const document = createDocument({
         in: "cookie",
         name: "better-auth.session_token",
         description: "Browser session cookie issued by better-auth",
+      },
+      customDomainsListToken: {
+        type: "http",
+        scheme: "bearer",
+        description: "The token set as OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN",
       },
     },
   },

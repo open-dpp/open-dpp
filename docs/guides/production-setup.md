@@ -144,6 +144,10 @@ OPEN_DPP_CLAMAV_URL=http://clamav-rest:9000
 
 ClamAV loads its signature database on start; plan for roughly 1–2 GB of RAM and a short delay before the first scan succeeds. While the scanner is unreachable, uploads are rejected with `The file was denied by our virus scanning system.`
 
+## Custom domains
+
+Organizations can show their passports on a subdomain of their own. This is on by default and needs a reverse proxy that gets certificates for these domains. See the [Custom domains](/guides/custom-domains#running-an-instance-with-custom-domains) guide for what it has to do, and set `OPEN_DPP_CUSTOM_DOMAINS_ENABLED` to `"false"` if yours cannot do it.
+
 ## Stopping the container
 
 When the container is stopped (`docker stop`, `docker compose down`, a redeploy), it receives `SIGTERM`. open-dpp then shuts down in this order:

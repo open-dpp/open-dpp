@@ -94,6 +94,11 @@ export const envSchema = z
     OPEN_DPP_LEGAL_PRIVACY_POLICY_URL: optionalHttpUrl(),
     OPEN_DPP_LEGAL_TERMS_OF_SERVICE_URL: optionalHttpUrl(),
     OPEN_DPP_LEGAL_IMPRINT_URL: optionalHttpUrl(),
+    // Custom domains — organizations can show their passports on a hostname of their own. The
+    // reverse proxy in front of open-dpp has to get a certificate for each of them.
+    OPEN_DPP_CUSTOM_DOMAINS_ENABLED: emptyAsUndefined(asStrictBoolean.optional().default(true)),
+    // Bearer token for the list of all custom domains; the list is not available without it
+    OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN: emptyAsUndefined(z.string().min(16).optional()),
     // MongoDB
     OPEN_DPP_MONGODB_URI: z.coerce.string().optional(),
     OPEN_DPP_MONGODB_PORT: z.coerce.number().max(65535).min(0).optional(),

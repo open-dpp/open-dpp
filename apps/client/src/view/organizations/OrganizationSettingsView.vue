@@ -6,6 +6,7 @@ import InputText from "primevue/inputtext";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import MediaInput from "../../components/media/MediaInput.vue";
+import CustomDomainSettings from "../../components/organizations/CustomDomainSettings.vue";
 import { useBranding } from "../../composables/branding";
 import apiClient from "../../lib/api-client";
 import { useIndexStore } from "../../stores";
@@ -31,6 +32,8 @@ const notificationStore = useNotificationStore();
 const organization = ref<OrganizationDto | null>(null);
 const branding = ref<BrandingDto | null>(null);
 const nameInvalid = ref(false);
+/** The custom domain that is used for links instead of the base URL, or null. */
+const activeCustomDomain = ref<string | null>(null);
 const { applyBranding } = useBranding();
 
 const colorInvalid = computed(() => {
@@ -175,11 +178,14 @@ onMounted(async () => {
             t("organizations.form.permalinkBaseUrl.label")
           }}</label>
           <small class="text-gray-700">{{
-            t("organizations.form.permalinkBaseUrl.description")
+            activeCustomDomain
+              ? t("organizations.form.permalinkBaseUrl.replaced", { hostname: activeCustomDomain })
+              : t("organizations.form.permalinkBaseUrl.description")
           }}</small>
           <InputText
             id="permalinkBaseUrl"
             v-model="branding.permalinkBaseUrl"
+            :disabled="activeCustomDomain !== null"
             :placeholder="permalinkBaseUrlPlaceholder"
             inputmode="url"
             autocomplete="off"
@@ -192,5 +198,6 @@ onMounted(async () => {
         <Button type="submit" :label="t('common.save')" @click="save" />
       </div>
     </div>
+    <CustomDomainSettings v-model:active-hostname="activeCustomDomain" />
   </ContentViewWrapper>
 </template>

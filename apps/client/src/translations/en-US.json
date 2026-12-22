@@ -562,7 +562,8 @@
       },
       "permalinkBaseUrl": {
         "label": "Base URL for passports",
-        "description": "Overrides the default base URL for passports of this instance."
+        "description": "Overrides the default base URL for passports of this instance.",
+        "replaced": "The custom domain {hostname} is active and used instead of this URL."
       },
       "updateError": "Failed to update organization.",
       "updateSuccess": "Organization settings saved successfully."
@@ -589,6 +590,59 @@
     "organizationInvitations": {
       "title": "Invitations",
       "description": "Invitations to this organizations"
+    },
+    "customDomain": {
+      "title": "Custom domain",
+      "description": "Show your published passports on a subdomain of your own, such as passports.example.com. Visitors find nothing else there, and links to new passports use it.",
+      "ownersOnly": "Only organization admins can change the custom domain.",
+      "hostname": "Subdomain",
+      "hostnameHint": "A subdomain such as passports.example.com, without https:// or a path. A domain without a subdomain, such as example.com, does not work.",
+      "add": "Add domain",
+      "change": "Change domain",
+      "remove": "Remove domain",
+      "checkNow": "Check now",
+      "loadError": "The custom domain could not be loaded.",
+      "checkError": "The custom domain could not be checked. Please try again.",
+      "problem": "Your domain does not work right now, so links to your passports may be broken. See below what is wrong.",
+      "failure": {
+        "invalid": "This domain cannot be used. It has to be a subdomain that does not belong to open-dpp itself.",
+        "taken": "Another organization already uses this domain.",
+        "failed": "The change could not be saved. Please try again."
+      },
+      "dnsEntry": {
+        "instruction": "Add this DNS entry at the provider that manages your domain:",
+        "type": "Type",
+        "name": "Name",
+        "target": "Target"
+      },
+      "dnsRecords": "Right now the domain points to: {records}",
+      "noDnsRecords": "No DNS entry was found for the domain.",
+      "state": {
+        "done": "Done",
+        "open": "Pending",
+        "problem": "Problem"
+      },
+      "step": {
+        "dns": {
+          "title": "DNS entry",
+          "open": "The entry is not visible yet. That can take up to some hours after you added it.",
+          "problem": "The entry does not lead to open-dpp any more."
+        },
+        "https": {
+          "title": "Secure connection (HTTPS)",
+          "open": "The certificate is requested once the DNS entry is correct. That usually takes a few minutes.",
+          "problem": "The domain cannot be reached over HTTPS."
+        },
+        "active": {
+          "title": "Domain in use",
+          "open": "Until then, links keep using the current address."
+        }
+      },
+      "release": {
+        "links": "No published link uses this domain. | One published link uses this domain and will stop working, also where it is printed as a QR code. | {count} published links use this domain and will stop working, also where they are printed as QR codes.",
+        "newHostname": "New subdomain",
+        "confirmation": "Type {hostname} to confirm"
+      }
     },
     "settings": {
       "title": "Configure organization",

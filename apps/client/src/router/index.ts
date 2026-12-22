@@ -7,10 +7,12 @@ import { useLayoutStore } from "../stores/layout";
 import { useOrganizationsStore } from "../stores/organizations.ts";
 import { ADMIN_ROUTES } from "./routes/admin.ts";
 import { AUTH_ROUTES } from "./routes/auth";
+import { CUSTOM_DOMAIN_ROUTES } from "./routes/custom-domain.ts";
 import { MEDIA_ROUTES } from "./routes/media";
 import { ORGANIZATION_ROUTES } from "./routes/organizations";
 import { PRESENTATION_ROUTES } from "./routes/presentation/presentation";
 import { resolveAuthRedirect } from "./auth-guard.ts";
+import { RUNTIME_CONFIG } from "../runtime-config.ts";
 import { toRaw } from "vue";
 
 // const MODE = import.meta.env.MODE;
@@ -124,7 +126,7 @@ export const scrollBehavior: RouterScrollBehavior = (to, from, savedPosition) =>
 
 export const router = createRouter({
   history: createWebHistory(),
-  routes,
+  routes: RUNTIME_CONFIG.customDomain ? CUSTOM_DOMAIN_ROUTES : routes,
   scrollBehavior,
 });
 
@@ -134,6 +136,11 @@ router.beforeEach(async (to, from) => {
   // avoid loading page when only query params changed
   if (to.path !== from.path) {
     layoutStore.isPageLoading = true;
+  }
+
+  // Everything on a custom domain is public, and nobody is signed in there
+  if (RUNTIME_CONFIG.customDomain) {
+    return;
   }
 
   const { data: session } = await authClient.getSession();
