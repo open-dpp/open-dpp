@@ -64,6 +64,7 @@ function makeService(overrides?: {
     passportRepo as never,
     baseUrlResolver as never,
     permalinkApplicationService as never,
+    { withTransaction: vi.fn() } as never,
   );
   return { service, upiRepo, passportRepo, baseUrlResolver, permalinkApplicationService };
 }

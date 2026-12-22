@@ -1,12 +1,11 @@
 <script lang="ts" setup>
-import type { PermalinkPublicDto } from "@open-dpp/api-client";
 import {
   DigitalProductDocumentStatusDto,
   type DigitalProductDocumentStatusDtoType,
 } from "@open-dpp/dto";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import apiClient from "../../lib/api-client";
+import { useOfficialPassportPermalink } from "../../composables/official-passport-permalink";
 import DataCarrier from "../permalinks/DataCarrier.vue";
 
 const model = defineModel<boolean>("visible");
@@ -15,23 +14,15 @@ const props = defineProps<{
   status?: DigitalProductDocumentStatusDtoType;
 }>();
 const emit = defineEmits<{ (e: "publish"): void }>();
-const permalinks = ref<PermalinkPublicDto[] | undefined>(undefined);
 const { t } = useI18n();
 
 const isDraft = computed(() => props.status === DigitalProductDocumentStatusDto.Draft);
 const isArchived = computed(() => props.status === DigitalProductDocumentStatusDto.Archived);
 
-watch(
-  [() => props.passportId, model],
-  async ([passportId, visible]) => {
-    if (!passportId || !visible) return;
-    const result = await apiClient.dpp.permalinks.getByPassport(String(passportId));
-    permalinks.value = result.data;
-  },
-  { immediate: true },
-);
-
-const permalink = computed(() => permalinks.value?.at(-1));
+const { officialPermalink } = useOfficialPassportPermalink({
+  passportId: () => props.passportId,
+  visible: model,
+});
 </script>
 
 <template>
@@ -63,7 +54,7 @@ const permalink = computed(() => permalinks.value?.at(-1));
       >
         <span class="flex-1 text-sm">{{ t("qrCodeDialog.archivedWarning") }}</span>
       </div>
-      <DataCarrier v-if="permalink" :permalink="permalink" presentation />
+      <DataCarrier v-if="officialPermalink" :permalink="officialPermalink" presentation />
       <div v-else class="flex w-full flex-col items-center justify-center gap-5 p-10">
         <span>
           {{ t("permalink.notfound") }}

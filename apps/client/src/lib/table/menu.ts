@@ -19,6 +19,7 @@ import type {
   OpenDrawerCallback,
 } from "../../composables/aas-drawer.ts";
 import { ColumnEditorKey, EditorMode } from "../../composables/aas-drawer.ts";
+import { EMPTY_FILE_CONTENT_TYPE } from "../submodel-element.ts";
 import { columnKindOf, isGroupColumn, type Column } from "./columns.ts";
 
 const translatePrefix = "aasEditor";
@@ -105,6 +106,7 @@ function buildColumnTypeMenuItem(
   options: TableModificationParamsDto,
   type:
     | typeof AasSubmodelElements.File
+    | typeof AasSubmodelElements.MultiLanguageProperty
     | typeof AasSubmodelElements.Property
     | typeof AasSubmodelElements.SubmodelElementCollection
     | typeof AasSubmodelElements.SubmodelElementList,
@@ -147,13 +149,25 @@ function buildColumnTypeMenuItem(
         });
       },
     }))
+    .with({ type: AasSubmodelElements.MultiLanguageProperty }, ({ type }) => ({
+      ...labelIconAndDisableOption,
+      command: (_event: MenuItemCommandEvent) => {
+        openDrawer({
+          ...sharedDrawerProps,
+          type: ColumnEditorKey,
+          data: { modelType: type },
+          callback: async (colData: SubmodelElementSharedRequestDto) =>
+            createFn({ ...colData, modelType: type }),
+        });
+      },
+    }))
     .with({ type: AasSubmodelElements.File }, ({ type }) => ({
       ...labelIconAndDisableOption,
       command: (_event: MenuItemCommandEvent) => {
         openDrawer({
           ...sharedDrawerProps,
           type: ColumnEditorKey,
-          data: { modelType: type, contentType: "application/octet-stream" },
+          data: { modelType: type, contentType: EMPTY_FILE_CONTENT_TYPE },
           callback: async (colData: FileRequestDto) => createFn({ modelType: type, ...colData }),
         });
       },
@@ -188,6 +202,15 @@ function buildAllColumnTypeMenuItems(
       AasSubmodelElements.Property,
       deps,
       DataTypeDef.String,
+      groupIdShort,
+    ),
+    buildColumnTypeMenuItem(
+      translate(`${translatePrefix}.multiLanguageTextField`),
+      icon,
+      options,
+      AasSubmodelElements.MultiLanguageProperty,
+      deps,
+      undefined,
       groupIdShort,
     ),
     buildColumnTypeMenuItem(

@@ -1,5 +1,137 @@
 # @open-dpp/docs
 
+## 7.15.0
+
+No changes in this release.
+
+## 7.14.4
+
+No changes in this release.
+
+## 7.14.3
+
+No changes in this release.
+
+## 7.14.2
+
+No changes in this release.
+
+## 7.14.1
+
+No changes in this release.
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+No changes in this release.
+
+## 7.13.4
+
+No changes in this release.
+
+## 7.13.3
+
+No changes in this release.
+
+## 7.13.2
+
+No changes in this release.
+
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+No changes in this release.
+
+## 7.12.1
+
+No changes in this release.
+
+## 7.12.0
+
+No changes in this release.
+
+## 7.11.0
+
+### Minor Changes
+
+- [#1362](https://github.com/open-dpp/open-dpp/pull/1362) [`6dd2502`](https://github.com/open-dpp/open-dpp/commit/6dd2502ddc6339803179e74003f68222761199d5) Thanks [@florianBieck](https://github.com/florianBieck)! - Users can delete their own account in the new "Danger zone" of the profile and the guest profile, after confirming with their password. The deletion is immediate and irreversible: it removes the user, their sessions, memberships, API keys, Trusted Client tokens, pending email change, password-reset links, the invitations they sent or received and the guest access granted to them, and it clears the IP address of their traceability events. Organizations, passports, templates and media stay, also when the user was their only owner. `DELETE /api/v2/users/me` (body `{ password }`) accepts only a browser session and allows three tries per hour. better-auth's `/admin/remove-user` is now blocked, because it left memberships and working API keys behind.
+
+## 7.10.1
+
+No changes in this release.
+
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+No changes in this release.
+
+## 7.8.1
+
+No changes in this release.
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+No changes in this release.
+
+## 7.7.1
+
+No changes in this release.
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
+## 7.6.1
+
 ## 7.6.0
 
 ## 7.5.3

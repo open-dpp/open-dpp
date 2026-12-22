@@ -2,11 +2,17 @@ import type { NextFunction, Request, Response } from "express";
 import { writeFileSync } from "node:fs";
 import process, { exit } from "node:process";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { ConsoleLogger, Logger, RequestMethod, VersioningType } from "@nestjs/common";
+import {
+  ConsoleLogger,
+  Logger,
+  RequestMethod,
+  StandardSchemaValidationPipe,
+  VersioningType,
+} from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { EnvService } from "@open-dpp/env";
 import {
-  ConcurrentModificationErrorFilter,
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -56,10 +62,27 @@ async function bootstrap() {
     json: useJsonLogging,
     logLevels: LOG_LEVELS,
   });
+  const proxiesToVite = process.env.NODE_ENV !== "production";
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
     logger: consoleLogger,
+    // Two handlers for one method, path and version stop the start. A route that an earlier
+    // one can answer as well (`/users/me` before `/users/:id`) is only logged.
+    routeConflictPolicy: { duplicate: "error", shadow: "warn" },
+    // The sockets proxied to Vite never end by themselves, so waiting for them would stall
+    // every `nest start --watch` restart. Production lets the running requests finish.
+    forceCloseConnections: proxiesToVite,
+    // While the server waits for the running requests, a connection that is already open (a
+    // reverse proxy keeps a pool of them) could go on sending new ones, and the wait would not
+    // end. Such a request gets a 503 and its connection is closed.
+    return503OnClosing: true,
   });
+  // On SIGTERM (`docker stop`) and SIGINT: refuse new connections, wait for the HTTP server to
+  // close, then run the `onApplicationShutdown` hooks, which close the MongoDB connection. Nest
+  // would end by raising the signal again, which the kernel drops for PID 1 of a container (the
+  // backend is PID 1, see the Dockerfile's CMD): the process would live on for as long as
+  // anything keeps its event loop busy. So it exits by itself.
+  app.enableShutdownHooks(["SIGTERM", "SIGINT"], { useProcessExit: true });
 
   const envService = app.get(EnvService);
   const logger = new Logger("Bootstrap");
@@ -76,7 +99,7 @@ async function bootstrap() {
   }
 
   // Proxy SPA routes in development before setting global prefix
-  if (process.env.NODE_ENV !== "production") {
+  if (proxiesToVite) {
     logger.log("Proxy established for routes / except /api");
 
     const proxy = createProxyServer({
@@ -144,8 +167,11 @@ async function bootstrap() {
     new NotFoundExceptionFilter(),
     new ValueErrorFilter(),
     new ForbiddenExceptionFilter(),
-    new ConcurrentModificationErrorFilter(),
+    new ConflictErrorFilter(),
   );
+  // Validates every `@Body`, `@Query` and `@Param` that carries a `{ schema }` and hands the
+  // handler the schema's output. A spec that boots its own app has to register it as well.
+  app.useGlobalPipes(new StandardSchemaValidationPipe());
   applyBodySizeHandler(app);
   app.use("/media/upload-dpp-file/:upi", bodyParser.urlencoded({ limit: "50mb", extended: true }));
 

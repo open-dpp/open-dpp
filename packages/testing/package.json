@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/testing",
-  "version": "7.6.0",
+  "version": "7.15.0",
   "private": true,
   "description": "",
   "license": "ISC",
@@ -21,9 +21,9 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3",
+    "@nestjs/common": "^12.7.3",
     "@nestjs/config": "^12.1.1",
-    "@nestjs/core": "^12.6.3",
+    "@nestjs/core": "^12.7.3",
     "@nestjs/mongoose": "^12.0.2",
     "@open-dpp/dto": "workspace:*",
     "@open-dpp/env": "workspace:*",
@@ -31,11 +31,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tsconfig/node-lts": "^24.0.1",
+    "@tsconfig/node-lts": "^26.0.1",
     "@tsconfig/node-ts": "^23.6.5",
-    "@types/lodash": "^4.17.27",
-    "@types/supertest": "^6.0.3",
+    "@types/lodash": "^4.17.28",
+    "@types/supertest": "^7.2.1",
     "typescript": "~6.0.3"
   },
-  "packageManager": "pnpm@11.29.0"
+  "packageManager": "pnpm@11.29.1"
 }

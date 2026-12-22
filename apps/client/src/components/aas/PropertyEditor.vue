@@ -10,14 +10,14 @@ import { computed, ref } from "vue";
 import { z } from "zod";
 import { useAasAbility } from "../../composables/aas-ability.ts";
 
-import { SubmodelBaseFormSchema } from "../../lib/submodel-base-form.ts";
+import { submodelBaseEditSchema } from "../../lib/submodel-base-form.ts";
 import FormContainer from "./form/FormContainer.vue";
 import PropertyForm from "./PropertyForm.vue";
 
 const props = defineProps<SharedEditorProps<PropertyEditorProps, PropertyModificationDto>>();
 
 const formSchema = z.object({
-  ...SubmodelBaseFormSchema.shape,
+  ...submodelBaseEditSchema(props.isEditingRestrictedToData).shape,
   value: props.data.valueType === DataTypeDef.AnyUri ? z.nullish(z.url()) : z.nullish(z.string()),
 });
 const permissionsFormRef = ref<{

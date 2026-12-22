@@ -14,6 +14,7 @@ import { API_PATH, createAuthTestContext } from "./auth.test.context";
 import { AUTH_BASE_PATH } from "../../auth-base-path";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { InstanceSettingsService } from "../../../../instance-settings/application/services/instance-settings.service";
+import { UsersService } from "../../../users/application/services/users.service";
 
 interface TestUser {
   id: string;
@@ -27,6 +28,7 @@ describe("AuthGuard with Trusted Client access tokens", () => {
   let accessToken: string;
   let betterAuthHelper: BetterAuthHelper;
   let instanceSettings: InstanceSettingsService;
+  let usersService: UsersService;
 
   const bearer = (token: string) => `Bearer ${token}`;
 
@@ -48,6 +50,7 @@ describe("AuthGuard with Trusted Client access tokens", () => {
     app = testApp.app;
     betterAuthHelper = testApp.betterAuthHelper;
     instanceSettings = testApp.moduleRef.get(InstanceSettingsService);
+    usersService = testApp.moduleRef.get(UsersService);
     user = (await betterAuthHelper.createUser()).user;
     organization = await betterAuthHelper.createOrganization(user.id);
     await testApp.moduleRef
@@ -134,6 +137,32 @@ describe("AuthGuard with Trusted Client access tokens", () => {
         expect(response.status).toBe(403);
       } finally {
         await instanceSettings.updateSettings({ organizationCreationEnabled: true });
+      }
+    });
+
+    it("still enforces the instance's verified email requirement for OAuth, on every request", async () => {
+      const { user: unverified } = await betterAuthHelper.createUser({ emailVerified: false });
+      const tokens = await obtainTokens(app, { email: unverified.email, password: TEST_PASSWORD });
+      await instanceSettings.updateSettings({ organizationCreationRequiresVerifiedEmail: true });
+      try {
+        const refused = await request(app.getHttpServer())
+          .post(`${API_PATH}/organizations`)
+          .set("Authorization", bearer(tokens.access_token))
+          .send({ name: "Unverified via token" });
+        expect(refused.status).toBe(403);
+        expect(refused.body.message).toBe(
+          "You must verify your email address before you can create an organization.",
+        );
+
+        // the token was issued before the verification; the answer follows the User, not the token
+        await usersService.setUserEmailVerified(unverified.email, true);
+        const created = await request(app.getHttpServer())
+          .post(`${API_PATH}/organizations`)
+          .set("Authorization", bearer(tokens.access_token))
+          .send({ name: "Verified via token" });
+        expect(created.status).toBe(201);
+      } finally {
+        await instanceSettings.updateSettings({ organizationCreationRequiresVerifiedEmail: false });
       }
     });
 

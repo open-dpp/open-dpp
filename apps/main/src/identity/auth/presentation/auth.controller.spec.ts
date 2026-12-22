@@ -89,7 +89,22 @@ describe("AuthController", () => {
     "/organization/update",
     "/organization/check-slug",
     "/organization/update?organizationId=1",
+    "/admin/remove-user",
   ])("rejects the raw better-auth route POST %s with 403", async (path) => {
+    await expect(post(authUrl(path))).rejects.toThrow(ForbiddenException);
+
+    expect(mockHandler).not.toHaveBeenCalled();
+  });
+
+  // better-auth routes on the WHATWG-parsed URL, which resolves dot segments and "\"
+  it.each([
+    "/admin/x/../remove-user",
+    "/admin/x/%2e%2e/remove-user",
+    "/admin/./remove-user",
+    "/admin\\remove-user",
+    "/admin/remove-user/",
+    "/organization/x/../create",
+  ])("rejects the blocked route spelled as POST %s with 403", async (path) => {
     await expect(post(authUrl(path))).rejects.toThrow(ForbiddenException);
 
     expect(mockHandler).not.toHaveBeenCalled();
@@ -105,6 +120,14 @@ describe("AuthController", () => {
     signupEnabled = false;
 
     await expect(post(authUrl("/sign-up/email"))).rejects.toThrow(ForbiddenException);
+
+    expect(mockHandler).not.toHaveBeenCalled();
+  });
+
+  it("rejects email sign-up spelled with a dot segment while signup is disabled", async () => {
+    signupEnabled = false;
+
+    await expect(post(authUrl("/sign-up/./email"))).rejects.toThrow(ForbiddenException);
 
     expect(mockHandler).not.toHaveBeenCalled();
   });

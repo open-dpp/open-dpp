@@ -24,7 +24,6 @@ import {
   BulkImportRunPaginationDtoSchema,
   PolicyKeyList,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import type { MemberRoleType } from "../../identity/organizations/domain/member-role.enum";
 import { MemberRoleDecorator } from "../../identity/auth/presentation/decorators/member-role.decorator";
@@ -54,7 +53,7 @@ export class BulkImportRunController {
   async createRun(
     @OrganizationId() organizationId: string,
     @Param("configId") configId: string,
-    @Body(new ZodValidationPipe(BulkImportRunCreateDtoSchema)) body: BulkImportRunCreateDto,
+    @Body({ schema: BulkImportRunCreateDtoSchema }) body: BulkImportRunCreateDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
     @UserIdDecorator() userId: string,

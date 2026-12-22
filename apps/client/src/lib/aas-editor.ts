@@ -62,6 +62,9 @@ export function getVisualType(
   if (modelType === AasSubmodelElements.SubmodelElementList) {
     return translate(`${translatePrefix}.submodelElementList`);
   }
+  if (modelType === AasSubmodelElements.MultiLanguageProperty) {
+    return translate(`${translatePrefix}.multiLanguageTextField`);
+  }
   if (modelType === AasSubmodelElements.File) {
     return translate(`${translatePrefix}.file`);
   }

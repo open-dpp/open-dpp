@@ -40,7 +40,7 @@ import {
   DigitalProductDocumentTypes,
   UniqueProductIdentifierType,
 } from "@open-dpp/dto";
-import { ValueError, ZodValidationPipe } from "@open-dpp/exception";
+import { ValueError } from "@open-dpp/exception";
 import { Branding } from "../../branding/domain/branding";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
 import {
@@ -165,7 +165,7 @@ export class PermalinkController {
   @Patch("/p/:id")
   async update(
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(PermalinkUpdateRequestSchema))
+    @Body({ schema: PermalinkUpdateRequestSchema })
     body: PermalinkUpdateRequest,
     @OrganizationId() organizationId: string,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -288,7 +288,7 @@ export class PermalinkController {
   async createPermalink(
     @OrganizationId() organizationId: string,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
-    @Body(new ZodValidationPipe(PermalinkCreateRequestSchema))
+    @Body({ schema: PermalinkCreateRequestSchema })
     body: PermalinkCreateRequest,
   ) {
     if (memberRole === undefined) {
@@ -321,6 +321,7 @@ export class PermalinkController {
         gs1DataAttributes: body.gs1DataAttributes ?? null,
         slug: body.slug ?? null,
         baseUrl: body.baseUrl ?? null,
+        makeOfficial: body.makeOfficial,
       });
     } else {
       if (body.uniqueProductIdentifierId != null) {
@@ -335,6 +336,7 @@ export class PermalinkController {
         uniqueProductIdentifierId: body.uniqueProductIdentifierId ?? null,
         slug: body.slug ?? null,
         baseUrl: body.baseUrl ?? null,
+        makeOfficial: body.makeOfficial,
       });
     }
 
@@ -396,7 +398,7 @@ export class PermalinkController {
   @Patch("/permalinks/:id")
   async updatePermalink(
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(PermalinkUpdateRequestSchema))
+    @Body({ schema: PermalinkUpdateRequestSchema })
     body: PermalinkUpdateRequest,
     @OrganizationId() organizationId: string,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -438,6 +440,26 @@ export class PermalinkController {
       }
       throw error;
     }
+  }
+
+  @Post("/permalinks/:id/official")
+  @HttpCode(HttpStatus.OK)
+  async makeOfficial(
+    @Param("id") id: string,
+    @OrganizationId() organizationId: string,
+    @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
+  ) {
+    if (memberRole === undefined) {
+      throw new ForbiddenException();
+    }
+    const permalink = await this.permalinkRepository.findOneOrFail(id);
+    if (permalink.organizationId !== organizationId) {
+      throw new ForbiddenException();
+    }
+    const passport = await this.resolvePassportForPermalink(permalink);
+    const official = await this.permalinkApplicationService.makeOfficial(passport, id);
+    const branding = await this.resolveBranding(organizationId);
+    return PermalinkPublicDtoSchema.parse(await this.toPublicDto(official, branding, passport));
   }
 
   @Delete("/permalinks/:id")

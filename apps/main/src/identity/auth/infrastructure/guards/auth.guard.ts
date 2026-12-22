@@ -7,7 +7,6 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { EnvService } from "@open-dpp/env";
 import { randomUUID } from "node:crypto";
 import { describeError } from "../../../../lib/describe-error";
 import { MembersRepository } from "../../../organizations/infrastructure/adapters/members.repository";
@@ -59,7 +58,6 @@ export class AuthGuard implements CanActivate {
   constructor(
     @Inject(Reflector)
     private readonly reflector: Reflector,
-    private readonly configService: EnvService,
     private readonly sessionsService: SessionsService,
     private readonly membersRepository: MembersRepository,
     private readonly usersRepository: UsersRepository,
@@ -139,8 +137,11 @@ export class AuthGuard implements CanActivate {
     const user = authenticated
       ? ((await this.usersRepository.findOneById(authenticated.userId)) ?? null)
       : null;
-    // an access token outlives its User by up to its lifetime; nobody is left to act for
-    const session = authenticated?.authMethod === AuthMethod.OAUTH && !user ? null : authenticated;
+    // better-auth resolves a browser session together with its User. The other credentials are
+    // verified without one and can outlive theirs: an access token by up to its lifetime, an api
+    // key when it was created while the deletion of the User ran. Nobody is left to act for.
+    const actsForNobody = authenticated?.authMethod !== AuthMethod.SESSION && !user;
+    const session = actsForNobody ? null : authenticated;
     request.session = session;
     request.user = session ? user : null;
     return session;

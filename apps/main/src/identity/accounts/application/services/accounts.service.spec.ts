@@ -6,6 +6,7 @@ import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { EnvModule, EnvService } from "@open-dpp/env";
+import { ValueError } from "@open-dpp/exception";
 import { Connection, Types } from "mongoose";
 import { BetterAuthHelper } from "../../../../../test/better-auth-helper";
 import { generateMongoConfig } from "../../../../database/config";
@@ -138,5 +139,37 @@ describe("AccountsService.verifyPassword (integration)", () => {
       verifySpy.mockRestore();
       errorSpy.mockRestore();
     }
+  });
+
+  describe("assertCorrectPassword", () => {
+    it("lets the correct current password pass", async () => {
+      const { user } = await betterAuthHelper.createUser();
+
+      await expect(service.assertCorrectPassword(user.id, "password1234")).resolves.toBeUndefined();
+    });
+
+    it("answers a wrong password with the error every flow shares", async () => {
+      const { user } = await betterAuthHelper.createUser();
+
+      const attempt = service.assertCorrectPassword(user.id, "not-the-password");
+
+      await expect(attempt).rejects.toThrow(ValueError);
+      await expect(attempt).rejects.toThrow("Current password is incorrect");
+    });
+
+    it("passes a failed lookup on instead of calling the password wrong", async () => {
+      const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+      const lookupSpy = vi
+        .spyOn(accountsRepository, "findCredentialByUserId")
+        .mockRejectedValueOnce(new Error("db down"));
+      try {
+        await expect(
+          service.assertCorrectPassword(new Types.ObjectId().toString(), "password1234"),
+        ).rejects.toThrow("db down");
+      } finally {
+        lookupSpy.mockRestore();
+        errorSpy.mockRestore();
+      }
+    });
   });
 });

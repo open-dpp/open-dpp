@@ -99,8 +99,20 @@ async function deleteClicked(node: TreeNode) {
             />
           </div>
         </template>
-        <Column field="label" header="Name" expander style="width: 34%" />
-        <Column field="type" :header="t('aasEditor.type')" style="width: 33%" />
+        <Column field="label" header="Name" expander class="w-3/10" />
+        <Column field="type" :header="t('aasEditor.type')" class="w-1/5" />
+        <Column :header="t('aasEditor.value')" class="w-3/10" body-class="max-w-0">
+          <template #body="{ node }">
+            <span
+              v-if="node.data.value != null"
+              :data-cy="`value-${node.key}`"
+              :title="node.data.value"
+              class="block truncate"
+            >
+              {{ node.data.value }}
+            </span>
+          </template>
+        </Column>
         <Column>
           <template #body="{ node }">
             <div class="flex w-full justify-end">

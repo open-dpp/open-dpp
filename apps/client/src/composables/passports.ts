@@ -9,15 +9,21 @@ import {
 import type { PagingResult } from "./pagination.ts";
 import { match, P } from "ts-pattern";
 import { ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import apiClient from "../lib/api-client.ts";
+import { useErrorHandlingStore } from "../stores/error.handling.ts";
 import { HTTPCode } from "../stores/http-codes.ts";
+import { useLimitNotification } from "./limit-notification.ts";
 
 export function usePassports() {
   const passports = ref<PassportPaginationDto>();
   const loading = ref(false);
   const route = useRoute();
   const router = useRouter();
+  const { t } = useI18n();
+  const errorHandlingStore = useErrorHandlingStore();
+  const { notifyIfLimitReached } = useLimitNotification();
 
   const fetchPassports = async (
     pagingParams: PagingParamsDto,
@@ -47,7 +53,15 @@ export function usePassports() {
           assetAdministrationShells: [{ ...data }],
         },
       }));
-    const response = await apiClient.dpp.passports.create(body);
+    let response;
+    try {
+      response = await apiClient.dpp.passports.create(body);
+    } catch (error) {
+      if (!notifyIfLimitReached(error)) {
+        errorHandlingStore.logErrorWithNotification(t("passports.errorCreate"), error);
+      }
+      return undefined;
+    }
     if (response.status === HTTPCode.CREATED) {
       await router.push(`${route.path}/${response.data.id}`);
     }

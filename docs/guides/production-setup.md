@@ -144,6 +144,18 @@ OPEN_DPP_CLAMAV_URL=http://clamav-rest:9000
 
 ClamAV loads its signature database on start; plan for roughly 1–2 GB of RAM and a short delay before the first scan succeeds. While the scanner is unreachable, uploads are rejected with `The file was denied by our virus scanning system.`
 
+## Stopping the container
+
+When the container is stopped (`docker stop`, `docker compose down`, a redeploy), it receives `SIGTERM`. open-dpp then shuts down in this order:
+
+1. It stops taking new requests. New connections are refused, and a request on a connection that is already open (for example from the pool of a reverse proxy) gets `503 Service Unavailable`.
+2. It closes the AI chat connections. An answer that is still being generated is lost.
+3. It finishes the HTTP requests that are still running.
+4. It closes its MongoDB connection and exits with code 0.
+
+- **Allow enough time.** The container runtime kills the container when its grace period ends, and a request that is still running at that point is cut off. A connection that was busy when the signal arrived can stay open for up to 6 seconds after its last response (HTTP keep-alive), and open-dpp waits for it. If your instance serves requests that take longer than a few seconds, raise the grace period (`stop_grace_period` in Docker Compose, `terminationGracePeriodSeconds` in Kubernetes).
+- **Keep the image's default command.** If you set your own, run `/startup.sh` directly. Behind `sh -c` the signal does not reach open-dpp, and the container is killed when the grace period ends.
+
 ## OAuth Provider
 
 open-dpp can act as an OpenID Connect provider and OAuth 2.1 authorization server for **exactly one** operator-configured application, the **Trusted Client**: for example a landing page or billing portal that lets Users sign in with their open-dpp account. A User signs in once with open-dpp; the Trusted Client receives an id token and userinfo and may call the open-dpp API on the User's behalf with a short-lived access token. Because the operator chose the client, Users are never asked to consent to it.
@@ -304,6 +316,8 @@ The **id token** (`aud` = client id) carries `iss`, `sub`, `nonce`, `iat`, `exp`
 
 `GET {issuer}/oauth2/userinfo` with `Authorization: Bearer <access token>` returns `sub` and the same scope-gated claims: with `profile` `name`, `given_name`, `family_name` and `locale` (and `picture` when set), with `email` `email` and `email_verified`.
 
+When a User deletes their open-dpp account, open-dpp erases its own records of them, including their refresh tokens, but the email and name the Trusted Client copied from the id token or userinfo stay with it, so the Trusted Client must erase its own copy.
+
 #### 4. Refresh, revoke, logout
 
 ```http
@@ -342,7 +356,7 @@ Authorization: Bearer <access token>
 The request runs **as the User**, with the User's own memberships and roles; nothing is granted that the User could not do in the browser.
 
 - A missing, expired, opaque or otherwise invalid bearer token is refused with `401 { "code": "UNAUTHORIZED", "message": "Invalid or expired access token" }` on every endpoint that requires a signed-in User. Refresh (step 4) and retry.
-- Endpoints that require a browser session, today the User's own API-key management under `/api/v2/users/me/api-keys`, refuse the token with `403 This endpoint requires a browser session`.
+- Endpoints that require a browser session, today the User's own API-key management under `/api/v2/users/me/api-keys` and the deletion of the User's account (`DELETE /api/v2/users/me`), refuse the token with `403 This endpoint requires a browser session`.
 - Organization-scoped endpoints take the organization in the `x-open-dpp-organization-id` header; the User must be a Member of it (`403` otherwise).
 
 The endpoints a Trusted Client typically needs:

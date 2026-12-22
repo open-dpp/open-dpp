@@ -8,6 +8,7 @@ import type {
   DeletePolicyDto,
   DigitalProductDocumentStatusDtoType,
   DigitalProductDocumentStatusModificationDto,
+  EuSemanticFilterParamsDto,
   MoveSubmodelDto,
   MoveSubmodelElementDto,
   PassportDto,
@@ -51,13 +52,11 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
-  NotFoundException,
   Param,
   Post,
   Put,
   Res,
 } from "@nestjs/common";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { match, P } from "ts-pattern";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
@@ -132,7 +131,6 @@ import { Period } from "../../time/period";
 import { PagingResult } from "../../pagination/paging-result";
 import { Policy } from "../../policy/presentation/policy.decorator";
 import { PresentationConfigurationService } from "../../presentation-configurations/application/services/presentation-configuration.service";
-import { UniqueProductIdentifierRepository } from "../../unique-product-identifier/infrastructure/unique-product-identifier.repository";
 import { EuRegistryExportService } from "../application/services/eu-registry-export.service";
 import { writeRegistryExportZip } from "./registry-export-zip.writer";
 import { PassportService } from "../application/services/passport.service";
@@ -143,6 +141,7 @@ import {
   ApiDownloadActivities,
   ApiGetActivities,
   EndDateQueryParam,
+  EuSemanticQueryParams,
   LimitQueryParam,
   PopulateQueryParam,
   StartDateQueryParam,
@@ -165,7 +164,6 @@ export class PassportController
   constructor(
     private readonly environmentService: EnvironmentService,
     private readonly passportRepository: PassportRepository,
-    private readonly uniqueProductIdentifierRepository: UniqueProductIdentifierRepository,
     private readonly passportService: PassportService,
     private readonly aasSerializationService: AasSerializationService,
     @Inject(forwardRef(() => PermalinkApplicationService))
@@ -183,6 +181,7 @@ export class PassportController
     @TemplateIdQueryParam() templateIds: string[] | undefined,
     @StartDateQueryParam() startDate: string | undefined,
     @EndDateQueryParam() endDate: string | undefined,
+    @EuSemanticQueryParams() euSemantic: EuSemanticFilterParamsDto,
     @OrganizationId() organizationId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -193,7 +192,7 @@ export class PassportController
       startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
     let pagingResult: PagingResult<any> = await this.passportRepository.findAllByOrganizationId(
       organizationId,
-      { pagination, filter: { status, templateIds, period } },
+      { pagination, filter: { status, templateIds, period, euSemantic } },
     );
     if (populate.includes(Populates.assetAdministrationShells) && pagingResult.items.length > 0) {
       pagingResult = await this.environmentService.populateEnvironmentForPagingResult(
@@ -223,26 +222,6 @@ export class PassportController
     return PassportDtoSchema.parse(passport.toPlain());
   }
 
-  @Get(":id/unique-product-identifier")
-  async getUniqueProductIdentifierOfPassport(
-    @OrganizationId() organizationId: string,
-    @IdParam() id: string,
-    @UserRoleDecorator() userRole: UserRoleType,
-    @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
-  ): Promise<{ uuid: string }> {
-    const subject = SubjectAttributes.create({ userRole, memberRole });
-    await this.passportService.digitalProductDocumentService.loadDigitalProductDocumentAndCheckOwnership(
-      id,
-      subject,
-      organizationId,
-    );
-    const upi = await this.uniqueProductIdentifierRepository.findOneByReferencedId(id);
-    if (!upi) {
-      throw new NotFoundException(`No UniqueProductIdentifier found for passport ${id}`);
-    }
-    return { uuid: upi.uuid };
-  }
-
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
   async deletePassport(
@@ -264,7 +243,7 @@ export class PassportController
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
     @UserIdDecorator() userId: string,
-    @Body(new ZodValidationPipe(DigitalProductDocumentStatusModificationDtoSchema))
+    @Body({ schema: DigitalProductDocumentStatusModificationDtoSchema })
     body: DigitalProductDocumentStatusModificationDto,
   ): Promise<PassportDto> {
     const subject = SubjectAttributes.create({ userRole, memberRole });
@@ -278,7 +257,7 @@ export class PassportController
   @Policy(PolicyKeyList.PASSPORT_CREATE_LIMIT)
   async createPassport(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(PassportRequestCreateDtoSchema)) body: PassportRequestCreateDto,
+    @Body({ schema: PassportRequestCreateDtoSchema }) body: PassportRequestCreateDto,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
   ): Promise<PassportDto> {
@@ -1179,7 +1158,7 @@ export class PassportController
   @HttpCode(HttpStatus.OK)
   async exportToRegistry(
     @OrganizationId() organizationId: string,
-    @Body(new ZodValidationPipe(PassportRegistryExportRequestDtoSchema))
+    @Body({ schema: PassportRegistryExportRequestDtoSchema })
     body: PassportRegistryExportRequestDto,
     @Res() res: Response,
   ): Promise<void> {
@@ -1202,9 +1181,8 @@ export class PassportController
       body,
       organizationId,
       async (p, options) => {
+        // Imports do not auto-mint a canonical UPI either.
         await this.passportRepository.save(p, options);
-        const upid = p.createUniqueProductIdentifier();
-        await this.uniqueProductIdentifierRepository.save(upid, options);
       },
       async (p, options) => {
         const importedConfigs = await this.presentationConfigurationService.findExistingForPassport(

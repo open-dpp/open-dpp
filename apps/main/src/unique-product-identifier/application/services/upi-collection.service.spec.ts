@@ -44,6 +44,8 @@ function makeArchivedPassport(id: string) {
   };
 }
 
+const TRANSACTION = { session: "transaction" };
+
 function makeService(overrides?: {
   upiRepo?: Partial<{
     save: Mock;
@@ -92,11 +94,17 @@ function makeService(overrides?: {
     deleteGs1LinkForUpi: vi.fn(async () => undefined),
     ...overrides?.permalinkApplicationService,
   };
+  const transactionService = {
+    withTransaction: vi.fn(async (work: (options: unknown) => Promise<unknown>) =>
+      work(TRANSACTION),
+    ),
+  };
   const service = new UpiCollectionService(
     upiRepo as never,
     passportRepo as never,
     baseUrlResolver as never,
     permalinkApplicationService as never,
+    transactionService as never,
   );
   return { service, upiRepo, passportRepo, baseUrlResolver, permalinkApplicationService };
 }
@@ -506,7 +514,7 @@ describe("UpiCollectionService.delete", () => {
 
     await service.delete(upiUuid);
 
-    expect(upiRepo.deleteById).toHaveBeenCalledWith(upiUuid);
+    expect(upiRepo.deleteById).toHaveBeenCalledWith(upiUuid, TRANSACTION);
     expect(upiRepo.deleteById).toHaveBeenCalledTimes(1);
   });
 
@@ -529,7 +537,7 @@ describe("UpiCollectionService.delete", () => {
     expect(upiRepo.deleteById).not.toHaveBeenCalled();
   });
 
-  it("(f) deleting a read-only GTIN/EAN system row → ConflictException, no delete (ADR 0006)", async () => {
+  it("(f) deleting a read-only GTIN/EAN system row → ConflictException, no delete", async () => {
     const systemRow = UniqueProductIdentifier.create({
       externalUUID: upiUuid,
       referenceId,
@@ -552,7 +560,7 @@ describe("UpiCollectionService.delete", () => {
     expect(upiRepo.deleteById).not.toHaveBeenCalled();
   });
 
-  it("(h) deleting an internal (OPEN_DPP_UUID) UPI on a draft → deleteById called (ADR 0006)", async () => {
+  it("(h) deleting an internal (OPEN_DPP_UUID) UPI on a draft → deleteById called", async () => {
     const internalUpi = makeSystemUpi();
 
     const { service, upiRepo } = makeService({
@@ -567,7 +575,7 @@ describe("UpiCollectionService.delete", () => {
 
     await service.delete(upiUuid);
 
-    expect(upiRepo.deleteById).toHaveBeenCalledWith(upiUuid);
+    expect(upiRepo.deleteById).toHaveBeenCalledWith(upiUuid, TRANSACTION);
     expect(upiRepo.deleteById).toHaveBeenCalledTimes(1);
   });
 
@@ -586,7 +594,7 @@ describe("UpiCollectionService.delete", () => {
     await expect(service.delete(upiUuid)).rejects.toThrow(NotFoundException);
   });
 
-  it("(i) deleting a GS1 UPI cascades its gs1-link permalink before the row delete", async () => {
+  it("(i) deleting a GS1 UPI cascades its gs1-link permalink before the row delete, in one transaction", async () => {
     const existingUpi = makeGs1Upi();
     const deleteGs1LinkForUpi = vi.fn(async () => undefined);
 
@@ -601,11 +609,11 @@ describe("UpiCollectionService.delete", () => {
 
     await service.delete(upiUuid);
 
-    expect(deleteGs1LinkForUpi).toHaveBeenCalledWith(upiUuid);
-    expect(upiRepo.deleteById).toHaveBeenCalledWith(upiUuid);
+    expect(deleteGs1LinkForUpi).toHaveBeenCalledWith(upiUuid, TRANSACTION);
+    expect(upiRepo.deleteById).toHaveBeenCalledWith(upiUuid, TRANSACTION);
   });
 
-  it("(j) a published (frozen) gs1-link permalink blocks the UPI delete", async () => {
+  it("(j) a refused gs1-link permalink delete blocks the UPI delete", async () => {
     const existingUpi = makeGs1Upi();
     const deleteGs1LinkForUpi = vi.fn(async () => {
       throw new ConflictException("published permalink");

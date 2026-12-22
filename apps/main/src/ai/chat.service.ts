@@ -2,13 +2,13 @@ import { StringOutputParser } from "@langchain/core/output_parsers";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { RunnableSequence } from "@langchain/core/runnables";
 import { Injectable, Logger } from "@nestjs/common";
+import { NotFoundError } from "@open-dpp/exception";
 import { User } from "../identity/users/domain/user";
 import { UserRole } from "../identity/users/domain/user-role.enum";
 import { PassportService } from "../passports/application/services/passport.service";
 import { PassportRepository } from "../passports/infrastructure/passport.repository";
 import { PassportSubjectResolver } from "../permalink/application/services/passport-subject-resolver.service";
 import { PolicyService } from "../policy/infrastructure/policy.service";
-import { UniqueProductIdentifierRepository } from "../unique-product-identifier/infrastructure/unique-product-identifier.repository";
 import { AiConfigurationService } from "./ai-configuration/infrastructure/ai-configuration.service";
 import { logChatError } from "./chat-error-log";
 import { AiService } from "./infrastructure/ai.service";
@@ -20,7 +20,6 @@ export class ChatService {
   private readonly logger: Logger = new Logger(ChatService.name);
 
   private readonly aiService: AiService;
-  private readonly uniqueProductIdentifierRepository: UniqueProductIdentifierRepository;
   private readonly aiConfigurationService: AiConfigurationService;
   private readonly policyService: PolicyService;
   private readonly passportRepository: PassportRepository;
@@ -29,7 +28,6 @@ export class ChatService {
 
   constructor(
     aiService: AiService,
-    uniqueProductIdentifierRepository: UniqueProductIdentifierRepository,
     aiConfigurationService: AiConfigurationService,
     policyService: PolicyService,
     passportRepository: PassportRepository,
@@ -37,7 +35,6 @@ export class ChatService {
     passportSubjectResolver: PassportSubjectResolver,
   ) {
     this.aiService = aiService;
-    this.uniqueProductIdentifierRepository = uniqueProductIdentifierRepository;
     this.aiConfigurationService = aiConfigurationService;
     this.policyService = policyService;
     this.passportRepository = passportRepository;
@@ -45,18 +42,13 @@ export class ChatService {
     this.passportSubjectResolver = passportSubjectResolver;
   }
 
-  async askAgent(query: string, uniqueProductIdentifierUuid: string, user: User | null) {
-    this.logger.log(
-      `Resolve passport from UniqueProductIdentifier: ${uniqueProductIdentifierUuid}`,
-    );
-    const uniqueProductIdentifier = await this.uniqueProductIdentifierRepository.findOneOrFail(
-      uniqueProductIdentifierUuid,
-    );
-    const passport = await this.passportRepository.findOne(uniqueProductIdentifier.referenceId);
+  async askAgent(query: string, passportId: string, user: User | null) {
+    // The agent works on the passport itself, so it is resolved by its id, not through an
+    // identifier.
+    this.logger.log(`Resolve passport: ${passportId}`);
+    const passport = await this.passportRepository.findOne(passportId);
     if (!passport) {
-      throw new Error(
-        `Product passport for UniqueProductIdentifier ${uniqueProductIdentifierUuid} not found`,
-      );
+      throw new NotFoundError(`Product passport ${passportId} not found`);
     }
 
     // Check quota BEFORE processing

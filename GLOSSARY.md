@@ -1,6 +1,7 @@
 # open-dpp — Domain Language
 
-Glossary of terms specific to open-dpp. Definitions describe what each term _is_, not how it is implemented. Currently focused on the identity / account-management area; extend as other areas are resolved.
+Glossary of terms specific to open-dpp. Definitions describe what each term _is_, not how it is implemented.
+Platform for managing Digital Product Passports, modelled on the IEC 63278 Asset Administration Shell (AAS) standard.
 
 ## Identity & Account
 
@@ -51,6 +52,40 @@ _Not to be confused with_: leaving an Organization (self-initiated, a separate c
 **Organization Slug**:
 better-auth's internal alias of an Organization. It always equals the Organization's id — set at creation and backfilled for older Organizations — is never chosen by a User and never exposed by the API. Organization names therefore need not be unique.
 
+## Usage Caps
+
+**Limit**:
+A cap on how much of something an Organization may hold at once: passports, media storage or Members. Room is freed by removing things or by raising the cap.
+_Avoid_: quota (see below).
+
+**Quota**:
+A cap on how much an Organization may consume within a period, such as AI tokens per month. Consumption starts over with each new period; removing things frees nothing.
+_Note_: "Usage quotas" is the title of the page that shows both Limits and Quotas.
+
+## Permalink
+
+**Permalink**:
+A public address under which a passport is presented. A passport can have several, and deleting one withdraws that address without touching the passport.
+
+**Official Permalink**:
+The one Permalink of a passport whose public URL is published to the EU registry as the passport's unique product identifier. A passport with Permalinks always has exactly one. While the passport is a draft the choice can be moved to another Permalink, and deleting the Official Permalink hands the role to the newest remaining one. From publication on the choice is fixed.
+_Avoid_: primary Permalink; default Permalink (the one created automatically, which need not stay official).
+_Not to be confused with_: a Unique Product Identifier recorded on the passport, which identifies the product but is not itself what the registry receives.
+
+## Passport & Media
+
+**Permalink-gated Media**:
+A passport's media as the public can reach it: only through one of that passport's Permalinks, so access ends when the Permalink is deleted or the passport is unpublished. A Member of the owning Organization can reach a draft's media the same way.
+_Not to be confused with_: a Member's own media access inside the Organization, which needs no Permalink.
+
+**Referenced Media**:
+A media item a passport points at, as the value of a File element or as a default thumbnail of one of its shells. Only Referenced Media that the passport's Organization owns is reachable through the passport's Permalinks; a pointer at another Organization's media resolves to nothing.
+_Avoid_: attached file, linked media.
+
+**Organization Logo**:
+The one media item an Organization designates in its branding. It is the only media an Organization exposes to the public on its own, without a Permalink.
+_Not to be confused with_: the instance logo (the deployment's default branding shown when an Organization has none).
+
 ## Data Carrier
 
 **Data Carrier**:
@@ -60,3 +95,41 @@ _Avoid_: QR code (names the symbology, not the thing), barcode.
 **Carrier Export**:
 A downloadable file of one Data Carrier, ready to print or embed: the symbol with its quiet zone at a chosen size and quality, together with any text that accompanies it.
 _Not to be confused with_: the Data Carrier itself (the symbol, in whatever form) or the code shown on screen in the back office.
+
+## Passport Structure
+
+**Section**:
+A top-level grouping of fields in a passport or template; an AAS Submodel.
+_Avoid_: Chapter
+
+**Subsection**:
+A grouping of fields nested inside a Section or another Subsection; an AAS SubmodelElementCollection.
+_Avoid_: Group (reserved for table column groups)
+
+**Table**:
+A repeatable set of rows that all share the same columns; an AAS SubmodelElementList.
+_Avoid_: Array
+
+**Column**:
+A template element inside a Table that defines one field every row of the Table carries.
+_Avoid_: Header
+
+**Multi-language text field**:
+A field holding one text per language; an AAS MultiLanguageProperty.
+_Avoid_: Translatable text, i18n field
+
+## EU Semantics
+
+**Official Template**:
+A Template taken from the repository of ready-made templates that an instance's operator has configured. Once imported it belongs to the Organization like any other Template.
+_Not to be confused with_: a Template carrying an EU Semantic Marking (a hand-written file can carry one without being official).
+
+**EU Semantic Marking**:
+A self-declared record on a Template or Passport of which EU semantic model its content originated from: Product Group, optionally Product Sub-Group, and the versions of the core, group and sub-group models. It states origin only; later edits neither change nor remove it. A Passport takes the marking of the Template it is created from.
+_Avoid_: certification, compliance mark, conformance (the marking proves none of these).
+
+**Product Group**:
+The broad category of product an EU semantic model applies to, such as batteries, textiles, or iron and steel.
+
+**Product Sub-Group**:
+A narrower category within one Product Group, such as electric vehicle, light means of transport or industrial batteries. Each Product Group has its own set of Sub-Groups.

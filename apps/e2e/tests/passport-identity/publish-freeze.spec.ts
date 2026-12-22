@@ -62,17 +62,18 @@ test("a published passport still accepts new identifiers but no longer allows de
   page,
 }) => {
   const ids = await createBlankPassport(page);
+  // New passports start without identifiers, so create one BEFORE publishing to have a row
+  // whose delete button must be locked afterwards.
+  await gotoUpiList(page, ids);
+  await createGs1Upi(page, { gtin: GTIN14, serial: uniqueSerial() });
+  await page.getByTestId("gs1-link-prompt-skip").click();
+  await expect(upiRows(page)).toHaveCount(1);
+
   await publishPassport(page, ids);
   await gotoUpiList(page, ids);
 
   await expect(upiRows(page)).toHaveCount(1);
-  const deleteButtons = upiRows(page).getByTestId("upi-delete-btn");
-  await expect(deleteButtons).toHaveCount(1);
-  await expect(deleteButtons.first()).toBeDisabled();
-  await expect(deleteButtons.first()).toHaveAttribute(
-    "title",
-    /Produktidentifikatoren sind gesperrt|locked once the passport is published/i,
-  );
+  await expect(upiRows(page).getByTestId("upi-delete-btn")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("uniqueProductIdentifiers.list.");
 
   const before = await upiRows(page).count();
@@ -107,5 +108,5 @@ test("a permalink published with the passport cannot be deleted", async ({ page 
 
   const gs1LinkRow = permalinkRows(page).filter({ hasText: /GS1 Digital Link/i });
   const gs1LinkId = await rowPermalinkId(gs1LinkRow);
-  await expect(page.getByTestId(`permalink-delete-btn-${gs1LinkId}`)).toBeDisabled();
+  await expect(page.getByTestId(`permalink-delete-btn-${gs1LinkId}`)).toHaveCount(0);
 });

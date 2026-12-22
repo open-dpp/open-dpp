@@ -1,4 +1,5 @@
 import {
+  MultiLanguagePropertyJsonSchema,
   AasSubmodelElements,
   type AssetAdministrationShellResponseDto,
   AssetKind,
@@ -20,6 +21,7 @@ import type { AasEditorProps, IAasEditor } from "./aas-editor.ts";
 import { useAasEditor } from "./aas-editor.ts";
 import {
   allPermissionsPlainAllow,
+  propertyOutputPlainFactory,
   securityPlainFactory,
   submodelCarbonFootprintPlainFactory,
   submodelDesignOfProductPlainFactory,
@@ -34,6 +36,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AssetAdministrationShellEditor from "../components/aas/AssetAdministrationShellEditor.vue";
 import FileCreateEditor from "../components/aas/FileCreateEditor.vue";
 import FileEditor from "../components/aas/FileEditor.vue";
+import MultiLanguagePropertyCreateEditor from "../components/aas/MultiLanguagePropertyCreateEditor.vue";
+import MultiLanguagePropertyEditor from "../components/aas/MultiLanguagePropertyEditor.vue";
 import PropertyCreateEditor from "../components/aas/PropertyCreateEditor.vue";
 import PropertyEditor from "../components/aas/PropertyEditor.vue";
 import SubmodelCreateEditor from "../components/aas/SubmodelCreateEditor.vue";
@@ -448,6 +452,7 @@ describe("aasEditor composable", () => {
           SubmodelElementCollectionJsonSchema.parse(submodel1.submodelElements[0]).value[0],
         ).value[0],
         type: "aasEditor.textField",
+        value: "Fabrikvordenker:in ER28-0652",
         actions: actionsOfLeaveNode,
       },
     };
@@ -495,6 +500,142 @@ describe("aasEditor composable", () => {
       },
     };
     expect(withoutChildren(actualListProp)).toEqual(expectedListProp);
+  });
+
+  describe("display value of tree nodes", () => {
+    const property = (idShort: string, valueType: string, value: string | null) => ({
+      ...propertyOutputPlainFactory.build({ idShort, value }),
+      modelType: AasSubmodelElements.Property,
+      valueType,
+    });
+
+    const collection = (idShort: string, value: unknown[]) => ({
+      ...SubmodelElementCollectionJsonSchema.parse({
+        modelType: AasSubmodelElements.SubmodelElementCollection,
+        idShort,
+        value,
+      }),
+      modelType: AasSubmodelElements.SubmodelElementCollection,
+    });
+
+    async function initWithElements(
+      elementsOfReadableSubmodel: unknown[],
+      elementsOfUnreadableSubmodel: unknown[] = [],
+    ) {
+      const readable = { ...submodel1, submodelElements: elementsOfReadableSubmodel };
+      const unreadable = { ...submodel2, submodelElements: elementsOfUnreadableSubmodel };
+      mocks.getSubmodels.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [readable, unreadable] },
+        status: HTTPCode.OK,
+      });
+      mocks.getShells.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [assetAdministrationShell1] },
+        status: HTTPCode.OK,
+      });
+      mocks.asSubject.mockReturnValue({
+        userRole: UserRoleDto.USER,
+        memberRole: MemberRoleDto.MEMBER,
+      });
+      const editor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+      });
+      await editor.init();
+      return editor;
+    }
+
+    const multiLanguage = (idShort: string, value: { language: string; text: string }[]) => ({
+      ...property(idShort, "String", null),
+      modelType: AasSubmodelElements.MultiLanguageProperty,
+      value,
+    });
+
+    it.each([
+      {
+        texts: [
+          { language: "de", text: "Zerbrechlich" },
+          { language: "en", text: "Fragile" },
+        ],
+        expected: "Fragile",
+      },
+      { texts: [{ language: "de", text: "Zerbrechlich" }], expected: "Zerbrechlich" },
+      {
+        texts: [
+          { language: "en", text: " " },
+          { language: "de", text: "Zerbrechlich" },
+        ],
+        expected: "Zerbrechlich",
+      },
+      { texts: [], expected: undefined },
+    ])("shows one text of a multi-language property: $expected", async ({ texts, expected }) => {
+      const { findTreeNodeByKey } = await initWithElements([multiLanguage("Handling", texts)]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Handling`)?.data.value).toBe(expected);
+    });
+
+    it("formats the value of a property like the table editor does", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("Text", DataTypeDef.String, "Hello"),
+        property("Number", DataTypeDef.Double, "1234.5"),
+        property("Flag", DataTypeDef.Boolean, "true"),
+      ]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Text`)?.data.value).toBe("Hello");
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Number`)?.data.value).toBe("1,234.5");
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Flag`)?.data.value).toBe("true");
+    });
+
+    it("shows the value of a property nested in a collection", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        collection("Group", [property("Nested", DataTypeDef.String, "deep")]),
+      ]);
+
+      expect(findTreeNodeByKey("Group.Nested")?.data.value).toBe("deep");
+    });
+
+    it("shows nothing for a property without a value", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("Empty", DataTypeDef.String, null),
+      ]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Empty`)?.data.value).toBeUndefined();
+    });
+
+    it("shows nothing for a property with a blank value", async () => {
+      const { findTreeNodeByKey } = await initWithElements([
+        property("BlankNumber", DataTypeDef.Double, ""),
+        property("SpacesNumber", DataTypeDef.Double, "  "),
+        property("BlankText", DataTypeDef.String, ""),
+      ]);
+
+      for (const idShort of ["BlankNumber", "SpacesNumber", "BlankText"]) {
+        const node = findTreeNodeByKey(`${submodel1.idShort}.${idShort}`);
+        expect(node).toBeDefined();
+        expect(node?.data.value).toBeUndefined();
+      }
+    });
+
+    it("shows nothing for elements that are not properties", async () => {
+      const { findTreeNodeByKey, submodels } = await initWithElements([collection("Group", [])]);
+
+      expect(findTreeNodeByKey(`${submodel1.idShort}.Group`)?.data.value).toBeUndefined();
+      expect(submodels.value[0].data.value).toBeUndefined();
+    });
+
+    it("shows nothing for a property the user is not allowed to read", async () => {
+      const { findTreeNodeByKey } = await initWithElements(
+        [],
+        [property("Secret", DataTypeDef.String, "classified")],
+      );
+
+      expect(findTreeNodeByKey(`${submodel2.idShort}.Secret`)?.data.value).toBeUndefined();
+    });
   });
 
   it("hides structural actions (create/delete) but keeps edit reachable when isEditingRestrictedToData is true", async () => {
@@ -610,6 +751,125 @@ describe("aasEditor composable", () => {
       { idShort: "ProductCarbonFootprint_A4" },
     );
     expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledTimes(2);
+  });
+
+  // The backend reads a missing value as "leave the file as it is", so a removal has to
+  // arrive as an explicit null on the value endpoint too.
+  it("sends a removed file as an explicit empty value when isEditingRestrictedToData is true", async () => {
+    mocks.getSubmodels.mockResolvedValue({
+      data: { paging_metadata: { cursor: null }, result: [submodel1, submodel2] },
+      status: HTTPCode.OK,
+    });
+    mocks.asSubject.mockReturnValue({
+      userRole: UserRoleDto.USER,
+      memberRole: MemberRoleDto.MEMBER,
+    });
+    const { init, selectTreeNode, editorVNode } = mountHarness({
+      id: aasWrapperId,
+      aasNamespace: apiClient.dpp.templates.aas,
+      changeQueryParams,
+      errorHandlingStore,
+      selectedLanguage,
+      openConfirm: mockOpenConfirm,
+      translate,
+      isReadOnly,
+      isEditingRestrictedToData: true,
+    });
+    await init();
+
+    selectTreeNode("Design_V01.AdditionalInformation.FileProp");
+    mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+    await editorVNode.value!.props.callback!({
+      idShort: "FileProp",
+      value: null,
+      contentType: "application/octet-stream",
+    });
+
+    expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+      aasWrapperId,
+      submodel1.id,
+      "Design_V01.AdditionalInformation.FileProp",
+      { value: null, contentType: "application/octet-stream" },
+    );
+  });
+
+  describe("multi language text field", () => {
+    const texts = [
+      { language: "en" as const, text: "Fragile" },
+      { language: "de" as const, text: "Zerbrechlich" },
+    ];
+    const handling = {
+      ...MultiLanguagePropertyJsonSchema.parse({ idShort: "handling", value: texts }),
+      modelType: KeyTypes.MultiLanguageProperty,
+    };
+    const idShortPath = "handling";
+
+    async function selectHandling({ isEditingRestrictedToData = false } = {}) {
+      const submodel = {
+        ...submodel1,
+        submodelElements: [...submodel1.submodelElements, handling],
+      };
+      mocks.getSubmodels.mockResolvedValue({
+        data: { paging_metadata: { cursor: null }, result: [submodel, submodel2] },
+        status: HTTPCode.OK,
+      });
+      mocks.asSubject.mockReturnValue({
+        userRole: UserRoleDto.USER,
+        memberRole: MemberRoleDto.MEMBER,
+      });
+      const aasEditor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+        isEditingRestrictedToData,
+      });
+      await aasEditor.init();
+      aasEditor.selectTreeNode(`${submodel1.idShort}.${idShortPath}`);
+      return aasEditor;
+    }
+
+    it("opens the editor and saves name and texts together", async () => {
+      const { editorVNode } = await selectHandling();
+      mocks.modifySubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+      const modification = { idShort: "handling", displayName: [], value: texts };
+
+      expect(editorVNode.value!.component).toEqual(MultiLanguagePropertyEditor);
+      expect(editorVNode.value!.props.data.value).toEqual(texts);
+      await editorVNode.value!.props.callback!(modification);
+
+      expect(mocks.modifySubmodelElement).toHaveBeenCalledWith(
+        aasWrapperId,
+        submodel1.id,
+        idShortPath,
+        modification,
+      );
+    });
+
+    it.each([
+      { value: texts, expected: [{ en: "Fragile" }, { de: "Zerbrechlich" }] },
+      { value: [], expected: [] },
+    ])(
+      "saves only the texts $expected while editing is restricted to data",
+      async ({ value, expected }) => {
+        const { editorVNode } = await selectHandling({ isEditingRestrictedToData: true });
+        mocks.modifyValueOfSubmodelElement.mockResolvedValue({ status: HTTPCode.OK });
+
+        await editorVNode.value!.props.callback!({ idShort: "handling", value });
+
+        expect(mocks.modifyValueOfSubmodelElement).toHaveBeenCalledWith(
+          aasWrapperId,
+          submodel1.id,
+          idShortPath,
+          expected,
+        );
+        expect(mocks.modifySubmodelElement).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it.each([
@@ -866,6 +1126,50 @@ describe("aasEditor composable", () => {
         PropertyCreateEditor,
         { valueType },
       );
+      await assertCreationOfSubmodelElementAtSubmodelElementLevel(
+        aasEditor,
+        data,
+        expectedRequestBody,
+        label,
+      );
+    });
+
+    it("should create multi language text field", async () => {
+      mocks.getSubmodels.mockResolvedValue({ data: paginationResponse, status: HTTPCode.OK });
+      mocks.createSubmodelElement.mockResolvedValue({ status: HTTPCode.CREATED });
+      mocks.createSubmodelElementAtIdShortPath.mockResolvedValue({ status: HTTPCode.CREATED });
+
+      const aasEditor = mountHarness({
+        id: aasWrapperId,
+        aasNamespace: apiClient.dpp.templates.aas,
+        changeQueryParams,
+        errorHandlingStore,
+        selectedLanguage,
+        openConfirm: mockOpenConfirm,
+        translate,
+        isReadOnly,
+      });
+
+      const data = {
+        idShort: "newText",
+        value: [{ language: "en", text: "Fragile" }],
+      };
+      const expectedRequestBody = {
+        ...sharedCreationProps,
+        ...data,
+        modelType: KeyTypes.MultiLanguageProperty,
+        extensions: [],
+      };
+      const label = "aasEditor.multiLanguageTextField";
+      await assertCreationOfSubmodelElement(
+        aasEditor,
+        data,
+        expectedRequestBody,
+        label,
+        MultiLanguagePropertyCreateEditor,
+      );
+      const labels = aasEditor.submodelElementsToAdd.value.map((e) => e.label);
+      expect(labels.indexOf(label)).toBe(labels.indexOf("aasEditor.textField") + 1);
       await assertCreationOfSubmodelElementAtSubmodelElementLevel(
         aasEditor,
         data,

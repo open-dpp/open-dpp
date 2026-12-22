@@ -1,6 +1,7 @@
 import { DigitalProductDocumentStatusDto, Language, Populates } from "@open-dpp/dto";
 import { passportsPlainFactory } from "@open-dpp/testing";
 import { mount } from "@vue/test-utils";
+import { AxiosError, AxiosHeaders } from "axios";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
@@ -13,6 +14,8 @@ const mocks = vi.hoisted(() => {
     createPassport: vi.fn(),
     fetchPassports: vi.fn(),
     routerPush: vi.fn(),
+    addWarningNotification: vi.fn(),
+    logErrorWithNotification: vi.fn(),
   };
 });
 
@@ -26,6 +29,14 @@ vi.mock("../lib/api-client", () => ({
       },
     },
   },
+}));
+
+vi.mock("../stores/notification", () => ({
+  useNotificationStore: () => ({ addWarningNotification: mocks.addWarningNotification }),
+}));
+
+vi.mock("../stores/error.handling", () => ({
+  useErrorHandlingStore: () => ({ logErrorWithNotification: mocks.logErrorWithNotification }),
 }));
 
 vi.mock("vue-router", () => ({
@@ -98,6 +109,40 @@ describe("passports", () => {
       environment: { assetAdministrationShells: [{ displayName }] },
     });
     expect(mocks.routerPush).toHaveBeenCalledWith(`/passports/${p1.id}`);
+  });
+
+  it("warns and creates nothing when the passport limit is reached", async () => {
+    const { createPassport } = mountHarness();
+    const config = { headers: new AxiosHeaders() };
+    mocks.createPassport.mockRejectedValueOnce(
+      new AxiosError("Too many requests", undefined, config, null, {
+        status: 429,
+        statusText: "",
+        data: { key: "PASSPORT_CREATE_LIMIT", limit: 50, used: 50 },
+        headers: {},
+        config,
+      }),
+    );
+
+    await expect(createPassport({ templateId: "t1" })).resolves.toBeUndefined();
+
+    expect(mocks.addWarningNotification.mock.calls).toEqual([
+      ["api.error.limit.PASSPORT_CREATE_LIMIT"],
+    ]);
+    expect(mocks.logErrorWithNotification).not.toHaveBeenCalled();
+    expect(mocks.routerPush).not.toHaveBeenCalled();
+  });
+
+  it("reports any other failure to create a passport", async () => {
+    const { createPassport } = mountHarness();
+    const error = new Error("boom");
+    mocks.createPassport.mockRejectedValueOnce(error);
+
+    await expect(createPassport({ templateId: "t1" })).resolves.toBeUndefined();
+
+    expect(mocks.logErrorWithNotification.mock.calls).toEqual([["passports.errorCreate", error]]);
+    expect(mocks.addWarningNotification).not.toHaveBeenCalled();
+    expect(mocks.routerPush).not.toHaveBeenCalled();
   });
 
   it("should fetch passports", async () => {

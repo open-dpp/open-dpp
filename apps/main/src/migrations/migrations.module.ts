@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
+import { EnvModule } from "@open-dpp/env";
+import { InstanceSettingsModule } from "../instance-settings/instance-settings.module";
 import {
   MIGRATIONS,
   MigrationRunnerService,
@@ -15,6 +17,8 @@ import { MIGRATION_CLASSES } from "./migrations";
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: AppliedMigrationDoc.name, schema: AppliedMigrationSchema }]),
+    EnvModule,
+    InstanceSettingsModule,
   ],
   providers: [
     ...MIGRATION_CLASSES,

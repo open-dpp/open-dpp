@@ -25,42 +25,12 @@ export const useMediaStore = defineStore("media", () => {
     });
   };
 
-  const getDppMediaInfo = async (
-    uuid: string | undefined,
-    dataFieldId: string,
-  ): Promise<MediaInfo> => {
-    if (!uuid) {
-      throw new Error("No UUID provided");
-    }
-    const response = await apiClient.media.media.getMediaInfoOfDataField(uuid, dataFieldId);
-    return response.data;
-  };
-
   const getMediaInfo = async (id: string | undefined): Promise<MediaInfo> => {
     if (!id) {
       throw new Error("No ID provided");
     }
     const response = await apiClient.media.media.getMediaInfo(id);
     return response.data;
-  };
-
-  const downloadDppMedia = async (uuid: string | undefined, dataFieldId: string): Promise<Blob> => {
-    if (!uuid) {
-      throw new Error("No UUID provided");
-    }
-    const response = await apiClient.media.media.downloadMediaOfDataField(uuid, dataFieldId);
-    return response.data;
-  };
-
-  const fetchDppMedia = async (
-    uuid: string | undefined,
-    dataFieldId: string,
-  ): Promise<{ blob: Blob; mediaInfo: MediaInfo }> => {
-    const [info, blob] = await Promise.all([
-      getDppMediaInfo(uuid, dataFieldId),
-      downloadDppMedia(uuid, dataFieldId),
-    ]);
-    return { blob, mediaInfo: info };
   };
 
   const downloadMedia = async (id: string): Promise<Blob | null> => {
@@ -78,6 +48,21 @@ export const useMediaStore = defineStore("media", () => {
   const fetchMedia = async (id: string): Promise<MediaResult> => {
     const [info, blob] = await Promise.all([getMediaInfo(id), downloadMedia(id)]);
     return { blob, mediaInfo: info };
+  };
+
+  /**
+   * The media of a passport as its public page reads it: through one of the passport's
+   * Permalinks, so access ends with the Permalink.
+   */
+  const fetchPermalinkMedia = async (
+    permalinkIdOrSlug: string,
+    mediaId: string,
+  ): Promise<MediaResult> => {
+    const [infoResponse, blobResponse] = await Promise.all([
+      apiClient.media.media.getPermalinkMediaInfo(permalinkIdOrSlug, mediaId),
+      apiClient.media.media.downloadPermalinkMedia(permalinkIdOrSlug, mediaId),
+    ]);
+    return { blob: blobResponse.data, mediaInfo: infoResponse.data };
   };
 
   const fetchOrganizationMediaPage = async (pagingParams: PagingParamsDto) => {
@@ -121,9 +106,6 @@ export const useMediaStore = defineStore("media", () => {
   };
 
   return {
-    getDppMediaInfo,
-    downloadDppMedia,
-    fetchDppMedia,
     openOrganizationMedia,
     showFirstOrganizationMediaPage: organizationMediaPaging.resetCursor,
     showNextOrganizationMediaPage: organizationMediaPaging.nextPage,
@@ -136,6 +118,7 @@ export const useMediaStore = defineStore("media", () => {
     downloadMedia,
     getMediaInfo,
     fetchMedia,
+    fetchPermalinkMedia,
     deleteMedia,
     organizationMedia,
   };

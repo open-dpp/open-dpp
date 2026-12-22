@@ -21,6 +21,7 @@ import type { IErrorHandlingStore } from "../../stores/error.handling.ts";
 import EditorActivityHistory from "../activity-history/EditorActivityHistory.vue";
 import ElementPresentationPanel from "./presentation/ElementPresentationPanel.vue";
 import FileEditor from "./FileEditor.vue";
+import MultiLanguagePropertyEditor from "./MultiLanguagePropertyEditor.vue";
 import PropertyEditor from "./PropertyEditor.vue";
 import SubmodelEditor from "./SubmodelEditor.vue";
 import SubmodelElementCollectionEditor from "./SubmodelElementCollectionEditor.vue";
@@ -103,7 +104,9 @@ const activityHistoryPath = computed(() => {
   if (hasChildElements) {
     return `sw:${path}`;
   }
-  const isLeafEditor = [PropertyEditor, FileEditor].includes(props.editorVNode.component as any);
+  const isLeafEditor = [PropertyEditor, FileEditor, MultiLanguagePropertyEditor].includes(
+    props.editorVNode.component as any,
+  );
   if (isLeafEditor) {
     return path;
   }

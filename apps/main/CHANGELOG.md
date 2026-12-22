@@ -1,5 +1,352 @@
 # @open-dpp/main
 
+## 7.15.0
+
+### Minor Changes
+
+- [#817](https://github.com/open-dpp/open-dpp/pull/817) [`e71c88d`](https://github.com/open-dpp/open-dpp/commit/e71c88dbde85ab31869b3758916839f8df8ee190) Thanks [@florianBieck](https://github.com/florianBieck)! - Public passport media is now keyed on permalinks, and bare media access is locked down.
+  
+  **Breaking API changes**
+  
+  - Removed the identifier-keyed media routes `POST /media/dpp/{upi}/{dataFieldId}`, `GET /media/dpp/{upi}/{dataFieldId}/info` and `GET /media/dpp/{upi}/{dataFieldId}/download`, together with the api-client methods `uploadDppMedia`, `getMediaInfoOfDataField` and `downloadMediaOfDataField`.
+  - `GET /media/{id}/info`, `GET /media/{id}/download` and `DELETE /media/{id}` now require a session and membership of the organization that owns the media. Anonymous embeds of these URLs stop working.
+  - New passports no longer receive an auto-created internal (`OPEN_DPP_UUID`) identifier. Internal identifiers remain available as user-created records and are deletable while the passport is a draft. Existing auto-created rows are left untouched.
+  - Removed `GET /passports/{id}/unique-product-identifier`; the AI chat resolves the passport through the permalink instead.
+  
+  **New**
+  
+  - `GET /media/permalink/{permalinkIdOrSlug}/by-id/{mediaId}/info` and `.../download` serve a passport's media anonymously through one of its permalinks. Only media the passport references (a File element value or a shell default thumbnail) is reachable, and access ends when the permalink is deleted or the passport unpublished. Members of the owning organization can preview a draft's media the same way. api-client: `getPermalinkMediaInfo`, `downloadPermalinkMedia`.
+  - `GET /branding/logo/{mediaId}` serves an organization's designated logo anonymously. api-client: `branding.downloadLogo`.
+  - Media responses carry hardened headers (`X-Content-Type-Options: nosniff`, content type clamped to the upload allowlist).
+
+## 7.14.4
+
+### Patch Changes
+
+- [#1377](https://github.com/open-dpp/open-dpp/pull/1377) [`aec3a7c`](https://github.com/open-dpp/open-dpp/commit/aec3a7c3ed925c781610733245050bb0a06c2669) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.0 → ^3.5.1
+  - @open-dpp/main: `dompurify` ^3.5.0 → ^3.5.1
+
+## 7.14.3
+
+### Patch Changes
+
+- [#1520](https://github.com/open-dpp/open-dpp/pull/1520) [`c3ce86f`](https://github.com/open-dpp/open-dpp/commit/c3ce86f68e7d15403edaa92f3dd57be8864104b3) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+  - @open-dpp/main: `supertest` ^7.2.2 → ^7.3.2 (dev)
+  - @open-dpp/testing: `@types/supertest` ^6.0.3 → ^7.2.1 (dev)
+
+## 7.14.2
+
+### Patch Changes
+
+- [#1517](https://github.com/open-dpp/open-dpp/pull/1517) [`ee6bd5a`](https://github.com/open-dpp/open-dpp/commit/ee6bd5aa24d6b11e6575c18c3b702bccee21860b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.5 → ^1.5.6
+
+- [#1519](https://github.com/open-dpp/open-dpp/pull/1519) [`9b8c7f5`](https://github.com/open-dpp/open-dpp/commit/9b8c7f594615bf1b0a6e67e4cdac0da0fdf41b8c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.3 → ^12.7.2
+
+## 7.14.1
+
+### Patch Changes
+
+- [#1358](https://github.com/open-dpp/open-dpp/pull/1358) [`da982be`](https://github.com/open-dpp/open-dpp/commit/da982be1e30143de05b349617b56dd11a25ecf9c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/api-client: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+  - @open-dpp/dto: `@types/node` ^26.6.11 → ^26.6.12 (dev)
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+### Patch Changes
+
+- [#1499](https://github.com/open-dpp/open-dpp/pull/1499) [`98e2d88`](https://github.com/open-dpp/open-dpp/commit/98e2d884acb6426283e5ce54d9ef9b2849295b12) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.4 → ^1.5.5
+
+- [#1500](https://github.com/open-dpp/open-dpp/pull/1500) [`d174a18`](https://github.com/open-dpp/open-dpp/commit/d174a189fa147815190ba982a4f51e79e93c446c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.11 → ^1.6.12
+
+## 7.13.4
+
+### Patch Changes
+
+- [#1312](https://github.com/open-dpp/open-dpp/pull/1312) [`3e6d6e2`](https://github.com/open-dpp/open-dpp/commit/3e6d6e286f78f7d51e188be0933939c854a18b41) Thanks [@florianBieck](https://github.com/florianBieck)! - Request validation moved to NestJS's built-in schema validation. A request with an invalid body, query parameter or path parameter is still answered with 400; the response body is now the NestJS standard one, `{ "statusCode": 400, "error": "Bad Request", "message": ["newEmail: Invalid email address"] }`, with one message per problem, prefixed by the field it concerns. The former body, `{ "message": "Validation failed", "errors": [...] }` with the raw Zod issues, is no longer sent. Keys named `__proto__`, `prototype` or `constructor` are now removed from a request body or query before it is validated.
+
+## 7.13.3
+
+### Patch Changes
+
+- [#1491](https://github.com/open-dpp/open-dpp/pull/1491) [`62f9b21`](https://github.com/open-dpp/open-dpp/commit/62f9b218d71286a2db6e7c2c1df37b49cc59edea) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.6 → ^10.6.7
+
+- [#1493](https://github.com/open-dpp/open-dpp/pull/1493) [`3db7d03`](https://github.com/open-dpp/open-dpp/commit/3db7d0389e7d966d85702fdfdf99826064d2f6b7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/main: `axios` ^1.21.1 → ^1.22.0
+  - @open-dpp/api-client: `axios` ^1.21.1 → ^1.22.0
+
+- [#1495](https://github.com/open-dpp/open-dpp/pull/1495) [`cb8429a`](https://github.com/open-dpp/open-dpp/commit/cb8429a530bc44b2f1ea179f35b3b9fb6d2be694) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^11.5.0 → ^12.0.0 (dev)
+
+## 7.13.2
+
+### Patch Changes
+
+- [#1461](https://github.com/open-dpp/open-dpp/pull/1461) [`a26b8d1`](https://github.com/open-dpp/open-dpp/commit/a26b8d1b74267fddca8203fb80f8a64cd156d710) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.4 → ^10.6.6
+
+- [#1485](https://github.com/open-dpp/open-dpp/pull/1485) [`aea4377`](https://github.com/open-dpp/open-dpp/commit/aea43775f73a49c6de0c0b1b5ff5e5ed803b4b9f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^11.4.0 → ^11.5.0 (dev)
+
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1394](https://github.com/open-dpp/open-dpp/pull/1394) [`427ff87`](https://github.com/open-dpp/open-dpp/commit/427ff872cd16e8672f2fe7f2ca7f15d2d9c0f1c7) Thanks [@mr42](https://github.com/mr42)! - Add an optional EU semantic marking (`euSemantic`) to templates and passports.
+  
+  - It records which EU semantic model a document originated from: core version, product group and optional product sub-group, each with its version.
+  - It is read from imported JSON files (export format `6.0`) and included in exports. An invalid marking rejects the import. It cannot be set or edited in the UI.
+  - Template copies keep it, and passports created from a template inherit it.
+  - `GET /templates` and `GET /passports` can filter by `coreVersion`, `productGroup`, `productGroupVersion`, `productSubGroup` and `productSubGroupVersion`, also through the API client.
+  - Existing templates and passports are not marked retroactively.
+  
+  The marking states origin only and is not proof of compliance.
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+### Patch Changes
+
+- [#1314](https://github.com/open-dpp/open-dpp/pull/1314) [`8077396`](https://github.com/open-dpp/open-dpp/commit/8077396d176351c8729ec78078d20adce433568c) Thanks [@florianBieck](https://github.com/florianBieck)! - The backend now shuts down cleanly when its container is stopped. On `SIGTERM` (`docker stop`, a redeploy) or `SIGINT` it stops taking new requests, finishes the HTTP requests that are still running, closes its MongoDB connection and exits with code 0. Until now the signal never reached the backend inside the image: Docker waited for the whole grace period and then killed it.
+  
+  What operators may notice about stopping:
+  
+  - While it shuts down, the backend refuses new connections. A request that arrives on a connection that is already open, for example from the pool of a reverse proxy, gets `503 Service Unavailable`.
+  - AI chat connections are closed right away, so an answer that is still being generated is lost.
+  - A request that is still running when the grace period ends is cut off, as before. A connection that was busy when the signal arrived can stay open for up to 6 seconds after its last response (HTTP keep-alive) and delays the exit by that long. Raise `stop_grace_period` if your requests can take longer than a few seconds.
+  - If you start the image with your own command, run `/startup.sh` directly and not through `sh -c`: with a shell in front, the signal does not reach the backend.
+  
+  The backend also checks its routes at startup. It logs a warning for every route whose pattern overlaps an earlier one (8 at the moment); they describe the existing routing and need no action. Two handlers on the same route stop the start with an error.
+
+## 7.12.2
+
+### Patch Changes
+
+- [#1433](https://github.com/open-dpp/open-dpp/pull/1433) [`68e79bd`](https://github.com/open-dpp/open-dpp/commit/68e79bd2afe4c7ae51d4a30a713666ff5d3e9586) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.6 → ^2.3.7 (dev)
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.2 → ^1.5.4
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `form-data` ^4.0.6 → ^4.0.7
+
+- [#1438](https://github.com/open-dpp/open-dpp/pull/1438) [`aa016e4`](https://github.com/open-dpp/open-dpp/commit/aa016e4a2389431059904fe55674dcd00f2bc8c0) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.1 → ^2.3.3
+
+- [#1439](https://github.com/open-dpp/open-dpp/pull/1439) [`da963b8`](https://github.com/open-dpp/open-dpp/commit/da963b8a547fda15f5fd64387a61cbd417dc90ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.10 → ^1.6.11
+
+## 7.12.1
+
+### Patch Changes
+
+- [#1405](https://github.com/open-dpp/open-dpp/pull/1405) [`c094af1`](https://github.com/open-dpp/open-dpp/commit/c094af10ee1a35280d49613cd6f866e03d680a81) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.3 → ^9.2.4 (dev)
+
+- [#1409](https://github.com/open-dpp/open-dpp/pull/1409) [`7858fb0`](https://github.com/open-dpp/open-dpp/commit/7858fb0c9e9e7c4f698517e9f219fda3a52e161f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.3 → ^10.6.4
+
+## 7.12.0
+
+### Minor Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`fdb835d`](https://github.com/open-dpp/open-dpp/commit/fdb835dcd62663fa769068fb1d3d766b7ccd2795) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance can require a verified email address before a user creates an organization. Sign-up sends the verification email but does not wait for it, so until now a user with an unconfirmed or made-up address could set up organizations straight away.
+  
+  The new instance setting "Verified email required to create organizations" is off by default, so existing instances behave as before. An admin turns it on on the instance settings page, or the operator sets `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` to `"true"` or `"false"`, which locks the setting on that page.
+  
+  While it is on:
+  
+  - `POST /organizations` answers `403 Forbidden` with the message "You must verify your email address before you can create an organization." to a user whose email address is not verified, whether the request carries a session cookie, an api key or an access token.
+  - The create-organization page shows that user how to verify their address, with a button that sends the verification email again, instead of the form. The link in that email leads back to the page.
+  - A user who verifies their address can create an organization right away, without signing in again.
+  - Admins are exempt, as they are from the "Public creation of organizations enabled" setting. Users invited to an existing organization are not affected.
+  
+  `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
+
+### Patch Changes
+
+- [#1382](https://github.com/open-dpp/open-dpp/pull/1382) [`b55baeb`](https://github.com/open-dpp/open-dpp/commit/b55baebbd95da4d6a7acdff61c512bb0565a263f) Thanks [@florianBieck](https://github.com/florianBieck)! - An instance setting that an environment variable overrides keeps its stored value. Until now, saving any other setting on the instance settings page wrote the variable's value into the database, so it stayed in force after the variable was removed. This affected `OPEN_DPP_INSTANCE_SIGNUP_ENABLED`, `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED` and `OPEN_DPP_PERMALINK_BASE_URL`.
+
+## 7.11.0
+
+### Minor Changes
+
+- [#1362](https://github.com/open-dpp/open-dpp/pull/1362) [`6dd2502`](https://github.com/open-dpp/open-dpp/commit/6dd2502ddc6339803179e74003f68222761199d5) Thanks [@florianBieck](https://github.com/florianBieck)! - Users can delete their own account in the new "Danger zone" of the profile and the guest profile, after confirming with their password. The deletion is immediate and irreversible: it removes the user, their sessions, memberships, API keys, Trusted Client tokens, pending email change, password-reset links, the invitations they sent or received and the guest access granted to them, and it clears the IP address of their traceability events. Organizations, passports, templates and media stay, also when the user was their only owner. `DELETE /api/v2/users/me` (body `{ password }`) accepts only a browser session and allows three tries per hour. better-auth's `/admin/remove-user` is now blocked, because it left memberships and working API keys behind.
+
+## 7.10.1
+
+### Patch Changes
+
+- [#1364](https://github.com/open-dpp/open-dpp/pull/1364) [`9dc3813`](https://github.com/open-dpp/open-dpp/commit/9dc381344e10ed73d1d156b297325a0bdd0fd1bc) Thanks [@mr42](https://github.com/mr42)! - Every passport with permalinks now has exactly one official permalink, which is published to the EU registry as its unique product identifier and shown in the passport QR code dialog. While a passport is a draft, you can choose it when creating a permalink or move it in the permalink list; from publication on it is fixed. The last permalink of a passport can no longer be deleted.
+
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+### Patch Changes
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.1 → ^1.5.2
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `jsonata` ^2.3.0 → ^2.3.1
+
+- [#1376](https://github.com/open-dpp/open-dpp/pull/1376) [`8fe12db`](https://github.com/open-dpp/open-dpp/commit/8fe12db4f75e65c96dda102d76778cd2552532a5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.2 → ^10.6.3
+
+## 7.8.1
+
+### Patch Changes
+
+- [#1367](https://github.com/open-dpp/open-dpp/pull/1367) [`5ad04eb`](https://github.com/open-dpp/open-dpp/commit/5ad04eb6bb30ddb928ca8a8d520b9d4fbf61db96) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@rspack/core` ^2.3.4 → ^2.3.6 (dev)
+
+- [#1369](https://github.com/open-dpp/open-dpp/pull/1369) [`e2039ea`](https://github.com/open-dpp/open-dpp/commit/e2039ea0fdf7a640143a23121ec8d38dfe04be9d) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `fork-ts-checker-webpack-plugin` ^9.2.0 → ^9.2.3 (dev)
+
+- [#1371](https://github.com/open-dpp/open-dpp/pull/1371) [`1b63b00`](https://github.com/open-dpp/open-dpp/commit/1b63b00f403d816b5aa515e76f2b516d45a3e861) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.8 → ^1.6.10
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+### Patch Changes
+
+- [#1356](https://github.com/open-dpp/open-dpp/pull/1356) [`07c20cf`](https://github.com/open-dpp/open-dpp/commit/07c20cf9656b83ebf94a12c080515c17f96e5340) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.1 → ^10.6.2
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1340](https://github.com/open-dpp/open-dpp/pull/1340) [`60e5792`](https://github.com/open-dpp/open-dpp/commit/60e57928590049880da4496789f2a0963b9c98b1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `sharp` ^0.35.5 → ^0.35.6
+
+- [#1344](https://github.com/open-dpp/open-dpp/pull/1344) [`a601aad`](https://github.com/open-dpp/open-dpp/commit/a601aad50f0707c6a52dd0f3495cdbf7057d25df) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/dto: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/env: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/exception: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/permission: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/testing: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+
+- [#1345](https://github.com/open-dpp/open-dpp/pull/1345) [`5f83a1b`](https://github.com/open-dpp/open-dpp/commit/5f83a1be973df8cb0bf0b4acac15591cf1d34c88) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/body-parser` ^1.19.6 → ^2.2.0 (dev)
+
+- [#1346](https://github.com/open-dpp/open-dpp/pull/1346) [`956ecf7`](https://github.com/open-dpp/open-dpp/commit/956ecf7d35b04ff04b255e3ed31748f254959bcb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/jsdom` ^27.0.0 → ^30.0.0 (dev)
+
+- [#1347](https://github.com/open-dpp/open-dpp/pull/1347) [`0c01f57`](https://github.com/open-dpp/open-dpp/commit/0c01f5730fc209b89f8b490c3216f862eb0606c5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@types/nodemailer` ^6.4.24 → ^8.0.2 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+### Patch Changes
+
+- [#1305](https://github.com/open-dpp/open-dpp/pull/1305) [`1299b65`](https://github.com/open-dpp/open-dpp/commit/1299b650c83f7f08edaf8c07046638d459447e23) Thanks [@Hentra](https://github.com/Hentra)! - Expired sessions, expired organization invitations and revoked guest accesses are now deleted from the database by TTL indexes. Accepted, rejected and canceled organization invitations are deleted at the latest when they would have expired. A one-time migration also adds indexes on the session token and user, so looking up a session no longer scans the whole collection.
+
+## 7.6.1
+
+### Patch Changes
+
+- [#1315](https://github.com/open-dpp/open-dpp/pull/1315) [`a166b5a`](https://github.com/open-dpp/open-dpp/commit/a166b5a5169086f905f546ac4b7a1309a2ec2588) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+
+  - @open-dpp/client: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/main: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+  - @open-dpp/testing: `@types/lodash` ^4.17.27 → ^4.17.28 (dev)
+
 ## 7.6.0
 
 ## 7.5.3

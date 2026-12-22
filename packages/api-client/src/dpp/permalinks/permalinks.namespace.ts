@@ -48,6 +48,16 @@ export class PermalinksNamespace {
     );
   }
 
+  /**
+   * Makes the permalink the official one of its passport, the one published to the EU registry.
+   * Only possible while the passport is a draft.
+   */
+  public async makeOfficial(id: string) {
+    return this.axiosInstance.post<PermalinkPublicDto>(
+      `${this.backofficeEndpoint}/${encodeURIComponent(id)}/official`,
+    );
+  }
+
   /** The Carrier Export (SVG or PNG) of one permalink; omitted settings fall back to the defaults. */
   public async getCarrierExport(
     id: string,

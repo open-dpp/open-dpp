@@ -62,6 +62,11 @@ import {
   StartDateQueryParamSchema,
   StatusQueryParamSchema,
   TemplateIdQueryParamSchema,
+  CoreVersionQueryParamSchema,
+  ProductGroupQueryParamSchema,
+  ProductGroupVersionQueryParamSchema,
+  ProductSubGroupQueryParamSchema,
+  ProductSubGroupVersionQueryParamSchema,
 } from "../digital-product-document/presentation/digital-product-document-decorators";
 import { HTTPCode } from "./http.codes";
 import { ContentType } from "./content.types";
@@ -653,6 +658,11 @@ function createTemplatePaths() {
           StatusQueryParamSchema,
           StartDateQueryParamSchema,
           EndDateQueryParamSchema,
+          CoreVersionQueryParamSchema,
+          ProductGroupQueryParamSchema,
+          ProductGroupVersionQueryParamSchema,
+          ProductSubGroupQueryParamSchema,
+          ProductSubGroupVersionQueryParamSchema,
           orgaIdHeader,
         ],
         responses: {
@@ -800,6 +810,11 @@ function createPassportPaths() {
           TemplateIdQueryParamSchema,
           StartDateQueryParamSchema,
           EndDateQueryParamSchema,
+          CoreVersionQueryParamSchema,
+          ProductGroupQueryParamSchema,
+          ProductGroupVersionQueryParamSchema,
+          ProductSubGroupQueryParamSchema,
+          ProductSubGroupVersionQueryParamSchema,
           orgaIdHeader,
         ],
         responses: {
@@ -833,7 +848,7 @@ function createPassportPaths() {
     [`/${tag}/export-to-registry`]: {
       post: {
         tags: [tag],
-        summary: `Exports published passports as ZIP of EU registry files (max. 100 passports per file). Passports without a published permalink are listed in failed-passports.json.`,
+        summary: `Exports published passports as ZIP of EU registry files (max. 100 passports per file). The unique product identifier of a passport is the published URL of its official permalink. Passports without one are listed in failed-passports.json.`,
         parameters: [orgaIdHeader],
         requestBody: {
           content: {

@@ -1,6 +1,6 @@
 {
   "name": "@open-dpp/env",
-  "version": "7.6.0",
+  "version": "7.15.0",
   "private": true,
   "description": "",
   "keywords": [],
@@ -22,15 +22,15 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@nestjs/common": "^12.6.3",
+    "@nestjs/common": "^12.7.3",
     "@nestjs/config": "^12.1.1",
-    "@nestjs/core": "^12.6.3",
+    "@nestjs/core": "^12.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tsconfig/node-lts": "^24.0.1",
+    "@tsconfig/node-lts": "^26.0.1",
     "@tsconfig/node-ts": "^23.6.5",
     "typescript": "~6.0.3"
   },
-  "packageManager": "pnpm@11.29.0"
+  "packageManager": "pnpm@11.29.1"
 }

@@ -163,10 +163,15 @@ describe("PassportQrCodeDialog", () => {
     expect(getByPassport).toHaveBeenCalledWith("passport-7");
   });
 
-  it("shows the Data Carrier of the passport's last permalink, large for presentation", async () => {
+  it("shows the Data Carrier of the passport's official permalink, large for presentation", async () => {
     getByPassport.mockResolvedValueOnce({
       data: [
-        { id: "permalink-1", kind: "open-dpp", publicUrl: "https://example.com/p/1" },
+        {
+          id: "permalink-1",
+          kind: "open-dpp",
+          publicUrl: "https://example.com/p/1",
+          isOfficial: true,
+        },
         { id: "permalink-2", kind: "open-dpp", publicUrl: "https://example.com/p/2" },
       ],
     });
@@ -177,7 +182,7 @@ describe("PassportQrCodeDialog", () => {
     await flushPromises();
 
     const carrier = wrapper.get("[data-testid='data-carrier-stub']");
-    expect(carrier.attributes("data-permalink-id")).toBe("permalink-2");
+    expect(carrier.attributes("data-permalink-id")).toBe("permalink-1");
     expect(carrier.attributes("data-presentation")).toBe("true");
     expect(wrapper.text()).not.toContain("No permalink");
   });

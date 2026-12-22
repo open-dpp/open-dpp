@@ -1,9 +1,11 @@
 import { applyDecorators, Get, Query } from "@nestjs/common";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import {
   ActivityDtoTypesEnum,
   DigitalProductDocumentStatusDtoEnum,
+  EuSemanticVersionDtoEnum,
   PopulateSchema,
+  ProductGroupDtoEnum,
+  ProductSubGroupDtoEnum,
 } from "@open-dpp/dto";
 import { z } from "zod/v4";
 
@@ -22,8 +24,7 @@ export const PopulateQueryParamSchema = PopulateSchema.meta({
   example: "environment.assetAdministrationShells",
   param: { in: "query", name: "populate" },
 });
-export const PopulateQueryParam = () =>
-  Query("populate", new ZodValidationPipe(PopulateQueryParamSchema));
+export const PopulateQueryParam = () => Query("populate", { schema: PopulateQueryParamSchema });
 
 export const StatusQueryParamSchema = z
   .union([DigitalProductDocumentStatusDtoEnum, DigitalProductDocumentStatusDtoEnum.array()])
@@ -35,8 +36,7 @@ export const StatusQueryParamSchema = z
     param: { in: "query", name: "status" },
   });
 
-export const StatusQueryParam = () =>
-  Query("status", new ZodValidationPipe(StatusQueryParamSchema));
+export const StatusQueryParam = () => Query("status", { schema: StatusQueryParamSchema });
 
 export const TemplateIdQueryParamSchema = z
   .union([z.string().min(1), z.string().min(1).array()])
@@ -49,7 +49,62 @@ export const TemplateIdQueryParamSchema = z
   });
 
 export const TemplateIdQueryParam = () =>
-  Query("templateId", new ZodValidationPipe(TemplateIdQueryParamSchema));
+  Query("templateId", { schema: TemplateIdQueryParamSchema });
+
+function euSemanticQueryParam<T extends z.ZodType>(
+  name: string,
+  value: T,
+  description: string,
+  example: string,
+) {
+  return z
+    .union([value, value.array()])
+    .transform((val) => (Array.isArray(val) ? val : [val]))
+    .optional()
+    .meta({ description, example, param: { in: "query", name } });
+}
+
+export const CoreVersionQueryParamSchema = euSemanticQueryParam(
+  "coreVersion",
+  EuSemanticVersionDtoEnum,
+  "Filters by the core version of the EU semantic marking",
+  "1.0.0",
+);
+export const ProductGroupQueryParamSchema = euSemanticQueryParam(
+  "productGroup",
+  ProductGroupDtoEnum,
+  "Filters by the product group of the EU semantic marking",
+  "battery",
+);
+export const ProductGroupVersionQueryParamSchema = euSemanticQueryParam(
+  "productGroupVersion",
+  EuSemanticVersionDtoEnum,
+  "Filters by the product group version of the EU semantic marking",
+  "1.0.0",
+);
+export const ProductSubGroupQueryParamSchema = euSemanticQueryParam(
+  "productSubGroup",
+  ProductSubGroupDtoEnum,
+  "Filters by the product sub-group of the EU semantic marking",
+  "evb",
+);
+export const ProductSubGroupVersionQueryParamSchema = euSemanticQueryParam(
+  "productSubGroupVersion",
+  EuSemanticVersionDtoEnum,
+  "Filters by the product sub-group version of the EU semantic marking",
+  "1.0.0",
+);
+
+const EuSemanticQuerySchema = z.object({
+  coreVersion: CoreVersionQueryParamSchema,
+  productGroup: ProductGroupQueryParamSchema,
+  productGroupVersion: ProductGroupVersionQueryParamSchema,
+  productSubGroup: ProductSubGroupQueryParamSchema,
+  productSubGroupVersion: ProductSubGroupVersionQueryParamSchema,
+});
+
+/** All marking filters at once; other query parameters are ignored by this one. */
+export const EuSemanticQueryParams = () => Query({ schema: EuSemanticQuerySchema });
 
 export const LimitQueryParamSchema = z.coerce
   .number()
@@ -59,7 +114,7 @@ export const LimitQueryParamSchema = z.coerce
     example: 10,
     param: { in: "query", name: "limit" },
   });
-export const LimitQueryParam = () => Query("limit", new ZodValidationPipe(LimitQueryParamSchema));
+export const LimitQueryParam = () => Query("limit", { schema: LimitQueryParamSchema });
 
 export const StartDateQueryParamSchema = z.iso
   .datetime()
@@ -78,10 +133,8 @@ export const EndDateQueryParamSchema = z.iso
     example: "2011-11-05T14:48:00.000Z",
     param: { in: "query", name: "endDate" },
   });
-export const StartDateQueryParam = () =>
-  Query("startDate", new ZodValidationPipe(StartDateQueryParamSchema));
-export const EndDateQueryParam = () =>
-  Query("endDate", new ZodValidationPipe(EndDateQueryParamSchema));
+export const StartDateQueryParam = () => Query("startDate", { schema: StartDateQueryParamSchema });
+export const EndDateQueryParam = () => Query("endDate", { schema: EndDateQueryParamSchema });
 
 export const ActivityTypeQueryParamSchema = z
   .union([ActivityDtoTypesEnum, ActivityDtoTypesEnum.array()])
@@ -92,8 +145,7 @@ export const ActivityTypeQueryParamSchema = z
     param: { in: "query", name: "type" },
   });
 
-export const ActivityTypeQueryParam = () =>
-  Query("type", new ZodValidationPipe(ActivityTypeQueryParamSchema));
+export const ActivityTypeQueryParam = () => Query("type", { schema: ActivityTypeQueryParamSchema });
 
 export const ActivityPathQueryParamSchema = z
   .string()
@@ -102,5 +154,4 @@ export const ActivityPathQueryParamSchema = z
     description: "Filter the changes of the activities by the given idShort path.",
     param: { in: "query", name: "path" },
   });
-export const ActivityPathQueryParam = () =>
-  Query("path", new ZodValidationPipe(ActivityPathQueryParamSchema));
+export const ActivityPathQueryParam = () => Query("path", { schema: ActivityPathQueryParamSchema });

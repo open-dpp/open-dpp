@@ -8,6 +8,7 @@ import type {
   DeletePolicyDto,
   DigitalProductDocumentStatusDtoType,
   DigitalProductDocumentStatusModificationDto,
+  EuSemanticFilterParamsDto,
   ImportOfficialTemplatesResultDto,
   MoveSubmodelDto,
   MoveSubmodelElementDto,
@@ -51,7 +52,6 @@ import {
   Res,
 } from "@nestjs/common";
 
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { AasSerializationService } from "../../aas/infrastructure/serialization/aas-serialization.service";
@@ -131,6 +131,7 @@ import {
   ApiDownloadActivities,
   ApiGetActivities,
   EndDateQueryParam,
+  EuSemanticQueryParams,
   LimitQueryParam,
   PopulateQueryParam,
   StartDateQueryParam,
@@ -959,7 +960,7 @@ export class TemplateController
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
     @UserIdDecorator() userId: string,
-    @Body(new ZodValidationPipe(DigitalProductDocumentStatusModificationDtoSchema))
+    @Body({ schema: DigitalProductDocumentStatusModificationDtoSchema })
     body: DigitalProductDocumentStatusModificationDto,
   ): Promise<TemplateDto> {
     const subject = SubjectAttributes.create({ userRole, memberRole });
@@ -1033,12 +1034,23 @@ export class TemplateController
 
   @Post()
   async createTemplate(
-    @Body(new ZodValidationPipe(TemplateCreateDtoSchema)) body: TemplateCreateDto,
+    @Body({ schema: TemplateCreateDtoSchema }) body: TemplateCreateDto,
     @OrganizationId() organizationId: string,
   ): Promise<TemplateDto> {
     const environment = await this.environmentService.createEnvironment(body.environment, true);
     const template = Template.create({ organizationId, environment });
     return toTemplateDto(await this.templateRepository.save(template));
+  }
+
+  @Post("/:id/copy")
+  async copyTemplate(
+    @OrganizationId() organizationId: string,
+    @IdParam() id: string,
+    @UserRoleDecorator() userRole: UserRoleType,
+    @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
+  ): Promise<TemplateDto> {
+    const subject = SubjectAttributes.create({ userRole, memberRole });
+    return toTemplateDto(await this.templateService.copyTemplate(id, organizationId, subject));
   }
 
   @Get("/:id/export")
@@ -1055,9 +1067,7 @@ export class TemplateController
         subject,
         organizationId,
       );
-    const exportedTemplate = await this.aasSerializationService.exportTemplate(template, subject);
-
-    return exportedTemplate;
+    return await this.aasSerializationService.exportTemplate(template, subject);
   }
 
   @Post("/import")
@@ -1091,6 +1101,7 @@ export class TemplateController
     @StatusQueryParam() status: DigitalProductDocumentStatusDtoType[] | undefined,
     @StartDateQueryParam() startDate: string | undefined,
     @EndDateQueryParam() endDate: string | undefined,
+    @EuSemanticQueryParams() euSemantic: EuSemanticFilterParamsDto,
     @OrganizationId() organizationId: string,
     @UserRoleDecorator() userRole: UserRoleType,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
@@ -1100,7 +1111,7 @@ export class TemplateController
       startDate || endDate ? Period.fromIso({ start: startDate, end: endDate }) : undefined;
     const templates = await this.templateRepository.findAllByOrganizationId(organizationId, {
       pagination,
-      filter: { status, period },
+      filter: { status, period, euSemantic },
     });
     const subject = SubjectAttributes.create({ userRole, memberRole });
     const pagingResult =

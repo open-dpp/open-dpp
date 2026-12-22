@@ -2,10 +2,11 @@ import type { FileUploadSelectEvent } from "primevue";
 import { MEDIA_UPLOAD_MAX_SIZE_BYTES, MEDIA_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { useI18n } from "vue-i18n";
 import apiClient from "../lib/api-client";
-import { handleApiError, isBadRequestError, LimitError } from "../lib/api-error-mapping";
+import { isBadRequestError } from "../lib/api-error-mapping";
 import { useErrorHandlingStore } from "../stores/error.handling";
 import { useMediaStore } from "../stores/media";
 import { useNotificationStore } from "../stores/notification";
+import { useLimitNotification } from "./limit-notification";
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
@@ -21,12 +22,9 @@ export function useMediaUpload() {
   const mediaStore = useMediaStore();
   const notificationStore = useNotificationStore();
   const errorHandlingStore = useErrorHandlingStore();
+  const { notifyIfLimitReached } = useLimitNotification();
 
   function uploadErrorMessage(error: unknown): string {
-    const apiError = handleApiError(error);
-    if (apiError instanceof LimitError) {
-      return t(`api.error.limit.${apiError.key}`, { limit: apiError.limit });
-    }
     // The backend answers 400 for a type it does not accept, content it cannot read
     // and a file over the size limit
     if (isBadRequestError(error)) {
@@ -45,7 +43,9 @@ export function useMediaUpload() {
     try {
       await apiClient.media.media.uploadGeneralMedia(file);
     } catch (error: unknown) {
-      errorHandlingStore.logErrorWithNotification(uploadErrorMessage(error), error);
+      if (!notifyIfLimitReached(error)) {
+        errorHandlingStore.logErrorWithNotification(uploadErrorMessage(error), error);
+      }
       return;
     }
     notificationStore.addSuccessNotification(t("file.uploadSuccess"));
