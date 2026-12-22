@@ -2,6 +2,7 @@ import type { INestApplicationContext } from "@nestjs/common";
 import type { PolicyKey } from "@open-dpp/dto";
 import { expect } from "vitest";
 import { TransactionService } from "../src/database/transaction.service";
+import { LimitRepository } from "../src/policy/infrastructure/limit.repository";
 import { PolicyService } from "../src/policy/infrastructure/policy.service";
 import { UsageSourceRegistry } from "../src/policy/infrastructure/usage-source.registry";
 
@@ -20,14 +21,17 @@ export function registerEmptyUsageSources(
   }
 }
 
-/** The stored Usage of the limit, in the unit of the limit. Reading it recounts nothing. */
+/**
+ * The Usage as the limit document holds it, in the unit of the limit. Reading it recounts and
+ * stores nothing: a limit that is missing, or that has no Usage yet, fails the test.
+ */
 export async function storedUsage(
   app: INestApplicationContext,
   organizationId: string,
   key: PolicyKey,
 ): Promise<number> {
-  const policyService = app.get(PolicyService, { strict: false });
-  return (await policyService.isLimitReached(organizationId, key)).used;
+  const limitRepository = app.get(LimitRepository, { strict: false });
+  return (await limitRepository.findOneByOrganizationIdAndKeyOrFail(organizationId, key)).getUsed();
 }
 
 /**

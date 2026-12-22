@@ -136,7 +136,7 @@ describe("the usage of the member limit", () => {
       user: owner,
       userCookie: ownerCookie,
     } = await betterAuthHelper.createOrganizationAndUserWithCookie();
-    // reading it stores the usage, so the changes below have one to keep right
+    // the recount after the owner was added has stored it
     expect(await storedUsage(moduleRef, org.id, ORGANIZATION_MEMBER_LIMIT)).toBe(1);
     const invited = await invitedUser(org.id, ownerCookie);
     expect((await acceptInvitation(invited)).status).toBe(200);
