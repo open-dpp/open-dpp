@@ -1,5 +1,29 @@
 # @open-dpp/main
 
+## 7.15.1
+
+### Patch Changes
+
+- [#1534](https://github.com/open-dpp/open-dpp/pull/1534) [`9dc960b`](https://github.com/open-dpp/open-dpp/commit/9dc960b96dbeb3b39c01e4b6c94e88bd42a5432c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.12 → ^1.6.13
+
+- [#1537](https://github.com/open-dpp/open-dpp/pull/1537) [`bc02fc7`](https://github.com/open-dpp/open-dpp/commit/bc02fc75e9fe91f494590d2af45fb8cc946b5636) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/core` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/platform-express` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/websockets` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/testing` ^12.7.2 → ^12.7.3 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/env: `@nestjs/core` ^12.7.2 → ^12.7.3
+  - @open-dpp/exception: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/exception: `@nestjs/core` ^12.7.2 → ^12.7.3
+  - @open-dpp/exception: `@nestjs/testing` ^12.7.2 → ^12.7.3 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/testing: `@nestjs/core` ^12.7.2 → ^12.7.3
+
 ## 7.15.0
 
 ### Minor Changes
