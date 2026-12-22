@@ -74,7 +74,12 @@ async function revoke() {
             {{ t("auth.emailChangeRevokeConfirm.loading") }}
           </p>
           <template v-else>
-            <Message data-testid="revoke-confirm-info" severity="warn" :closable="false">
+            <Message
+              data-testid="revoke-confirm-info"
+              severity="warn"
+              :closable="false"
+              data-replay-mask
+            >
               {{
                 newEmail
                   ? t("auth.emailChangeRevokeConfirm.bodyWithEmail", { email: newEmail })

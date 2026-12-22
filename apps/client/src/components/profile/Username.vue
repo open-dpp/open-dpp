@@ -14,6 +14,7 @@ const fullName = computed(() => {
 
 <template>
   <span
+    data-replay-mask
     aria-hidden="true"
     class="ml-4 hidden text-sm leading-6 font-semibold text-gray-900 xl:inline-block"
     >{{ fullName }}</span

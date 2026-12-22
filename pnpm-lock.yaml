@@ -87,6 +87,9 @@ importers:
       '@primeuix/themes':
         specifier: ^2.0.3
         version: 2.0.3
+      '@rrweb/record':
+        specifier: 2.4.0
+        version: 2.4.0
       '@rrweb/replay':
         specifier: 2.4.0
         version: 2.4.0
@@ -2985,6 +2988,9 @@ packages:
     resolution: {integrity: sha512-YYcodNoko0rmfbnCZIy5m9TXIHNy1c5AxtQBANLZqvUQCVY5EmV4rZNQes15IIk/xJg9ISV0FVie4IzdWTOe8Q==}
     cpu: [x64]
     os: [win32]
+
+  '@rrweb/record@2.4.0':
+    resolution: {integrity: sha512-YGBnyTvbqstR/3kiKpiHWGlq1qMVrXav2Fj6MUBfabhXpx7kJrCv0aAdbucHmcDjA4RY6gJglmbb0D9nnkNQJA==}
 
   '@rrweb/replay@2.4.0':
     resolution: {integrity: sha512-Czh3EA5gVVi597MXc1dqdOrMw0bSUWy6UJ5xB1vQQ7TVDETWZp0fkI/2apK1F37dk4lzDaMRWmjrXLLjZy0s7Q==}
@@ -10888,6 +10894,12 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.71.1':
     optional: true
+
+  '@rrweb/record@2.4.0':
+    dependencies:
+      '@rrweb/types': 2.4.0
+      '@rrweb/utils': 2.4.0
+      rrweb: 2.4.0
 
   '@rrweb/replay@2.4.0':
     dependencies:

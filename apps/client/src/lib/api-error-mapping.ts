@@ -21,6 +21,11 @@ interface LimitErrorResponse {
   used: number;
 }
 
+/** The status the API answered a failed call with; undefined when no answer came. */
+export function statusOf(error: unknown): number | undefined {
+  return isAxiosError(error) ? error.response?.status : undefined;
+}
+
 /** True if the API rejected the request itself (400): what was sent is unsupported or invalid. */
 export function isBadRequestError(error: unknown): boolean {
   return error instanceof AxiosError && error.response?.status === HTTPCode.BAD_REQUEST;
@@ -35,7 +40,7 @@ export type PasswordConfirmedChangeFailure = "wrongPassword" | "rateLimited" | "
  * caller has to rule out every other invalid input before it sends the request.
  */
 export function passwordConfirmedChangeFailureOf(error: unknown): PasswordConfirmedChangeFailure {
-  const status = isAxiosError(error) ? error.response?.status : undefined;
+  const status = statusOf(error);
   if (status === HTTPCode.BAD_REQUEST) {
     return "wrongPassword";
   }

@@ -43,7 +43,7 @@ function sanitizeMarkdown(text: string): string {
 </script>
 
 <template>
-  <div class="my-10 flex w-full flex-col gap-6">
+  <div class="my-10 flex w-full flex-col gap-6" data-replay-mask>
     <ul role="list" class="space-y-6">
       <li v-for="(message, messageIndex) in aiAgentStore.messages" :key="messageIndex">
         <div class="flex gap-2">

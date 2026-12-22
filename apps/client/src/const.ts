@@ -35,5 +35,7 @@ export const LAST_SELECTED_LANGUAGE = `${LOCAL_STORAGE_PREFIX}-last-language`;
 export const CHALLENGE_DOCK_KEY = `${LOCAL_STORAGE_PREFIX}-challenge-dock`;
 // session storage keys
 export const USER_DELETED_NOTICE_KEY = "open-dpp-session-user-deleted-notice";
+/** The id of this tab in its Replay segments: the same across reloads, different in every tab. */
+export const CHALLENGE_REPLAY_TAB_KEY = "open-dpp-session-challenge-replay-tab";
 
 export const AI_INTEGRATION_ID = "ai-integration";

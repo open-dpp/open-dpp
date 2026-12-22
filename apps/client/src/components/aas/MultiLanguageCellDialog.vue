@@ -28,6 +28,7 @@ const save = handleSubmit(({ value }) => emit("save", value));
   <Dialog
     visible
     modal
+    data-replay-release
     class="w-full max-w-2xl"
     :header="props.header"
     @update:visible="emit('cancel')"

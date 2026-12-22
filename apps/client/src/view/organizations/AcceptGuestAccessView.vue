@@ -41,7 +41,7 @@ onMounted(fetchInvitation);
         <div data-testid="guest-invitation" :data-state="state">
           <RingLoader v-if="state === GuestInvitationState.LOADING" class="mx-auto w-fit" />
           <div v-else-if="state === GuestInvitationState.UNVERIFIED" class="flex flex-col gap-4">
-            <Message severity="info" :closable="false" data-cy="verify-email">
+            <Message severity="info" :closable="false" data-cy="verify-email" data-replay-mask>
               {{ t("guestAccess.accept.verifyEmail", { email: unverifiedEmail }) }}
             </Message>
             <Message v-if="verificationResent" severity="success" :closable="false">

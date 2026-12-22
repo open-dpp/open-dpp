@@ -118,6 +118,45 @@ describe("ChallengeModeNamespace for Replays", () => {
     expect(axios.post).toHaveBeenCalledExactlyOnceWith(
       "/challenge-mode/sessions/current/replay-batches",
       batch,
+      {},
+    );
+  });
+
+  it("uploadReplayBatch() with a time limit lets the request fail once it is over", async () => {
+    const { ns, axios } = makeNamespace();
+    const batch = {
+      tabId: "tab-1",
+      segmentId: "segment-a",
+      number: 5,
+      sentAt: 1_803_895_215_000,
+      events: [{ type: 3, timestamp: 1_803_895_214_000, data: { source: 2 } }],
+    };
+
+    await ns.uploadReplayBatch(batch, { timeoutMs: 15_000 });
+
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/current/replay-batches",
+      batch,
+      { timeout: 15_000 },
+    );
+  });
+
+  it("uploadReplayBatch() with keepalive sends through fetch, which a hidden page may still finish", async () => {
+    const { ns, axios } = makeNamespace();
+    const batch = {
+      tabId: "tab-1",
+      segmentId: "segment-a",
+      number: 4,
+      sentAt: 1_803_895_210_000,
+      events: [{ type: 3, timestamp: 1_803_895_209_000, data: { source: 2 } }],
+    };
+
+    await ns.uploadReplayBatch(batch, { keepalive: true });
+
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith(
+      "/challenge-mode/sessions/current/replay-batches",
+      batch,
+      { adapter: "fetch", fetchOptions: { keepalive: true } },
     );
   });
 

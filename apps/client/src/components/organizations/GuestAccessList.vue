@@ -24,7 +24,7 @@ onMounted(fetchGuestAccesses);
 <template>
   <InviteGuestDialog ref="inviteGuestDialog" @success="fetchGuestAccesses" />
   <ChangeGuestRoleDialog ref="changeGuestRoleDialog" @success="fetchGuestAccesses" />
-  <DataTable :value="guestAccesses" data-key="id" data-testid="guest-access-table">
+  <DataTable :value="guestAccesses" data-key="id" data-testid="guest-access-table" data-replay-mask>
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>

@@ -16,7 +16,12 @@ export async function newAnonymousContext(browser: Browser): Promise<BrowserCont
   return browser.newContext({ storageState: { cookies: [], origins: [] } });
 }
 
-/** A request context without any cookie, for calls that must not carry a test's session. */
-export async function newAnonymousRequestContext(): Promise<APIRequestContext> {
-  return request.newContext({ storageState: { cookies: [], origins: [] } });
+/**
+ * A request context without any cookie, for calls that must not carry a test's session; with the
+ * given headers on every request.
+ */
+export async function newAnonymousRequestContext(
+  extraHTTPHeaders?: Record<string, string>,
+): Promise<APIRequestContext> {
+  return request.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders });
 }

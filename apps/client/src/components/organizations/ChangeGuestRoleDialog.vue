@@ -44,7 +44,7 @@ defineExpose({ open });
 <template>
   <Dialog v-model:visible="visible" modal class="w-3/4" :header="t('guestAccess.changeRole')">
     <form v-if="guestAccess && guestRole" class="flex flex-col gap-4" @submit.prevent="save">
-      <div class="text-sm text-gray-700">{{ guestAccess.email }}</div>
+      <div class="text-sm text-gray-700" data-replay-mask>{{ guestAccess.email }}</div>
       <GuestRoleSelect v-model="guestRole" />
       <Button
         type="submit"

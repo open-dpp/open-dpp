@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it } from "vitest";
-import { isBadRequestError, passwordConfirmedChangeFailureOf } from "./api-error-mapping";
+import { isBadRequestError, passwordConfirmedChangeFailureOf, statusOf } from "./api-error-mapping";
 
 function apiError(status: number): AxiosError {
   const config = { headers: new AxiosHeaders() };
@@ -12,6 +12,17 @@ function apiError(status: number): AxiosError {
     config,
   });
 }
+
+describe("statusOf", () => {
+  it("is the status the API answered", () => {
+    expect(statusOf(apiError(409))).toBe(409);
+  });
+
+  it("is undefined when the request got no answer, or the error is no API error", () => {
+    expect(statusOf(new AxiosError("Network Error"))).toBeUndefined();
+    expect(statusOf(new TypeError("x is not a function"))).toBeUndefined();
+  });
+});
 
 describe("isBadRequestError", () => {
   it("is true for a response with status 400", () => {

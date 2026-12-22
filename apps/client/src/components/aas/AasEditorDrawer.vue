@@ -136,6 +136,7 @@ function canEditPath(path: string): boolean {
   <Drawer
     v-model:visible="visible"
     :position="position"
+    data-replay-release
     :class="{
       'w-full! md:w-80! lg:w-1/2!': !isFullPosition,
       'w-full!': isFullPosition,

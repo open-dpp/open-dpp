@@ -105,7 +105,7 @@ onMounted(async () => {
     @success="onChangeRoleSuccess"
   />
   <InviteMemberDialog ref="inviteMemberDialog" @success="loadInvitations" />
-  <DataTable :value="rows">
+  <DataTable :value="rows" data-replay-mask>
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-xl font-bold">{{ t("organizations.member", 2) }}</span>

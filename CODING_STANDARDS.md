@@ -39,6 +39,19 @@ than hand-written `ref`s and `try`/`finally` (`passport-permalinks.ts` in
   store rather than into the composable. Say why in a comment (`checking` in
   `organization-creation-access.ts`).
 
+### Mark what a Replay must not show
+
+Challenge Mode records what a Participant sees as a **Replay** (see `GLOSSARY.md`). The recorder
+masks every input value and blocks every image and file input by itself, but it records text as the
+page shows it.
+
+- **Mask** text that shows who someone is, such as a name, an email address or an uploaded file's
+  name: put `data-replay-mask` on the element around it (`Username.vue` in
+  `apps/client/src/components/profile/`).
+- **Release** input values only in the Passport and Template editors, with `data-replay-release`
+  (`AasEditorDrawer.vue` in `apps/client/src/components/aas/`). Never release anything else.
+- **The rules** live in `apps/client/src/lib/replay-recording.ts`.
+
 ## Backend
 
 ### Business rules live in the domain

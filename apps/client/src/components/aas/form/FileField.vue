@@ -76,7 +76,7 @@ async function updateFileFromModal(items: Array<MediaInfo>) {
                 @remove="removeFile"
               />
             </div>
-            <div class="text-ink-muted my-auto max-w-full truncate text-sm">
+            <div class="text-ink-muted my-auto max-w-full truncate text-sm" data-replay-mask>
               {{ mediaInfo.title }}
             </div>
           </div>

@@ -82,7 +82,7 @@ function onMoveImageDown(image: MediaInfo) {
       </template>
       <Column field="mediaInfo.title" :header="t('media.title')">
         <template #body="{ data, index }">
-          <span v-if="!data.deleted">{{ data.mediaInfo.title }}</span>
+          <span v-if="!data.deleted" data-replay-mask>{{ data.mediaInfo.title }}</span>
           <span class="text-red-600" v-else>{{ t("media.deletedFile") }}</span>
         </template>
       </Column>

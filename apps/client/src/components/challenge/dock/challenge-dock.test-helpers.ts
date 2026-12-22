@@ -20,6 +20,7 @@ const CHALLENGE_MODE_CALLS = [
   "moveClock",
   "withdrawCurrentSession",
   "closeCurrentSession",
+  "uploadReplayBatch",
 ] as const;
 export type ChallengeModeMocks = Record<(typeof CHALLENGE_MODE_CALLS)[number], Mock>;
 
@@ -79,6 +80,8 @@ export function useDockSpec(challengeMode: Record<string, unknown>) {
     for (const call of CHALLENGE_MODE_CALLS) {
       challengeMode[call] = vi.fn();
     }
+    // the dock records while a session runs: its batches are stored
+    api.uploadReplayBatch.mockResolvedValue({ status: 204 });
   });
 
   afterEach(() => {
@@ -86,6 +89,8 @@ export function useDockSpec(challengeMode: Record<string, unknown>) {
     mounted = undefined;
     vi.useRealTimers();
     localStorage.clear();
+    // the dock's recorder keeps this tab's id there
+    sessionStorage.clear();
   });
 
   const wrapper = () => {

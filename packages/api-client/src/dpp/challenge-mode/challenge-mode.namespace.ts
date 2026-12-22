@@ -103,11 +103,19 @@ export class ChallengeModeNamespace {
 
   /**
    * One numbered batch of the Replay from this tab's recorder. 409 once the Challenge Session takes
-   * no more batches, or once the Replay is cut off at its cap: stop recording on either. A page
-   * being hidden needs `fetch` with `keepalive` instead.
+   * no more batches, or once the Replay is cut off at its cap: stop recording on either. With
+   * `keepalive`, for a page being hidden, it goes through `fetch`, which the browser finishes even
+   * if the page unloads; such a request may carry 64 KiB at most. With `timeoutMs`, a request that
+   * takes longer fails, so the recorder can send it again.
    */
-  public async uploadReplayBatch(batch: ReplayBatchUploadDto) {
-    return this.axiosInstance.post<void>(`${this.currentPath}/replay-batches`, batch);
+  public async uploadReplayBatch(
+    batch: ReplayBatchUploadDto,
+    { keepalive = false, timeoutMs }: { keepalive?: boolean; timeoutMs?: number } = {},
+  ) {
+    return this.axiosInstance.post<void>(`${this.currentPath}/replay-batches`, batch, {
+      ...(timeoutMs !== undefined && { timeout: timeoutMs }),
+      ...(keepalive && { adapter: "fetch" as const, fetchOptions: { keepalive: true } }),
+    });
   }
 
   /**

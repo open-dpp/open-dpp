@@ -52,7 +52,7 @@ onMounted(load);
               <p class="text-ink-muted m-0 text-sm/6 text-pretty">
                 {{ t("organizations.verifyEmailFirst.description") }}
               </p>
-              <p v-if="email" class="text-ink-muted m-0 text-sm/6 text-pretty">
+              <p v-if="email" class="text-ink-muted m-0 text-sm/6 text-pretty" data-replay-mask>
                 {{ t("organizations.verifyEmailFirst.sentTo", { email }) }}
               </p>
             </div>

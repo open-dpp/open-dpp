@@ -29,7 +29,7 @@ const { locale } = useI18n();
     @click="selectable && emits('onSelect', media)"
   >
     <MediaPreview :media="media" :show-type="true" :preview="false" class="h-full grow" />
-    <p class="mt-2 min-h-4 truncate text-sm font-medium text-gray-900">
+    <p class="mt-2 min-h-4 truncate text-sm font-medium text-gray-900" data-replay-mask>
       {{ media.title }}
     </p>
     <p class="text-sm font-medium text-gray-500">{{ formatFileSize(media.size, locale) }}</p>

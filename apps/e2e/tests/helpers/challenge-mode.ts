@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { ApiBase, AuthBase, EnvConfig } from "../config";
 import { newAnonymousRequestContext } from "./anonymous";
 
@@ -29,40 +29,96 @@ export async function expectChallengeCanStart(challengeId: string): Promise<void
 }
 
 /**
- * Issues a one-time Access Code for one Challenge as the instance admin seeded from
- * OPEN_DPP_AUTH_ADMIN_USERNAME / _PASSWORD, in a request context of its own, so no test's
- * session changes.
+ * A request context signed in as the instance admin seeded from OPEN_DPP_AUTH_ADMIN_USERNAME /
+ * _PASSWORD, of its own, so no test's session changes. Dispose it after use.
  */
-export async function issueAccessCode(challengeId: string): Promise<string> {
+async function signedInAdmin(): Promise<APIRequestContext> {
   const email = EnvConfig.OPEN_DPP_AUTH_ADMIN_USERNAME;
   const password = EnvConfig.OPEN_DPP_AUTH_ADMIN_PASSWORD;
   if (!email || !password) {
     throw new Error(
-      "Issuing an Access Code needs the seeded instance admin: set OPEN_DPP_AUTH_ADMIN_USERNAME and OPEN_DPP_AUTH_ADMIN_PASSWORD.",
+      "Challenge Mode's admin calls need the seeded instance admin: set OPEN_DPP_AUTH_ADMIN_USERNAME and OPEN_DPP_AUTH_ADMIN_PASSWORD.",
     );
   }
-  const admin = await newAnonymousRequestContext();
+  // Better Auth refuses a sign-in without an Origin; browsers always send it.
+  const admin = await newAnonymousRequestContext({ Origin: EnvConfig.OPEN_DPP_URL });
+  const signIn = await admin.post(`${AuthBase}/sign-in/email`, { data: { email, password } });
+  if (!signIn.ok()) {
+    const failure = `Admin sign-in failed (${signIn.status()}): ${await signIn.text()}`;
+    await admin.dispose();
+    throw new Error(failure);
+  }
+  return admin;
+}
+
+/** A one-time Access Code for one Challenge, and the id the admin page lists it under. */
+export async function issueAccessCodeWithId(
+  challengeId: string,
+): Promise<{ code: string; id: string }> {
+  const admin = await signedInAdmin();
   try {
-    // Better Auth refuses a sign-in without an Origin; browsers always send it.
-    const headers = { Origin: EnvConfig.OPEN_DPP_URL };
-    const signIn = await admin.post(`${AuthBase}/sign-in/email`, {
-      headers,
-      data: { email, password },
-    });
-    if (!signIn.ok()) {
-      throw new Error(`Admin sign-in failed (${signIn.status()}): ${await signIn.text()}`);
-    }
     const issued = await admin.post(`${ApiBase}/challenge-mode/access-codes`, {
-      headers,
       data: { challengeId },
     });
     if (!issued.ok()) {
       throw new Error(`Issuing an Access Code failed (${issued.status()}): ${await issued.text()}`);
     }
-    return (await issued.json()).code;
+    const { code, id } = await issued.json();
+    return { code, id };
   } finally {
     await admin.dispose();
   }
+}
+
+/** Issues a one-time Access Code for one Challenge as the seeded instance admin. */
+export async function issueAccessCode(challengeId: string): Promise<string> {
+  return (await issueAccessCodeWithId(challengeId)).code;
+}
+
+/** One segment of a Replay as an instance admin reads it, with its events. */
+export interface ReplaySegmentWithEvents {
+  id: string;
+  tabId: string;
+  events: { type: number; timestamp: number; data?: Record<string, unknown> }[];
+}
+
+/**
+ * Reads Replays as the seeded instance admin, signed in once for every read. Dispose it after use.
+ */
+export async function adminReplayReader() {
+  const admin = await signedInAdmin();
+  const getJson = async (path: string) => {
+    const res = await admin.get(`${ApiBase}${path}`);
+    if (!res.ok()) {
+      throw new Error(`GET ${path} failed (${res.status()}): ${await res.text()}`);
+    }
+    return res.json();
+  };
+  return {
+    /** The Replay of the Challenge Session the Access Code started: its segments, with events. */
+    async segmentsOf(accessCodeId: string): Promise<ReplaySegmentWithEvents[]> {
+      const codes: { id: string; challengeSession: { id: string } | null }[] = await getJson(
+        "/challenge-mode/access-codes",
+      );
+      const sessionId = codes.find((code) => code.id === accessCodeId)?.challengeSession?.id;
+      if (!sessionId) {
+        throw new Error(`Access Code ${accessCodeId} has started no Challenge Session`);
+      }
+      const replay: { segments: { id: string; tabId: string }[] } = await getJson(
+        `/challenge-mode/sessions/${sessionId}/replay`,
+      );
+      return Promise.all(
+        replay.segments.map(async ({ id, tabId }) => ({
+          id,
+          tabId,
+          events: await getJson(
+            `/challenge-mode/sessions/${sessionId}/replay/segments/${id}/events`,
+          ),
+        })),
+      );
+    },
+    dispose: () => admin.dispose(),
+  };
 }
 
 /**

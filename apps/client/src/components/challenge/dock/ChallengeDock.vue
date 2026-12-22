@@ -6,6 +6,7 @@ import { computed, onBeforeUnmount, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useChallengeLanguage } from "../../../composables/challenge-language.ts";
+import { useChallengeRecorder } from "../../../composables/challenge-recorder.ts";
 import { useChallengeSessionPolling } from "../../../composables/challenge-session-polling.ts";
 import { makeChallengeProgress, type TaskEnd } from "../../../lib/challenge-progress.ts";
 import { useChallengeDockStore } from "../../../stores/challenge-dock.ts";
@@ -44,6 +45,8 @@ function reserveHeight(shown: boolean) {
 }
 
 useChallengeSessionPolling();
+// every tab that shows the dock records its own segments of the Replay
+useChallengeRecorder();
 watch(() => session.progress, dock.observe);
 watch(() => session.progress !== null, reserveHeight);
 // a failure shows in the sheet, so an action from the collapsed bar opens it

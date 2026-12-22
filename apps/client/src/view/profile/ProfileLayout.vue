@@ -25,7 +25,7 @@ function onTabChange(value: string | number) {
 </script>
 
 <template>
-  <section class="p-3">
+  <section class="p-3" data-replay-mask>
     <Tabs :value="activeTab" @update:value="onTabChange">
       <TabList>
         <Tab v-for="tab in tabs" :key="tab.route" :value="tab.route" :data-testid="tab.testId">
