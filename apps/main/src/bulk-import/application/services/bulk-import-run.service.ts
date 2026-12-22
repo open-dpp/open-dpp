@@ -1,7 +1,6 @@
 import { ForbiddenException, Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ApiVersionsDto, BulkImportRunItemStatusDto, PolicyKeyList } from "@open-dpp/dto";
 import { SubjectAttributes } from "../../../aas/domain/security/subject-attributes";
-import { TransactionService } from "../../../database/transaction.service";
 import { Pagination } from "../../../pagination/pagination";
 import { PagingResult } from "../../../pagination/paging-result";
 import { PassportService } from "../../../passports/application/services/passport.service";
@@ -27,7 +26,6 @@ export class BulkImportRunService implements OnApplicationBootstrap {
     private readonly bulkImportConfigRepository: BulkImportConfigRepository,
     private readonly bulkImportProductLinkRepository: BulkImportProductLinkRepository,
     private readonly passportService: PassportService,
-    private readonly transactionService: TransactionService,
     private readonly policyService: PolicyService,
   ) {}
 
@@ -228,6 +226,9 @@ export class BulkImportRunService implements OnApplicationBootstrap {
    * Creates the passport and its BulkImportProductLink in one transaction, so a crash between
    * the two (e.g. mid-restart) can never leave an orphaned passport with no link pointing to it -
    * which would otherwise cause a duplicate passport to be created if the run is resumed.
+   *
+   * The passport service opens that transaction and copies the environment of the template
+   * before it, so that a transaction MongoDB runs again does not copy it once more.
    */
   private async createPassportAndLink(
     run: BulkImportRun,
@@ -236,24 +237,22 @@ export class BulkImportRunService implements OnApplicationBootstrap {
   ): Promise<string> {
     await this.assertPassportLimitNotReached(run.organizationId);
     try {
-      return await this.transactionService.withTransaction(async (options) => {
-        const passport = await this.passportService.createPassportFromTemplate(
-          run.organizationId,
-          config.templateId,
-          run.subject,
-          options,
-        );
-        await this.bulkImportProductLinkRepository.save(
-          BulkImportProductLink.create({
-            organizationId: run.organizationId,
-            templateId: config.templateId,
-            externalId: idValue,
-            passportId: passport.id,
-          }),
-          options,
-        );
-        return passport.id;
-      });
+      const passport = await this.passportService.createPassportFromTemplate(
+        run.organizationId,
+        config.templateId,
+        run.subject,
+        (created, options) =>
+          this.bulkImportProductLinkRepository.save(
+            BulkImportProductLink.create({
+              organizationId: run.organizationId,
+              templateId: config.templateId,
+              externalId: idValue,
+              passportId: created.id,
+            }),
+            options,
+          ),
+      );
+      return passport.id;
     } catch (error) {
       // Another request took the last place after the check above; the row fails the same way.
       if (error instanceof LimitExceededError) {

@@ -139,11 +139,21 @@ export class PassportService {
     return PassportDtoSchema.parse(saved.toPlain());
   }
 
+  /**
+   * Creates a passport with a copy of the environment of the template.
+   *
+   * `storeAlongside` runs in the transaction that stores the passport, for what the caller must
+   * store together with it. The environment is copied before that transaction, and so only once.
+   * MongoDB runs a transaction again when another one changed the same data in the meantime, and
+   * every new or deleted passport of the Organization changes the Usage of its passport limit. A
+   * copy made inside the transaction would be made again each time, and the earlier ones would
+   * stay behind.
+   */
   async createPassportFromTemplate(
     organizationId: string,
     templateId: string,
     subject: SubjectAttributes,
-    options?: DbSessionOptions,
+    storeAlongside?: (passport: Passport, options: DbSessionOptions) => Promise<unknown>,
   ): Promise<Passport> {
     const template = await this.loadTemplateAndCheckOwnership(templateId, subject, organizationId);
     if (template.isArchived()) {
@@ -152,14 +162,18 @@ export class PassportService {
       );
     }
     const environment = await this.environmentService.copyEnvironment(template.environment);
-    return await this.createAndPersistPassport(
-      organizationId,
-      environment,
-      templateId,
-      options,
-      template.isPublished() ? PassportEditingMode.DataOnly : PassportEditingMode.Full,
-      template.euSemantic,
-    );
+    return await this.transactionService.withTransaction(async (options) => {
+      const passport = await this.createAndPersistPassport(
+        organizationId,
+        environment,
+        templateId,
+        options,
+        template.isPublished() ? PassportEditingMode.DataOnly : PassportEditingMode.Full,
+        template.euSemantic,
+      );
+      await storeAlongside?.(passport, options);
+      return passport;
+    });
   }
 
   /**

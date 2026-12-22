@@ -76,6 +76,17 @@ describe("PassportService and the usage of the passport limit", () => {
   const createBlankPassport = async (organizationId: string) =>
     service.createAndPersistPassport(organizationId, await blankEnvironment());
 
+  const templateOf = async (organizationId: string) =>
+    templateRepository.save(
+      Template.create({
+        organizationId,
+        environment: await environmentService.createEnvironment(
+          { assetAdministrationShells: [{}] },
+          true,
+        ),
+      }),
+    );
+
   async function organizationWithLimit(limit: number): Promise<string> {
     const organizationId = randomUUID();
     await policyManagement.ensureDefaultPolicies(organizationId);
@@ -97,21 +108,14 @@ describe("PassportService and the usage of the passport limit", () => {
 
   it("counts a passport that is created from a template", async () => {
     const organizationId = await organizationWithLimit(5);
-    const template = Template.create({
-      organizationId,
-      environment: await environmentService.createEnvironment(
-        { assetAdministrationShells: [{}] },
-        true,
-      ),
-    });
-    await templateRepository.save(template);
+    const template = await templateOf(organizationId);
 
     await service.createPassportFromTemplate(organizationId, template.id, subject);
 
     await expectUsage(organizationId, 1);
   });
 
-  it("counts a passport that is created in the transaction of the caller, as bulk import does", async () => {
+  it("counts a passport that is created in the transaction of the caller", async () => {
     const organizationId = await organizationWithLimit(5);
     const environment = await blankEnvironment();
 
@@ -161,34 +165,49 @@ describe("PassportService and the usage of the passport limit", () => {
     await expectUsage(organizationId, 1);
   });
 
-  it("counts a passport that bulk import creates from a template in its own transaction", async () => {
+  it("counts a passport from a template that bulk import stores together with its product link", async () => {
     const organizationId = await organizationWithLimit(5);
-    const template = Template.create({
-      organizationId,
-      environment: await environmentService.createEnvironment(
-        { assetAdministrationShells: [{}] },
-        true,
-      ),
-    });
-    await templateRepository.save(template);
+    const template = await templateOf(organizationId);
+    const storeLink = vi.fn(async () => undefined);
 
-    await transactions.withTransaction((options) =>
-      service.createPassportFromTemplate(organizationId, template.id, subject, options),
+    const passport = await service.createPassportFromTemplate(
+      organizationId,
+      template.id,
+      subject,
+      storeLink,
     );
 
+    expect(storeLink).toHaveBeenCalledWith(
+      passport,
+      expect.objectContaining({ session: expect.anything() }),
+    );
     await expectUsage(organizationId, 1);
   });
 
-  it("counts nothing when the transaction of bulk import fails after the passport was created", async () => {
+  it("counts and stores nothing of a passport from a template when the product link cannot be saved", async () => {
+    const organizationId = await organizationWithLimit(5);
+    const template = await templateOf(organizationId);
+
+    await expect(
+      service.createPassportFromTemplate(organizationId, template.id, subject, async () => {
+        throw new Error("the product link could not be saved");
+      }),
+    ).rejects.toThrow("the product link could not be saved");
+
+    await expectUsage(organizationId, 0);
+    expect(await passportRepository.countByOrganizationId(organizationId)).toBe(0);
+  });
+
+  it("counts nothing when the transaction of the caller fails after the passport was created", async () => {
     const organizationId = await organizationWithLimit(5);
     const environment = await blankEnvironment();
 
     await expect(
       transactions.withTransaction(async (options) => {
         await service.createAndPersistPassport(organizationId, environment, undefined, options);
-        throw new Error("the product link could not be saved");
+        throw new Error("the caller could not store its own data");
       }),
-    ).rejects.toThrow("the product link could not be saved");
+    ).rejects.toThrow("the caller could not store its own data");
 
     await expectUsage(organizationId, 0);
   });

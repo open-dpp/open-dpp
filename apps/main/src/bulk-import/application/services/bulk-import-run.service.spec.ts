@@ -92,7 +92,7 @@ describe("BulkImportRunService", () => {
             organizationId: string,
             templateId: string,
             subject: SubjectAttributes,
-            options?: DbSessionOptions,
+            storeAlongside?: (passport: Passport, options: DbSessionOptions) => Promise<unknown>,
           ) => Promise<Passport>
         >(),
       digitalProductDocumentService: {
@@ -121,20 +121,12 @@ describe("BulkImportRunService", () => {
     };
     policyService.enforce.mockResolvedValue(null);
 
-    // No real Mongo session in these unit tests; just run the work directly.
-    const transactionService = {
-      withTransaction: vi.fn<<T>(work: (options: DbSessionOptions) => Promise<T>) => Promise<T>>(
-        async (work) => await work({}),
-      ),
-    };
-
     const service = new BulkImportRunService(
       runRepository as any,
       runItemRepository as any,
       configRepository as any,
       productLinkRepository as any,
       passportService as any,
-      transactionService as any,
       policyService as any,
     );
 
@@ -145,7 +137,6 @@ describe("BulkImportRunService", () => {
       runItemRepository,
       productLinkRepository,
       passportService,
-      transactionService,
       policyService,
     };
   }
@@ -224,7 +215,6 @@ describe("BulkImportRunService", () => {
       runItemRepository,
       productLinkRepository,
       passportService,
-      transactionService,
     } = buildFakes();
     const config = buildConfig();
     const run = BulkImportRun.create({
@@ -247,21 +237,27 @@ describe("BulkImportRunService", () => {
       PagingResult.create({ pagination: Pagination.create({}), items: [item] }),
     );
     productLinkRepository.findOne.mockResolvedValue(undefined);
-    passportService.createPassportFromTemplate.mockResolvedValue({
-      id: "passport-1",
-    } as Passport);
+    // No real Mongo session in these unit tests. The passport service runs what it is handed in
+    // the transaction that stores the passport; its session is `transaction` here.
+    const transaction: DbSessionOptions = {};
+    passportService.createPassportFromTemplate.mockImplementation(
+      async (_organizationId, _templateId, _subject, storeAlongside) => {
+        const passport = { id: "passport-1" } as Passport;
+        await storeAlongside?.(passport, transaction);
+        return passport;
+      },
+    );
     const extractIdValueSpy = vi.spyOn(config, "extractIdValue");
 
     await (service as any).processRun(run.id);
 
     // Processing must reuse the item's already-extracted externalId, not recompute it.
     expect(extractIdValueSpy).not.toHaveBeenCalled();
-    expect(transactionService.withTransaction).toHaveBeenCalledTimes(1);
     expect(passportService.createPassportFromTemplate).toHaveBeenCalledWith(
       run.organizationId,
       config.templateId,
       run.subject,
-      {},
+      expect.any(Function),
     );
     expect(productLinkRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -270,7 +266,7 @@ describe("BulkImportRunService", () => {
         externalId: "4711",
         passportId: "passport-1",
       }),
-      {},
+      transaction,
     );
     const expectedValueRequest: Record<string, ValueRequestDto> = {
       [submodelIdShort]: { weight: 12 },
