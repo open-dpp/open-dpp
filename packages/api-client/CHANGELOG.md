@@ -1,5 +1,13 @@
 # @open-dpp/api-client
 
+## 7.15.1
+
+### Patch Changes
+
+- [#1533](https://github.com/open-dpp/open-dpp/pull/1533) [`939c1ca`](https://github.com/open-dpp/open-dpp/commit/939c1ca8ead8404b5562f75264ae09f9442a0a93) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `msw` ^3.0.11 → ^3.0.12 (dev)
+
 ## 7.15.0
 
 ### Minor Changes

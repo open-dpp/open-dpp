@@ -1,5 +1,25 @@
 # @open-dpp/client
 
+## 7.15.1
+
+### Patch Changes
+
+- [#1531](https://github.com/open-dpp/open-dpp/pull/1531) [`c8ff9a5`](https://github.com/open-dpp/open-dpp/commit/c8ff9a5ebb601eeb4481459cd5ec9723e4a2d008) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue` ^6.1.1 → ^6.1.2 (dev)
+
+- [#1532](https://github.com/open-dpp/open-dpp/pull/1532) [`755d606`](https://github.com/open-dpp/open-dpp/commit/755d606cd705790cb04c87f8612099f0e575aa94) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vitejs/plugin-vue-jsx` ^5.1.7 → ^5.1.8 (dev)
+
+- [#1535](https://github.com/open-dpp/open-dpp/pull/1535) [`d6c51c5`](https://github.com/open-dpp/open-dpp/commit/d6c51c52ce5fa9ca6658c94de4a72e817629c328) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue` ^3.5.47 → ^3.5.48
+
+- [#1536](https://github.com/open-dpp/open-dpp/pull/1536) [`1e20b6d`](https://github.com/open-dpp/open-dpp/commit/1e20b6dffc8ad7e5703b521fe85c5782852e8a5a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.5 → ^5.7.6
+
 ## 7.15.0
 
 ### Minor Changes
