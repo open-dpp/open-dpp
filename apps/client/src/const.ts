@@ -1,18 +1,6 @@
-export let API_URL = import.meta.env.VITE_API_ROOT as string;
-async function fetchConfig() {
-  if (!API_URL) {
-    // Get runtime configuration
-    try {
-      const response = await fetch("/config.json");
-      const config = await response.json();
-      API_URL = config.API_URL || "";
-    } catch (error) {
-      console.error("Failed to fetch runtime configuration:", error);
-    }
-  }
-}
-await fetchConfig();
+import { RUNTIME_CONFIG } from "./runtime-config.ts";
 
+export const API_URL = RUNTIME_CONFIG.apiUrl;
 export const MARKETPLACE_URL = API_URL; // import.meta.env.VITE_MARKETPLACE_ROOT;
 export const VIEW_ROOT_URL = API_URL.replace("/api", ""); // import.meta.env.VITE_VIEW_ROOT_URL;
 export const MEDIA_SERVICE_URL = API_URL; // import.meta.env.VITE_MEDIA_SERVICE_ROOT;

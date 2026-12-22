@@ -18,7 +18,7 @@ const props = withDefaults(
 );
 
 const { t } = useI18n();
-const { imageUrl, loadFailed, downloading, url, urlLabel, elementString, download, copyUrl } =
+const { imageUrl, loadFailed, downloading, url, href, urlLabel, elementString, download, copyUrl } =
   useDataCarrier(
     () => props.permalink,
     () => props.identity,
@@ -59,7 +59,7 @@ const { imageUrl, loadFailed, downloading, url, urlLabel, elementString, downloa
         {{ urlLabel }}
       </span>
       <a
-        :href="url"
+        :href="href"
         target="_blank"
         rel="noopener noreferrer"
         data-testid="data-carrier-url"

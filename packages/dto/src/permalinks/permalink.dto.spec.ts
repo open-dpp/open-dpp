@@ -6,9 +6,11 @@ import {
   PermalinkInvariantsSchema,
   PermalinkKind,
   PermalinkKindSchema,
+  PermalinkNewSlugSchema,
   PermalinkPaginationDtoSchema,
   PermalinkPublishedUrlSchema,
   PermalinkPublicDtoSchema,
+  PermalinkSlugSchema,
 } from "./permalink.dto";
 
 const isoNow = "2026-05-06T20:56:00.000Z";
@@ -715,4 +717,19 @@ describe("PermalinkDtoSchema isOfficial", () => {
   it("keeps true", () => {
     expect(PermalinkDtoSchema.parse({ ...plain, isOfficial: true }).isOfficial).toBe(true);
   });
+});
+
+describe("reserved slugs", () => {
+  it.each(["new", "edit"])("rejects %s everywhere", (slug) => {
+    expect(PermalinkSlugSchema.safeParse(slug).success).toBe(false);
+    expect(PermalinkNewSlugSchema.safeParse(slug).success).toBe(false);
+  });
+
+  it.each(["api", "assets", "gs1"])(
+    "rejects %s in a request, but still loads a permalink that has it",
+    (slug) => {
+      expect(PermalinkNewSlugSchema.safeParse(slug).success).toBe(false);
+      expect(PermalinkSlugSchema.safeParse(slug).success).toBe(true);
+    },
+  );
 });

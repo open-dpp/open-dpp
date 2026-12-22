@@ -24,6 +24,7 @@ import { usePermalinkDeleteRules } from "../../composables/permalink-delete-rule
 import { useUniqueProductIdentifiers } from "../../composables/unique-product-identifiers";
 import apiClient from "../../lib/api-client";
 import { DigitalProductDocumentType } from "../../lib/digital-product-document";
+import { permalinkHrefOf } from "../../lib/permalink-href";
 import { useErrorHandlingStore } from "../../stores/error.handling";
 import { useNotificationStore } from "../../stores/notification";
 import ContentViewWrapper from "../ContentViewWrapper.vue";
@@ -226,7 +227,7 @@ onMounted(async () => {
       <Column field="publicUrl" :header="t('permalink.list.publicUrl')">
         <template #body="{ data }">
           <a
-            :href="data.publicUrl"
+            :href="permalinkHrefOf(data)"
             target="_blank"
             rel="noopener noreferrer"
             :data-testid="`permalink-public-url-${data.id}`"

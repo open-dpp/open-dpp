@@ -79,6 +79,7 @@ import {
 } from "../application/services/permalink.application.service";
 import {
   BaseUrlResolver,
+  type OrganizationLinkBases,
   resolveFallbackBaseUrl,
 } from "../application/services/base-url-resolver.service";
 import { LimitQueryParam } from "../../digital-product-document/presentation/digital-product-document-decorators";
@@ -127,12 +128,12 @@ export class PermalinkController {
       this.logger.debug(
         `Lazy-backfilled permalink for backoffice passportId=${passport.id} → permalink=${created.id}`,
       );
-      const branding = await this.resolveBranding(passport.organizationId);
-      return PermalinkListDtoSchema.parse([await this.toPublicDto(created, branding, passport)]);
+      const linkBases = await this.baseUrlResolver.loadLinkBasesOrNull(passport.organizationId);
+      return PermalinkListDtoSchema.parse([await this.toPublicDto(created, linkBases, passport)]);
     }
-    const branding = await this.resolveBranding(passport.organizationId);
+    const linkBases = await this.baseUrlResolver.loadLinkBasesOrNull(passport.organizationId);
     return PermalinkListDtoSchema.parse(
-      await Promise.all(permalinks.map((p) => this.toPublicDto(p, branding, passport))),
+      await Promise.all(permalinks.map((p) => this.toPublicDto(p, linkBases, passport))),
     );
   }
 
@@ -146,17 +147,17 @@ export class PermalinkController {
       await this.permalinkApplicationService.resolveToPassport(id, {
         userId: session?.userId,
       });
-    const branding = await this.resolveBranding(passport.organizationId);
+    const branding = await this.baseUrlResolver.loadBrandingOrNull(passport.organizationId);
     const { publicUrl } =
       await this.permalinkApplicationService.resolvePublicUrlAndFreezeIfPublished(
         permalink,
         passport,
-        branding.forPin,
+        branding && (await this.baseUrlResolver.loadLinkBasesOfOrNull(branding)),
         await this.permalinkApplicationService.getPermalinkBaseUrl(),
       );
     return PassportPermalinkBundleDtoSchema.parse({
       passport: passport.toPlain(),
-      branding: branding.display.toPlain(),
+      branding: (branding ?? Branding.getDefault()).toPlain(),
       presentationConfiguration: presentationConfiguration?.toPlain() ?? null,
       publicUrl,
     });
@@ -185,8 +186,8 @@ export class PermalinkController {
       if (body.slug !== undefined) update.slug = body.slug;
       if (body.baseUrl !== undefined) update.baseUrl = body.baseUrl;
       const next = await this.permalinkApplicationService.updatePermalink(id, update);
-      const branding = await this.resolveBranding(passport.organizationId);
-      return PermalinkPublicDtoSchema.parse(await this.toPublicDto(next, branding, passport));
+      const linkBases = await this.baseUrlResolver.loadLinkBasesOrNull(passport.organizationId);
+      return PermalinkPublicDtoSchema.parse(await this.toPublicDto(next, linkBases, passport));
     } catch (error) {
       if (isDuplicateKeyError(error)) {
         throw new ConflictException("Slug is already taken");
@@ -195,24 +196,17 @@ export class PermalinkController {
     }
   }
 
-  private async resolveBranding(
-    organizationId: string,
-  ): Promise<{ display: Branding; forPin: Branding | null }> {
-    const forPin = await this.baseUrlResolver.loadBrandingOrNull(organizationId);
-    return { display: forPin ?? Branding.getDefault(), forPin };
-  }
-
   private async toPublicDto(
     permalink: Permalink,
-    branding: { display: Branding; forPin: Branding | null },
+    linkBases: OrganizationLinkBases | null,
     passport: Passport,
   ) {
     const envUrl = await this.permalinkApplicationService.getPermalinkBaseUrl();
-    const fallback = resolveFallbackBaseUrl(branding.display, envUrl);
+    const fallback = resolveFallbackBaseUrl(linkBases, envUrl);
     const resolved = await this.permalinkApplicationService.resolvePublicUrlAndFreezeIfPublished(
       permalink,
       passport,
-      branding.forPin,
+      linkBases,
       envUrl,
     );
     return {
@@ -340,8 +334,8 @@ export class PermalinkController {
       });
     }
 
-    const branding = await this.resolveBranding(passport.organizationId);
-    return PermalinkPublicDtoSchema.parse(await this.toPublicDto(created, branding, passport));
+    const linkBases = await this.baseUrlResolver.loadLinkBasesOrNull(passport.organizationId);
+    return PermalinkPublicDtoSchema.parse(await this.toPublicDto(created, linkBases, passport));
   }
 
   private async validateConfigRef(
@@ -424,8 +418,8 @@ export class PermalinkController {
         );
       }
       const next = await this.permalinkApplicationService.updatePermalink(id, update);
-      const branding = await this.resolveBranding(organizationId);
-      return PermalinkPublicDtoSchema.parse(await this.toPublicDto(next, branding, passport));
+      const linkBases = await this.baseUrlResolver.loadLinkBasesOrNull(organizationId);
+      return PermalinkPublicDtoSchema.parse(await this.toPublicDto(next, linkBases, passport));
     } catch (error) {
       if (isDuplicateKeyError(error)) {
         throw new ConflictException("Slug is already taken");
@@ -458,8 +452,8 @@ export class PermalinkController {
     }
     const passport = await this.resolvePassportForPermalink(permalink);
     const official = await this.permalinkApplicationService.makeOfficial(passport, id);
-    const branding = await this.resolveBranding(organizationId);
-    return PermalinkPublicDtoSchema.parse(await this.toPublicDto(official, branding, passport));
+    const linkBases = await this.baseUrlResolver.loadLinkBasesOrNull(organizationId);
+    return PermalinkPublicDtoSchema.parse(await this.toPublicDto(official, linkBases, passport));
   }
 
   @Delete("/permalinks/:id")

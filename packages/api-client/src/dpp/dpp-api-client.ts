@@ -3,6 +3,7 @@ import type { ApiClientOptions, IApiClient } from "../api-client";
 import { createAxiosClient } from "../api-client";
 import { BrandingNamespace } from "./branding/branding.namespace";
 import { BulkImportNamespace } from "./bulk-import/bulk-import.namespace";
+import { CustomDomainNamespace } from "./custom-domain/custom-domain.namespace";
 import { GuestAccessNamespace } from "./guest-access/guest-access.namespace";
 import { InstanceSettingsNamespace } from "./instance-settings/instance-settings.namespace";
 import { AasIntegrationNamespace } from "./integrations/aas-integration.namespace";
@@ -22,6 +23,7 @@ export class DppApiClient implements IApiClient {
   public templates!: TemplatesNamespace;
   public passports!: PassportNamespace;
   public branding!: BrandingNamespace;
+  public customDomain!: CustomDomainNamespace;
   public bulkImport!: BulkImportNamespace;
 
   public permalinks!: PermalinksNamespace;
@@ -57,6 +59,7 @@ export class DppApiClient implements IApiClient {
     this.templates = new TemplatesNamespace(this.axiosInstance);
     this.passports = new PassportNamespace(this.axiosInstance);
     this.branding = new BrandingNamespace(this.axiosInstance);
+    this.customDomain = new CustomDomainNamespace(this.axiosInstance);
     this.bulkImport = new BulkImportNamespace(this.axiosInstance);
     this.aasIntegration = new AasIntegrationNamespace(this.axiosInstance);
 

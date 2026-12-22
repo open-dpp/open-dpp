@@ -4,9 +4,8 @@ import {
   buildGs1DataAttributeQuery,
   canonicaliseBaseUrl,
   GS1_RESOLVER_PATH_PREFIX,
-  PERMALINK_RESERVED_SLUGS,
   PermalinkBaseUrlSchema,
-  PermalinkSlugSchema,
+  PermalinkNewSlugSchema,
 } from "@open-dpp/dto";
 import { computed, type ComputedRef, type Ref } from "vue";
 
@@ -26,11 +25,8 @@ function trimToNull(value: string): string | null {
   return trimmed.length === 0 ? null : trimmed;
 }
 
-const reservedSlugs = new Set<string>(PERMALINK_RESERVED_SLUGS);
-
 function isSlugValid(value: string): boolean {
-  if (reservedSlugs.has(value)) return false;
-  return PermalinkSlugSchema.safeParse(value).success;
+  return PermalinkNewSlugSchema.safeParse(value).success;
 }
 
 function isBaseUrlValid(value: string): boolean {

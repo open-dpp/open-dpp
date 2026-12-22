@@ -8,6 +8,8 @@ import {
 } from "@nestjs/websockets";
 import { SocketIoExceptionFilter } from "@open-dpp/exception";
 import { Server, Socket } from "socket.io";
+import { CustomDomainService } from "../../custom-domains/application/services/custom-domain.service";
+import { hostnameOfHostHeader } from "../../custom-domains/presentation/request-custom-domain";
 import { WebsocketAuthGuard } from "../../identity/auth/infrastructure/guards/websocket-auth.guard";
 import { OptionalAuth } from "../../identity/auth/presentation/decorators/optional-auth.decorator";
 import { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
@@ -27,6 +29,7 @@ export class ChatGateway {
   constructor(
     private readonly chatService: ChatService,
     private readonly permalinkApplicationService: PermalinkApplicationService,
+    private readonly customDomainService: CustomDomainService,
   ) {}
 
   @OptionalAuth()
@@ -38,14 +41,21 @@ export class ChatGateway {
     const startTime = Date.now();
 
     try {
+      // Socket.io requests do not pass the host gate, so its rules for a custom domain are applied
+      // here: only passports of its organization, and visitors are always anonymous
+      const customDomain = await this.customDomainService.findByRequestHostname(
+        hostnameOfHostHeader(client.handshake.headers.host),
+      );
+      const user = customDomain ? undefined : client.data.user;
       const { passport } = await this.permalinkApplicationService.resolveToPassport(
         message.permalink,
-        { userId: client.data.user?.id },
+        { userId: user?.id },
       );
+      customDomain?.assertServes(passport.organizationId);
 
       // What the caller may read is decided by the passport's own organization, not by an
       // organization the client names in the handshake
-      const reply = await this.chatService.askAgent(message.msg, passport.id, client.data.user);
+      const reply = await this.chatService.askAgent(message.msg, passport.id, user);
       client.emit("botMessage", reply);
       const endTime = Date.now();
       const executionTime = endTime - startTime;

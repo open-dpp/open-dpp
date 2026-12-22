@@ -44,7 +44,7 @@ export class CarrierExportService {
       await this.permalinkApplicationService.resolvePublicUrlAndFreezeIfPublished(
         permalink,
         passport,
-        await this.baseUrlResolver.loadBrandingOrNull(passport.organizationId),
+        await this.baseUrlResolver.loadLinkBasesOrNull(passport.organizationId),
         await this.permalinkApplicationService.getPermalinkBaseUrl(),
       );
     const carrier = DataCarrier.encode(publicUrl, settings.errorCorrection);

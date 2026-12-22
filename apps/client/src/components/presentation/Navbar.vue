@@ -14,7 +14,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { permalink, menuItems, navigateToAiChat } = usePresentationMenu();
+const { permalink, hasPassport, menuItems, navigateToAiChat } = usePresentationMenu();
 const { src } = useBrandingAnonymous(permalink);
 </script>
 
@@ -45,6 +45,7 @@ const { src } = useBrandingAnonymous(permalink);
       <div class="flex items-center gap-2">
         <PresentationLanguageSelect />
         <Button
+          v-if="hasPassport"
           icon="pi pi-comments"
           size="large"
           rounded
