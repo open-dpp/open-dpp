@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 import { ApiBase, AuthBase, EnvConfig } from "../config";
 import { newAnonymousRequestContext } from "./anonymous";
 
@@ -33,6 +33,17 @@ export async function expectChallengeCanStart(challengeId: string): Promise<void
  * _PASSWORD, of its own, so no test's session changes. Dispose it after use.
  */
 async function signedInAdmin(): Promise<APIRequestContext> {
+  const admin = await newAnonymousRequestContext();
+  try {
+    await signInAsAdmin(admin);
+  } catch (error) {
+    await admin.dispose();
+    throw error;
+  }
+  return admin;
+}
+
+async function signInAsAdmin(request: APIRequestContext): Promise<void> {
   const email = EnvConfig.OPEN_DPP_AUTH_ADMIN_USERNAME;
   const password = EnvConfig.OPEN_DPP_AUTH_ADMIN_PASSWORD;
   if (!email || !password) {
@@ -41,14 +52,21 @@ async function signedInAdmin(): Promise<APIRequestContext> {
     );
   }
   // Better Auth refuses a sign-in without an Origin; browsers always send it.
-  const admin = await newAnonymousRequestContext({ Origin: EnvConfig.OPEN_DPP_URL });
-  const signIn = await admin.post(`${AuthBase}/sign-in/email`, { data: { email, password } });
+  const signIn = await request.post(`${AuthBase}/sign-in/email`, {
+    data: { email, password },
+    headers: { Origin: EnvConfig.OPEN_DPP_URL },
+  });
   if (!signIn.ok()) {
-    const failure = `Admin sign-in failed (${signIn.status()}): ${await signIn.text()}`;
-    await admin.dispose();
-    throw new Error(failure);
+    throw new Error(`Admin sign-in failed (${signIn.status()}): ${await signIn.text()}`);
   }
-  return admin;
+}
+
+/**
+ * Signs the seeded instance admin in within a browser context of its own, so its pages open the
+ * admin area. Make the context with `newAnonymousContext`.
+ */
+export async function signInAdminIn(context: BrowserContext): Promise<void> {
+  await signInAsAdmin(context.request);
 }
 
 /** A one-time Access Code for one Challenge, and the id the admin page lists it under. */

@@ -3,7 +3,12 @@ import { DisplayLanguageEnum, type DisplayLanguageType } from "@open-dpp/dto";
 import { ConflictError, NotFoundError, ValueError } from "@open-dpp/exception";
 import { z } from "zod";
 import type { Challenge, Task, TaskCompletion } from "./challenge";
-import { type ChallengeProgress, computeProgress, type TaskProgress } from "./challenge-progress";
+import {
+  type ChallengeProgress,
+  type TaskProgress,
+  type WalkedTaskProgress,
+  walkProgress,
+} from "./challenge-progress";
 import {
   type ChallengeSessionEntry,
   ChallengeSessionEntrySchema,
@@ -20,6 +25,7 @@ import {
   withBatchCounted,
   wouldPassCap,
 } from "./replay-summary";
+import { type TaskOnTimeline, taskTimelineOf } from "./task-timeline";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -499,10 +505,26 @@ export class ChallengeSession {
    * whether every Task had ended.
    */
   progress(challenge: Challenge): ChallengeProgress {
+    const { tasks, finished } = this.walkedProgress(challenge);
+    return { tasks: tasks.map(({ progress }) => progress), finished };
+  }
+
+  private walkedProgress(challenge: Challenge): {
+    tasks: WalkedTaskProgress[];
+    finished: boolean;
+  } {
     if (this.props.replayDeletion) {
       return { tasks: [], finished: this.props.end?.reason === "finished" };
     }
-    return computeProgress(challenge, this.props.startedAt, this.props.entries);
+    return walkProgress(challenge, this.props.startedAt, this.props.entries);
+  }
+
+  /**
+   * Each Task from when it came up to its outcome, for the Replay view. None once the outcomes
+   * are deleted.
+   */
+  taskTimeline(challenge: Challenge): TaskOnTimeline[] {
+    return taskTimelineOf(this.walkedProgress(challenge).tasks);
   }
 
   /** The Task the Participant works on now, and since when: none while a rating is pending. */
@@ -575,12 +597,16 @@ export class ChallengeSession {
     });
   }
 
-  /** What the moves add up to: the offset after the latest one. */
-  private get clockOffsetMs(): number {
-    const latestMove = this.props.entries.findLast(
+  /** The Participant's moves of the Simulated Clock, in order. */
+  get clockMoves(): ClockMovedEntry[] {
+    return this.props.entries.filter(
       (entry): entry is ClockMovedEntry => entry.kind === "clock-moved",
     );
-    return latestMove?.offsetMs ?? 0;
+  }
+
+  /** What the moves add up to: the offset after the latest one. */
+  private get clockOffsetMs(): number {
+    return this.clockMoves.at(-1)?.offsetMs ?? 0;
   }
 
   /** The Permalinks whose Carrier Exports the Participant reported downloading, each once. */

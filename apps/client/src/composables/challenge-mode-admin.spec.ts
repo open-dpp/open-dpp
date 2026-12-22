@@ -1,5 +1,6 @@
 import type { AccessCodeDto, IssuedAccessCodeDto } from "@open-dpp/dto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { listedSession, usedAccessCode } from "../lib/listed-challenge-session.test-helpers.ts";
 import { useChallengeModeAdmin } from "./challenge-mode-admin.ts";
 
 const mocks = vi.hoisted(() => ({
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getAccessCodes: vi.fn(),
   issueAccessCode: vi.fn(),
   deleteAccessCode: vi.fn(),
+  deleteReplay: vi.fn(),
   logErrorWithNotification: vi.fn(),
   addSuccessNotification: vi.fn(),
 }));
@@ -21,6 +23,7 @@ vi.mock("../lib/api-client.ts", () => ({
         getAccessCodes: mocks.getAccessCodes,
         issueAccessCode: mocks.issueAccessCode,
         deleteAccessCode: mocks.deleteAccessCode,
+        deleteReplay: mocks.deleteReplay,
       },
     },
   },
@@ -185,6 +188,51 @@ describe("useChallengeModeAdmin", () => {
         error,
       );
       expect(admin.accessCodes.value[0]?.state).toBe("expired");
+    });
+  });
+
+  describe("deleting a Replay", () => {
+    const USED = usedAccessCode(listedSession({ id: "session-1" }));
+
+    it("deletes it, says so and reloads the list, where the code now reads deleted", async () => {
+      mocks.deleteReplay.mockResolvedValue({});
+      mocks.getAccessCodes.mockResolvedValue({ data: [USED] });
+      const admin = useChallengeModeAdmin();
+      await admin.load();
+      const deleted = usedAccessCode(
+        listedSession({
+          id: "session-1",
+          participantName: null,
+          replayDeletion: { at: "2027-03-02T09:00:00.000Z", by: "admin" },
+        }),
+      );
+      mocks.getAccessCodes.mockResolvedValue({ data: [deleted] });
+
+      const succeeded = await admin.deleteReplay("session-1");
+
+      expect(succeeded).toBe(true);
+      expect(mocks.deleteReplay).toHaveBeenCalledExactlyOnceWith("session-1");
+      expect(mocks.addSuccessNotification).toHaveBeenCalledWith(
+        "challengeMode.admin.deleteReplay.success",
+      );
+      expect(admin.accessCodes.value).toEqual([deleted]);
+    });
+
+    it("reports a refusal and reloads, because the session may have changed meanwhile", async () => {
+      const error = new Error("already deleted");
+      mocks.deleteReplay.mockRejectedValue(error);
+      const admin = useChallengeModeAdmin();
+      await admin.load();
+
+      const succeeded = await admin.deleteReplay("session-1");
+
+      expect(succeeded).toBe(false);
+      expect(mocks.addSuccessNotification).not.toHaveBeenCalled();
+      expect(mocks.logErrorWithNotification).toHaveBeenCalledWith(
+        "challengeMode.admin.deleteReplay.error",
+        error,
+      );
+      expect(mocks.getAccessCodes).toHaveBeenCalledTimes(2);
     });
   });
 });

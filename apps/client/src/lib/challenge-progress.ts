@@ -28,7 +28,8 @@ export interface TaskEnd {
   number: number;
 }
 
-function textIn(text: LocalizedTextDto, language: DisplayLanguageType): string {
+/** A text in the display language, English otherwise. */
+export function textIn(text: LocalizedTextDto, language: DisplayLanguageType): string {
   return text[language] ?? text.en ?? "";
 }
 

@@ -110,6 +110,11 @@ export type TaskCompletionEntry = Extract<
   { kind: (typeof TASK_COMPLETION_KINDS)[number] }
 >;
 
+/** The goal was met when the Task came up, so the Participant never saw it and no rating is asked. */
+export function isAlreadyMet(completion: TaskCompletionEntry): boolean {
+  return completion.kind === "task-completed" && completion.alreadyMet;
+}
+
 export const TASK_GIVEN_UP_KINDS = ["task-given-up"] as const;
 
 /** The entries that answer a Task's rating question: sent or skipped. */

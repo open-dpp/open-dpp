@@ -9,13 +9,24 @@ import {
   type AccessCodeState,
   type IssuedAccessCode,
 } from "../../domain/access-code";
+import type { Task } from "../../domain/challenge";
 import { ChallengeRegistry } from "../../domain/challenge-registry";
-import type { ChallengeSession } from "../../domain/challenge-session";
+import type { ChallengeSession, ChallengeSessionEndSeen } from "../../domain/challenge-session";
+import type { TaskOnTimeline } from "../../domain/task-timeline";
 import { AccessCodeRepository } from "../../infrastructure/adapters/access-code.repository";
 import { ChallengeSessionRepository } from "../../infrastructure/adapters/challenge-session.repository";
 
 /** Hashes Access Codes; the module binds it to an HMAC keyed with the auth secret. */
 export const ACCESS_CODE_HASHER = Symbol("ACCESS_CODE_HASHER");
+
+/** The Challenge Session of a used Access Code, as its row and its Replay view show it. */
+export interface ListedChallengeSession {
+  challengeSession: ChallengeSession;
+  /** How it ended, also by its time limit; undefined while it runs. */
+  end: ChallengeSessionEndSeen | undefined;
+  /** Each Task of its Challenge with its section of the timeline; none once deleted. */
+  tasks: Array<{ task: Task; onTimeline: TaskOnTimeline }>;
+}
 
 /** An Access Code as an instance admin sees it in the list. */
 export interface AccessCodeListItem {
@@ -24,7 +35,7 @@ export interface AccessCodeListItem {
   /** The issuing admin's name, or null once their account is deleted. */
   issuedByName: string | null;
   /** The Challenge Session the code started; null while it is unused or expired. */
-  challengeSession: ChallengeSession | null;
+  challengeSession: ListedChallengeSession | null;
 }
 
 /** A newly issued Access Code, with the code itself, which is shown only this once. */
@@ -88,13 +99,25 @@ export class AccessCodesService {
     ]);
     return accessCodes.map((accessCode) => {
       const challengeSessionId = accessCode.use?.challengeSessionId;
+      const challengeSession = challengeSessionId && challengeSessions.get(challengeSessionId);
       return {
         accessCode,
         state: accessCode.stateAt(now),
         issuedByName: names.get(accessCode.issuedByUserId) ?? null,
-        challengeSession: (challengeSessionId && challengeSessions.get(challengeSessionId)) || null,
+        challengeSession: challengeSession ? this.listed(challengeSession, now) : null,
       };
     });
+  }
+
+  private listed(challengeSession: ChallengeSession, now: Date): ListedChallengeSession {
+    const challenge = this.registry.find(challengeSession.challengeId);
+    // The registry validates every Challenge at startup; a session of one that left it shows no Task
+    const tasks = challenge
+      ? challengeSession
+          .taskTimeline(challenge)
+          .map((onTimeline, index) => ({ task: challenge.tasks[index], onTimeline }))
+      : [];
+    return { challengeSession, end: challengeSession.endSeenAt(now), tasks };
   }
 
   private async challengeSessionsStartedBy(

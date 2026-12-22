@@ -1,6 +1,6 @@
 /**
- * The rrweb event types a Replay's recorder looks at: rrweb's `EventType` from `@rrweb/types`,
- * which the client does not depend on directly.
+ * The rrweb event types a Replay's recorder and the Replay view look at: rrweb's `EventType` from
+ * `@rrweb/types`, which the client does not depend on directly.
  */
 export const ReplayEventType = {
   FULL_SNAPSHOT: 2,
@@ -12,5 +12,9 @@ export const ReplayEventType = {
 /** rrweb's `IncrementalSource` of an incremental snapshot event. */
 export const ReplayIncrementalSource = {
   MUTATION: 0,
+  MOUSE_MOVE: 1,
+  MOUSE_INTERACTION: 2,
+  SCROLL: 3,
   INPUT: 5,
+  TOUCH_MOVE: 6,
 } as const;

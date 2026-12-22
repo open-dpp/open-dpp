@@ -6,7 +6,8 @@ import PrimeVue from "primevue/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 import { createI18n } from "vue-i18n";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createMemoryHistory, createRouter, type Router } from "vue-router";
+import { listedSession, usedAccessCode } from "../../lib/listed-challenge-session.test-helpers.ts";
 import enUS from "../../translations/en-US.json";
 
 const mocks = vi.hoisted(() => ({
@@ -15,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   getAccessCodes: vi.fn(),
   issueAccessCode: vi.fn(),
   deleteAccessCode: vi.fn(),
+  deleteReplay: vi.fn(),
+  getReplay: vi.fn(),
+  getReplaySegmentEvents: vi.fn(),
   confirm: vi.fn(),
   copyToClipboard: vi.fn(),
 }));
@@ -28,6 +32,9 @@ vi.mock("../../lib/api-client.ts", () => ({
         getAccessCodes: mocks.getAccessCodes,
         issueAccessCode: mocks.issueAccessCode,
         deleteAccessCode: mocks.deleteAccessCode,
+        deleteReplay: mocks.deleteReplay,
+        getReplay: mocks.getReplay,
+        getReplaySegmentEvents: mocks.getReplaySegmentEvents,
       },
     },
   },
@@ -36,8 +43,20 @@ vi.mock("primevue/useconfirm", () => ({ useConfirm: () => ({ require: mocks.conf
 vi.mock("../../composables/copy-to-clipboard.ts", () => ({
   useCopyToClipboard: () => ({ copyToClipboard: mocks.copyToClipboard }),
 }));
+vi.mock("@rrweb/replay", () => ({
+  Replayer: class {
+    play = vi.fn();
+    pause = vi.fn();
+    setConfig = vi.fn();
+    destroy = vi.fn();
+  },
+}));
+vi.mock("@rrweb/replay/dist/style.css", () => ({}));
 
+import { stubMatchMedia } from "../../components/admin/challenge-mode/replay-view.test-helpers.ts";
 import ChallengeModeAdminView from "./ChallengeModeAdminView.vue";
+
+stubMatchMedia();
 
 const ORIGIN = window.location.origin;
 
@@ -67,7 +86,7 @@ const DialogStub = defineComponent({
   props: ["visible", "header"],
   emits: ["update:visible"],
   template: `<div v-if="visible" role="dialog" :aria-label="header">
-    <slot /><slot name="footer" />
+    <slot name="header" /><slot /><slot name="footer" />
   </div>`,
 });
 
@@ -79,6 +98,7 @@ describe("ChallengeModeAdminView", () => {
     mocks.getSettings.mockResolvedValue({ data: { challengeModeEnabled: { value: true } } });
     mocks.getChallenges.mockResolvedValue({ data: CHALLENGES });
     mocks.getAccessCodes.mockResolvedValue({ data: [] });
+    mocks.getReplay.mockResolvedValue({ data: { segments: [], cutOff: null } });
   });
 
   afterEach(() => {
@@ -86,15 +106,21 @@ describe("ChallengeModeAdminView", () => {
     vi.clearAllMocks();
   });
 
-  async function openPage() {
-    const router = createRouter({
+  let router: Router;
+
+  async function openPage(path = "/admin/challenge-mode") {
+    router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: "/admin/challenge-mode", component: ChallengeModeAdminView },
+        {
+          path: "/admin/challenge-mode",
+          name: "AdminChallengeModeView",
+          component: ChallengeModeAdminView,
+        },
         { path: "/admin/settings", name: "AdminSettingsView", component: { template: "<div />" } },
       ],
     });
-    await router.push("/admin/challenge-mode");
+    await router.push(path);
     wrapper = mount(ChallengeModeAdminView, {
       global: {
         plugins: [
@@ -196,30 +222,16 @@ describe("ChallengeModeAdminView", () => {
   });
 
   it("shows a withdrawn session's code as used · withdrawn and a deleted Replay's as used · deleted", async () => {
-    const used = { state: "used", usedAt: "2027-03-02T09:00:00.000Z" } as const;
+    const deletion = (by: "participant" | "admin") => ({
+      participantName: null,
+      replayDeletion: { at: "2027-03-02T10:00:00.000Z", by },
+      tasks: [],
+    });
     mocks.getAccessCodes.mockResolvedValue({
       data: [
-        accessCode({
-          ...used,
-          id: "code-1",
-          challengeSession: {
-            id: "session-1",
-            replayDeletion: { at: "2027-03-02T10:00:00.000Z", by: "participant" },
-          },
-        }),
-        accessCode({
-          ...used,
-          id: "code-2",
-          challengeSession: {
-            id: "session-2",
-            replayDeletion: { at: "2027-03-03T10:00:00.000Z", by: "admin" },
-          },
-        }),
-        accessCode({
-          ...used,
-          id: "code-3",
-          challengeSession: { id: "session-3", replayDeletion: null },
-        }),
+        usedAccessCode(listedSession({ id: "session-1", ...deletion("participant") })),
+        usedAccessCode(listedSession({ id: "session-2", ...deletion("admin") })),
+        usedAccessCode(listedSession({ id: "session-3" })),
       ],
     });
     await openPage();
@@ -229,6 +241,99 @@ describe("ChallengeModeAdminView", () => {
       "Used · deleted",
       "Used",
     ]);
+  });
+
+  describe("watching a Replay", () => {
+    /** The Watch dialog loads lazily, with rrweb's player. */
+    async function replayDialogShown() {
+      await vi.waitFor(() =>
+        expect(wrapper.find('[role="dialog"] [data-testid="replay-header"]').exists()).toBe(true),
+      );
+      await flushPromises();
+    }
+
+    it("opens at the session's own address and closes back to the page", async () => {
+      mocks.getAccessCodes.mockResolvedValue({ data: [usedAccessCode()] });
+
+      await openPage("/admin/challenge-mode?replay=session-1");
+      await replayDialogShown();
+
+      expect(wrapper.get('[role="dialog"] [data-testid="replay-header"]').text()).toContain(
+        "Aylin",
+      );
+      expect(mocks.getReplay).toHaveBeenCalledExactlyOnceWith("session-1");
+
+      const replayDialog = wrapper
+        .findAllComponents({ name: "Dialog" })
+        .find((dialog) => dialog.props("visible"));
+      replayDialog?.vm.$emit("update:visible", false);
+      await flushPromises();
+
+      expect(router.currentRoute.value.fullPath).toBe("/admin/challenge-mode");
+      expect(wrapper.find('[data-testid="replay-header"]').exists()).toBe(false);
+    });
+
+    it("leaves an address it cannot show for the page: a running or unknown session", async () => {
+      mocks.getAccessCodes.mockResolvedValue({
+        data: [usedAccessCode(listedSession({ id: "session-1", end: null }))],
+      });
+
+      await openPage("/admin/challenge-mode?replay=session-1");
+
+      expect(router.currentRoute.value.fullPath).toBe("/admin/challenge-mode");
+      expect(mocks.getReplay).not.toHaveBeenCalled();
+    });
+
+    it("deletes the Replay after one confirmation that names the Participant, then closes", async () => {
+      mocks.getAccessCodes.mockResolvedValue({ data: [usedAccessCode()] });
+      mocks.deleteReplay.mockResolvedValue({});
+      await openPage("/admin/challenge-mode?replay=session-1");
+      await replayDialogShown();
+
+      await wrapper.get('[role="dialog"] [data-testid="delete-replay"]').trigger("click");
+
+      expect(mocks.confirm).toHaveBeenCalledTimes(1);
+      const [{ header, message, accept }] = mocks.confirm.mock.calls[0];
+      expect(header).toBe("Delete this Replay?");
+      expect(message).toBe(
+        "This deletes the recording, the name “Aylin” and every task outcome of this session at once. It can't be undone.",
+      );
+      expect(mocks.deleteReplay).not.toHaveBeenCalled();
+
+      await accept();
+      await flushPromises();
+
+      expect(mocks.deleteReplay).toHaveBeenCalledExactlyOnceWith("session-1");
+      expect(router.currentRoute.value.fullPath).toBe("/admin/challenge-mode");
+    });
+
+    it("deletes a Replay from an unfolded row the same way; the row then reads deleted", async () => {
+      mocks.getAccessCodes.mockResolvedValue({ data: [usedAccessCode()] });
+      mocks.deleteReplay.mockResolvedValue({});
+      await openPage();
+      mocks.getAccessCodes.mockResolvedValue({
+        data: [
+          usedAccessCode(
+            listedSession({
+              participantName: null,
+              replayDeletion: { at: "2027-03-02T09:00:00.000Z", by: "admin" },
+              tasks: [],
+            }),
+          ),
+        ],
+      });
+
+      await codeRows()[0].get('[data-testid="toggle-session"]').trigger("click");
+      await wrapper
+        .get('[data-testid="session-details"] [data-testid="delete-replay"]')
+        .trigger("click");
+      await mocks.confirm.mock.calls[0][0].accept();
+      await flushPromises();
+
+      expect(mocks.deleteReplay).toHaveBeenCalledExactlyOnceWith("session-1");
+      expect(codeRows()[0].get(".p-tag").text()).toBe("Used · deleted");
+      expect(wrapper.find('[data-testid="session-details"]').exists()).toBe(false);
+    });
   });
 
   it("says that no Replays exist yet when no code was issued", async () => {

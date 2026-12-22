@@ -1,4 +1,5 @@
 import {
+  type AccessCodeChallengeSessionDto,
   type AccessCodeDto,
   AccessCodeStateDto,
   type AccessCodeStateDtoType,
@@ -6,10 +7,14 @@ import {
 } from "@open-dpp/dto";
 
 /**
- * What the list says about a code: its own state, and for a used one whether the Participant
- * withdrew or an instance admin deleted the Replay of the Challenge Session it started.
+ * What the list says about a code: its own state, and for a used one whether the Challenge Session
+ * it started still runs, or whether the Participant withdrew or an instance admin deleted its Replay.
  */
-export type AccessCodeListState = AccessCodeStateDtoType | "used-withdrawn" | "used-deleted";
+export type AccessCodeListState =
+  | AccessCodeStateDtoType
+  | "running"
+  | "used-withdrawn"
+  | "used-deleted";
 
 /** An Access Code as the Challenge Mode admin page lists it. The code itself is never known. */
 export interface AccessCode {
@@ -18,6 +23,8 @@ export interface AccessCode {
   /** Only an unused code can be deleted; cleanup removes an expired one. */
   isDeletable: () => boolean;
   listState: () => AccessCodeListState;
+  /** The Challenge Session it started, while anything about the Participant is left to show. */
+  shownSession: () => AccessCodeChallengeSessionDto | null;
 }
 
 export function makeAccessCode(dto: AccessCodeDto): AccessCode {
@@ -25,12 +32,19 @@ export function makeAccessCode(dto: AccessCodeDto): AccessCode {
     maskedCode: () => `${dto.hint}-····`,
     isDeletable: () => dto.state === AccessCodeStateDto.UNUSED,
     listState: () => {
-      const deletedBy = dto.challengeSession?.replayDeletion?.by;
-      if (dto.state !== AccessCodeStateDto.USED || !deletedBy) {
+      const session = dto.challengeSession;
+      if (dto.state !== AccessCodeStateDto.USED || !session) {
         return dto.state;
       }
-      return deletedBy === ReplayDeleterDto.PARTICIPANT ? "used-withdrawn" : "used-deleted";
+      if (session.replayDeletion) {
+        return session.replayDeletion.by === ReplayDeleterDto.PARTICIPANT
+          ? "used-withdrawn"
+          : "used-deleted";
+      }
+      return session.end === null ? "running" : dto.state;
     },
+    shownSession: () =>
+      dto.challengeSession && !dto.challengeSession.replayDeletion ? dto.challengeSession : null,
   };
 }
 

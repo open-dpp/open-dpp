@@ -1406,14 +1406,17 @@
         "code": "Code",
         "challenge": "Challenge",
         "issuedBy": "Issued by",
-        "state": "State"
+        "state": "State",
+        "participant": "Participant",
+        "tasks": "Tasks"
       },
       "states": {
         "unused": "Unused · expires {date}",
         "used": "Used",
         "usedWithdrawn": "Used · withdrawn",
         "usedDeleted": "Used · deleted",
-        "expired": "Expired"
+        "expired": "Expired",
+        "running": "Running"
       },
       "empty": "No Replays yet. Issue an access code and run a session first.",
       "issued": {
@@ -1429,6 +1432,53 @@
         "confirm": "Delete",
         "success": "Access code deleted.",
         "error": "Could not delete the access code"
+      },
+      "runningSince": "Running since {time}. The Replay opens once the session has ended.",
+      "watch": "Watch",
+      "session": {
+        "started": "Started",
+        "duration": "Duration",
+        "deletedOn": "Deleted on {date}",
+        "details": "Session details"
+      },
+      "tasks": {
+        "task": "Task {n}",
+        "done": "Done",
+        "markedDone": "Marked done",
+        "givenUp": "Given up",
+        "alreadyMet": "Already met",
+        "active": "Running",
+        "unfinished": "Not finished",
+        "notReached": "Not reached",
+        "ease": "Ease {s} of 5",
+        "ratingSkipped": "Rating skipped"
+      },
+      "replay": {
+        "outcomes": "Task outcomes",
+        "play": "Play",
+        "pause": "Pause",
+        "followNewestTab": "Follow the newest tab",
+        "tab": "Tab {n}",
+        "skipIdle": "Skip idle time",
+        "speed": "Speed",
+        "skipped": "Skipped {d} without activity",
+        "simulated": "Simulated +{h} h",
+        "timeline": "Timeline",
+        "gap": "No recording from {from} to {to}",
+        "gapAtEnd": "No recording after {from}. The session ended at {to}.",
+        "cutOffAt": "Cut off at {time}",
+        "cutOff": "The recording was cut off at {time}: this session reached the 100 MB limit.",
+        "noRecording": "No recording arrived for this session. The task outcomes are all there is.",
+        "loading": "Loading the recording …",
+        "loadError": "Could not load the Replay"
+      },
+      "deleteReplay": {
+        "action": "Delete Replay",
+        "header": "Delete this Replay?",
+        "message": "This deletes the recording, the name “{name}” and every task outcome of this session at once. It can't be undone.",
+        "confirm": "Delete",
+        "success": "Replay deleted",
+        "error": "Could not delete the Replay"
       }
     },
     "accessCode": {

@@ -64,6 +64,15 @@ export function useChallengeModeAdmin() {
     { immediate: false, onError: reportAs("challengeMode.admin.delete.error") },
   );
 
+  const { execute: deleteReplayOf } = useAsyncState(
+    async (challengeSessionId: string) => {
+      await apiClient.dpp.challengeMode.deleteReplay(challengeSessionId);
+      return true;
+    },
+    false,
+    { immediate: false, onError: reportAs("challengeMode.admin.deleteReplay.error") },
+  );
+
   async function load() {
     await Promise.all([loadSettings(), loadChallenges(), loadAccessCodes()]);
   }
@@ -93,6 +102,20 @@ export function useChallengeModeAdmin() {
     await loadAccessCodes();
   }
 
+  /**
+   * Deletes what a withdrawal deletes: the recording, the name and every Task outcome. Says
+   * whether it worked; the list is reloaded either way, since the session may have changed.
+   */
+  async function deleteReplay(challengeSessionId: string): Promise<boolean> {
+    // a failed call answers undefined
+    const deleted = (await deleteReplayOf(0, challengeSessionId)) === true;
+    if (deleted) {
+      notificationStore.addSuccessNotification(t("challengeMode.admin.deleteReplay.success"));
+    }
+    await loadAccessCodes();
+    return deleted;
+  }
+
   return {
     enabled,
     settingsLoaded,
@@ -105,5 +128,6 @@ export function useChallengeModeAdmin() {
     issue,
     closeIssued,
     remove,
+    deleteReplay,
   };
 }

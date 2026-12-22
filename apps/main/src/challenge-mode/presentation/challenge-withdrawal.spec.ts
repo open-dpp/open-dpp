@@ -353,7 +353,7 @@ describe("Withdrawal and deletion of a Challenge Session", () => {
       expect(await segmentsOf(challengeSession.id)).toEqual([]);
       const accessCode = await accessCodeOf(challengeSession.id);
       expect(accessCode.state).toBe("used");
-      expect(accessCode.challengeSession).toEqual({
+      expect(accessCode.challengeSession).toMatchObject({
         id: challengeSession.id,
         replayDeletion: { at: expect.any(String), by: "admin" },
       });
@@ -371,7 +371,7 @@ describe("Withdrawal and deletion of a Challenge Session", () => {
     it("lists a session nobody deleted without a deletion", async () => {
       const { challengeSession } = await startWithOutcomes();
 
-      expect((await accessCodeOf(challengeSession.id)).challengeSession).toEqual({
+      expect((await accessCodeOf(challengeSession.id)).challengeSession).toMatchObject({
         id: challengeSession.id,
         replayDeletion: null,
       });

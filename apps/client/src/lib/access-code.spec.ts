@@ -1,6 +1,7 @@
 import type { AccessCodeDto } from "@open-dpp/dto";
 import { describe, expect, it } from "vitest";
 import { makeAccessCode, makeTypedAccessCode } from "./access-code.ts";
+import { listedSession } from "./listed-challenge-session.test-helpers.ts";
 
 function accessCodeDto(overrides: Partial<AccessCodeDto> = {}): AccessCodeDto {
   return {
@@ -68,23 +69,29 @@ describe("typedAccessCode", () => {
 
 describe("accessCode in the list", () => {
   const used = { state: "used", usedAt: "2027-03-02T09:00:00.000Z" } as const;
+  const deletedOn = "2027-03-02T10:00:00.000Z";
 
   it.each([
     ["unused", accessCodeDto(), "unused"],
     ["expired", accessCodeDto({ state: "expired" }), "expired"],
     [
+      "used, its session still running",
+      accessCodeDto({ ...used, challengeSession: listedSession({ end: null }) }),
+      "running",
+    ],
+    [
       "used, its Replay kept",
-      accessCodeDto({ ...used, challengeSession: { id: "s-1", replayDeletion: null } }),
+      accessCodeDto({ ...used, challengeSession: listedSession() }),
       "used",
     ],
     [
       "used, its Participant withdrew",
       accessCodeDto({
         ...used,
-        challengeSession: {
-          id: "s-1",
-          replayDeletion: { at: "2027-03-02T10:00:00.000Z", by: "participant" },
-        },
+        challengeSession: listedSession({
+          end: { at: deletedOn, reason: "withdrawn" },
+          replayDeletion: { at: deletedOn, by: "participant" },
+        }),
       }),
       "used-withdrawn",
     ],
@@ -92,14 +99,33 @@ describe("accessCode in the list", () => {
       "used, its Replay deleted by an admin",
       accessCodeDto({
         ...used,
-        challengeSession: {
-          id: "s-1",
-          replayDeletion: { at: "2027-03-02T10:00:00.000Z", by: "admin" },
-        },
+        challengeSession: listedSession({ replayDeletion: { at: deletedOn, by: "admin" } }),
       }),
       "used-deleted",
     ],
   ] as const)("reads a code that is %s as %s", (_case, dto, expected) => {
     expect(makeAccessCode(dto).listState()).toBe(expected);
+  });
+});
+
+describe("accessCode's shown Challenge Session", () => {
+  it("is the session it started, until its Replay is deleted", () => {
+    const session = listedSession();
+    const used = { state: "used", usedAt: session.startedAt } as const;
+
+    expect(
+      makeAccessCode(accessCodeDto({ ...used, challengeSession: session })).shownSession(),
+    ).toBe(session);
+    expect(
+      makeAccessCode(
+        accessCodeDto({
+          ...used,
+          challengeSession: listedSession({
+            replayDeletion: { at: "2027-03-02T10:00:00.000Z", by: "admin" },
+          }),
+        }),
+      ).shownSession(),
+    ).toBeNull();
+    expect(makeAccessCode(accessCodeDto()).shownSession()).toBeNull();
   });
 });

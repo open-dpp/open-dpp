@@ -2,15 +2,22 @@
 import type { AccessCodeDto } from "@open-dpp/dto";
 import { Message } from "primevue";
 import { useConfirm } from "primevue/useconfirm";
-import { computed, onMounted } from "vue";
+import { computed, defineAsyncComponent, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import AccessCodeTable from "../../components/admin/challenge-mode/AccessCodeTable.vue";
 import ChallengeLinksCard from "../../components/admin/challenge-mode/ChallengeLinksCard.vue";
 import IssuedAccessCodeDialog from "../../components/admin/challenge-mode/IssuedAccessCodeDialog.vue";
 import { useChallengeModeAdmin } from "../../composables/challenge-mode-admin.ts";
+import { useWatchedReplay } from "../../composables/watched-replay.ts";
 import { makeAccessCode } from "../../lib/access-code.ts";
+import { makeChallenge } from "../../lib/challenge.ts";
 
-const { t } = useI18n();
+// rrweb's player loads only once a Replay is watched
+const ReplayDialog = defineAsyncComponent(
+  () => import("../../components/admin/challenge-mode/ReplayDialog.vue"),
+);
+
+const { t, locale } = useI18n();
 const confirm = useConfirm();
 const {
   enabled,
@@ -24,11 +31,17 @@ const {
   issue,
   closeIssued,
   remove,
+  deleteReplay,
 } = useChallengeModeAdmin();
+const { watched, close: closeReplay, leaveUnwatchableAddress } = useWatchedReplay(accessCodes);
 
 const issuedChallenge = computed(() =>
   challenges.value.find((challenge) => challenge.id === issued.value?.challengeId),
 );
+const watchedChallengeTitle = computed(() => {
+  const challenge = challenges.value.find((c) => c.id === watched.value?.challengeId);
+  return challenge ? makeChallenge(challenge).titleIn(locale.value) : "";
+});
 
 function confirmDelete(accessCode: AccessCodeDto) {
   confirm.require({
@@ -43,7 +56,32 @@ function confirmDelete(accessCode: AccessCodeDto) {
   });
 }
 
-onMounted(load);
+function confirmDeleteReplay(accessCode: AccessCodeDto) {
+  const session = accessCode.challengeSession;
+  if (!session) return;
+  confirm.require({
+    header: t("challengeMode.admin.deleteReplay.header"),
+    message: t("challengeMode.admin.deleteReplay.message", { name: session.participantName }),
+    icon: "pi pi-info-circle",
+    rejectProps: { label: t("common.cancel"), severity: "secondary", outlined: true },
+    // outlined: a filled danger button falls below AA contrast, as the dock's deletion found
+    acceptProps: {
+      label: t("challengeMode.admin.deleteReplay.confirm"),
+      severity: "danger",
+      outlined: true,
+    },
+    accept: async () => {
+      if (await deleteReplay(session.id)) closeReplay();
+    },
+  });
+}
+
+// once the list is there, an address naming nothing watchable leads back to the page
+watch(watched, leaveUnwatchableAddress);
+onMounted(async () => {
+  await load();
+  leaveUnwatchableAddress();
+});
 </script>
 
 <template>
@@ -70,7 +108,16 @@ onMounted(load);
       :challenges="challenges"
       :loading="loading"
       @delete="confirmDelete"
+      @delete-replay="confirmDeleteReplay"
     />
     <IssuedAccessCodeDialog :issued="issued" :challenge="issuedChallenge" @close="closeIssued" />
+    <ReplayDialog
+      v-if="watched"
+      :key="watched.challengeSession.id"
+      :access-code="watched"
+      :challenge-title="watchedChallengeTitle"
+      @close="closeReplay"
+      @delete-replay="confirmDeleteReplay(watched)"
+    />
   </section>
 </template>

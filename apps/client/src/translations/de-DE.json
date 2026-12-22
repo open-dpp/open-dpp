@@ -1406,14 +1406,17 @@
         "code": "Code",
         "challenge": "Challenge",
         "issuedBy": "Ausgegeben von",
-        "state": "Status"
+        "state": "Status",
+        "participant": "Teilnehmer*in",
+        "tasks": "Aufgaben"
       },
       "states": {
         "unused": "Unbenutzt · läuft am {date} ab",
         "used": "Benutzt",
         "usedWithdrawn": "Benutzt · widerrufen",
         "usedDeleted": "Benutzt · gelöscht",
-        "expired": "Abgelaufen"
+        "expired": "Abgelaufen",
+        "running": "Läuft"
       },
       "empty": "Noch keine Aufzeichnungen. Geben Sie zuerst einen Zugangscode aus und führen Sie eine Sitzung durch.",
       "issued": {
@@ -1429,6 +1432,53 @@
         "confirm": "Löschen",
         "success": "Zugangscode gelöscht.",
         "error": "Der Zugangscode konnte nicht gelöscht werden"
+      },
+      "runningSince": "Läuft seit {time}. Die Aufzeichnung lässt sich ansehen, sobald die Sitzung beendet ist.",
+      "watch": "Ansehen",
+      "session": {
+        "started": "Gestartet",
+        "duration": "Dauer",
+        "deletedOn": "Wird am {date} gelöscht",
+        "details": "Details der Sitzung"
+      },
+      "tasks": {
+        "task": "Aufgabe {n}",
+        "done": "Erledigt",
+        "markedDone": "Als erledigt markiert",
+        "givenUp": "Aufgegeben",
+        "alreadyMet": "Schon erfüllt",
+        "active": "Läuft",
+        "unfinished": "Nicht abgeschlossen",
+        "notReached": "Nicht erreicht",
+        "ease": "Leichtigkeit {s} von 5",
+        "ratingSkipped": "Bewertung übersprungen"
+      },
+      "replay": {
+        "outcomes": "Ergebnisse der Aufgaben",
+        "play": "Abspielen",
+        "pause": "Pause",
+        "followNewestTab": "Neuestem Tab folgen",
+        "tab": "Tab {n}",
+        "skipIdle": "Leerlauf überspringen",
+        "speed": "Geschwindigkeit",
+        "skipped": "{d} ohne Aktivität übersprungen",
+        "simulated": "Simuliert +{h} h",
+        "timeline": "Zeitleiste",
+        "gap": "Keine Aufzeichnung von {from} bis {to}",
+        "gapAtEnd": "Keine Aufzeichnung nach {from}. Die Sitzung endete um {to}.",
+        "cutOffAt": "Abgeschnitten bei {time}",
+        "cutOff": "Die Aufzeichnung wurde bei {time} abgeschnitten: Diese Sitzung hat die Grenze von 100 MB erreicht.",
+        "noRecording": "Für diese Sitzung ist keine Aufzeichnung eingegangen. Es gibt nur die Ergebnisse der Aufgaben.",
+        "loading": "Die Aufzeichnung wird geladen …",
+        "loadError": "Die Aufzeichnung konnte nicht geladen werden"
+      },
+      "deleteReplay": {
+        "action": "Aufzeichnung löschen",
+        "header": "Diese Aufzeichnung löschen?",
+        "message": "Damit werden die Aufzeichnung, der Name „{name}“ und alle Ergebnisse der Aufgaben dieser Sitzung sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+        "confirm": "Löschen",
+        "success": "Aufzeichnung gelöscht",
+        "error": "Die Aufzeichnung konnte nicht gelöscht werden"
       }
     },
     "accessCode": {

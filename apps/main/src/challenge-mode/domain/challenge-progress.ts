@@ -1,6 +1,7 @@
 import type { Challenge, Task } from "./challenge";
 import {
   type ChallengeSessionEntry,
+  isAlreadyMet,
   TASK_COMPLETION_KINDS,
   TASK_GIVEN_UP_KINDS,
   TASK_RATING_KINDS,
@@ -53,8 +54,7 @@ function entryOf<Kind extends TaskEntry["kind"]>(
 
 /** The Participant never saw the goal of a Task already met, so it asks for no rating. */
 function asksForRating(task: Task, completion: TaskCompletionEntry): boolean {
-  const alreadyMet = completion.kind === "task-completed" && completion.alreadyMet;
-  return task.asksForRating && !alreadyMet;
+  return task.asksForRating && !isAlreadyMet(completion);
 }
 
 function walkTask(
@@ -93,22 +93,32 @@ function walkTask(
   return { progress: { taskId, state: "done", completion, rating }, nextActiveSince: rating.at };
 }
 
+/** A Task's progress and when it came up: undefined for a Task still hidden. */
+export interface WalkedTaskProgress {
+  progress: TaskProgress;
+  cameUpAt: Date | undefined;
+}
+
 /**
  * Tasks run in order: one is active at a time, and a completed Task's rating comes before the next
- * goal. Giving up and a goal already met ask for no rating.
+ * goal. Giving up and a goal already met ask for no rating. Task 1 comes up at the start, each later
+ * Task once the one before has ended and its rating, if one was asked, has been answered.
  */
-export function computeProgress(
+export function walkProgress(
   challenge: Challenge,
   startedAt: Date,
   entries: readonly ChallengeSessionEntry[],
-): ChallengeProgress {
+): { tasks: WalkedTaskProgress[]; finished: boolean } {
   const { tasks, nextActiveSince } = challenge.tasks.reduce<{
-    tasks: TaskProgress[];
+    tasks: WalkedTaskProgress[];
     nextActiveSince: Date | undefined;
   }>(
     (walked, task) => {
       const { progress, nextActiveSince } = walkTask(task, walked.nextActiveSince, entries);
-      return { tasks: [...walked.tasks, progress], nextActiveSince };
+      return {
+        tasks: [...walked.tasks, { progress, cameUpAt: walked.nextActiveSince }],
+        nextActiveSince,
+      };
     },
     { tasks: [], nextActiveSince: startedAt },
   );

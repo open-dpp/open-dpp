@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { DisplayLanguageEnum } from "../users/display-language.dto";
+import { ChallengeSessionEndDtoSchema, TaskRatingDtoSchema } from "./challenge-progress.dto";
+import { LocalizedTextDtoSchema } from "./localized-text.dto";
 
 /** A Challenge as the Challenge Mode admin page lists it. */
 export const ChallengeSummaryDtoSchema = z.object({
@@ -39,11 +41,76 @@ export const ReplayDeletionDtoSchema = z.object({
 });
 export type ReplayDeletionDto = z.infer<typeof ReplayDeletionDtoSchema>;
 
-/** The Challenge Session a used Access Code started, as far as the list needs it. */
+export const ChallengeSessionTaskOutcomeDto = {
+  /** Completed by a check of its goal. */
+  DONE: "done",
+  /** The Participant said "I've done this". */
+  MARKED_DONE: "marked-done",
+  GIVEN_UP: "given-up",
+  /** The Task the Participant was on when the session ended, or is on while it runs. */
+  ACTIVE: "active",
+  NOT_REACHED: "not-reached",
+} as const;
+export const ChallengeSessionTaskOutcomeDtoEnum = z.enum(ChallengeSessionTaskOutcomeDto);
+export type ChallengeSessionTaskOutcomeDtoType = z.infer<typeof ChallengeSessionTaskOutcomeDtoEnum>;
+
+/** The ease rating the Participant sent: a score from 1 to 5, a comment, or both. */
+export const SentChallengeSessionTaskRatingDtoSchema = TaskRatingDtoSchema.extend({
+  outcome: z.literal("sent"),
+});
+
+/** The Participant skipped the rating question. */
+export const SkippedChallengeSessionTaskRatingDtoSchema = z.object({
+  outcome: z.literal("skipped"),
+});
+
+export const ChallengeSessionTaskRatingDtoSchema = z.discriminatedUnion("outcome", [
+  SentChallengeSessionTaskRatingDtoSchema,
+  SkippedChallengeSessionTaskRatingDtoSchema,
+]);
+export type ChallengeSessionTaskRatingDto = z.infer<typeof ChallengeSessionTaskRatingDtoSchema>;
+
+/** One Task of a Challenge Session: a section of the Replay's timeline, in server time. */
+export const ChallengeSessionTaskDtoSchema = z.object({
+  id: z.string(),
+  goal: LocalizedTextDtoSchema,
+  outcome: ChallengeSessionTaskOutcomeDtoEnum,
+  /** Null for a Task never reached. */
+  cameUpAt: z.iso.datetime().nullable(),
+  /** When it was completed or given up; null while active or never reached. */
+  endedAt: z.iso.datetime().nullable(),
+  /** Completed because the goal was met when it came up, so no rating was asked. */
+  alreadyMet: z.boolean(),
+  /** The answer to the rating question; null when none was asked or given. */
+  rating: ChallengeSessionTaskRatingDtoSchema.nullable(),
+});
+export type ChallengeSessionTaskDto = z.infer<typeof ChallengeSessionTaskDtoSchema>;
+
+/** A move of the Simulated Clock: at real time `at`, ahead of real time by `offsetMs` from then. */
+export const ClockMoveDtoSchema = z.object({
+  at: z.iso.datetime(),
+  offsetMs: z.number().int().min(1),
+});
+export type ClockMoveDto = z.infer<typeof ClockMoveDtoSchema>;
+
+/** The Challenge Session a used Access Code started: what its row and its Replay view show. */
 export const AccessCodeChallengeSessionDtoSchema = z.object({
   id: z.string(),
+  /** The name given at the start; null once the Replay is deleted. */
+  participantName: z.string().nullable(),
+  startedAt: z.iso.datetime(),
+  /** Null while the session runs; once its 3-hour limit has passed, that is its end. */
+  end: ChallengeSessionEndDtoSchema.nullable(),
+  /** By then everything about the Participant is deleted. */
+  deletionDate: z.iso.datetime(),
+  /** Whether any part of the Replay arrived. */
+  recorded: z.boolean(),
   /** Null until the Replay is deleted. */
   replayDeletion: ReplayDeletionDtoSchema.nullable(),
+  /** Every Task of the Challenge, in order. None once the Replay is deleted. */
+  tasks: z.array(ChallengeSessionTaskDtoSchema),
+  /** The Participant's moves of the Simulated Clock, in order. None once the Replay is deleted. */
+  clockMoves: z.array(ClockMoveDtoSchema),
 });
 export type AccessCodeChallengeSessionDto = z.infer<typeof AccessCodeChallengeSessionDtoSchema>;
 
