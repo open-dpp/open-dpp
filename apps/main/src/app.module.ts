@@ -14,6 +14,8 @@ import { AnalyticsModule } from "./analytics/analytics.module";
 import { APP_ROOT } from "./app-root";
 import { BrandingModule } from "./branding/branding.module";
 import { BulkImportModule } from "./bulk-import/bulk-import.module";
+import { CustomDomainHostingModule } from "./custom-domains/custom-domain-hosting.module";
+import { CustomDomainsModule } from "./custom-domains/custom-domains.module";
 import { generateMongoConfig } from "./database/config";
 import { EmailModule } from "./email/email.module";
 import { AuthModule } from "./identity/auth/auth.module";
@@ -51,6 +53,8 @@ import { UniqueProductIdentifierModule } from "./unique-product-identifier/uniqu
     UniqueProductIdentifierModule,
     BrandingModule,
     BulkImportModule,
+    CustomDomainsModule,
+    CustomDomainHostingModule,
     TemplatesModule,
     PassportsModule,
     OrganizationsModule,

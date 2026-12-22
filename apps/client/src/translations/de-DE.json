@@ -562,7 +562,8 @@
       },
       "permalinkBaseUrl": {
         "label": "Basis-URL für Produktpässe",
-        "description": "Überschreibt die Standard-URL dieser Instanz für Produktpässe."
+        "description": "Überschreibt die Standard-URL dieser Instanz für Produktpässe.",
+        "replaced": "Die eigene Domain {hostname} ist aktiv und wird statt dieser URL verwendet."
       },
       "updateError": "Fehler beim Aktualisieren der Organisation.",
       "updateSuccess": "Organisationseinstellungen erfolgreich gespeichert."
@@ -589,6 +590,59 @@
     "organizationInvitations": {
       "title": "Einladungen",
       "description": "Einladungen zu dieser Organisation"
+    },
+    "customDomain": {
+      "title": "Eigene Domain",
+      "description": "Zeigen Sie Ihre veröffentlichten Produktpässe unter einer eigenen Subdomain an, zum Beispiel passports.example.com. Besucher finden dort nichts anderes, und Links zu neuen Produktpässen verwenden sie.",
+      "ownersOnly": "Nur Organisationsadministrator*innen können die eigene Domain ändern.",
+      "hostname": "Subdomain",
+      "hostnameHint": "Eine Subdomain wie passports.example.com, ohne https:// und ohne Pfad. Eine Domain ohne Subdomain, wie example.com, funktioniert nicht.",
+      "add": "Domain hinzufügen",
+      "change": "Domain ändern",
+      "remove": "Domain entfernen",
+      "checkNow": "Jetzt prüfen",
+      "loadError": "Die eigene Domain konnte nicht geladen werden.",
+      "checkError": "Die eigene Domain konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+      "problem": "Ihre Domain funktioniert gerade nicht, daher können Links zu Ihren Produktpässen ins Leere führen. Unten sehen Sie, woran es liegt.",
+      "failure": {
+        "invalid": "Diese Domain kann nicht verwendet werden. Es muss eine Subdomain sein, die nicht zu open-dpp selbst gehört.",
+        "taken": "Eine andere Organisation verwendet diese Domain bereits.",
+        "failed": "Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+      },
+      "dnsEntry": {
+        "instruction": "Legen Sie diesen DNS-Eintrag bei dem Anbieter an, der Ihre Domain verwaltet:",
+        "type": "Typ",
+        "name": "Name",
+        "target": "Ziel"
+      },
+      "dnsRecords": "Aktuell zeigt die Domain auf: {records}",
+      "noDnsRecords": "Für die Domain wurde kein DNS-Eintrag gefunden.",
+      "state": {
+        "done": "Erledigt",
+        "open": "Ausstehend",
+        "problem": "Problem"
+      },
+      "step": {
+        "dns": {
+          "title": "DNS-Eintrag",
+          "open": "Der Eintrag ist noch nicht sichtbar. Das kann nach dem Anlegen bis zu einige Stunden dauern.",
+          "problem": "Der Eintrag führt nicht mehr zu open-dpp."
+        },
+        "https": {
+          "title": "Sichere Verbindung (HTTPS)",
+          "open": "Das Zertifikat wird angefordert, sobald der DNS-Eintrag stimmt. Das dauert meist wenige Minuten.",
+          "problem": "Die Domain ist nicht über HTTPS erreichbar."
+        },
+        "active": {
+          "title": "Domain in Verwendung",
+          "open": "Bis dahin verwenden Links weiterhin die bisherige Adresse."
+        }
+      },
+      "release": {
+        "links": "Kein veröffentlichter Link verwendet diese Domain. | Ein veröffentlichter Link verwendet diese Domain und wird nicht mehr funktionieren, auch dort, wo er als QR-Code gedruckt ist. | {count} veröffentlichte Links verwenden diese Domain und werden nicht mehr funktionieren, auch dort, wo sie als QR-Code gedruckt sind.",
+        "newHostname": "Neue Subdomain",
+        "confirmation": "Geben Sie zur Bestätigung {hostname} ein"
+      }
     },
     "settings": {
       "title": "Organisation anpassen",

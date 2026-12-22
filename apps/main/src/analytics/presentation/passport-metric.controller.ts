@@ -1,6 +1,8 @@
 import type { PassportPageViewDto } from "@open-dpp/dto";
 import { Body, Controller, Get, Logger, Post, Query } from "@nestjs/common";
 import { PassportPageViewSchema } from "@open-dpp/dto";
+import type { CustomDomain } from "../../custom-domains/domain/custom-domain";
+import { RequestCustomDomain } from "../../custom-domains/presentation/request-custom-domain";
 import type { Session } from "../../identity/auth/domain/session";
 import { AuthSession } from "../../identity/auth/presentation/decorators/auth-session.decorator";
 import { OptionalAuth } from "../../identity/auth/presentation/decorators/optional-auth.decorator";
@@ -25,11 +27,13 @@ export class PassportMetricController {
     @Body({ schema: PassportPageViewSchema })
     passportPageViewDto: PassportPageViewDto,
     @AuthSession() session: Session | undefined,
+    @RequestCustomDomain() customDomain: CustomDomain | undefined,
   ) {
     const passportMetadata = await this.permalinkApplicationService.getMetadataByPermalink(
       passportPageViewDto.permalink,
       { userId: session?.userId },
     );
+    customDomain?.assertServes(passportMetadata.organizationId);
 
     const passportMetric = PassportMetric.createPageView({
       source: {

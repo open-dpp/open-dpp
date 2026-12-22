@@ -72,6 +72,10 @@ The one Permalink of a passport whose public URL is published to the EU registry
 _Avoid_: primary Permalink; default Permalink (the one created automatically, which need not stay official).
 _Not to be confused with_: a Unique Product Identifier recorded on the passport, which identifies the product but is not itself what the registry receives.
 
+**Custom Domain**:
+A subdomain an Organization owns and has pointed to open-dpp, on which only its own passports are shown, always to anonymous visitors. An Organization has at most one. It is reserved for the Organization as soon as it is entered, and becomes active once open-dpp is reached over it with HTTPS. From then on, new public URLs use it.
+_Not to be confused with_: the base URL for passports, an address the Organization runs itself and that leads to open-dpp in a way open-dpp knows nothing about.
+
 ## Passport & Media
 
 **Permalink-gated Media**:

@@ -356,7 +356,7 @@ describe("PermalinkApplicationService.ensureDefaultForPassport", () => {
     const resolved = await service.resolvePublicUrlAndFreezeIfPublished(
       permalink,
       passport,
-      await service.loadBranding(passport.organizationId),
+      await service.loadLinkBases(passport.organizationId),
       "http://localhost:3000/p",
     );
 
@@ -375,7 +375,7 @@ describe("PermalinkApplicationService.ensureDefaultForPassport", () => {
     const resolved = await service.resolvePublicUrlAndFreezeIfPublished(
       permalink,
       passport,
-      await service.loadBranding(passport.organizationId),
+      await service.loadLinkBases(passport.organizationId),
       "http://localhost:3000/p",
     );
 
@@ -391,18 +391,18 @@ describe("PermalinkApplicationService.ensureDefaultForPassport", () => {
     // both requests loaded the permalink while it was still unfrozen
     const { permalink: loadedUnfrozen } = await seedConfigWithPermalink(passport, "racing");
     const service = ctx.getModuleRef().get(PermalinkApplicationService);
-    const branding = await service.loadBranding(passport.organizationId);
+    const linkBases = await service.loadLinkBases(passport.organizationId);
 
     const first = await service.resolvePublicUrlAndFreezeIfPublished(
       loadedUnfrozen,
       passport,
-      branding,
+      linkBases,
       "https://first.example.com/p",
     );
     const second = await service.resolvePublicUrlAndFreezeIfPublished(
       loadedUnfrozen,
       passport,
-      branding,
+      linkBases,
       "https://second.example.com/p",
     );
 

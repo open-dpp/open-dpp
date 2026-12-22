@@ -58,11 +58,19 @@ vi.mock("../../components/media/MediaInput.vue", () => ({
   default: defineComponent({ name: "MediaInput", template: "<div />" }),
 }));
 
+vi.mock("../../components/organizations/CustomDomainSettings.vue", () => ({
+  default: defineComponent({
+    name: "CustomDomainSettings",
+    emits: ["update:activeHostname"],
+    template: "<div />",
+  }),
+}));
+
 const InputTextStub = defineComponent({
   name: "InputText",
   props: ["modelValue", "disabled", "invalid", "placeholder", "id"],
   emits: ["update:modelValue"],
-  template: `<input :id="id" :value="modelValue" :placeholder="placeholder" @input="$emit('update:modelValue', $event.target.value)" />`,
+  template: `<input :id="id" :value="modelValue" :disabled="disabled" :placeholder="placeholder" @input="$emit('update:modelValue', $event.target.value)" />`,
 });
 
 const ButtonStub = defineComponent({
@@ -93,7 +101,11 @@ const i18n = createI18n({
           name: { label: "Name", error: "err" },
           image: { label: "Logo" },
           color: { label: "Color", palette: "Palette", description: "desc" },
-          permalinkBaseUrl: { label: "Passport URL", description: "desc" },
+          permalinkBaseUrl: {
+            label: "Passport URL",
+            description: "desc",
+            replaced: "{hostname} is used instead",
+          },
           updateError: "Failed",
           updateSuccess: "Saved",
         },
@@ -144,6 +156,21 @@ describe("OrganizationSettingsView — permalink base URL override", () => {
     expect(wrapper.find("#permalinkBaseUrl").attributes("placeholder")).toBe(
       "https://passports.example.com",
     );
+  });
+
+  it("cannot be changed while a custom domain is used instead", async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    const customDomainSettings = wrapper.getComponent({ name: "CustomDomainSettings" });
+
+    customDomainSettings.vm.$emit("update:activeHostname", "passports.example.com");
+    await flushPromises();
+    expect(wrapper.find("#permalinkBaseUrl").attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain("passports.example.com is used instead");
+
+    customDomainSettings.vm.$emit("update:activeHostname", null);
+    await flushPromises();
+    expect(wrapper.find("#permalinkBaseUrl").attributes("disabled")).toBeUndefined();
   });
 
   it("sends the permalinkBaseUrl on save", async () => {

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { type Gs1IdentityResponse, UniqueProductIdentifierType } from "@open-dpp/dto";
+import type { CustomDomain } from "../../../custom-domains/domain/custom-domain";
 import { BaseUrlResolver } from "../../../permalink/application/services/base-url-resolver.service";
 import {
   PermalinkApplicationService,
@@ -39,9 +40,15 @@ export class Gs1IdentityService {
     return this.toResponse(upi, organizationId);
   }
 
+  /**
+   * The address of the presentation view. It stays on the custom domain the request came in on;
+   * requests to the instance are not sent to a custom domain, so a code that was printed for the
+   * instance does not depend on the custom domain working.
+   */
   async resolveGs1KeyToPublicUrl(
     key: Gs1KeyInput,
     access?: PermalinkAccessContext,
+    customDomain?: CustomDomain,
   ): Promise<string> {
     const upi = await this.uniqueProductIdentifierRepository.findByGs1Key({
       gtin: key.gtin,
@@ -61,16 +68,24 @@ export class Gs1IdentityService {
       gs1LinkPermalink.id,
       access,
     );
-    const branding = await this.baseUrlResolver.loadBrandingOrNull(passport.organizationId);
+    customDomain?.assertServes(passport.organizationId);
+    const linkBases = await this.baseUrlResolver.loadLinkBasesOrNull(passport.organizationId);
     const fallbackEnvUrl = await this.permalinkApplicationService.getPermalinkBaseUrl();
     const { permalink: resolved } =
       await this.permalinkApplicationService.resolvePublicUrlAndFreezeIfPublished(
         gs1LinkPermalink,
         passport,
-        branding,
+        linkBases,
         fallbackEnvUrl,
       );
-    return resolvePresentationViewUrl(resolved, branding, fallbackEnvUrl);
+    return resolvePresentationViewUrl(
+      resolved,
+      {
+        customDomainUrl: customDomain?.url ?? null,
+        brandingUrl: linkBases?.brandingUrl ?? null,
+      },
+      fallbackEnvUrl,
+    );
   }
 
   private async toResponse(

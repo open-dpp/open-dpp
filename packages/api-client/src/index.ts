@@ -16,6 +16,7 @@ export type {
 export { PassportMetricNamespace } from "./analytics/passport-metric/passport-metric.namespace";
 export { AasNamespace } from "./dpp/aas/aasNamespace";
 export { BrandingNamespace } from "./dpp/branding/branding.namespace";
+export { CustomDomainNamespace } from "./dpp/custom-domain/custom-domain.namespace";
 export { PresentationConfigurationNamespace } from "./dpp/presentation-configurations/presentation-configuration.namespace";
 export type { PresentationConfigurationScope } from "./dpp/presentation-configurations/presentation-configuration.namespace";
 export { DataFieldType } from "./dpp/data-modelling/data-field.dto";

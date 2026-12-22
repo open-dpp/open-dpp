@@ -387,7 +387,11 @@ describe("Gs1ResolverController", () => {
     }): Promise<string> {
       const svc = ctx.getModuleRef().get(PermalinkApplicationService, { strict: false });
       const envUrl = await svc.getPermalinkBaseUrl();
-      return resolveGs1LinkPublicUrl(seed.permalink, seed.upi.gs1!, seed.branding, envUrl);
+      const linkBases = {
+        customDomainUrl: null,
+        brandingUrl: seed.branding?.permalinkBaseUrl ?? null,
+      };
+      return resolveGs1LinkPublicUrl(seed.permalink, seed.upi.gs1!, linkBases, envUrl);
     }
 
     async function instanceBase(): Promise<string> {

@@ -11,6 +11,7 @@ import {
   VERSION_NEUTRAL,
 } from "@nestjs/common";
 import { Cset82ComponentSchema, GS1_RESOLVER_PATH_PREFIX, GtinInputSchema } from "@open-dpp/dto";
+import { customDomainOf } from "../../custom-domains/presentation/request-custom-domain";
 import type { Session } from "../../identity/auth/domain/session";
 import { AuthSession } from "../../identity/auth/presentation/decorators/auth-session.decorator";
 import { OptionalAuth } from "../../identity/auth/presentation/decorators/optional-auth.decorator";
@@ -84,9 +85,11 @@ export class Gs1ResolverController {
     const serial = this.parseComponentOr404(raw.serial, "serial");
 
     const key = { gtin: parsedGtin.data, batch, serial };
-    const publicUrl = await this.gs1IdentityService.resolveGs1KeyToPublicUrl(key, {
-      userId: session?.userId,
-    });
+    const publicUrl = await this.gs1IdentityService.resolveGs1KeyToPublicUrl(
+      key,
+      { userId: session?.userId },
+      customDomainOf(req),
+    );
     const target = this.withForwardedQuery(publicUrl, req);
     this.logger.debug(`Resolved GS1 Digital Link ${this.describeKey(key)} → ${target}`);
     res.redirect(HttpStatus.FOUND, target);

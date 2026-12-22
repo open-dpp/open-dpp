@@ -1,5 +1,8 @@
 import { describe, expect, it, vi, type Mock } from "vitest";
-import { NotFoundInDatabaseException } from "@open-dpp/exception";
+import { ForbiddenError, NotFoundInDatabaseException } from "@open-dpp/exception";
+import { MemberRole } from "../../identity/organizations/domain/member-role.enum";
+import { UserRole } from "../../identity/users/domain/user-role.enum";
+import { Branding } from "../domain/branding";
 import { BrandingController } from "./branding.controller";
 
 function makeRes() {
@@ -25,6 +28,40 @@ function make(opts: { media?: unknown; isOwnLogo?: boolean } = {}) {
   const controller = new BrandingController(brandingRepository as never, mediaService as never);
   return { controller, brandingRepository, mediaService };
 }
+
+describe("BrandingController.setOrganizationBranding", () => {
+  function makeWithSave() {
+    const save = vi.fn(async (branding: Branding) => branding);
+    return { save, controller: new BrandingController({ save } as never, {} as never) };
+  }
+
+  it.each([
+    ["an owner", MemberRole.OWNER, UserRole.USER],
+    ["an instance admin", MemberRole.MEMBER, UserRole.ADMIN],
+  ])("saves the branding for %s", async (_, memberRole, userRole) => {
+    const { save, controller } = makeWithSave();
+    const branding = { primaryColor: "#123456" };
+
+    await expect(
+      controller.setOrganizationBranding("org-1", branding, memberRole, userRole),
+    ).resolves.toMatchObject(branding);
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a member who is no owner", async () => {
+    const { save, controller } = makeWithSave();
+
+    await expect(
+      controller.setOrganizationBranding(
+        "org-1",
+        { permalinkBaseUrl: "https://phishing.example" },
+        MemberRole.MEMBER,
+        UserRole.USER,
+      ),
+    ).rejects.toThrow(ForbiddenError);
+    expect(save).not.toHaveBeenCalled();
+  });
+});
 
 describe("BrandingController.getOrganizationLogo (public, ownership-gated)", () => {
   it("streams the media when it is its owning org's branding logo", async () => {

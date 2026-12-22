@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PERMALINK_RESERVED_SLUGS, PermalinkSlugSchema } from "@open-dpp/dto";
+import { PERMALINK_RESERVED_SLUGS, PermalinkNewSlugSchema } from "@open-dpp/dto";
 import { PRESENTATION_PARENT } from "./presentation";
 
 describe("PRESENTATION_PARENT route literals are reserved", () => {
@@ -28,16 +28,16 @@ describe("PRESENTATION_PARENT route literals are reserved", () => {
 
     for (const literal of literals) {
       if (isNumericOnly(literal)) {
-        expect(PermalinkSlugSchema.safeParse(literal).success).toBe(false);
+        expect(PermalinkNewSlugSchema.safeParse(literal).success).toBe(false);
         continue;
       }
       expect(PERMALINK_RESERVED_SLUGS).toContain(literal);
     }
   });
 
-  it("each entry of PERMALINK_RESERVED_SLUGS is itself rejected by the slug schema", () => {
+  it("each entry of PERMALINK_RESERVED_SLUGS is itself rejected for a new permalink", () => {
     for (const reserved of PERMALINK_RESERVED_SLUGS) {
-      const result = PermalinkSlugSchema.safeParse(reserved);
+      const result = PermalinkNewSlugSchema.safeParse(reserved);
       expect(result.success).toBe(false);
     }
   });

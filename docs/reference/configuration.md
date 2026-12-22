@@ -101,6 +101,15 @@ open-dpp is configured through environment variables. Some settings can also be 
 >
 > While a verified email address is required, a user who has not verified theirs gets `403 Forbidden` from `POST /organizations`, and the create-organization page shows how to verify it, with a button that sends the verification email again, instead of the form. The check reads the verification on every request, so a user who verifies their address can create an organization without signing in again. Users invited to an existing organization are not affected. The requirement only helps when the verification email arrives, so check the [mail settings](#mail) before turning it on. `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
 
+## Custom domains
+
+| Variable                             | Type                    | Required | Default | Description                                                                                                                                                                     |
+| ------------------------------------ | ----------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPEN_DPP_CUSTOM_DOMAINS_ENABLED`    | strict boolean (string) | No       | `true`  | Lets organizations show their passports on a subdomain of their own; value must be `"true"` or `"false"`. The reverse proxy has to get a certificate for each of these domains. |
+| `OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN` | string (>= 16)          | No       | –       | Bearer token for `GET /custom-domains`, the list of all custom domains that need a certificate. The list is not available without it.                                           |
+
+> See the [Custom domains](/guides/custom-domains#running-an-instance-with-custom-domains) guide for what the reverse proxy has to do. An empty value counts as unset.
+
 ## Legal links
 
 | Variable                              | Type | Required | Default | Description                          |

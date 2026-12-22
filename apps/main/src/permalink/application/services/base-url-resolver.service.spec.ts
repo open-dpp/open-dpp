@@ -1,22 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { canonicaliseBaseUrl } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
 import { Branding } from "../../../branding/domain/branding";
 import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
+import { CustomDomainService } from "../../../custom-domains/application/services/custom-domain.service";
 import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 import { computePermalinkBaseUrlFallback } from "../../../lib/permalink-fallback";
-import { BaseUrlResolver, resolveFallbackBaseUrl } from "./base-url-resolver.service";
+import { BaseUrlResolver } from "./base-url-resolver.service";
 
 const INSTANCE_ROOT = "https://instance.example.com";
 const BRANDING_BASE = "https://brand.example.com";
 const ORG_ID = "org-1";
 
+const CUSTOM_DOMAIN_URL = "https://passports.acme.com";
+
 const brandingWithBase = (permalinkBaseUrl: string | null): Branding =>
-  ({ permalinkBaseUrl }) as unknown as Branding;
+  Branding.create({ organizationId: ORG_ID, permalinkBaseUrl });
 
 describe("BaseUrlResolver", () => {
   const findOneByOrganizationIdOrNull = vi.fn();
+  const findOneByOrganizationId = vi.fn();
   const getSettings = vi.fn();
+  const getActiveUrl = vi.fn();
   const get = vi.fn();
 
   const setInstanceSetting = (value: string | null) =>
@@ -24,9 +28,10 @@ describe("BaseUrlResolver", () => {
 
   const makeResolver = () =>
     new BaseUrlResolver(
-      { findOneByOrganizationIdOrNull } as unknown as BrandingRepository,
+      { findOneByOrganizationIdOrNull, findOneByOrganizationId } as unknown as BrandingRepository,
       { get } as unknown as EnvService,
       { getSettings } as unknown as InstanceSettingsService,
+      { getActiveUrl } as unknown as CustomDomainService,
     );
 
   beforeEach(() => {
@@ -34,6 +39,35 @@ describe("BaseUrlResolver", () => {
     get.mockReturnValue(INSTANCE_ROOT);
     setInstanceSetting(null);
     findOneByOrganizationIdOrNull.mockResolvedValue(null as never);
+    getActiveUrl.mockResolvedValue(null);
+  });
+
+  describe("loading the link bases", () => {
+    beforeEach(() => {
+      findOneByOrganizationId.mockResolvedValue(brandingWithBase(BRANDING_BASE));
+      findOneByOrganizationIdOrNull.mockResolvedValue(brandingWithBase(BRANDING_BASE));
+    });
+
+    it("returns the custom domain and the branding's base", async () => {
+      getActiveUrl.mockResolvedValue(CUSTOM_DOMAIN_URL);
+      const expected = { customDomainUrl: CUSTOM_DOMAIN_URL, brandingUrl: BRANDING_BASE };
+
+      await expect(makeResolver().loadLinkBases(ORG_ID)).resolves.toEqual(expected);
+      await expect(makeResolver().loadLinkBasesOrNull(ORG_ID)).resolves.toEqual(expected);
+      expect(getActiveUrl).toHaveBeenCalledWith(ORG_ID);
+    });
+
+    it("does not pass off a failed load as an organization without a custom domain", async () => {
+      getActiveUrl.mockRejectedValue(new Error("db unavailable"));
+
+      await expect(makeResolver().loadLinkBases(ORG_ID)).rejects.toThrow("db unavailable");
+      await expect(makeResolver().loadLinkBasesOrNull(ORG_ID)).resolves.toBeNull();
+    });
+
+    it("returns null when the branding could not be loaded", async () => {
+      findOneByOrganizationIdOrNull.mockResolvedValue(null);
+      await expect(makeResolver().loadLinkBasesOrNull(ORG_ID)).resolves.toBeNull();
+    });
   });
 
   describe("getInstanceBaseUrl", () => {
@@ -63,6 +97,15 @@ describe("BaseUrlResolver", () => {
       expect(findOneByOrganizationIdOrNull).toHaveBeenCalledWith(ORG_ID);
     });
 
+    it("uses the active custom domain (source=custom-domain) before the branding", async () => {
+      findOneByOrganizationIdOrNull.mockResolvedValue(brandingWithBase(BRANDING_BASE));
+      getActiveUrl.mockResolvedValue(CUSTOM_DOMAIN_URL);
+      await expect(makeResolver().resolveFallbackBase(ORG_ID)).resolves.toEqual({
+        url: CUSTOM_DOMAIN_URL,
+        source: "custom-domain",
+      });
+    });
+
     it("falls back to the instance base (source=instance) when branding is null", async () => {
       await expect(makeResolver().resolveFallbackBase(ORG_ID)).resolves.toEqual({
         url: computePermalinkBaseUrlFallback(INSTANCE_ROOT),
@@ -89,23 +132,6 @@ describe("BaseUrlResolver", () => {
       await expect(makeResolver().getResolverBase(ORG_ID)).resolves.toBe(
         computePermalinkBaseUrlFallback(INSTANCE_ROOT),
       );
-    });
-  });
-
-  describe("resolveFallbackBaseUrl (pure)", () => {
-    it("prefers branding.permalinkBaseUrl verbatim", () => {
-      expect(resolveFallbackBaseUrl(brandingWithBase(BRANDING_BASE), `${INSTANCE_ROOT}/p`)).toEqual(
-        {
-          url: BRANDING_BASE,
-          source: "branding",
-        },
-      );
-    });
-
-    it("canonicalises the fallback env url when branding is null or has no base", () => {
-      const expected = { url: canonicaliseBaseUrl(INSTANCE_ROOT), source: "instance" };
-      expect(resolveFallbackBaseUrl(null, INSTANCE_ROOT)).toEqual(expected);
-      expect(resolveFallbackBaseUrl(brandingWithBase(null), INSTANCE_ROOT)).toEqual(expected);
     });
   });
 });

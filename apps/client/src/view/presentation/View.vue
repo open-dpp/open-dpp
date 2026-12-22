@@ -22,7 +22,7 @@ const passportAvailable = ref(false);
 
 async function pushNotFound(permalink: string) {
   await router.push({
-    path: "404",
+    name: "PRESENTATION_404",
     query: {
       permalink,
     },

@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { type Mock, describe, expect, it, vi } from "vitest";
 import { NotFoundException } from "@nestjs/common";
 import { PermalinkKind } from "@open-dpp/dto";
+import { NotFoundError } from "@open-dpp/exception";
+import { CustomDomain } from "../../../custom-domains/domain/custom-domain";
 import { UniqueProductIdentifier } from "../../domain/unique.product.identifier";
 import { Gs1IdentityService } from "./gs1-identity.service";
 
@@ -21,14 +23,13 @@ function makeService(overrides?: {
     resolveToPassport: Mock;
     resolvePublicUrlAndFreezeIfPublished: Mock;
     getPermalinkBaseUrl: Mock;
-    loadBranding: Mock;
   }>;
   permalinkRepo?: Partial<{
     findGs1LinkByUpiId: Mock;
   }>;
   baseUrlResolver?: Partial<{
     getResolverBase: Mock;
-    loadBrandingOrNull: Mock;
+    loadLinkBasesOrNull: Mock;
   }>;
 }) {
   const upiRepo = {
@@ -40,7 +41,6 @@ function makeService(overrides?: {
     resolveToPassport: vi.fn(),
     resolvePublicUrlAndFreezeIfPublished: vi.fn(),
     getPermalinkBaseUrl: vi.fn(),
-    loadBranding: vi.fn(async () => ({ permalinkBaseUrl: null })),
     ...overrides?.permalinkService,
   };
   const permalinkRepo = {
@@ -49,7 +49,7 @@ function makeService(overrides?: {
   };
   const baseUrlResolver = {
     getResolverBase: vi.fn(async () => RESOLVER_BASE),
-    loadBrandingOrNull: vi.fn(async () => null),
+    loadLinkBasesOrNull: vi.fn(async () => null),
     ...overrides?.baseUrlResolver,
   };
   const service = new Gs1IdentityService(
@@ -317,8 +317,9 @@ describe("Gs1IdentityService.resolveGs1KeyToPublicUrl", () => {
         })),
       },
       baseUrlResolver: {
-        loadBrandingOrNull: vi.fn(async () => ({
-          permalinkBaseUrl: "https://brand.example.com",
+        loadLinkBasesOrNull: vi.fn(async () => ({
+          customDomainUrl: null,
+          brandingUrl: "https://brand.example.com",
         })),
       },
     });
@@ -326,6 +327,66 @@ describe("Gs1IdentityService.resolveGs1KeyToPublicUrl", () => {
     const url = await service.resolveGs1KeyToPublicUrl({ gtin: VALID_GTIN13 });
 
     expect(url).toBe(`https://brand.example.com/${gs1LinkPermalink.id}`);
+  });
+
+  describe("of an organization with an active custom domain", () => {
+    const organizationId = randomUUID();
+    const customDomain = CustomDomain.create({
+      organizationId,
+      hostname: "passports.acme.com",
+      instanceHostnames: [],
+    })
+      .withDnsCheck(true)
+      .withHttpsVerified();
+
+    function makeServiceFor(passport: { organizationId: string }) {
+      const upi = UniqueProductIdentifier.createGs1({
+        referenceId: randomUUID(),
+        gtin: VALID_GTIN13,
+      });
+      const permalink = { id: randomUUID(), kind: PermalinkKind.GS1_LINK, slug: "scan-me" };
+      return makeService({
+        upiRepo: { findByGs1Key: vi.fn(async () => upi) },
+        permalinkRepo: { findGs1LinkByUpiId: vi.fn(async () => permalink) },
+        permalinkService: {
+          resolveToPassport: vi.fn(async () => ({ permalink, passport })),
+          getPermalinkBaseUrl: vi.fn(async () => "https://instance.example.com/p"),
+          resolvePublicUrlAndFreezeIfPublished: vi.fn(async () => ({ permalink })),
+        },
+        baseUrlResolver: {
+          loadLinkBasesOrNull: vi.fn(async () => ({
+            customDomainUrl: customDomain.url,
+            brandingUrl: null,
+          })),
+        },
+      }).service;
+    }
+
+    it("stays on the custom domain when the code was opened there", async () => {
+      await expect(
+        makeServiceFor({ organizationId }).resolveGs1KeyToPublicUrl(
+          { gtin: VALID_GTIN13 },
+          undefined,
+          customDomain,
+        ),
+      ).resolves.toBe("https://passports.acme.com/scan-me");
+    });
+
+    it("stays on the instance when the code was opened there", async () => {
+      await expect(
+        makeServiceFor({ organizationId }).resolveGs1KeyToPublicUrl({ gtin: VALID_GTIN13 }),
+      ).resolves.toBe("https://instance.example.com/p/scan-me");
+    });
+
+    it("finds no passport of another organization on the custom domain", async () => {
+      await expect(
+        makeServiceFor({ organizationId: randomUUID() }).resolveGs1KeyToPublicUrl(
+          { gtin: VALID_GTIN13 },
+          undefined,
+          customDomain,
+        ),
+      ).rejects.toThrow(NotFoundError);
+    });
   });
 
   it("resolves a null-config gs1-link to its OWN viewer URL (standard view, no fallback)", async () => {

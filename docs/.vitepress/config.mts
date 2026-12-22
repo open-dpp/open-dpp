@@ -42,6 +42,7 @@ export default defineConfig({
               { text: "Passports", link: "/guides/passports" },
               { text: "Templates", link: "/guides/templates" },
               { text: "Branding", link: "/guides/branding" },
+              { text: "Custom domains", link: "/guides/custom-domains" },
               { text: "AI Integration", link: "/guides/ai" },
               { text: "Development", link: "/guides/development" },
               { text: "Production setup", link: "/guides/production-setup" },
