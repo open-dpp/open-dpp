@@ -20,6 +20,11 @@ interface PolicyDocument {
   key: string;
 }
 
+interface LimitDocument extends PolicyDocument {
+  /** Missing on a limit of the previous release. */
+  count?: number | null;
+}
+
 /** Counts the Usage of every Organization in one pass over a collection. */
 interface UsageSourceQuery {
   collection: string;
@@ -60,7 +65,10 @@ const USAGE_SOURCE_QUERIES: Partial<Record<PolicyKey, UsageSourceQuery>> = {
  *    builds the schema's indexes on its own at startup, but only once: the build fails while the
  *    collection still holds several documents of a key, and it is never tried again. Whichever
  *    of the two runs first, the index ends up in place. Both use the same index options.
- * 3. It sets `count` on every limit from the source data and `_schemaVersion` to `1.1.0`.
+ * 3. It sets `count` on every limit from the source data and `_schemaVersion` to `1.1.0`. A limit
+ *    whose `count` changes while the migration counts is left as it is. A bulk import that was
+ *    interrupted resumes at startup, next to the migration, and the Usage it stores with a new
+ *    passport is newer than what the migration counted.
  *
  * Writes to the raw collections. The previous release ignores `count`, so it can still read the
  * limits; a quota keeps its fields. A limit that the previous release creates after a rollback has
@@ -81,8 +89,10 @@ export class SeedUsageCountsMigration implements Migration {
       this.logger.log(`Removed ${removedCount} further documents of a key from ${name}`);
       await policies.createIndex(POLICY_INDEX.fields, POLICY_INDEX.options);
     }
-    const seededCount = await this.seedUsageOfLimits();
-    this.logger.log(`Stored the usage of ${seededCount} limits`);
+    const { seededCount, skippedCount } = await this.seedUsageOfLimits();
+    this.logger.log(
+      `Stored the usage of ${seededCount} limits; left ${skippedCount} whose usage changed in the meantime`,
+    );
   }
 
   /**
@@ -115,21 +125,29 @@ export class SeedUsageCountsMigration implements Migration {
     return deletedCount;
   }
 
-  /** Returns how many limits got their Usage. */
-  private async seedUsageOfLimits(): Promise<number> {
-    const limits = this.connection.collection<PolicyDocument>(LIMITS_COLLECTION);
+  /**
+   * Returns how many limits got their Usage, and how many were skipped because their Usage was
+   * no longer the one read here before the source data was counted.
+   */
+  private async seedUsageOfLimits(): Promise<{ seededCount: number; skippedCount: number }> {
+    const limits = this.connection.collection<LimitDocument>(LIMITS_COLLECTION);
+    // Read before the source data is counted: a `count` that is still the same at the write
+    // below was not changed by a write that the counting may have missed.
+    const stored = await limits
+      .find({}, { projection: { organizationId: 1, key: 1, count: 1 } })
+      .toArray();
     const usageOfKey = new Map<string, ReadonlyMap<string, number>>();
     for (const [key, query] of Object.entries(USAGE_SOURCE_QUERIES)) {
       usageOfKey.set(key, await this.countUsagePerOrganization(query));
     }
 
-    const stored = await limits.find({}, { projection: { organizationId: 1, key: 1 } }).toArray();
-    const updates: AnyBulkWriteOperation<PolicyDocument>[] = stored
+    const updates: AnyBulkWriteOperation<LimitDocument>[] = stored
       // a key that is no limit of this release has no Usage to store
       .filter((limit) => usageOfKey.has(limit.key))
       .map((limit) => ({
         updateOne: {
-          filter: { _id: limit._id },
+          // `null` also matches a document without the field
+          filter: { _id: limit._id, count: limit.count ?? null },
           update: {
             $set: {
               count: usageOfKey.get(limit.key)?.get(limit.organizationId) ?? 0,
@@ -138,10 +156,11 @@ export class SeedUsageCountsMigration implements Migration {
           },
         },
       }));
+    let seededCount = 0;
     for (const batch of _.chunk(updates, BULK_WRITE_SIZE)) {
-      await limits.bulkWrite(batch, { ordered: false });
+      seededCount += (await limits.bulkWrite(batch, { ordered: false })).matchedCount;
     }
-    return updates.length;
+    return { seededCount, skippedCount: updates.length - seededCount };
   }
 
   private async countUsagePerOrganization(

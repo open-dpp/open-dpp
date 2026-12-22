@@ -1,6 +1,6 @@
 import type { Connection } from "mongoose";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PolicyKeyList } from "@open-dpp/dto";
@@ -41,6 +41,10 @@ describe("SeedUsageCountsMigration", () => {
 
     migration = module.get(SeedUsageCountsMigration);
     connection = module.get(getConnectionToken());
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -123,6 +127,22 @@ describe("SeedUsageCountsMigration", () => {
         { limit: limit.limit, count: limit.count, version: limit._schemaVersion },
       ]),
     );
+
+  /** Runs `change` right after the migration has counted the passports, before it stores a usage. */
+  const afterPassportsAreCounted = (change: () => Promise<void>) => {
+    const passports = collection(PASSPORT_COLLECTION);
+    const aggregate = passports.aggregate.bind(passports);
+    vi.spyOn(passports, "aggregate").mockImplementationOnce((...args) => {
+      const cursor = aggregate(...args);
+      return {
+        toArray: async () => {
+          const counted = await cursor.toArray();
+          await change();
+          return counted;
+        },
+      } as typeof cursor;
+    });
+  };
 
   const policyIndex = async (name: string) =>
     (await collection(name).indexes()).find(
@@ -209,6 +229,39 @@ describe("SeedUsageCountsMigration", () => {
       [PASSPORT_CREATE_LIMIT]: { limit: 50, count: 2, version: "1.1.0" },
     });
   });
+
+  it.each([
+    { name: "a limit without a usage", storedBefore: {} },
+    { name: "a limit with a usage", storedBefore: { count: 3 } },
+  ])(
+    "keeps the usage a passport create stores on $name while the migration runs",
+    async ({ storedBefore }) => {
+      const organizationId = new ObjectId().toHexString();
+      const { insertedId: limitId } = await collection(LIMITS_COLLECTION).insertOne({
+        _schemaVersion: "1.0.0",
+        organizationId,
+        key: PASSPORT_CREATE_LIMIT,
+        limit: 50,
+        ...storedBefore,
+      });
+      await insertPassports(organizationId, 3);
+      // A bulk import that resumes at startup runs next to the migration. It creates a passport
+      // right after the migration counted three, and takes a place for it as the app does.
+      afterPassportsAreCounted(async () => {
+        await insertPassports(organizationId, 1);
+        await collection(LIMITS_COLLECTION).updateOne(
+          { _id: limitId },
+          { $set: { count: 4, _schemaVersion: "1.1.0" } },
+        );
+      });
+
+      await migration.up();
+
+      expect(await limitsOf(organizationId)).toEqual({
+        [PASSPORT_CREATE_LIMIT]: { limit: 50, count: 4, version: "1.1.0" },
+      });
+    },
+  );
 
   it("keeps the oldest limit of an organization and key and removes the others", async () => {
     const organizationId = new ObjectId().toHexString();
