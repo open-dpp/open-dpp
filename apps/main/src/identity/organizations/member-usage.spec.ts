@@ -25,6 +25,7 @@ import {
 import { generateMongoConfig } from "../../database/config";
 import { EmailService } from "../../email/email.service";
 import { PolicyService } from "../../policy/infrastructure/policy.service";
+import { UsageSourceRegistry } from "../../policy/infrastructure/usage-source.registry";
 import { AUTH_BASE_PATH } from "../auth/auth-base-path";
 import { AuthModule } from "../auth/auth.module";
 import { AUTH } from "../auth/auth.provider";
@@ -107,6 +108,27 @@ describe("the usage of the member limit", () => {
       }),
     );
 
+  /** A user the owner has invited to the Organization, before they accept. */
+  async function invitedUser(organizationId: string, ownerCookie: string) {
+    const { user, userEmail } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    await request(app.getHttpServer())
+      .post(`/organizations/${organizationId}/invite`)
+      .set("Cookie", ownerCookie)
+      .send({ email: userEmail })
+      .expect(201);
+    const invitation = await invitationsRepository.findOneUnexpiredByEmailAndOrganization(
+      userEmail,
+      organizationId,
+    );
+    return { user, cookie, invitationId: invitation!.id };
+  }
+
+  const acceptInvitation = (invited: { cookie: string; invitationId: string }) =>
+    postToBetterAuth("/organization/accept-invitation", invited.cookie, {
+      invitationId: invited.invitationId,
+    });
+
   /** An Organization with its owner and one Member who accepted an invitation. */
   async function organizationWithMember() {
     const {
@@ -116,23 +138,20 @@ describe("the usage of the member limit", () => {
     } = await betterAuthHelper.createOrganizationAndUserWithCookie();
     // reading it stores the usage, so the changes below have one to keep right
     expect(await storedUsage(moduleRef, org.id, ORGANIZATION_MEMBER_LIMIT)).toBe(1);
-    const { user: member, userEmail } = await betterAuthHelper.createUser();
-    const memberCookie = await betterAuthHelper.signAsUser(member.id);
-    await request(app.getHttpServer())
-      .post(`/organizations/${org.id}/invite`)
-      .set("Cookie", ownerCookie)
-      .send({ email: userEmail })
-      .expect(201);
-    const invitation = await invitationsRepository.findOneUnexpiredByEmailAndOrganization(
-      userEmail,
+    const invited = await invitedUser(org.id, ownerCookie);
+    expect((await acceptInvitation(invited)).status).toBe(200);
+    const membership = await membersRepository.findOneByUserIdAndOrganizationId(
+      invited.user.id,
       org.id,
     );
-    const accepted = await postToBetterAuth("/organization/accept-invitation", memberCookie, {
-      invitationId: invitation!.id,
-    });
-    expect(accepted.status).toBe(200);
-    const membership = await membersRepository.findOneByUserIdAndOrganizationId(member.id, org.id);
-    return { org, owner, ownerCookie, member, memberCookie, membership: membership! };
+    return {
+      org,
+      owner,
+      ownerCookie,
+      member: invited.user,
+      memberCookie: invited.cookie,
+      membership: membership!,
+    };
   }
 
   it("counts the owner of a new organization", async () => {
@@ -210,30 +229,18 @@ describe("the usage of the member limit", () => {
       const { org, userCookie: ownerCookie } =
         await betterAuthHelper.createOrganizationAndUserWithCookie();
       expect(await storedUsage(moduleRef, org.id, ORGANIZATION_MEMBER_LIMIT)).toBe(1);
-      const { user: member, userEmail } = await betterAuthHelper.createUser();
-      const memberCookie = await betterAuthHelper.signAsUser(member.id);
-      await request(app.getHttpServer())
-        .post(`/organizations/${org.id}/invite`)
-        .set("Cookie", ownerCookie)
-        .send({ email: userEmail })
-        .expect(201);
-      const invitation = await invitationsRepository.findOneUnexpiredByEmailAndOrganization(
-        userEmail,
-        org.id,
-      );
+      const invited = await invitedUser(org.id, ownerCookie);
       vi.spyOn(PolicyService.prototype, "recount").mockRejectedValueOnce(
         new Error("the database is unreachable"),
       );
       const logError = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
-      const accepted = await postToBetterAuth("/organization/accept-invitation", memberCookie, {
-        invitationId: invitation!.id,
-      });
+      const accepted = await acceptInvitation(invited);
 
       expect(accepted.status).toBe(200);
-      expect(await membersRepository.findOneByUserIdAndOrganizationId(member.id, org.id)).not.toBe(
-        null,
-      );
+      expect(
+        await membersRepository.findOneByUserIdAndOrganizationId(invited.user.id, org.id),
+      ).not.toBe(null);
       expect(logError).toHaveBeenCalledWith(
         expect.stringContaining(`organization ${org.id}`),
         expect.anything(),
@@ -244,24 +251,12 @@ describe("the usage of the member limit", () => {
 
     it("is corrected by the next member change", async () => {
       const { org, ownerCookie, membership } = await organizationWithMember();
-      const { user: third, userEmail } = await betterAuthHelper.createUser();
-      const thirdCookie = await betterAuthHelper.signAsUser(third.id);
-      await request(app.getHttpServer())
-        .post(`/organizations/${org.id}/invite`)
-        .set("Cookie", ownerCookie)
-        .send({ email: userEmail })
-        .expect(201);
-      const invitation = await invitationsRepository.findOneUnexpiredByEmailAndOrganization(
-        userEmail,
-        org.id,
-      );
+      const third = await invitedUser(org.id, ownerCookie);
       vi.spyOn(PolicyService.prototype, "recount").mockRejectedValueOnce(
         new Error("the database is unreachable"),
       );
       vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-      await postToBetterAuth("/organization/accept-invitation", thirdCookie, {
-        invitationId: invitation!.id,
-      });
+      await acceptInvitation(third);
       expect(await storedUsage(moduleRef, org.id, ORGANIZATION_MEMBER_LIMIT)).toBe(2);
 
       await request(app.getHttpServer())
@@ -269,6 +264,41 @@ describe("the usage of the member limit", () => {
         .set("Cookie", ownerCookie)
         .set(ORGANIZATION_ID_HEADER, org.id)
         .expect(204);
+
+      await expectUsage(org.id, 2);
+    });
+  });
+
+  describe("when two member changes recount at the same time", () => {
+    it("stores the members that are left when a removal overlaps an accepted invitation", async () => {
+      const { org, ownerCookie, membership } = await organizationWithMember();
+      const third = await invitedUser(org.id, ownerCookie);
+      // The recount after the accepted invitation counts three Members and waits before it
+      // stores them.
+      const counted = Promise.withResolvers<void>();
+      const mayStore = Promise.withResolvers<void>();
+      const countMembers = UsageSourceRegistry.prototype.count;
+      vi.spyOn(UsageSourceRegistry.prototype, "count").mockImplementationOnce(async function (
+        this: UsageSourceRegistry,
+        ...args
+      ) {
+        const members = await countMembers.apply(this, args);
+        counted.resolve();
+        await mayStore.promise;
+        return members;
+      });
+      const accepted = acceptInvitation(third);
+      await counted.promise;
+
+      // Meanwhile the owner removes the second Member. The recount of the removal finds two
+      // Members, which is what is stored, so it has no new usage to write.
+      await request(app.getHttpServer())
+        .delete(`/organizations/members/${membership.id}`)
+        .set("Cookie", ownerCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .expect(204);
+      mayStore.resolve();
+      expect((await accepted).status).toBe(200);
 
       await expectUsage(org.id, 2);
     });

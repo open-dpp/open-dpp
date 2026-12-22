@@ -63,6 +63,12 @@ export class LimitRepository {
   /**
    * Stores the limit as it is, the Usage included. A limit whose Usage is not counted yet keeps
    * the document without one.
+   *
+   * Every call writes the document, also when the limit is stored like this already. A Recount
+   * that finds the stored Usage right must still conflict with another transaction that changes
+   * the same Usage at the same time: MongoDB then aborts one of the two, and it runs again.
+   * Without that write, a Recount that counted earlier and stores later would bring back a Usage
+   * that is out of date.
    */
   async update(limit: Limit, options?: DbSessionOptions): Promise<Limit> {
     const limitDoc =
@@ -77,6 +83,9 @@ export class LimitRepository {
         ? { _schemaVersion: PolicyDocSchemaVersion.v1_0_0 }
         : { _schemaVersion: PolicyDocSchemaVersion.v1_1_0, count: limit.getCount() }),
     });
+    // Mongoose sends nothing for a document without a changed field. Raising its version (`__v`)
+    // is the write that is always sent.
+    limitDoc.increment();
 
     return this.convertToDomain(await limitDoc.save({ session: options?.session }));
   }

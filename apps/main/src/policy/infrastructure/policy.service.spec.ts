@@ -368,6 +368,30 @@ describe("PolicyService", () => {
         used: 2,
       });
     });
+
+    it("counts again when another recount found the stored usage right in the meantime", async () => {
+      // Two Members are stored. A third one joins, and the first recount counts three of them.
+      const organizationId = await organizationWith(ORGANIZATION_MEMBER_LIMIT, 10, 2);
+      setSourceData(organizationId, ORGANIZATION_MEMBER_LIMIT, 3);
+      const counted = Promise.withResolvers<void>();
+      const mayStore = Promise.withResolvers<void>();
+      countInSource.mockImplementationOnce(async () => {
+        counted.resolve();
+        await mayStore.promise;
+        return 3;
+      });
+      const firstRecount = service.recount(organizationId, ORGANIZATION_MEMBER_LIMIT);
+      await counted.promise;
+
+      // Before it stores them, a Member leaves. The recount of that change finds two, which is
+      // what is stored, so it has no new usage to write.
+      setSourceData(organizationId, ORGANIZATION_MEMBER_LIMIT, 2);
+      await service.recount(organizationId, ORGANIZATION_MEMBER_LIMIT);
+      mayStore.resolve();
+      await firstRecount;
+
+      expect(await usedOf(organizationId, ORGANIZATION_MEMBER_LIMIT)).toBe(2);
+    });
   });
 
   describe("ai token quota", () => {
