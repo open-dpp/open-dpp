@@ -1,5 +1,17 @@
 # @open-dpp/main
 
+## 7.15.2
+
+### Patch Changes
+
+- [#1544](https://github.com/open-dpp/open-dpp/pull/1544) [`2828780`](https://github.com/open-dpp/open-dpp/commit/28287800defe52b2f2002f278488441689b9546b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.7 → ^10.6.8
+
+- [#1545](https://github.com/open-dpp/open-dpp/pull/1545) [`6012afc`](https://github.com/open-dpp/open-dpp/commit/6012afcbdbf110bce879f6ea7ce9cb03425235de) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^12.0.0 → ^12.1.0 (dev)
+
 ## 7.15.1
 
 ### Patch Changes
