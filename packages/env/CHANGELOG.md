@@ -1,5 +1,11 @@
 # @open-dpp/env
 
+## 7.15.3
+
+### Patch Changes
+
+- [#1313](https://github.com/open-dpp/open-dpp/pull/1313) [`4cb0559`](https://github.com/open-dpp/open-dpp/commit/4cb0559b92de75d2d0d20ab1afbce00789e8b7e6) Thanks [@florianBieck](https://github.com/florianBieck)! - A misconfigured environment still stops the backend at startup, but the error reads differently: it begins with `Config validation error:` (was `Environment is not properly configured:`) and lists one `VARIABLE: problem` line per problem. Log alerts that match the old text need updating. An incomplete cloud auth configuration now names each missing `OPEN_DPP_AUTH_CLOUD_*` variable, and an admin user with only one of `OPEN_DPP_AUTH_ADMIN_USERNAME` and `OPEN_DPP_AUTH_ADMIN_PASSWORD` names the missing one. Variables in a `.env` file in the backend's working directory that open-dpp does not know now reach the process environment instead of being dropped, so a setting for Node.js or a library that is placed there takes effect.
+
 ## 7.15.2
 
 No changes in this release.

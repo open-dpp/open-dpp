@@ -1,5 +1,9 @@
 # @open-dpp/main
 
+## 7.15.3
+
+No changes in this release.
+
 ## 7.15.2
 
 ### Patch Changes
