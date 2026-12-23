@@ -18,7 +18,7 @@ export class EnvService {
 
   /**
    * The Trusted Client of the OAuth Provider, or `undefined` while the OAuth Provider
-   * is disabled. `validateEnv` already guarantees the client is complete and valid when
+   * is disabled. `envSchema` already guarantees the client is complete and valid when
    * enabled; the throw only guards a ConfigService that skipped validation.
    */
   getTrustedClient(): TrustedClientEnv | undefined {
