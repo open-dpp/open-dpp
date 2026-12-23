@@ -1180,10 +1180,7 @@ export class PassportController
     const passport = await this.aasSerializationService.importPassport(
       body,
       organizationId,
-      async (p, options) => {
-        // Imports do not auto-mint a canonical UPI either.
-        await this.passportRepository.save(p, options);
-      },
+      (p, options) => this.passportService.persistImportedPassport(p, options),
       async (p, options) => {
         const importedConfigs = await this.presentationConfigurationService.findExistingForPassport(
           p,

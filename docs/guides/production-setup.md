@@ -88,6 +88,7 @@ After an upgrade, open-dpp applies pending data migrations on startup, before it
 - **Start a single instance for the upgrade.** Migrations are not yet coordinated between instances. Scale out once the new version is running.
 - **Allow for a slower first start.** Depending on the size of your data, migrations can take a while. Make sure container health checks do not restart the instance in the meantime.
 - **A failed migration stops startup.** The error is in the log and the migration is retried on the next start. Later migrations do not run until it succeeds.
+- **After a rollback, recount the usage.** open-dpp stores how many passports, bytes of media and Members each Organization has, and keeps that number up to date with every write. A previous release that does not store it leaves it behind: after you roll back to such a release and upgrade again, the stored usage misses every write made in between. Call `POST /api/v2/policies/organizations/:id/recount` with an instance-admin API key for each Organization to correct it. There is no recount on a schedule or at startup.
 
 ## SMTP
 
@@ -367,4 +368,8 @@ The endpoints a Trusted Client typically needs:
 | `GET /api/v2/organizations/:id/members`                                                              | The Members of one Organization, including the User's own entry: `[{ "id", "organizationId", "userId", "role", "createdAt", "user": { "id", "email", "name", "image" } }]`. Look up the User's role per Organization here; `role` is `"owner"` or `"member"`, and **`owner`** is the privileged role (billing, member management). |
 | `GET /api/v2/policies/organizations/:id` with the header `x-open-dpp-organization-id: <the same id>` | Quota utilization of the Organization: `{ "AI_TOKEN_QUOTA": { "limit", "used", "reset" }, "MEDIA_STORAGE_LIMIT": { "limit", "used" }, "PASSPORT_CREATE_LIMIT": { "limit", "used" }, "ORGANIZATION_MEMBER_LIMIT": { "limit", "used" } }`; a `limit` of `0` means unlimited.                                                         |
 
-Provisioning, quota changes and every other administrative write stay on an instance-admin API key (`x-api-key`); the Trusted Client's access token adds no write endpoints of its own.
+Provisioning, quota changes and every other administrative write stay on an instance-admin API key (`x-api-key`); the Trusted Client's access token adds no write endpoints of its own. One of them repairs what the table above reports:
+
+| Request                                                                          | Answer                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v2/policies/organizations/:id/recount` with an instance-admin API key | Recounts the `used` value of `MEDIA_STORAGE_LIMIT`, `PASSPORT_CREATE_LIMIT` and `ORGANIZATION_MEMBER_LIMIT` from the passports, media and Members the Organization has, logs a warning for each value it corrects, and answers like the `GET` endpoint above (`200`). |

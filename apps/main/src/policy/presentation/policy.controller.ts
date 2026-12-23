@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Patch, UnauthorizedException } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  UnauthorizedException,
+} from "@nestjs/common";
 import type { SetPolicyLimitsDto } from "@open-dpp/dto";
 import { SetPolicyLimitsDtoSchema } from "@open-dpp/dto";
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
@@ -31,5 +41,17 @@ export class PolicyController {
     @Body({ schema: SetPolicyLimitsDtoSchema }) body: SetPolicyLimitsDto,
   ) {
     return await this.policyManagementService.setLimits(organizationId, body);
+  }
+
+  /**
+   * Recounts the Usage of every limit of the Organization from the source data. For an operator
+   * whose stored Usage has drifted, for example after a rollback to a release that did not store
+   * it. Answers like the GET endpoint above.
+   */
+  @Post("organizations/:organizationId/recount")
+  @HttpCode(HttpStatus.OK)
+  @UserHasRole([UserRole.ADMIN])
+  async recount(@Param("organizationId") organizationId: string) {
+    return await this.policyManagementService.recount(organizationId);
   }
 }

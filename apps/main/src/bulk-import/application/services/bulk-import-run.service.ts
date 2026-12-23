@@ -5,6 +5,7 @@ import { TransactionService } from "../../../database/transaction.service";
 import { Pagination } from "../../../pagination/pagination";
 import { PagingResult } from "../../../pagination/paging-result";
 import { PassportService } from "../../../passports/application/services/passport.service";
+import { LimitExceededError } from "../../../policy/domain/limit-exceeded.error";
 import { PolicyService } from "../../../policy/infrastructure/policy.service";
 import { BulkImportConfig } from "../../domain/bulk-import-config";
 import { BulkImportProductLink } from "../../domain/bulk-import-product-link";
@@ -234,31 +235,40 @@ export class BulkImportRunService implements OnApplicationBootstrap {
     idValue: string,
   ): Promise<string> {
     await this.assertPassportLimitNotReached(run.organizationId);
-    return await this.transactionService.withTransaction(async (options) => {
-      const passport = await this.passportService.createPassportFromTemplate(
-        run.organizationId,
-        config.templateId,
-        run.subject,
-        options,
-      );
-      await this.bulkImportProductLinkRepository.save(
-        BulkImportProductLink.create({
-          organizationId: run.organizationId,
-          templateId: config.templateId,
-          externalId: idValue,
-          passportId: passport.id,
-        }),
-        options,
-      );
-      return passport.id;
-    });
+    try {
+      return await this.transactionService.withTransaction(async (options) => {
+        const passport = await this.passportService.createPassportFromTemplate(
+          run.organizationId,
+          config.templateId,
+          run.subject,
+          options,
+        );
+        await this.bulkImportProductLinkRepository.save(
+          BulkImportProductLink.create({
+            organizationId: run.organizationId,
+            templateId: config.templateId,
+            externalId: idValue,
+            passportId: passport.id,
+          }),
+          options,
+        );
+        return passport.id;
+      });
+    } catch (error) {
+      // Another request took the last place after the check above; the row fails the same way.
+      if (error instanceof LimitExceededError) {
+        throw passportLimitExceededError(error.details);
+      }
+      throw error;
+    }
   }
 
   /**
    * The @Policy guard on the run endpoints only sees the passport count at submission time, so a
-   * run of N rows could otherwise blow past the cap. Re-checking before each created passport keeps
-   * the cap exact - rows that only update an already-linked passport never reach here and still
-   * succeed once the cap is hit.
+   * run of N rows could otherwise blow past the cap. Creating a passport counts it in its
+   * transaction, which keeps the cap exact. This check comes before that, so that a row is
+   * refused before the environment of its template is copied - rows that only update an
+   * already-linked passport never reach here and still succeed once the cap is hit.
    */
   private async assertPassportLimitNotReached(organizationId: string): Promise<void> {
     const exceeded = await this.policyService.enforce(organizationId, [
@@ -266,9 +276,14 @@ export class BulkImportRunService implements OnApplicationBootstrap {
     ]);
 
     if (exceeded) {
-      throw new ValueError(
-        `Passport limit exceeded: ${exceeded.used}/${exceeded.limit} passports used. No further passports can be created.`,
-      );
+      throw passportLimitExceededError(exceeded);
     }
   }
+}
+
+/** The error of a row whose passport could not be created because the limit is reached. */
+function passportLimitExceededError(utilization: { used: number; limit: number }): ValueError {
+  return new ValueError(
+    `Passport limit exceeded: ${utilization.used}/${utilization.limit} passports used. No further passports can be created.`,
+  );
 }

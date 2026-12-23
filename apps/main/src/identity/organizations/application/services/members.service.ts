@@ -1,5 +1,8 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
+import { PolicyKeyList } from "@open-dpp/dto";
 import { ValueError } from "@open-dpp/exception";
+import { TransactionService } from "../../../../database/transaction.service";
+import { PolicyService } from "../../../../policy/infrastructure/policy.service";
 import { UserRole } from "../../../users/domain/user-role.enum";
 import { UsersRepository } from "../../../users/infrastructure/adapters/users.repository";
 import { MemberWithUser } from "../../domain/member";
@@ -13,6 +16,8 @@ export class MembersService {
     private readonly membersRepository: MembersRepository,
     private readonly usersRepository: UsersRepository,
     private readonly sessionsRepository: SessionsRepository,
+    private readonly transactionService: TransactionService,
+    private readonly policyService: PolicyService,
   ) {}
 
   async isMemberOfOrganization(userId: string, organizationId: string): Promise<boolean> {
@@ -87,7 +92,19 @@ export class MembersService {
       throw new ValueError("Owners cannot be removed. Change their role to member first.");
     }
 
-    await this.sessionsRepository.clearActiveOrganization(memberToRemove.userId, organizationId);
-    await this.membersRepository.deleteById(memberToRemove.id);
+    await this.transactionService.withTransaction(async (options) => {
+      await this.sessionsRepository.clearActiveOrganization(
+        memberToRemove.userId,
+        organizationId,
+        options,
+      );
+      await this.membersRepository.deleteById(memberToRemove.id, options);
+      // Members are recounted after every change, here together with it
+      await this.policyService.recount(
+        organizationId,
+        PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
+        options,
+      );
+    });
   }
 }

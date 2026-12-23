@@ -15,6 +15,7 @@ import {
 } from "@open-dpp/exception";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
+import { registerEmptyUsageSources } from "../../../../test/usage.for.test";
 import { schemaValidationError } from "../../../../test/utils.for.test";
 import { generateMongoConfig } from "../../../database/config";
 import { EmailService } from "../../../email/email.service";
@@ -36,7 +37,7 @@ import {
   InvitationDoc as InvitationSchema,
 } from "../infrastructure/schemas/invitation.schema";
 import { ORGANIZATION_ID_HEADER } from "../../auth/presentation/decorators/organization-id.decorator";
-import { OrganizationDtoSchema } from "@open-dpp/dto";
+import { OrganizationDtoSchema, PolicyKeyList } from "@open-dpp/dto";
 import { UserRole } from "../../users/domain/user-role.enum";
 import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
 
@@ -77,6 +78,11 @@ describe("OrganizationsController", () => {
 
     betterAuthHelper.init(moduleRef.get<UsersService>(UsersService), moduleRef.get<Auth>(AUTH));
     invitationModel = moduleRef.get<Model<InvitationSchema>>(getModelToken(InvitationDoc.name));
+    // A new organization gets its default policies; this app has neither passports nor media.
+    registerEmptyUsageSources(moduleRef, [
+      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      PolicyKeyList.MEDIA_STORAGE_LIMIT,
+    ]);
 
     app = moduleRef.createNestApplication();
     app.useGlobalFilters(
