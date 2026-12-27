@@ -1,5 +1,9 @@
 # @open-dpp/dto
 
+## 7.15.4
+
+No changes in this release.
+
 ## 7.15.3
 
 No changes in this release.

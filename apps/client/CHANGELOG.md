@@ -1,5 +1,22 @@
 # @open-dpp/client
 
+## 7.15.4
+
+### Patch Changes
+
+- [#1555](https://github.com/open-dpp/open-dpp/pull/1555) [`8bf05ad`](https://github.com/open-dpp/open-dpp/commit/8bf05ad84be279b278d3cd8fa8494b101fa8deec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.3 → ^3.4.4 (dev)
+
+- [#1556](https://github.com/open-dpp/open-dpp/pull/1556) [`7d8b9bf`](https://github.com/open-dpp/open-dpp/commit/7d8b9bf4690c86f7de953d5b0f92bb761addbbbc) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.1 → ^3.5.2
+  - @open-dpp/main: `dompurify` ^3.5.1 → ^3.5.2
+
+- [#1561](https://github.com/open-dpp/open-dpp/pull/1561) [`d70a8c0`](https://github.com/open-dpp/open-dpp/commit/d70a8c089c548e8fbe3764c42e6af004a6deb459) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vitest` ^4.1.12 → ^5.1.2 (dev)
+
 ## 7.15.3
 
 No changes in this release.
