@@ -174,7 +174,7 @@ describe("envSchema — OPEN_DPP_OAUTH_PROVIDER_* (Trusted Client)", () => {
 
   it("rejects an enabled provider whose client authentication method is unknown", () => {
     expect(() =>
-      validateEnv({
+      parseEnv({
         ...baseEnv,
         ...trustedClientEnv,
         OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD: "basic",
