@@ -1,5 +1,14 @@
 # @open-dpp/main
 
+## 7.15.4
+
+### Patch Changes
+
+- [#1556](https://github.com/open-dpp/open-dpp/pull/1556) [`7d8b9bf`](https://github.com/open-dpp/open-dpp/commit/7d8b9bf4690c86f7de953d5b0f92bb761addbbbc) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.1 → ^3.5.2
+  - @open-dpp/main: `dompurify` ^3.5.1 → ^3.5.2
+
 ## 7.15.3
 
 No changes in this release.
