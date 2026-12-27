@@ -6,7 +6,6 @@ import { getModelToken } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { MEDIA_UPLOAD_MIME_TYPES, ORGANIZATION_PROFILE_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import { ValueError } from "@open-dpp/exception";
 import { Media } from "../domain/media";
 import { MediaDoc } from "./media.schema";
 
@@ -65,7 +64,6 @@ describe("MediaService", () => {
 
   const mockMediaModel = {
     find: vi.fn<any>(),
-    deleteMany: vi.fn<any>(),
     findOneAndUpdate: vi.fn<any>(),
     findById: vi.fn<any>(),
     deleteOne: vi.fn<any>(),
@@ -160,98 +158,6 @@ describe("MediaService", () => {
     versionId: "v1",
   };
 
-  describe("uploadFileOfProductPassport", () => {
-    it("should upload file and save media", async () => {
-      mockMediaModel.find.mockResolvedValue([]);
-      mockProcess.mockResolvedValue(processedPdf);
-      mockS3Client.bucketExists.mockResolvedValue(true);
-      mockS3Client.putObject.mockResolvedValue({ etag: "etag", versionId: "v1" });
-      mockMediaModel.findOneAndUpdate.mockResolvedValue(validMediaDoc);
-
-      const buffer = Buffer.from("test");
-      const result = await service.uploadFileOfProductPassport(
-        "file.pdf",
-        buffer,
-        "field-id",
-        "upid",
-        "user-id",
-        "org-id",
-      );
-
-      expect(mockMediaModel.find).toHaveBeenCalled();
-      expect(mockS3Client.putObject).toHaveBeenCalled();
-      expect(mockMediaModel.findOneAndUpdate).toHaveBeenCalled();
-      expect(result).toBeInstanceOf(Media);
-    });
-
-    it("should delete existing media if found", async () => {
-      mockMediaModel.find.mockResolvedValue([{ _id: "existing" }]);
-      mockProcess.mockResolvedValue(processedPdf);
-      mockS3Client.bucketExists.mockResolvedValue(true);
-      mockS3Client.putObject.mockResolvedValue({ etag: "etag", versionId: "v1" });
-      mockMediaModel.findOneAndUpdate.mockResolvedValue(validMediaDoc);
-
-      await service.uploadFileOfProductPassport(
-        "file.pdf",
-        Buffer.from("test"),
-        "field-id",
-        "upid",
-        "user-id",
-        "org-id",
-      );
-
-      expect(mockMediaModel.deleteMany).toHaveBeenCalledWith({
-        dataFieldId: "field-id",
-        uniqueProductIdentifier: "upid",
-      });
-    });
-
-    it("stores the processed file, checked against the media upload types", async () => {
-      const upload = Buffer.from("img");
-      mockMediaModel.find.mockResolvedValue([]);
-      mockProcess.mockResolvedValue({
-        buffer: Buffer.from("processed-image"),
-        mimeType: "image/webp",
-        fileExtension: "webp",
-      });
-      mockS3Client.bucketExists.mockResolvedValue(true);
-      mockS3Client.putObject.mockResolvedValue({ etag: "etag" });
-      mockMediaModel.findOneAndUpdate.mockResolvedValue({
-        ...validMediaDoc,
-        mimeType: "image/webp",
-      });
-
-      await service.uploadFileOfProductPassport("img.png", upload, "fid", "upid", "uid", "oid");
-
-      expect(mockDetectMediaProcessor).toHaveBeenCalledWith(upload);
-      expect(mockProcess).toHaveBeenCalledWith(upload, MEDIA_UPLOAD_MIME_TYPES);
-      expect(mockS3Client.putObject).toHaveBeenCalledWith(
-        "default-bucket",
-        "product-passport-files/upid/fid",
-        Buffer.from("processed-image"),
-        15, // "processed-image".length
-        { "Content-Type": "image/webp" },
-      );
-      expect(mockMediaModel.findOneAndUpdate).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ mimeType: "image/webp", fileExtension: "webp", size: 15 }),
-        expect.anything(),
-      );
-    });
-
-    it("keeps the existing media when the new file is rejected", async () => {
-      mockMediaModel.find.mockResolvedValue([{ _id: "existing" }]);
-      mockProcess.mockRejectedValue(new ValueError("unsupported"));
-
-      await expect(
-        service.uploadFileOfProductPassport("a.txt", Buffer.from("x"), "fid", "upid", "uid", "oid"),
-      ).rejects.toThrow(ValueError);
-
-      expect(mockMediaModel.deleteMany).not.toHaveBeenCalled();
-      expect(mockS3Client.putObject).not.toHaveBeenCalled();
-    });
-  });
-
   describe("uploadMedia", () => {
     it("should upload media", async () => {
       const upload = Buffer.from("test");
@@ -319,18 +225,6 @@ describe("MediaService", () => {
     });
   });
 
-  describe("getFilestreamOfProductPassport", () => {
-    it("should return stream and media", async () => {
-      mockMediaModel.find.mockResolvedValue([validMediaDoc]);
-      mockS3Client.bucketExists.mockResolvedValue(true);
-      mockS3Client.getObject.mockResolvedValue("stream");
-
-      const result = await service.getFilestreamOfProductPassport("fid", "upid");
-      expect(result.stream).toBe("stream");
-      expect(result.media).toBeInstanceOf(Media);
-    });
-  });
-
   describe("getFilestreamById", () => {
     it("should return stream and media", async () => {
       mockMediaModel.findById.mockResolvedValue(validMediaDoc);
@@ -382,19 +276,6 @@ describe("MediaService", () => {
     it("should throw if not found", async () => {
       mockMediaModel.findById.mockResolvedValue(null);
       await expect(service.findOneOrFail("id")).rejects.toThrow();
-    });
-  });
-
-  describe("findOneDppFileOrFail", () => {
-    it("should return domain object", async () => {
-      mockMediaModel.find.mockResolvedValue([validMediaDoc]);
-      const result = await service.findOneDppFileOrFail("fid", "upid");
-      expect(result).toBeInstanceOf(Media);
-    });
-
-    it("should throw if not found", async () => {
-      mockMediaModel.find.mockResolvedValue([]);
-      await expect(service.findOneDppFileOrFail("fid", "upid")).rejects.toThrow();
     });
   });
 

@@ -8,7 +8,7 @@ export default mergeConfig(
       include: ["src/**/*.spec.ts", "test/**/*.spec.ts"],
       // Starts the one MongoMemoryReplSet every spec file shares and provides its URI.
       globalSetup: ["./test/global-setup.ts"],
-      // Runs in each spec file's process before the spec: Mongo URI, supertest loopback.
+      // Runs in each spec file's process before the spec: Mongo URI.
       setupFiles: ["./test/setup-file.ts"],
       // Wins over the shell and CI environment, so every run sees the same configuration.
       // NODE_ENV=test is load-bearing: `generateMongoConfig` only then gives each spec file

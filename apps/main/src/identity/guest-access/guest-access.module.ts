@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { EnvModule } from "@open-dpp/env";
 import { EmailModule } from "../../email/email.module";
@@ -14,11 +14,12 @@ import { GuestAccess, GuestAccessSchema } from "./infrastructure/schemas/guest-a
     MongooseModule.forFeature([{ name: GuestAccess.name, schema: GuestAccessSchema }]),
     EnvModule,
     EmailModule,
-    OrganizationsModule,
-    UsersModule,
+    // UsersModule imports this module to delete the guest access of a User
+    forwardRef(() => OrganizationsModule),
+    forwardRef(() => UsersModule),
   ],
   controllers: [GuestAccessController],
   providers: [GuestAccessRepository, GuestAccessService],
-  exports: [GuestAccessService],
+  exports: [GuestAccessService, GuestAccessRepository],
 })
 export class GuestAccessModule {}

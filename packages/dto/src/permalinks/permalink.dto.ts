@@ -74,6 +74,7 @@ export const PermalinkDtoSchema = z
     presentationConfigurationId: z.uuid().nullable(),
     uniqueProductIdentifierId: z.uuid().nullable().default(null),
     gs1DataAttributes: Gs1DataAttributesSchema.nullable().default(null),
+    isOfficial: z.boolean().default(false),
     createdAt: DateTimeSchema,
     updatedAt: DateTimeSchema,
   })
@@ -135,6 +136,11 @@ export const PermalinkMetadataDtoSchema = z.object({
 
 export type PermalinkMetadataDto = z.infer<typeof PermalinkMetadataDtoSchema>;
 
+const MakeOfficialSchema = z.boolean().optional().meta({
+  description:
+    "Whether the new permalink becomes the official one of its passport. Omitted or true on a draft: it does. False on a draft: the current official permalink stays. The first permalink of a passport is always official. On a published or archived passport the official permalink cannot change: true is rejected with 409 if the passport already has one.",
+});
+
 const PermalinkCreateOpenDppSchema = z
   .object({
     kind: z.literal(PermalinkKind.OPEN_DPP),
@@ -143,6 +149,7 @@ const PermalinkCreateOpenDppSchema = z
     uniqueProductIdentifierId: z.uuid().nullish(),
     slug: PermalinkSlugSchema.nullish(),
     baseUrl: PermalinkBaseUrlSchema.nullable().optional(),
+    makeOfficial: MakeOfficialSchema,
   })
   .strict();
 
@@ -154,6 +161,7 @@ const PermalinkCreateGs1LinkSchema = z.object({
   gs1DataAttributes: Gs1DataAttributesSchema.nullable().optional(),
   slug: PermalinkSlugSchema.nullish(),
   baseUrl: PermalinkBaseUrlSchema.nullable().optional(),
+  makeOfficial: MakeOfficialSchema,
 });
 
 export const PermalinkCreateRequestSchema = z

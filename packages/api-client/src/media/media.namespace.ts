@@ -1,4 +1,4 @@
-import type { MediaInfoDto, MediaInfoPaginationDto, PagingParamsDto } from "@open-dpp/dto";
+import type { MediaInfoPaginationDto, PagingParamsDto, PublicMediaInfoDto } from "@open-dpp/dto";
 import type { AxiosInstance } from "axios";
 
 export class MediaNamespace {
@@ -11,15 +11,8 @@ export class MediaNamespace {
     });
   }
 
-  async downloadMediaOfDataField(uuid: string, dataFieldId: string) {
-    return await this.axiosInstance.get<Blob>(
-      `${this.mediaEndpoint}/dpp/${uuid}/${dataFieldId}/download`,
-      { responseType: "blob" },
-    );
-  }
-
   async getMediaInfo(id: string) {
-    return this.axiosInstance.get<MediaInfoDto>(`${this.mediaEndpoint}/${id}/info`);
+    return this.axiosInstance.get<PublicMediaInfoDto>(`${this.mediaEndpoint}/${id}/info`);
   }
 
   /** One page of the organization's media, newest first. */
@@ -29,9 +22,20 @@ export class MediaNamespace {
     });
   }
 
-  async getMediaInfoOfDataField(uuid: string, dataFieldId: string) {
-    return this.axiosInstance.get<MediaInfoDto>(
-      `${this.mediaEndpoint}/dpp/${uuid}/${dataFieldId}/info`,
+  // --- Public file media gated through the permalink, by mediaId ---
+
+  /** Public, permalink-gated media info (access dies with the permalink). */
+  async getPermalinkMediaInfo(permalinkIdOrSlug: string, mediaId: string) {
+    return this.axiosInstance.get<PublicMediaInfoDto>(
+      `${this.mediaEndpoint}/permalink/${encodeURIComponent(permalinkIdOrSlug)}/by-id/${encodeURIComponent(mediaId)}/info`,
+    );
+  }
+
+  /** Public, permalink-gated media download. */
+  async downloadPermalinkMedia(permalinkIdOrSlug: string, mediaId: string) {
+    return this.axiosInstance.get<Blob>(
+      `${this.mediaEndpoint}/permalink/${encodeURIComponent(permalinkIdOrSlug)}/by-id/${encodeURIComponent(mediaId)}/download`,
+      { responseType: "blob" },
     );
   }
 
@@ -40,16 +44,6 @@ export class MediaNamespace {
     onUploadProgress?: (progress: number) => void,
   ): Promise<string> {
     const url = `${this.mediaEndpoint}/organization-profile`;
-    return this.uploadMedia(url, file, onUploadProgress);
-  }
-
-  async uploadDppMedia(
-    uuid: string,
-    dataFieldId: string,
-    file: File,
-    onUploadProgress?: (progress: number) => void,
-  ): Promise<string> {
-    const url = `${this.mediaEndpoint}/dpp/${uuid}/${dataFieldId}`;
     return this.uploadMedia(url, file, onUploadProgress);
   }
 

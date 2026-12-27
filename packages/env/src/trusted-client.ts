@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * The single external application an operator configured to use open-dpp as its
- * OAuth Provider (see CONTEXT.md: Trusted Client). Present only while
+ * OAuth Provider (see GLOSSARY.md: Trusted Client). Present only while
  * `OPEN_DPP_OAUTH_PROVIDER_ENABLED` is true; every field then comes from env.
  */
 export interface TrustedClientEnv {

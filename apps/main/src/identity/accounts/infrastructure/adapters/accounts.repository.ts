@@ -1,3 +1,4 @@
+import type { DbSessionOptions } from "../../../../database/query-options";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
@@ -25,5 +26,9 @@ export class AccountsRepository {
       return null;
     }
     return AccountMapper.toDomain(document);
+  }
+
+  async deleteAllByUserId(userId: string, options?: DbSessionOptions): Promise<void> {
+    await this.accountModel.deleteMany({ userId: idFilter(userId) }, options);
   }
 }

@@ -1,45 +1,55 @@
-import { afterAll, describe, expect, it } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import request, { Test } from "supertest";
+import request from "supertest";
+import { describe, expect, it } from "vitest";
+
+const LOOPBACK_ADDRESSES = ["127.0.0.1", "::1"];
+
+interface ConnectionReport {
+  /** Where the server listens. */
+  bound: AddressInfo;
+  /** The server's end of the connection the request arrived on. */
+  localAddress: string;
+}
 
 /**
- * Guards `test/setup-file.ts`: under the parallel full run, foreign IPv4-only
- * listeners on 127.0.0.1 intercept the ephemeral ports supertest picks, so supertest
- * has to talk to the IPv6 loopback whenever the server it started is dual-stack.
+ * A server that is not listening yet and answers with where it listens and where the
+ * request arrived. supertest has to start it, as it does for `app.getHttpServer()` in the
+ * specs.
+ */
+function createReportingServer(): http.Server {
+  const server = http.createServer((req, res) => {
+    const report: ConnectionReport = {
+      bound: server.address() as AddressInfo,
+      localAddress: req.socket.localAddress ?? "",
+    };
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify(report));
+  });
+  return server;
+}
+
+/**
+ * Guards what the specs rely on: supertest starts a server that is not listening on the
+ * loopback address it sends the request to. It does so since 7.3.1.
+ *
+ * Up to 7.2.2 it listened on the wildcard address (`::`, or `0.0.0.0` without IPv6) and
+ * sent the request to `127.0.0.1:<port>`. macOS hands out an ephemeral port for a wildcard
+ * without checking who already holds `127.0.0.1:<port>`, so under the parallel full run a
+ * request now and then reached a foreign IPv4-only listener (IDE helpers, device daemons):
+ * a non-HTTP one answered `Parse Error: Expected HTTP/`, an HTTP one a random 404 or 401.
+ *
+ * Not covered: a spec that starts the server itself. `app.listen(0)` binds the wildcard,
+ * and supertest sends the request to `127.0.0.1` all the same. Such a spec has to listen
+ * on `127.0.0.1`, or pick the loopback for its client as the chat gateway socket spec does.
  */
 describe("supertest loopback routing", () => {
-  const remoteAddresses: string[] = [];
-  const server = http
-    .createServer((req, res) => {
-      remoteAddresses.push(req.socket.remoteAddress ?? "");
-      res.end("ok");
-    })
-    .listen(0);
-  const address = server.address() as AddressInfo;
-  const onDualStack = address.family === "IPv6" ? it : it.skip;
-  const onIpv4Only = address.family === "IPv4" ? it : it.skip;
-
-  afterAll(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-  });
-
-  onDualStack("targets the IPv6 loopback of a dual-stack server", () => {
-    const test = new Test(server, "get", "/probe");
-
-    expect(test.url).toBe(`http://[::1]:${address.port}/probe`);
-  });
-
-  onDualStack("reaches the server from ::1, where no IPv4 listener can intercept", async () => {
-    const response = await request(server).get("/whoami");
+  it("starts the server on the loopback address it sends the request to", async () => {
+    const response = await request(createReportingServer()).get("/probe");
+    const report: ConnectionReport = response.body;
 
     expect(response.status).toBe(200);
-    expect(remoteAddresses.at(-1)).toBe("::1");
-  });
-
-  onIpv4Only("keeps supertest's IPv4 loopback when the host has no IPv6", () => {
-    const test = new Test(server, "get", "/probe");
-
-    expect(test.url).toBe(`http://127.0.0.1:${address.port}/probe`);
+    expect(LOOPBACK_ADDRESSES).toContain(report.bound.address);
+    expect(report.localAddress).toBe(report.bound.address);
   });
 });

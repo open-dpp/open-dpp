@@ -10,6 +10,7 @@ import { InjectConnection } from "@nestjs/mongoose";
 import { DbSessionOptions } from "../../../database/query-options";
 import { TransactionService } from "../../../database/transaction.service";
 import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
 import type { PassportEditingModeType } from "../../../digital-product-document/domain/editing-mode";
 import { Environment } from "../../../aas/domain/environment";
 import { ExpandedEnvironment } from "../../../aas/domain/expanded-environment";
@@ -154,6 +155,7 @@ export class PassportService {
       templateId,
       options,
       template.isPublished() ? PassportEditingMode.DataOnly : PassportEditingMode.Full,
+      template.euSemantic,
     );
   }
 
@@ -167,17 +169,19 @@ export class PassportService {
     templateId?: string,
     options?: DbSessionOptions,
     editingMode?: PassportEditingModeType,
+    euSemantic?: EuSemantic | null,
   ): Promise<Passport> {
     const passport = Passport.create({
       organizationId,
       templateId,
       environment,
       editingMode,
+      euSemantic,
     });
-    const upid = passport.createUniqueProductIdentifier();
 
+    // Passports no longer auto-mint a canonical OPEN_DPP_UUID UPI: media keys on the
+    // passport and public access resolves through permalinks, so no identifier is needed.
     const persist = async (txOptions: DbSessionOptions) => {
-      await this.uniqueProductIdentifierRepository.save(upid, txOptions);
       const persisted = await this.passportRepository.save(passport, txOptions);
       const snapshotConfigs =
         await this.presentationConfigurationService.snapshotTemplateConfigsToPassport(

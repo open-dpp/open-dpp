@@ -7,7 +7,6 @@ import {
   type UpdateGuestAccessRoleDto,
   UpdateGuestAccessRoleDtoSchema,
 } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { MemberHasRole } from "../../auth/presentation/decorators/member-has-role.decorator";
 import { UserIdDecorator } from "../../auth/presentation/decorators/user-id.decorator";
 import { OrganizationId } from "../../auth/presentation/decorators/organization-id.decorator";
@@ -26,7 +25,7 @@ export class GuestAccessController {
   @MemberHasRole([MemberRole.OWNER])
   @Post()
   async invite(
-    @Body(new ZodValidationPipe(CreateGuestAccessDtoSchema)) body: CreateGuestAccessDto,
+    @Body({ schema: CreateGuestAccessDtoSchema }) body: CreateGuestAccessDto,
     @OrganizationId() organizationId: string,
     @UserIdDecorator() userId: string,
   ): Promise<GuestAccessResponseDto> {
@@ -53,7 +52,7 @@ export class GuestAccessController {
   @Patch(":id/role")
   async changeRole(
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(UpdateGuestAccessRoleDtoSchema)) body: UpdateGuestAccessRoleDto,
+    @Body({ schema: UpdateGuestAccessRoleDtoSchema }) body: UpdateGuestAccessRoleDto,
     @OrganizationId() organizationId: string,
     @UserIdDecorator() userId: string,
   ): Promise<GuestAccessResponseDto> {

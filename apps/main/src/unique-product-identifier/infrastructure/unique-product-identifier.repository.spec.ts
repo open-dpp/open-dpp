@@ -8,7 +8,6 @@ import { EnvModule, EnvService } from "@open-dpp/env";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import { v4 as uuid4 } from "uuid";
 import { generateMongoConfig } from "../../database/config";
-import { TraceabilityEventsModule } from "../../traceability-events/traceability-events.module";
 import { UniqueProductIdentifier } from "../domain/unique.product.identifier";
 import { UniqueProductIdentifierType } from "@open-dpp/dto";
 import { UniqueProductIdentifierRepository } from "./unique-product-identifier.repository";
@@ -27,7 +26,6 @@ describe("uniqueProductIdentifierRepository", () => {
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
-        TraceabilityEventsModule,
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({

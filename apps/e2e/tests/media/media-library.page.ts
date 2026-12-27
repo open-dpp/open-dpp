@@ -18,10 +18,19 @@ export class MediaLibraryPage {
     await expect(this.media.uploadButton).toBeVisible();
   }
 
-  /** Selects the file, which opens its details. */
+  /** Selects the file, which opens its details. The drawer has slid in when this returns. */
   async openDetails(item: MediaItem): Promise<void> {
     await item.root.click();
     await expect(this.details).toBeVisible();
+    await expect
+      .poll(() => this.details.evaluate((drawer) => drawer.getAnimations().length))
+      .toBe(0);
+  }
+
+  /** Closes the details of the selected file. */
+  async closeDetails(): Promise<void> {
+    await this.page.keyboard.press("Escape");
+    await expect(this.details).toBeHidden();
   }
 
   /** Deletes the file from its details and confirms the question that follows. */

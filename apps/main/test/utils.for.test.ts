@@ -23,6 +23,16 @@ export function getApp(app: INestApplication): App {
 }
 
 /**
+ * The body of the 400 a route parameter's schema is rejected with: one message per schema issue,
+ * prefixed with the issue's path (`newEmail: Invalid email address`), or bare when the parameter
+ * is a single value. A 400 thrown by a handler or a domain-error filter carries one string
+ * instead, so matching this body proves that the validation pipe answered.
+ */
+export function schemaValidationError(messages: unknown = expect.any(Array)) {
+  return { statusCode: 400, error: "Bad Request", message: messages };
+}
+
+/**
  * Migrations must be safe to rerun (see src/migrations/README.md). Runs `up()` twice and
  * expects the second run to leave the data captured by `snapshot` unchanged.
  */

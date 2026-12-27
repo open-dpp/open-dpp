@@ -7,7 +7,10 @@ import { useRouter } from "vue-router";
 import { useIndexStore } from "../../stores";
 import { useOrganizationsStore } from "../../stores/organizations";
 import { storeToRefs } from "pinia";
-import { useInstanceSettingsStore } from "../../stores/instance-settings.ts";
+import {
+  OrganizationCreationAccess,
+  useInstanceSettingsStore,
+} from "../../stores/instance-settings.ts";
 
 const organizationsStore = useOrganizationsStore();
 const indexStore = useIndexStore();
@@ -15,7 +18,7 @@ const router = useRouter();
 const { t } = useI18n();
 
 const instanceSettingsStore = useInstanceSettingsStore();
-const { canCreateOrganization } = storeToRefs(instanceSettingsStore);
+const { organizationCreationAccess } = storeToRefs(instanceSettingsStore);
 
 onMounted(async () => {
   await instanceSettingsStore.fetchPublicSettings({
@@ -40,8 +43,9 @@ function setOrganization(organizationId: string) {
       optionLabel="name"
       optionValue="id"
     ></Select>
+    <!-- Also offered while the email address still has to be verified: the view says how. -->
     <RouterLink
-      v-if="canCreateOrganization"
+      v-if="organizationCreationAccess !== OrganizationCreationAccess.DISABLED"
       to="/organizations/create?hideInvitations=true"
       tag="button"
       type="button"

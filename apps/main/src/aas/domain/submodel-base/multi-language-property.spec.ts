@@ -47,6 +47,52 @@ describe("multiLanguageProperty", () => {
     expect(multiLanguageProperty.toPlain({ ability })).toEqual({});
   });
 
+  describe("value languages", () => {
+    const duplicateLanguages = [
+      LanguageText.create({ language: "en", text: "first" }),
+      LanguageText.create({ language: "en", text: "second" }),
+    ];
+    const uniqueLanguages = [
+      LanguageText.create({ language: "en", text: "english" }),
+      LanguageText.create({ language: "de", text: "deutsch" }),
+    ];
+    const duplicateError = new ValueError("All language texts must have unique languages");
+
+    it("should reject duplicate languages on create", () => {
+      expect(() =>
+        MultiLanguageProperty.create({ idShort: "prop1", value: duplicateLanguages }),
+      ).toThrow(duplicateError);
+    });
+
+    it("should reject duplicate languages on fromPlain", () => {
+      expect(() =>
+        MultiLanguageProperty.fromPlain({
+          idShort: "prop1",
+          value: [
+            { language: "en", text: "first" },
+            { language: "en", text: "second" },
+          ],
+        }),
+      ).toThrow(duplicateError);
+    });
+
+    it("should reject duplicate languages when the value is set", () => {
+      const property = MultiLanguageProperty.create({ idShort: "prop1", value: uniqueLanguages });
+      expect(() => {
+        property.value = duplicateLanguages;
+      }).toThrow(duplicateError);
+      expect(property.value).toEqual(uniqueLanguages);
+    });
+
+    it("should accept a value with unique languages and an empty value", () => {
+      const property = MultiLanguageProperty.create({ idShort: "prop1" });
+      property.value = uniqueLanguages;
+      expect(property.value).toEqual(uniqueLanguages);
+      property.value = [];
+      expect(property.value).toEqual([]);
+    });
+  });
+
   it("should get submodel elements", () => {
     const multiLanguageProperty = MultiLanguageProperty.create({ idShort: "b1" });
     expect(multiLanguageProperty.getSubmodelElements()).toEqual([]);

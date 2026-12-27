@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -16,6 +16,7 @@ import {
 import type { Auth } from "better-auth";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { generateMongoConfig } from "../../database/config";
 import { EmailService } from "../../email/email.service";
 import { AuthModule } from "../../identity/auth/auth.module";
@@ -86,6 +87,7 @@ describe("PolicyController", () => {
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
   });
 
@@ -179,11 +181,15 @@ describe("PolicyController", () => {
       const { user: admin } = await betterAuthHelper.createUser({ role: UserRole.ADMIN });
       const cookie = await betterAuthHelper.signAsUser(admin.id);
 
-      await request(app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .patch(limitsPath(organizationId))
         .set("Cookie", cookie)
         .send({})
         .expect(400);
+
+      expect(response.body).toEqual(
+        schemaValidationError(["At least one policy key must be provided"]),
+      );
     });
 
     it("rejects an unknown policy key", async () => {

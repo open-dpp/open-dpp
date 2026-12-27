@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { INestApplication } from "@nestjs/common";
+import { INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -9,7 +9,7 @@ import { EnvModule, EnvService } from "@open-dpp/env";
 import { Auth } from "better-auth";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
-import { getApp } from "../../../test/utils.for.test";
+import { getApp, schemaValidationError } from "../../../test/utils.for.test";
 import { Environment } from "../../aas/domain/environment";
 import { generateMongoConfig } from "../../database/config";
 import {
@@ -104,6 +104,7 @@ describe("passportMetricController", () => {
     betterAuthHelper.init(module.get<UsersService>(UsersService), module.get<Auth>(AUTH));
 
     app = module.createNestApplication();
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
 
     const user1data = await betterAuthHelper.createUser();
@@ -171,6 +172,16 @@ describe("passportMetricController", () => {
       { key: page, row: null, value: 1 },
       { key: "http://example.com", row: null, value: 1 },
     ]);
+  });
+
+  it("/POST rejects a page view without a page with 400", async () => {
+    const { userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+    const response = await request(getApp(app))
+      .post(`/passport-metrics/page-views`)
+      .set("Cookie", userCookie)
+      .send({ permalink: randomUUID() });
+    expect(response.status).toEqual(400);
+    expect(response.body).toEqual(schemaValidationError([expect.stringMatching(/^page: /)]));
   });
 
   it(`/GET passport metrics`, async () => {

@@ -14,6 +14,7 @@ import { z } from "zod/v4";
 import { Branding } from "../../../branding/domain/branding";
 import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
 import { DbSessionOptions } from "../../../database/query-options";
+import { TransactionService } from "../../../database/transaction.service";
 import { MembersService } from "../../../identity/organizations/application/services/members.service";
 import { isDuplicateKeyErrorOnField } from "../../../lib/mongo-errors";
 import { Pagination } from "../../../pagination/pagination";
@@ -22,6 +23,7 @@ import { PassportRepository } from "../../../passports/infrastructure/passport.r
 import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationService } from "../../../presentation-configurations/application/services/presentation-configuration.service";
 import { PresentationConfigurationRepository } from "../../../presentation-configurations/infrastructure/presentation-configuration.repository";
+import { PassportPermalinks } from "../../domain/passport-permalinks";
 import { Permalink } from "../../domain/permalink";
 import { PermalinkRepository } from "../../infrastructure/permalink.repository";
 import type { Gs1Identity } from "../../../unique-product-identifier/domain/unique.product.identifier";
@@ -54,6 +56,7 @@ export interface CreateGs1LinkPermalinkInput {
   gs1DataAttributes?: Gs1DataAttributes | null;
   slug?: string | null;
   baseUrl?: string | null;
+  makeOfficial?: boolean;
 }
 
 export interface CreateOpenDppPermalinkInput {
@@ -63,6 +66,7 @@ export interface CreateOpenDppPermalinkInput {
   uniqueProductIdentifierId?: string | null;
   slug?: string | null;
   baseUrl?: string | null;
+  makeOfficial?: boolean;
 }
 
 @Injectable()
@@ -76,7 +80,44 @@ export class PermalinkApplicationService {
     private readonly baseUrlResolver: BaseUrlResolver,
     private readonly uniqueProductIdentifierRepository: UniqueProductIdentifierRepository,
     private readonly membersService: MembersService,
+    private readonly transactionService: TransactionService,
   ) {}
+
+  private async inTransaction<T>(
+    options: DbSessionOptions | undefined,
+    work: (options: DbSessionOptions) => Promise<T>,
+  ): Promise<T> {
+    return options ? await work(options) : await this.transactionService.withTransaction(work);
+  }
+
+  /**
+   * Saves `permalink` and, if the official flag moves, the permalink that gives it up. See
+   * {@link PassportPermalinks.add} for who gets the flag.
+   *
+   * @param passport `undefined` if it is not visible yet, such as when it is created in the same
+   * transaction. It then counts as no draft, which only matters when `officialOptions` are given.
+   * @param officialOptions `undefined` for a system-created permalink
+   * @throws ConflictError if `makeOfficial` is `true` but the passport is no draft and already
+   * has an official permalink
+   */
+  private async saveNewPermalink(
+    permalink: Permalink,
+    passport: Passport | undefined,
+    officialOptions: { makeOfficial?: boolean } | undefined,
+    tx: DbSessionOptions,
+  ): Promise<Permalink> {
+    const siblings = PassportPermalinks.create(
+      permalink.passportId,
+      passport?.isDraft() ?? false,
+      await this.permalinkRepository.findAllByPassportId(permalink.passportId, tx),
+    );
+    const changes = siblings.add(permalink, officialOptions);
+    let saved!: Permalink;
+    for (const change of changes) {
+      saved = await this.permalinkRepository.save(change, tx);
+    }
+    return saved;
+  }
 
   async isMemberOfPassportOrg(
     passport: Passport,
@@ -156,21 +197,20 @@ export class PermalinkApplicationService {
         presentationConfigurationId: config.id,
         organizationId,
       });
-      const saved = await this.permalinkRepository.save(created, options);
-      results.push(await this.freezeNewPermalinkIfPublished(config, saved, options));
+      const passport = await this.passportRepository.findOne(config.referenceId);
+      const saved = await this.inTransaction(options, (tx) =>
+        this.saveNewPermalink(created, passport, undefined, tx),
+      );
+      results.push(await this.freezeNewPermalinkIfPublished(passport, saved, options));
     }
     return results;
   }
 
   private async freezeNewPermalinkIfPublished(
-    config: PresentationConfiguration,
+    passport: Passport | undefined,
     permalink: Permalink,
     options?: DbSessionOptions,
   ): Promise<Permalink> {
-    if (config.referenceType !== DigitalProductDocumentTypes.Passport) {
-      return permalink;
-    }
-    const passport = await this.passportRepository.findOne(config.referenceId);
     if (!passport || !passport.isPublished()) {
       return permalink;
     }
@@ -244,16 +284,21 @@ export class PermalinkApplicationService {
     return { permalink: frozen, publicUrl: frozen.publishedUrl as string };
   }
 
+  /**
+   * Freezes every permalink of the passport. A passport without any gets its default permalink
+   * first, so a published passport always has an official one.
+   */
   async freezeAllForPassport(passport: Passport, options?: DbSessionOptions): Promise<void> {
-    const permalinks = await this.permalinkRepository.findAllByPassportId(passport.id, options);
-    if (permalinks.length === 0) {
-      return;
-    }
-    const branding = await this.loadBranding(passport.organizationId);
-    const fallbackEnvUrl = await this.getPermalinkBaseUrl();
-    for (const permalink of permalinks) {
-      await this.freezePermalink(permalink, branding, fallbackEnvUrl, options);
-    }
+    await this.inTransaction(options, async (tx) => {
+      const existing = await this.permalinkRepository.findAllByPassportId(passport.id, tx);
+      const permalinks =
+        existing.length > 0 ? existing : [await this.ensureDefaultForPassport(passport, tx)];
+      const branding = await this.loadBranding(passport.organizationId);
+      const fallbackEnvUrl = await this.getPermalinkBaseUrl();
+      for (const permalink of permalinks) {
+        await this.freezePermalink(permalink, branding, fallbackEnvUrl, tx);
+      }
+    });
   }
 
   async loadBranding(organizationId: string): Promise<Branding> {
@@ -336,25 +381,61 @@ export class PermalinkApplicationService {
     return resolvePublicUrl(permalink, branding, envUrl);
   }
 
+  /**
+   * Reads and saves in one transaction, so an edit cannot write back what changed in between, such
+   * as the official flag.
+   */
   async updatePermalink(
     permalinkId: string,
     update: PermalinkUpdate,
     options?: DbSessionOptions,
   ): Promise<Permalink> {
-    let next = await this.permalinkRepository.findOneOrFail(permalinkId);
-    if (update.slug !== undefined) {
-      next = next.withSlug(update.slug);
-    }
-    if (update.baseUrl !== undefined) {
-      next = next.withBaseUrl(update.baseUrl);
-    }
-    if (update.gs1DataAttributes !== undefined) {
-      next = next.withGs1DataAttributes(update.gs1DataAttributes);
-    }
-    if (update.presentationConfigurationId !== undefined) {
-      next = next.withPresentationConfigurationId(update.presentationConfigurationId);
-    }
-    return await this.permalinkRepository.save(next, options);
+    return await this.inTransaction(options, async (tx) => {
+      let next = await this.permalinkRepository.findOneOrFail(permalinkId, tx);
+      if (update.slug !== undefined) {
+        next = next.withSlug(update.slug);
+      }
+      if (update.baseUrl !== undefined) {
+        next = next.withBaseUrl(update.baseUrl);
+      }
+      if (update.gs1DataAttributes !== undefined) {
+        next = next.withGs1DataAttributes(update.gs1DataAttributes);
+      }
+      if (update.presentationConfigurationId !== undefined) {
+        next = next.withPresentationConfigurationId(update.presentationConfigurationId);
+      }
+      return await this.permalinkRepository.save(next, tx);
+    });
+  }
+
+  /**
+   * Makes the permalink the official one of `passport`, which is only possible while the passport
+   * is a draft. Does nothing if it already is.
+   *
+   * If a publish commits after `passport` was loaded, the move is still refused: publishing
+   * freezes the official permalink, and a frozen permalink cannot give up the flag.
+   *
+   * @throws NotFoundError if the passport has no such permalink
+   * @throws ConflictError if the passport is no draft
+   */
+  async makeOfficial(
+    passport: Passport,
+    permalinkId: string,
+    options?: DbSessionOptions,
+  ): Promise<Permalink> {
+    return await this.inTransaction(options, async (tx) => {
+      const all = await this.permalinkRepository.findAllByPassportId(passport.id, tx);
+      const permalinks = PassportPermalinks.create(passport.id, passport.isDraft(), all);
+      const changes = permalinks.makeOfficial(permalinkId);
+      const saved: Permalink[] = [];
+      for (const change of changes) {
+        saved.push(await this.permalinkRepository.save(change, tx));
+      }
+      return (
+        saved.find((permalink) => permalink.id === permalinkId) ??
+        all.find((permalink) => permalink.id === permalinkId)!
+      );
+    });
   }
 
   async ensureDefaultForPassport(
@@ -386,50 +467,62 @@ export class PermalinkApplicationService {
       baseUrl: input.baseUrl ?? null,
       organizationId: input.organizationId,
     });
-    let saved: Permalink;
     try {
-      saved = await this.permalinkRepository.save(permalink, options);
+      return await this.inTransaction(options, async (tx) => {
+        const passport = await this.passportRepository.findOne(input.passportId);
+        const saved = await this.saveNewPermalink(
+          permalink,
+          passport,
+          { makeOfficial: input.makeOfficial },
+          tx,
+        );
+        if (!passport || !passport.isPublished()) {
+          return saved;
+        }
+        const branding = await this.loadBranding(passport.organizationId);
+        return await this.freezePermalink(saved, branding, await this.getPermalinkBaseUrl(), tx);
+      });
     } catch (error) {
       if (isDuplicateKeyErrorOnField(error, "slug")) {
         throw new ConflictException("Slug is already taken");
       }
       throw error;
     }
-    const passport = await this.passportRepository.findOne(input.passportId);
-    if (!passport || !passport.isPublished()) {
-      return saved;
-    }
-    const branding = await this.loadBranding(passport.organizationId);
-    return this.freezePermalink(saved, branding, await this.getPermalinkBaseUrl(), options);
   }
 
   async createGs1LinkPermalink(
     input: CreateGs1LinkPermalinkInput,
     options?: DbSessionOptions,
   ): Promise<Permalink> {
-    const existing = await this.permalinkRepository.findGs1LinkByUpiId(
-      input.uniqueProductIdentifierId,
-      options,
-    );
-    if (existing) {
-      throw new ConflictException(
-        `A GS1-link permalink already exists for UPI ${input.uniqueProductIdentifierId}`,
-      );
-    }
-
-    const permalink = Permalink.create({
-      kind: PermalinkKind.GS1_LINK,
-      passportId: input.passportId,
-      uniqueProductIdentifierId: input.uniqueProductIdentifierId,
-      presentationConfigurationId: input.presentationConfigurationId ?? null,
-      gs1DataAttributes: input.gs1DataAttributes ?? null,
-      slug: input.slug ?? null,
-      baseUrl: input.baseUrl ?? null,
-      organizationId: input.organizationId,
-    });
-
     try {
-      return await this.permalinkRepository.save(permalink, options);
+      return await this.inTransaction(options, async (tx) => {
+        const existing = await this.permalinkRepository.findGs1LinkByUpiId(
+          input.uniqueProductIdentifierId,
+          tx,
+        );
+        if (existing) {
+          throw new ConflictException(
+            `A GS1-link permalink already exists for UPI ${input.uniqueProductIdentifierId}`,
+          );
+        }
+        const permalink = Permalink.create({
+          kind: PermalinkKind.GS1_LINK,
+          passportId: input.passportId,
+          uniqueProductIdentifierId: input.uniqueProductIdentifierId,
+          presentationConfigurationId: input.presentationConfigurationId ?? null,
+          gs1DataAttributes: input.gs1DataAttributes ?? null,
+          slug: input.slug ?? null,
+          baseUrl: input.baseUrl ?? null,
+          organizationId: input.organizationId,
+        });
+        const passport = await this.passportRepository.findOne(input.passportId);
+        return await this.saveNewPermalink(
+          permalink,
+          passport,
+          { makeOfficial: input.makeOfficial },
+          tx,
+        );
+      });
     } catch (error) {
       if (isDuplicateKeyErrorOnField(error, "uniqueProductIdentifierId")) {
         throw new ConflictException(
@@ -443,27 +536,38 @@ export class PermalinkApplicationService {
     }
   }
 
+  /** @throws ConflictError see {@link deletePermalink} */
   async deleteGs1LinkForUpi(upiUuid: string, options?: DbSessionOptions): Promise<void> {
-    const permalink = await this.permalinkRepository.findGs1LinkByUpiId(upiUuid, options);
-    if (!permalink) return;
-    if (permalink.publishedUrl !== null) {
-      throw new ConflictException(
-        `UPI ${upiUuid} is referenced by the published permalink ${permalink.id} and cannot be deleted`,
-      );
-    }
-    await this.permalinkRepository.deleteById(permalink.id, options);
+    await this.inTransaction(options, async (tx) => {
+      const permalink = await this.permalinkRepository.findGs1LinkByUpiId(upiUuid, tx);
+      if (permalink) {
+        await this.removePermalink(permalink, tx);
+      }
+    });
   }
 
+  /** @throws ConflictError if the permalink is published or the last one of its passport */
   async deletePermalink(permalinkId: string, options?: DbSessionOptions): Promise<void> {
     const permalink = await this.permalinkRepository.findOneOrFail(permalinkId);
+    await this.inTransaction(options, (tx) => this.removePermalink(permalink, tx));
+  }
 
-    if (permalink.publishedUrl !== null) {
-      throw new ConflictException(
-        `Permalink ${permalinkId} has been published and cannot be deleted`,
-      );
+  /**
+   * The one way to delete a single permalink, so that {@link PassportPermalinks.remove} always
+   * applies. Deleting a whole passport removes all its permalinks without it.
+   */
+  private async removePermalink(permalink: Permalink, tx: DbSessionOptions): Promise<void> {
+    const passport = await this.passportRepository.findOne(permalink.passportId);
+    const siblings = PassportPermalinks.create(
+      permalink.passportId,
+      passport?.isDraft() ?? false,
+      await this.permalinkRepository.findAllByPassportId(permalink.passportId, tx),
+    );
+    const changes = siblings.remove(permalink.id);
+    await this.permalinkRepository.deleteById(permalink.id, tx);
+    for (const change of changes) {
+      await this.permalinkRepository.save(change, tx);
     }
-
-    await this.permalinkRepository.deleteById(permalinkId, options);
   }
 
   async listByOrganization(

@@ -7,7 +7,7 @@ import type {
   SubmodelElementSharedRequestDto,
   TableModificationParamsDto,
 } from "@open-dpp/dto";
-import { AasSubmodelElements, KeyTypes, SubmodelElementListJsonSchema } from "@open-dpp/dto";
+import { KeyTypes, SubmodelElementListJsonSchema } from "@open-dpp/dto";
 import type { ConfirmationOptions } from "primevue/confirmationoptions";
 import type { MenuItem } from "primevue/menuitem";
 import type { Ref } from "vue";
@@ -22,14 +22,17 @@ import type {
 import { EditorMode } from "./aas-drawer.ts";
 import { formatPropertyValue } from "../lib/property-value.ts";
 import type { Column, FlatColumn, Row, RowContext, Value } from "../lib/table/columns.ts";
+import { makeTableRow } from "../lib/table/table-row.ts";
 import {
+  clearableFields,
   convertDataToColumns,
   convertDataToRows,
   convertRowToRequestDto,
   flattenColumns,
   isGroupColumn,
-  resolveFieldValue,
   setFieldValue,
+  withEmptyFileContentType,
+  withEmptyValues,
 } from "../lib/table/columns.ts";
 import type { ColumnMenuOptions, RowMenuOptions, TableMenuDeps } from "../lib/table/menu.ts";
 import {
@@ -84,8 +87,7 @@ export interface IAasTableExtension {
   buildColumnMenu: (options: ColumnMenuOptions) => void;
   buildRowMenu: (options: RowMenuOptions) => void;
   onCellEditComplete: (event: CellEditProps) => Promise<void>;
-  formatCellValue: (value: string, column: Column) => Value;
-  resolveFieldValue: (data: Row, field: string) => Value;
+  formatCellValue: (value: string, column: Column) => string | null;
   setFieldValue: (data: Row, field: string, value: Value) => void;
   openNestedTable: (rowIndex: number, column: Column) => void;
   hasParentTable: Ref<boolean>;
@@ -370,36 +372,58 @@ export function useAasTableExtension({
    */
   async function onClearRow(rowIndex: number) {
     const errorMessage = translate(`${translateTablePrefix}.errorEditEntries`);
-    const targetIdShort = rows.value[rowIndex]?.idShort;
-    const fieldsToClear = flatColumns.value
-      .map((column) => column.field)
-      .filter(
-        (field) =>
-          rowsContext.value[rowIndex]?.[field]?.modelType !==
-          AasSubmodelElements.SubmodelElementList,
-      );
+    const idShort = rows.value[rowIndex]?.idShort;
+    const fields = clearableFields(
+      flatColumns.value.map((column) => column.field),
+      rowsContext.value[rowIndex] ?? {},
+    );
     try {
-      const modifications = rows.value.map((row, index) => {
-        if (index !== rowIndex) {
-          return convertRowToRequestDto(row, rowsContext.value);
-        }
-        const cleared = { ...row };
-        fieldsToClear.forEach((field) => setFieldValue(cleared, field, null));
-        return convertRowToRequestDto(cleared, rowsContext.value);
-      });
-      const success = await tableMutations.saveRows(modifications, mutationDeps, errorMessage);
-      if (success) {
-        // Resolve the row by identity: other row actions may have shifted indexes while saving.
-        const target = rows.value.find((row) => row.idShort === targetIdShort);
-        if (target) {
-          fieldsToClear.forEach((field) => setFieldValue(target, field, null));
-        }
+      const saved = await tableMutations.saveRows(
+        rowsWithClearedRow(idShort, fields),
+        mutationDeps,
+        errorMessage,
+      );
+      if (saved) {
+        clearRowInTable(idShort, fields);
       } else {
         errorHandlingStore.logErrorWithNotification(errorMessage);
       }
     } catch (e) {
       errorHandlingStore.logErrorWithNotification(errorMessage, e);
     }
+  }
+
+  /** The rows to save: the table as it is, with `fields` of the row `idShort` emptied. */
+  function rowsWithClearedRow(idShort: Value | undefined, fields: string[]) {
+    const contexts = contextsWithClearedRow(idShort, fields);
+    return rows.value.map((row) =>
+      convertRowToRequestDto(
+        row.idShort === idShort ? withEmptyValues(row, fields) : row,
+        contexts,
+      ),
+    );
+  }
+
+  /**
+   * Empties `fields` of the row `idShort` in the table. The row is found by its idShort, not by
+   * its index: other row actions may have moved it while the save was running.
+   */
+  function clearRowInTable(idShort: Value | undefined, fields: string[]) {
+    const row = rows.value.find((candidate) => candidate.idShort === idShort);
+    if (row) {
+      fields.forEach((field) => setFieldValue(row, field, null));
+    }
+    rowsContext.value = contextsWithClearedRow(idShort, fields);
+  }
+
+  /**
+   * The row contexts for emptying `fields` of the row `idShort`: the File cells among them get
+   * the content type of an empty file.
+   */
+  function contextsWithClearedRow(idShort: Value | undefined, fields: string[]): RowContext[] {
+    return rowsContext.value.map((context) =>
+      context.idShort === idShort ? withEmptyFileContentType(context, fields) : context,
+    );
   }
 
   const menuDeps: TableMenuDeps = {
@@ -453,7 +477,8 @@ export function useAasTableExtension({
   async function onCellEditComplete(event: CellEditProps) {
     const { data: rowData, newValue, field, index: editedRowIndex } = event;
     const errorMessage = translate(`${translateTablePrefix}.errorEditEntries`);
-    if (resolveFieldValue(rowData, field) !== newValue) {
+    const tableRow = makeTableRow(rowData, rowsContext.value[editedRowIndex]!);
+    if (!tableRow.isEqualFieldValue(field, newValue)) {
       try {
         const modifications = rows.value.map((row, index) => {
           if (index === editedRowIndex) {
@@ -475,7 +500,7 @@ export function useAasTableExtension({
     }
   }
 
-  function formatCellValue(value: Value, column: Column) {
+  function formatCellValue(value: string | null, column: Column) {
     return formatPropertyValue(value, column.plain.valueType, selectedLanguage, timezone);
   }
 
@@ -494,7 +519,6 @@ export function useAasTableExtension({
     columnMenu,
     rowMenu,
     formatCellValue,
-    resolveFieldValue,
     setFieldValue,
     openNestedTable,
     hasParentTable,

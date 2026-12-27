@@ -2,7 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { VersioningType } from "@nestjs/common";
+import { StandardSchemaValidationPipe, VersioningType } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { MongooseModule } from "@nestjs/mongoose";
@@ -15,6 +15,7 @@ import {
 } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -27,6 +28,7 @@ import {
 } from "@open-dpp/testing";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
 import { AasModule } from "../../aas/aas.module";
 import { IdShortPath } from "../../aas/domain/common/id-short-path";
@@ -129,7 +131,9 @@ describe("PermalinkController — who sees what", () => {
       new NotFoundExceptionFilter(),
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
+      new ConflictErrorFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: AllApiVersions });
     await app.init();
 
@@ -285,6 +289,15 @@ describe("PermalinkController — who sees what", () => {
     );
 
     expect(seen.sort()).toEqual([forRepairers.id, forPublic.id].sort());
+  });
+
+  it("rejects an id that is neither a UUID nor a slug with 400", async () => {
+    const response = await request(app.getHttpServer()).get(
+      `/${LatestApiVersionWithPrefixDto}/p/Not_A_Slug/submodels`,
+    );
+
+    expect(response.status).toEqual(400);
+    expect(response.body).toEqual(schemaValidationError([expect.any(String)]));
   });
 
   it("does not show draft passports to guests", async () => {

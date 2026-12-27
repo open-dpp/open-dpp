@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, Logger } from "@nestjs/common";
+import { ForbiddenException, Injectable } from "@nestjs/common";
 import { ValueError } from "@open-dpp/exception";
 import { UserRole } from "../../../users/domain/user-role.enum";
 import { UsersRepository } from "../../../users/infrastructure/adapters/users.repository";
@@ -9,8 +9,6 @@ import { MemberRoleType } from "../../domain/member-role.enum";
 
 @Injectable()
 export class MembersService {
-  private readonly logger = new Logger(MembersService.name);
-
   constructor(
     private readonly membersRepository: MembersRepository,
     private readonly usersRepository: UsersRepository,

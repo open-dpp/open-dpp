@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { useBulkImportRunRepo } from "./bulk-import-run.repo.ts";
 import apiClient from "../../lib/api-client.ts";
 import { BulkImportRunStatusDto } from "@open-dpp/dto";
+import { AxiosError, AxiosHeaders } from "axios";
 import type { BulkImportRunItemPaginationDto } from "@open-dpp/dto";
 import type { BulkImportRunItemDto } from "@open-dpp/dto";
 
@@ -18,6 +19,8 @@ const mocks = vi.hoisted(() => {
     getRunItems: vi.fn(),
     createRun: vi.fn(),
     createRunUpload: vi.fn(),
+    addWarningNotification: vi.fn(),
+    logErrorWithNotification: vi.fn(),
   };
 });
 
@@ -25,12 +28,13 @@ vi.mock("../../stores/notification.ts", () => ({
   useNotificationStore: () => ({
     addSuccessNotification: vi.fn(),
     addErrorNotification: vi.fn(),
+    addWarningNotification: mocks.addWarningNotification,
   }),
 }));
 
 vi.mock("../../stores/error.handling.ts", () => ({
   useErrorHandlingStore: () => ({
-    logErrorWithNotification: vi.fn(),
+    logErrorWithNotification: mocks.logErrorWithNotification,
   }),
 }));
 
@@ -73,6 +77,17 @@ const mockRunItem: BulkImportRunItemDto = {
   error: null,
 };
 
+function passportLimitReached(): AxiosError {
+  const config = { headers: new AxiosHeaders() };
+  return new AxiosError("Too many requests", undefined, config, null, {
+    status: 429,
+    statusText: "",
+    data: { key: "PASSPORT_CREATE_LIMIT", limit: 50, used: 50 },
+    headers: {},
+    config,
+  });
+}
+
 describe("useBulkImportRunRepo", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -102,6 +117,19 @@ describe("useBulkImportRunRepo", () => {
 
       expect(result).toBeUndefined();
     });
+
+    it("warns instead of reporting a failed run when the passport limit is reached", async () => {
+      mocks.createRun.mockRejectedValue(passportLimitReached());
+
+      const { triggerRun } = useBulkImportRunRepo();
+      const result = await triggerRun("config-1", [{ sku: "4711" }]);
+
+      expect(result).toBeUndefined();
+      expect(mocks.addWarningNotification.mock.calls).toEqual([
+        ["api.error.limit.PASSPORT_CREATE_LIMIT"],
+      ]);
+      expect(mocks.logErrorWithNotification).not.toHaveBeenCalled();
+    });
   });
 
   describe("triggerRunUpload", () => {
@@ -127,6 +155,19 @@ describe("useBulkImportRunRepo", () => {
       const result = await triggerRunUpload("config-1", mockFile);
 
       expect(result).toBeUndefined();
+    });
+
+    it("warns instead of reporting a failed run when the passport limit is reached", async () => {
+      mocks.createRunUpload.mockRejectedValue(passportLimitReached());
+
+      const { triggerRunUpload } = useBulkImportRunRepo();
+      const result = await triggerRunUpload("config-1", new File([], "test.csv"));
+
+      expect(result).toBeUndefined();
+      expect(mocks.addWarningNotification.mock.calls).toEqual([
+        ["api.error.limit.PASSPORT_CREATE_LIMIT"],
+      ]);
+      expect(mocks.logErrorWithNotification).not.toHaveBeenCalled();
     });
   });
 

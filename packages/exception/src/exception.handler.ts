@@ -1,11 +1,6 @@
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import { Catch, HttpStatus } from "@nestjs/common";
-import {
-  ConcurrentModificationError,
-  ForbiddenError,
-  NotFoundError,
-  ValueError,
-} from "./domain.errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValueError } from "./domain.errors";
 import { NotFoundInDatabaseException } from "./service.exceptions";
 
 @Catch(NotFoundInDatabaseException)
@@ -68,9 +63,9 @@ export class ValueErrorFilter implements ExceptionFilter {
   }
 }
 
-@Catch(ConcurrentModificationError)
-export class ConcurrentModificationErrorFilter implements ExceptionFilter {
-  catch(exception: ConcurrentModificationError, host: ArgumentsHost) {
+@Catch(ConflictError)
+export class ConflictErrorFilter implements ExceptionFilter {
+  catch(exception: ConflictError, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse();
     const request = ctx.getRequest();

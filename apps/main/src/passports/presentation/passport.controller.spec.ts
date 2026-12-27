@@ -5,12 +5,14 @@ import {
   buildEmptyExportPayload,
   buildRichExportPayload,
 } from "../../../test/export-payload.fixtures";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { AasModule } from "../../aas/aas.module";
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { Key } from "../../aas/domain/common/key";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Reference } from "../../aas/domain/common/reference";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Property } from "../../aas/domain/submodel-base/property";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
@@ -300,6 +302,7 @@ describe("passportController", () => {
       .set("X-OPEN-DPP-ORGANIZATION-ID", org.id)
       .send();
     expect(invalid.status).toEqual(400);
+    expect(invalid.body).toEqual(schemaValidationError([expect.any(String)]));
   });
 
   it(`/GET Get passport by id`, async () => {
@@ -386,7 +389,7 @@ describe("passportController", () => {
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
 
     const upids = await upidService.findAllByReferencedId(response.body.id);
-    expect(upids).toHaveLength(1);
+    expect(upids).toHaveLength(0); // passports no longer auto-mint a canonical UPI
   });
 
   it(`/POST Create passport from template`, async () => {
@@ -450,7 +453,7 @@ describe("passportController", () => {
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
 
     const upids = await upidService.findAllByReferencedId(response.body.id);
-    expect(upids).toHaveLength(1);
+    expect(upids).toHaveLength(0); // passports no longer auto-mint a canonical UPI
   });
 
   it(`/POST rolls back the whole transaction when permalink creation fails mid-create`, async () => {
@@ -679,6 +682,20 @@ describe("passportController", () => {
     await ctx.asserts.downloadActivities(createPassport);
   });
 
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const passport = Passport.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(passport);
+      return passport.id;
+    },
+  });
+
   describe("/POST export-to-registry", () => {
     const zipBinaryParser = (res: any, callback: (err: Error | null, body: Buffer) => void) => {
       const chunks: Buffer[] = [];
@@ -703,7 +720,7 @@ describe("passportController", () => {
         }),
       );
       const permalinkRepository = ctx.getModuleRef().get(PermalinkRepository, { strict: false });
-      const permalink = Permalink.create({ passportId: passport.id });
+      const permalink = Permalink.create({ passportId: passport.id }).withOfficial();
       await permalinkRepository.save(
         publishedUrl ? permalink.withPublishedUrl(publishedUrl) : permalink,
       );
@@ -734,7 +751,7 @@ describe("passportController", () => {
       expect(response.body.includes("failed-passports.json")).toBe(false);
     });
 
-    it("adds failed-passports.json for passports without a published permalink", async () => {
+    it("adds failed-passports.json for passports without a published official permalink", async () => {
       const { betterAuthHelper, app } = ctx.globals();
       const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
       await createPublishedPassportWithPermalink(org.id, "https://open-dpp.example/p/1");
@@ -843,7 +860,13 @@ describe("passportController", () => {
 
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
     const upids = await upidService.findAllByReferencedId(importResponse.body.id);
-    expect(upids).toHaveLength(1);
+    expect(upids).toHaveLength(0); // an imported passport gets no auto-created identifier
+
+    const permalinks = await ctx
+      .getModuleRef()
+      .get(PermalinkRepository, { strict: false })
+      .findAllByPassportId(importResponse.body.id);
+    expect(permalinks.map((permalink) => permalink.isOfficial)).toEqual([true]);
   });
 
   it("/POST import passport with invalid data returns 400", async () => {
@@ -910,6 +933,20 @@ describe("passportController", () => {
 
   it("still allows value-only edits on a DataOnly passport", async () => {
     await ctx.asserts.modifySubmodelElementValue(createDataOnlyPassport, savePassport);
+  });
+
+  describe("multi-language text field", () => {
+    it("can be created as a table column", async () => {
+      await ctx.asserts.addMultiLanguageColumn(createPassport, savePassport);
+    });
+
+    it("allows editing name and texts and records the change", async () => {
+      await ctx.asserts.modifyMultiLanguageProperty(createPassport, savePassport);
+    });
+
+    it("allows a value-only edit of a table cell on a DataOnly passport", async () => {
+      await ctx.asserts.modifyMultiLanguagePropertyValue(createDataOnlyPassport, savePassport);
+    });
   });
 
   it("/DELETE passport", async () => {
@@ -1000,7 +1037,7 @@ describe("passportController", () => {
 
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
     const upids = await upidService.findAllByReferencedId(importResponse.body.id);
-    expect(upids).toHaveLength(1);
+    expect(upids).toHaveLength(0); // passports no longer auto-mint a canonical UPI
 
     const exportResponse = await request(app.getHttpServer())
       .get(`${basePathV2}/${importResponse.body.id}/export`)
@@ -1037,7 +1074,7 @@ describe("passportController", () => {
 
     const upidService = ctx.getModuleRef().get(UniqueProductIdentifierRepository);
     const upids = await upidService.findAllByReferencedId(importResponse.body.id);
-    expect(upids).toHaveLength(1);
+    expect(upids).toHaveLength(0); // passports no longer auto-mint a canonical UPI
 
     const exportResponse = await request(app.getHttpServer())
       .get(`${basePathV2}/${importResponse.body.id}/export`)

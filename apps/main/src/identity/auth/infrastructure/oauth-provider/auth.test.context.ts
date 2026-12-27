@@ -1,5 +1,10 @@
 import { vi } from "vitest";
-import { INestApplication, ModuleMetadata, VersioningType } from "@nestjs/common";
+import {
+  INestApplication,
+  ModuleMetadata,
+  StandardSchemaValidationPipe,
+  VersioningType,
+} from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -87,6 +92,7 @@ export async function createAuthTestContext(
     new ValueErrorFilter(),
     new ForbiddenExceptionFilter(),
   );
+  app.useGlobalPipes(new StandardSchemaValidationPipe());
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: AllApiVersions });
   await app.init();
 

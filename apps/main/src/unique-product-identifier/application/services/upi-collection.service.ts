@@ -6,6 +6,7 @@ import {
   UpdateGs1UniqueProductIdentifierRequest,
 } from "@open-dpp/dto";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
+import { TransactionService } from "../../../database/transaction.service";
 import { PassportRepository } from "../../../passports/infrastructure/passport.repository";
 import { BaseUrlResolver } from "../../../permalink/application/services/base-url-resolver.service";
 import { PermalinkApplicationService } from "../../../permalink/application/services/permalink.application.service";
@@ -29,6 +30,7 @@ export class UpiCollectionService {
     private readonly passportRepository: PassportRepository,
     private readonly baseUrlResolver: BaseUrlResolver,
     private readonly permalinkApplicationService: PermalinkApplicationService,
+    private readonly transactionService: TransactionService,
   ) {}
 
   private async loadPermalinkSummaries(
@@ -180,11 +182,12 @@ export class UpiCollectionService {
       );
     }
 
-    if (isGs1) {
-      await this.permalinkApplicationService.deleteGs1LinkForUpi(uuid);
-    }
-
-    await this.uniqueProductIdentifierRepository.deleteById(uuid);
+    await this.transactionService.withTransaction(async (options) => {
+      if (isGs1) {
+        await this.permalinkApplicationService.deleteGs1LinkForUpi(uuid, options);
+      }
+      await this.uniqueProductIdentifierRepository.deleteById(uuid, options);
+    });
   }
 
   async list(

@@ -1,19 +1,25 @@
 import { Body, Controller, Get, Param, Post } from "@nestjs/common";
 import { Session } from "../../identity/auth/domain/session";
 import { AuthSession } from "../../identity/auth/presentation/decorators/auth-session.decorator";
+import { TraceabilityEventsApplicationService } from "../application/services/traceability-events.application.service";
 import { TraceabilityEventsService } from "../infrastructure/traceability-events.service";
 
 @Controller("dpp-events")
 export class TraceabilityEventsController {
   private readonly dppEventsService: TraceabilityEventsService;
+  private readonly dppEventsApplicationService: TraceabilityEventsApplicationService;
 
-  constructor(dppEventsService: TraceabilityEventsService) {
+  constructor(
+    dppEventsService: TraceabilityEventsService,
+    dppEventsApplicationService: TraceabilityEventsApplicationService,
+  ) {
     this.dppEventsService = dppEventsService;
+    this.dppEventsApplicationService = dppEventsApplicationService;
   }
 
   @Post()
   async create(@Body() body: any, @AuthSession() session: Session) {
-    return await this.dppEventsService.create({
+    return await this.dppEventsApplicationService.create({
       ...body,
       userId: session.userId,
     });

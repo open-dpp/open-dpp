@@ -1,5 +1,6 @@
 import {
   CreateUserDtoSchema,
+  DeleteMeDtoSchema,
   InvitationResponseSchema,
   MeDtoSchema,
   RequestEmailChangeDtoSchema,
@@ -33,6 +34,7 @@ export const userPaths = {
       summary: "Creates a new user",
       description: "Admin only.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: CreateUserDtoSchema },
         },
@@ -62,6 +64,7 @@ export const userPaths = {
       tags: [tag],
       summary: "Updates the current user's profile",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: UpdateProfileDtoSchema },
         },
@@ -74,6 +77,30 @@ export const userPaths = {
         },
       },
     },
+    delete: {
+      tags: [tag],
+      summary: "Deletes the current user's account",
+      description:
+        "Immediate and irreversible. Removes the user, their sessions, memberships, api keys and invitations; organizations and passports stay. Requires a browser session and is rate limited to 3 requests per hour per user/IP.",
+      requestBody: {
+        required: true,
+        content: {
+          [ContentType.JSON]: { schema: DeleteMeDtoSchema },
+        },
+      },
+      responses: {
+        [HTTPCode.NO_CONTENT]: {
+          description: "The account was deleted and the session cookie cleared",
+        },
+        [HTTPCode.BAD_REQUEST]: { description: "The password is wrong" },
+        [HTTPCode.FORBIDDEN]: {
+          description: "Api keys and Trusted Client access tokens cannot delete an account.",
+        },
+        [HTTPCode.TOO_MANY_REQUESTS]: { description: "More than 3 tries in an hour" },
+      },
+      // an api key or an access token is refused (403); browser session only
+      security: [{ sessionAuth: [] }],
+    },
   },
   "/users/me/email-change": {
     post: {
@@ -81,6 +108,7 @@ export const userPaths = {
       summary: "Requests a change of the current user's email address",
       description: "Rate limited to 3 requests per hour per user/IP.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: RequestEmailChangeDtoSchema },
         },
@@ -112,6 +140,7 @@ export const userPaths = {
       description:
         "Anonymous. POST (not GET) so mail link-scanners cannot auto-cancel a pending change by prefetching the link.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: RevokeEmailChangeBodySchema },
         },
@@ -186,6 +215,7 @@ export const userPaths = {
       summary: "Sets the role of a user",
       description: "Admin only.",
       requestBody: {
+        required: true,
         content: {
           [ContentType.JSON]: { schema: SetUserRoleDtoSchema },
         },

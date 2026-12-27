@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, Patch, UnauthorizedException } from "@nestjs/common";
 import type { SetPolicyLimitsDto } from "@open-dpp/dto";
 import { SetPolicyLimitsDtoSchema } from "@open-dpp/dto";
-import { ZodValidationPipe } from "@open-dpp/exception";
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
 import { UserHasRole } from "../../identity/auth/presentation/decorators/user-has-role.decorator";
 import { UserRole, type UserRoleType } from "../../identity/users/domain/user-role.enum";
@@ -29,7 +28,7 @@ export class PolicyController {
   @UserHasRole([UserRole.ADMIN])
   async setLimits(
     @Param("organizationId") organizationId: string,
-    @Body(new ZodValidationPipe(SetPolicyLimitsDtoSchema)) body: SetPolicyLimitsDto,
+    @Body({ schema: SetPolicyLimitsDtoSchema }) body: SetPolicyLimitsDto,
   ) {
     return await this.policyManagementService.setLimits(organizationId, body);
   }

@@ -1,3 +1,4 @@
+import type { DbSessionOptions } from "../../../../database/query-options";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model, Types } from "mongoose";
@@ -46,6 +47,11 @@ export class MembersRepository {
       return;
     }
     await this.memberModel.deleteOne({ _id: new ObjectId(id) });
+  }
+
+  /** Ends every membership of a user. Their organizations stay. */
+  async deleteAllByUserId(userId: string, options?: DbSessionOptions): Promise<void> {
+    await this.memberModel.deleteMany({ userId: idFilter(userId) }, options);
   }
 
   async findByOrganizationId(organizationId: string): Promise<Member[]> {
