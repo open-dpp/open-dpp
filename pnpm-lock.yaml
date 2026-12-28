@@ -730,7 +730,7 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
       msw:
-        specifier: ^3.0.12
+        specifier: ^3.0.13
         version: 3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(tsx@4.23.16)(yaml@2.9.0))
       rollup:
         specifier: ^5.1.0
