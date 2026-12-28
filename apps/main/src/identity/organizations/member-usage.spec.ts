@@ -252,11 +252,14 @@ describe("the usage of the member limit", () => {
     it("is corrected by the next member change", async () => {
       const { org, ownerCookie, membership } = await organizationWithMember();
       const third = await invitedUser(org.id, ownerCookie);
-      vi.spyOn(PolicyService.prototype, "recount").mockRejectedValueOnce(
-        new Error("the database is unreachable"),
-      );
+      const fourth = await invitedUser(org.id, ownerCookie);
+      vi.spyOn(PolicyService.prototype, "recount")
+        .mockRejectedValueOnce(new Error("the database is unreachable"))
+        .mockRejectedValueOnce(new Error("the database is unreachable"));
       vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
       await acceptInvitation(third);
+      await acceptInvitation(fourth);
+      // Two Members are missing, so the usage is still wrong after one of the four is removed
       expect(await storedUsage(moduleRef, org.id, ORGANIZATION_MEMBER_LIMIT)).toBe(2);
 
       await request(app.getHttpServer())
@@ -265,7 +268,7 @@ describe("the usage of the member limit", () => {
         .set(ORGANIZATION_ID_HEADER, org.id)
         .expect(204);
 
-      await expectUsage(org.id, 2);
+      await expectUsage(org.id, 3);
     });
   });
 
