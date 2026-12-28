@@ -1,5 +1,9 @@
 # @open-dpp/env
 
+## 7.16.1
+
+No changes in this release.
+
 ## 7.16.0
 
 ### Minor Changes
