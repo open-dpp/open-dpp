@@ -660,7 +660,7 @@ describe("GuestAccessService", () => {
       expect(sentMails).toHaveLength(1);
       expect(mail.to).toEqual("repairer@example.com");
       expect(mail.language).toEqual("de");
-      expect(mail.subject).toEqual("Dein Gastzugriff wurde entzogen");
+      expect(mail.subject).toEqual("Ihr Gastzugriff wurde entzogen");
       expect(mail.templateProperties).toMatchObject({
         organizationName: "ACME GmbH",
         accepted: true,
@@ -674,7 +674,7 @@ describe("GuestAccessService", () => {
       await service.revoke({ organizationId, guestAccessId: pending.id, actingUserId: ownerId });
 
       const [mail] = mailsOfType(BaseEmailTypes.GuestAccessRevoked);
-      expect(mail.subject).toEqual("Deine Einladung wurde zurückgezogen");
+      expect(mail.subject).toEqual("Ihre Einladung wurde zurückgezogen");
       expect(mail.templateProperties).toMatchObject({ accepted: false });
     });
 

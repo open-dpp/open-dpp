@@ -14,6 +14,6 @@ export class DeleteAccountCard {
   /** The sign-in page is loaded as a new page and tells the user that the account is gone. */
   async expectAccountDeleted() {
     await this.page.waitForURL((url) => url.pathname.endsWith("/signin"), { timeout: 15000 });
-    await expect(this.page.getByText("Dein Konto wurde gelöscht")).toBeVisible();
+    await expect(this.page.getByText("Ihr Konto wurde gelöscht")).toBeVisible();
   }
 }

@@ -6,7 +6,7 @@ import { DisplayLanguageType } from "@open-dpp/dto";
 // Localized like the mjml template siblings (see EmailTemplate.localizedName).
 const NOTIFICATION_SUBJECT_BY_LANGUAGE: Record<DisplayLanguageType, string> = {
   en: "Your email is being changed",
-  de: "Deine E-Mail-Adresse wird geändert",
+  de: "Ihre E-Mail-Adresse wird geändert",
 };
 
 export interface EmailChangeRequestCreateProps {

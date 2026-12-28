@@ -6,18 +6,18 @@
     <mj-section padding-bottom="20px" padding-top="10px">
       <mj-column>
         <mj-text align="center" padding="10px 25px" font-size="20px" color="#512d0b"
-          ><strong>Deine Gastrolle wurde ge&auml;ndert</strong></mj-text
+          ><strong>Ihre Gastrolle wurde ge&auml;ndert</strong></mj-text
         >
         <mj-text align="center" font-size="18px" font-family="Arial"
-          >Die Organisation {{ organizationName }} hat deine Rolle auf
+          >Die Organisation {{ organizationName }} hat Ihre Rolle auf
           <strong>{{ guestRoleName }}</strong> ge&auml;ndert.</mj-text
         >
         {{#if link}}
         <mj-text align="center" font-size="18px" font-family="Arial"
-          >Du hast die Einladung noch nicht angenommen. {{#if hasAccount}}Melde dich mit dieser
-          E-Mail-Adresse an und nimm sie mit dem Button unten an.{{else}}Erstelle ein Konto mit
-          dieser E-Mail-Adresse und nimm sie an. Du erh&auml;ltst eine zweite E-Mail, um deine
-          Adresse zu best&auml;tigen.{{/if}}</mj-text
+          >Sie haben die Einladung noch nicht angenommen. {{#if hasAccount}}Melden Sie sich mit
+          dieser E-Mail-Adresse an und nehmen Sie sie mit dem Button unten an.{{else}}Erstellen Sie
+          ein Konto mit dieser E-Mail-Adresse und nehmen Sie sie an. Sie erhalten eine zweite
+          E-Mail, um Ihre Adresse zu best&auml;tigen.{{/if}}</mj-text
         >
         <mj-button
           background-color="#6BAD87"
