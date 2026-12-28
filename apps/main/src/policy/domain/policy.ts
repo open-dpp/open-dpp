@@ -41,4 +41,12 @@ export abstract class Policy {
   getLimit(): number {
     return this.limit;
   }
+
+  /** The Usage in the unit of the limit. */
+  abstract getUsed(): number;
+
+  /** A limit of 0 means unlimited, so it is never reached. */
+  isReached(): boolean {
+    return this.limit !== 0 && this.getUsed() >= this.limit;
+  }
 }

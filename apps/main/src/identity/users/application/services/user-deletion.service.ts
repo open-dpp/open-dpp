@@ -1,5 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { PolicyKeyList } from "@open-dpp/dto";
 import { TransactionService } from "../../../../database/transaction.service";
+import { PolicyService } from "../../../../policy/infrastructure/policy.service";
 import { TraceabilityEventsApplicationService } from "../../../../traceability-events/application/services/traceability-events.application.service";
 import { AccountsService } from "../../../accounts/application/services/accounts.service";
 import { AccountsRepository } from "../../../accounts/infrastructure/adapters/accounts.repository";
@@ -31,6 +33,7 @@ export class UserDeletionService {
     private readonly guestAccessRepository: GuestAccessRepository,
     private readonly apiKeysRepository: ApiKeysRepository,
     private readonly traceabilityEventsService: TraceabilityEventsApplicationService,
+    private readonly policyService: PolicyService,
   ) {}
 
   /** A User deletes themselves and confirms it with their password. */
@@ -56,7 +59,16 @@ export class UserDeletionService {
       await this.emailChangeRequestsRepository.deleteByUserId(userId, options);
       await this.verificationsRepository.deleteAllByUserId(userId, options);
       // the organizations stay, even without an owner or any member
+      const memberships = await this.membersRepository.findByUserId(userId, options);
       await this.membersRepository.deleteAllByUserId(userId, options);
+      // each of them has one Member less, so its usage of the member limit is recounted
+      for (const { organizationId } of memberships) {
+        await this.policyService.recount(
+          organizationId,
+          PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
+          options,
+        );
+      }
       await this.invitationsRepository.deleteAllSentByOrAddressedTo(user, options);
       // the access the user gave to other people stays theirs
       await this.guestAccessRepository.deleteAllReceivedBy(user, options);

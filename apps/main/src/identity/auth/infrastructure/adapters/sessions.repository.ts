@@ -13,13 +13,18 @@ export class SessionsRepository {
     private readonly connection: Connection,
   ) {}
 
-  async clearActiveOrganization(userId: string, organizationId: string): Promise<void> {
+  async clearActiveOrganization(
+    userId: string,
+    organizationId: string,
+    options?: DbSessionOptions,
+  ): Promise<void> {
     await betterAuthCollection(this.connection, SESSION_COLLECTION).updateMany(
       {
         userId: idFilter(userId),
         activeOrganizationId: { $eq: organizationId },
       },
       { $set: { activeOrganizationId: null } },
+      { session: options?.session },
     );
   }
 

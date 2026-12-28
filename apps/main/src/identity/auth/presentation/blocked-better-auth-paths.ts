@@ -6,6 +6,9 @@
  * - create: organizations are created via `POST /organizations` (policy + settings gates).
  * - update: accepts `data.slug`, which would break the slug = id invariant (#852).
  * - check-slug: with slug = id it would only tell whether an organization id exists.
+ * - leave: fires no hook, so the Usage of the member limit would miss the Member who left (#856).
+ * - remove-member: Members are removed via `DELETE /organizations/members/:id`, which recounts
+ *   the Usage in the same transaction (#856).
  * - admin/remove-user: deletes only the sessions, accounts and the user, and leaves member
  *   rows and still-working api keys behind; accounts are deleted via `DELETE /users/me` (#1326).
  */
@@ -13,6 +16,8 @@ export const BLOCKED_BETTER_AUTH_POST_PATHS: ReadonlySet<string> = new Set([
   "/organization/create",
   "/organization/update",
   "/organization/check-slug",
+  "/organization/leave",
+  "/organization/remove-member",
   "/admin/remove-user",
 ]);
 
