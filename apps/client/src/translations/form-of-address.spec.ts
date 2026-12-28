@@ -7,7 +7,7 @@ import deZod from "./zod.de-DE.json";
 // without a pronoun ("Bitte versuche es erneut"), so common ones are listed as well.
 const INFORMAL_PRONOUN = /(?<!\p{L})(du|dir|dich|dein(e[mnrs]?)?|euch|euer|eure[mnrs]?)(?!\p{L})/iu;
 const INFORMAL_IMPERATIVE =
-  /(?:^|[.!?:,]\s+|(?<!\p{L})(?:bitte|und|oder)\s+)(bestätige|erstelle|fordere|gib|klicke|kopiere|lade|lege|lösche|melde|öffne|prüfe|scanne|stelle|überprüfe|versuche|wähle)(?!\p{L})/iu;
+  /(?:^|[.!?:,]\s+|(?<!\p{L})(?:bitte|und|oder)\s+)(bestätige|brich|erstelle|fordere|gib|klicke|kontaktiere|kopiere|lade|lege|lösche|melde|nimm|öffne|prüfe|scanne|stelle|überprüfe|versuche|wähle)(?!\p{L})/iu;
 
 function textsOf(node: unknown, path: string): [string, string][] {
   if (typeof node === "string") return [[path, node]];
