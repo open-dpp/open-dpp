@@ -5,7 +5,6 @@ import {
   DigitalProductDocumentStatusDto,
   type PagingParamsDto,
 } from "@open-dpp/dto";
-import { useToast } from "primevue/usetoast";
 import { onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -23,10 +22,11 @@ import { useDigitalProductDocumentListFilter } from "../../composables/digital-p
 import DigitalProductDocumentStatusChangeMenu from "../../components/digital-product-document/DigitalProductDocumentStatusChangeMenu.vue";
 import { useDigitalProductDocument } from "../../composables/digital-product-document.ts";
 import { DigitalProductDocumentType } from "../../lib/digital-product-document.ts";
+import { useNotificationStore } from "../../stores/notification.ts";
 
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
+const notificationStore = useNotificationStore();
 const { t } = useI18n();
 
 function changeQueryParams(newQuery: Record<string, string | undefined>) {
@@ -90,12 +90,7 @@ const {
   importFn: async (json) => {
     await axiosIns.post("/passports/import", json);
     await resetCursor();
-    toast.add({
-      severity: "success",
-      summary: t("notifications.success"),
-      detail: t("common.importSuccess"),
-      life: 5000,
-    });
+    notificationStore.addSuccessNotification(t("common.importSuccess"));
   },
   filenamePrefix: "passport",
   exportErrorKey: "common.exportFailed",

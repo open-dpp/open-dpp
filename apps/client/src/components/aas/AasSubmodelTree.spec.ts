@@ -26,6 +26,7 @@ const i18n = createI18n({
         submodel: "Submodels",
         addSubmodel: "Add submodel",
         type: "Type",
+        value: "Value",
         security: {
           editingRestrictedTooltip: "Structural changes are restricted to data by the template.",
         },
@@ -143,6 +144,41 @@ describe("AasSubmodelTree", () => {
     const wrapper = mountTree({ submodels: [makeSubmodelNode()] });
     expect(wrapper.text()).toContain("My Submodel");
     expect(wrapper.find("#row-submodel-1").exists()).toBe(true);
+  });
+
+  describe("value column", () => {
+    it("shows the value of a node under a Value header", () => {
+      const wrapper = mountTree({
+        submodels: [makeElementNode({ data: { ...makeElementNode().data, value: "Hello" } })],
+      });
+      expect(wrapper.text()).toContain("Value");
+      expect(wrapper.find('[data-cy="value-submodel-1.MyProperty"]').text()).toBe("Hello");
+    });
+
+    it("keeps the full text in the title so a truncated value can be read", () => {
+      const longText = "x".repeat(300);
+      const wrapper = mountTree({
+        submodels: [makeElementNode({ data: { ...makeElementNode().data, value: longText } })],
+      });
+      const cell = wrapper.find('[data-cy="value-submodel-1.MyProperty"]');
+      expect(cell.attributes("title")).toBe(longText);
+      expect(cell.classes()).toContain("truncate");
+    });
+
+    it("sizes the columns with Tailwind classes", () => {
+      const wrapper = mountTree({ submodels: [makeElementNode()] });
+      const headers = wrapper.findAll("th");
+      expect(headers.slice(0, 3).map((h) => h.classes().find((c) => c.startsWith("w-")))).toEqual([
+        "w-3/10",
+        "w-1/5",
+        "w-3/10",
+      ]);
+    });
+
+    it("shows nothing for a node without a value", () => {
+      const wrapper = mountTree({ submodels: [makeSubmodelNode(), makeElementNode()] });
+      expect(wrapper.find('[data-cy^="value-"]').exists()).toBe(false);
+    });
   });
 
   it("hides the Add Submodel button when editing is restricted to data", () => {

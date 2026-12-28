@@ -19,7 +19,7 @@ export interface EuRegistryExportFilter {
 
 export interface EuRegistryExportResult {
   exportedCount: number;
-  /** Passports that could not be exported because they have no published permalink. */
+  /** Passports that could not be exported: they have no published official permalink. */
   failedPassportIds: string[];
 }
 
@@ -35,8 +35,8 @@ export class EuRegistryExportService {
   /**
    * Walks the matching Published passports page by page (newest first), so memory stays flat.
    * Yields each full registry file (100 items) as soon as it is complete, and the remaining items
-   * at the end. Passports without a published permalink do not fail the export; they are
-   * reported in `failedPassportIds` of the generator's return value.
+   * at the end. Passports without a published official permalink do not fail the export;
+   * they are reported in `failedPassportIds` of the generator's return value.
    * Throws NotFoundError on the first `next()`, before anything is yielded, if no Published
    * passport matches.
    */

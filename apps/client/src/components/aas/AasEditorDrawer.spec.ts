@@ -13,6 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 import { DigitalProductDocumentType } from "../../lib/digital-product-document.ts";
 import AasEditorDrawer, { type AasEditorContext } from "./AasEditorDrawer.vue";
+import FileEditor from "./FileEditor.vue";
+import MultiLanguagePropertyEditor from "./MultiLanguagePropertyEditor.vue";
 import PropertyEditor from "./PropertyEditor.vue";
 import SubmodelElementCollectionEditor from "./SubmodelElementCollectionEditor.vue";
 import SubmodelElementListCreateEditor from "./SubmodelElementListCreateEditor.vue";
@@ -37,6 +39,9 @@ vi.mock("./PropertyEditor.vue", () => ({
   default: stub("PropertyEditor", { submit: submitSpy }),
 }));
 vi.mock("./FileEditor.vue", () => ({ default: stub("FileEditor") }));
+vi.mock("./MultiLanguagePropertyEditor.vue", () => ({
+  default: stub("MultiLanguagePropertyEditor"),
+}));
 vi.mock("./SubmodelEditor.vue", () => ({ default: stub("SubmodelEditor") }));
 vi.mock("./SubmodelElementCollectionEditor.vue", () => ({
   default: stub("SubmodelElementCollectionEditor"),
@@ -173,6 +178,20 @@ describe("AasEditorDrawer", () => {
     await new Promise((resolve) => setTimeout(resolve));
     expect(body().querySelector('[data-cy="drawer-tab-activityHistory"]')).toBeTruthy();
   });
+
+  it.each([PropertyEditor, FileEditor, MultiLanguagePropertyEditor])(
+    "shows the activity history tab for a leaf editor",
+    async (editor) => {
+      mountDrawer({
+        editorVNode: {
+          component: markRaw(editor),
+          props: { path: { idShortPathIncludingSubmodel: "sm.Leaf" }, data: {}, callback: null },
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(body().querySelector('[data-cy="drawer-tab-activityHistory"]')).toBeTruthy();
+    },
+  );
 
   it("hides the activity history tab for an editor outside the leaf/container sets", async () => {
     mountDrawer({

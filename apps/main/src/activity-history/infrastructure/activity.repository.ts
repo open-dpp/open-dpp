@@ -31,13 +31,11 @@ export class ActivityRepository {
 
   async createMany(activities: IActivity[], options?: DbSessionOptions) {
     await this.activityDoc.insertMany(
-      activities.map(
-        (activity) => ({
-          ...activity.toDatabase(),
-          _schemaVersion: ActivityDocVersion.v1_0_0,
-        }),
-        { ...options, ordered: false },
-      ),
+      activities.map((activity) => ({
+        ...activity.toDatabase(),
+        _schemaVersion: ActivityDocVersion.v1_0_0,
+      })),
+      { ...options, ordered: false },
     );
   }
 

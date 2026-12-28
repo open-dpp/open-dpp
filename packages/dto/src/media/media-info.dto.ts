@@ -28,6 +28,19 @@ export const MediaInfoDtoSchema = z.object({
 
 export type MediaInfoDto = z.infer<typeof MediaInfoDtoSchema>;
 
+/**
+ * What the `/info` routes answer about a media file: enough to show it, and nothing about
+ * where it is stored or who owns it.
+ */
+export const PublicMediaInfoDtoSchema = MediaInfoDtoSchema.pick({
+  id: true,
+  title: true,
+  mimeType: true,
+  size: true,
+});
+
+export type PublicMediaInfoDto = z.infer<typeof PublicMediaInfoDtoSchema>;
+
 export const MediaInfoPaginationDtoSchema = z.object({
   ...PagingMetadataDtoSchema.shape,
   result: MediaInfoDtoSchema.array(),

@@ -28,7 +28,7 @@ const { locale } = useI18n();
     data-testid="media-list-item"
     @click="selectable && emits('onSelect', media)"
   >
-    <MediaPreview :media="media" :show-type="true" :preview="false" class="grow" />
+    <MediaPreview :media="media" :show-type="true" :preview="false" class="h-full grow" />
     <p class="mt-2 min-h-4 truncate text-sm font-medium text-gray-900">
       {{ media.title }}
     </p>

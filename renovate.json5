@@ -73,5 +73,14 @@
       matchPackageNames: ["@nestjs/**"],
       matchUpdateTypes: ["major"],
     },
+    {
+      // changesets/action supports one Changesets CLI major per action major
+      // (v2 stops when the root declares CLI v2), and the changelog formatter
+      // follows the CLI's types. An action major merged alone breaks the Release
+      // workflow, which runs only on main, after the merge (#1337). One PR per major.
+      groupName: "changesets majors",
+      matchPackageNames: ["changesets/action", "@changesets/**"],
+      matchUpdateTypes: ["major"],
+    },
   ],
 }

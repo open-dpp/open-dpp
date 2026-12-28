@@ -4,6 +4,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { ForbiddenError, NotFoundError, ValueError } from "@open-dpp/exception";
 import { APIError } from "better-auth";
 import { Model } from "mongoose";
+import type { DbSessionOptions } from "../../../database/query-options";
 import { findPageByCursor } from "../../../lib/repositories";
 import { Pagination } from "../../../pagination/pagination";
 import { PagingResult } from "../../../pagination/paging-result";
@@ -108,5 +109,12 @@ export class ApiKeysRepository {
     } catch (error) {
       rethrowAsDomainError(error);
     }
+  }
+
+  // Not through better-auth: its endpoint deletes one key and needs the session of the key's
+  // owner. This revokes every key of a user inside the caller's transaction. That transaction
+  // does not see a key that is created while it runs: the AuthGuard refuses a key without its User.
+  async deleteAllByUserId(userId: string, options?: DbSessionOptions): Promise<void> {
+    await this.apiKeyModel.deleteMany({ referenceId: idFilter(userId) }, options);
   }
 }

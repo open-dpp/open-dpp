@@ -1,6 +1,7 @@
 import { forwardRef, Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { EnvModule } from "@open-dpp/env";
+import { DatabaseModule } from "../database/database.module";
 import { InstanceSettingsModule } from "../instance-settings/instance-settings.module";
 import { PassportsModule } from "../passports/passports.module";
 import { PermalinkModule } from "../permalink/permalink.module";
@@ -24,6 +25,7 @@ import { UniqueProductIdentifierController } from "./presentation/unique-product
         schema: UniqueProductIdentifierSchema,
       },
     ]),
+    DatabaseModule,
     EnvModule,
     InstanceSettingsModule,
     forwardRef(() => PassportsModule),

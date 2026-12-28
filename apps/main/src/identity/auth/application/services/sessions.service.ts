@@ -2,6 +2,7 @@ import type { Auth } from "better-auth";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { EnvService } from "@open-dpp/env";
 import { AUTH } from "../../auth.provider";
+import type { BetterAuthHeaders } from "../../domain/better-auth-headers";
 import { SessionMapper } from "../../infrastructure/mappers/session.mapper";
 import { VerifiedAccessToken } from "../../domain/trusted-client-access-token";
 import {
@@ -48,6 +49,24 @@ export class SessionsService {
       return null;
     }
     return SessionMapper.toDomainFromBetterAuth(betterAuthSession.session);
+  }
+
+  /**
+   * The `Set-Cookie` values that expire the session cookies of a request, the same ones
+   * better-auth's sign-out sends. Empty if they cannot be built: the error is logged, and the
+   * cookie then only names a session that no longer exists.
+   */
+  async expiredSessionCookies(headers: BetterAuthHeaders): Promise<string[]> {
+    try {
+      const signedOut = await this.auth.api.signOut({
+        headers: new Headers({ ...headers }),
+        returnHeaders: true,
+      });
+      return signedOut.headers.getSetCookie();
+    } catch (error) {
+      this.logger.error("Could not build the cookies that end the session", error);
+      return [];
+    }
   }
 
   async verifyApiKey(key: string): Promise<VerifiedApiKey | null> {

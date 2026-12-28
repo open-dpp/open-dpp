@@ -20,6 +20,7 @@ import { BulkImportConfig } from "../../domain/bulk-import-config";
 import { FieldMapping } from "../../domain/field-mapping";
 import { JsonTransformer } from "../../domain/json-transformer";
 import { BulkImportProductLink } from "../../domain/bulk-import-product-link";
+import { LimitExceededError } from "../../../policy/domain/limit-exceeded.error";
 import { BulkImportRun } from "../../domain/bulk-import-run";
 import { BulkImportRunItem } from "../../domain/bulk-import-run-item";
 import { BulkImportRunService } from "./bulk-import-run.service";
@@ -91,7 +92,7 @@ describe("BulkImportRunService", () => {
             organizationId: string,
             templateId: string,
             subject: SubjectAttributes,
-            options?: DbSessionOptions,
+            storeAlongside?: (passport: Passport, options: DbSessionOptions) => Promise<unknown>,
           ) => Promise<Passport>
         >(),
       digitalProductDocumentService: {
@@ -120,20 +121,12 @@ describe("BulkImportRunService", () => {
     };
     policyService.enforce.mockResolvedValue(null);
 
-    // No real Mongo session in these unit tests; just run the work directly.
-    const transactionService = {
-      withTransaction: vi.fn<<T>(work: (options: DbSessionOptions) => Promise<T>) => Promise<T>>(
-        async (work) => await work({}),
-      ),
-    };
-
     const service = new BulkImportRunService(
       runRepository as any,
       runItemRepository as any,
       configRepository as any,
       productLinkRepository as any,
       passportService as any,
-      transactionService as any,
       policyService as any,
     );
 
@@ -144,7 +137,6 @@ describe("BulkImportRunService", () => {
       runItemRepository,
       productLinkRepository,
       passportService,
-      transactionService,
       policyService,
     };
   }
@@ -223,7 +215,6 @@ describe("BulkImportRunService", () => {
       runItemRepository,
       productLinkRepository,
       passportService,
-      transactionService,
     } = buildFakes();
     const config = buildConfig();
     const run = BulkImportRun.create({
@@ -246,21 +237,27 @@ describe("BulkImportRunService", () => {
       PagingResult.create({ pagination: Pagination.create({}), items: [item] }),
     );
     productLinkRepository.findOne.mockResolvedValue(undefined);
-    passportService.createPassportFromTemplate.mockResolvedValue({
-      id: "passport-1",
-    } as Passport);
+    // No real Mongo session in these unit tests. The passport service runs what it is handed in
+    // the transaction that stores the passport; its session is `transaction` here.
+    const transaction: DbSessionOptions = {};
+    passportService.createPassportFromTemplate.mockImplementation(
+      async (_organizationId, _templateId, _subject, storeAlongside) => {
+        const passport = { id: "passport-1" } as Passport;
+        await storeAlongside?.(passport, transaction);
+        return passport;
+      },
+    );
     const extractIdValueSpy = vi.spyOn(config, "extractIdValue");
 
     await (service as any).processRun(run.id);
 
     // Processing must reuse the item's already-extracted externalId, not recompute it.
     expect(extractIdValueSpy).not.toHaveBeenCalled();
-    expect(transactionService.withTransaction).toHaveBeenCalledTimes(1);
     expect(passportService.createPassportFromTemplate).toHaveBeenCalledWith(
       run.organizationId,
       config.templateId,
       run.subject,
-      {},
+      expect.any(Function),
     );
     expect(productLinkRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -269,7 +266,7 @@ describe("BulkImportRunService", () => {
         externalId: "4711",
         passportId: "passport-1",
       }),
-      {},
+      transaction,
     );
     const expectedValueRequest: Record<string, ValueRequestDto> = {
       [submodelIdShort]: { weight: 12 },
@@ -384,6 +381,51 @@ describe("BulkImportRunService", () => {
     expect(item.status).toEqual("failed");
     expect(item.error).toContain("Passport limit exceeded: 10/10");
     expect(run.failedCount).toEqual(1);
+    expect(run.status).toEqual(BulkImportRunStatusDto.CompletedWithErrors);
+  });
+
+  it("gives a row the same error when another request takes the last place while its passport is created", async () => {
+    const {
+      service,
+      configRepository,
+      runRepository,
+      runItemRepository,
+      productLinkRepository,
+      passportService,
+    } = buildFakes();
+    const config = buildConfig();
+    const run = BulkImportRun.create({
+      bulkImportConfigId: config.id,
+      organizationId: config.organizationId,
+      subject: SubjectAttributes.create({ userRole: UserRole.USER }),
+      userId: randomUUID(),
+      totalCount: 1,
+    });
+    const item = BulkImportRunItem.create({
+      runId: run.id,
+      rowIndex: 0,
+      inputData: { sku: "4711", weightKg: 12 },
+      externalId: "4711",
+    });
+
+    configRepository.findOneOrFail.mockResolvedValue(config);
+    runRepository.findOneOrFail.mockResolvedValue(run);
+    runItemRepository.findAllByRunId.mockResolvedValue(
+      PagingResult.create({ pagination: Pagination.create({}), items: [item] }),
+    );
+    productLinkRepository.findOne.mockResolvedValue(undefined);
+    // The check before the transaction still saw a free place; the transaction did not.
+    passportService.createPassportFromTemplate.mockRejectedValue(
+      new LimitExceededError({ key: PolicyKeyList.PASSPORT_CREATE_LIMIT, used: 10, limit: 10 }),
+    );
+
+    await (service as any).processRun(run.id);
+
+    expect(productLinkRepository.save).not.toHaveBeenCalled();
+    expect(item.status).toEqual("failed");
+    expect(item.error).toEqual(
+      "Passport limit exceeded: 10/10 passports used. No further passports can be created.",
+    );
     expect(run.status).toEqual(BulkImportRunStatusDto.CompletedWithErrors);
   });
 

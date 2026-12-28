@@ -28,7 +28,7 @@ const props = withDefaults(
 const autoId = useId();
 const effectiveId = computed(() => props.id ?? autoId);
 
-const { value, errorMessage } = useField<string | undefined>("value");
+const { value, errorMessage } = useField<string | null | undefined>("value");
 const { t } = useI18n();
 
 const { value: contentType } = useField<string | undefined>("contentType");

@@ -61,7 +61,9 @@ vi.mock("vue-router", () => ({
   useRouter: () => ({ push: routerPush, replace: routerReplace }),
 }));
 
-vi.mock("primevue/usetoast", () => ({ useToast: () => ({ add: vi.fn() }) }));
+vi.mock("../../stores/notification.ts", () => ({
+  useNotificationStore: () => ({ addSuccessNotification: vi.fn() }),
+}));
 vi.mock("primevue/useconfirm", () => ({ useConfirm: () => ({ require: vi.fn() }) }));
 
 // Stub heavy UI components to avoid PrimeVue plugin requirement

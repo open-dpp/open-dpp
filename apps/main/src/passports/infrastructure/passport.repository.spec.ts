@@ -1,6 +1,7 @@
 import type { TestingModule } from "@nestjs/testing";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
 
 import { Test } from "@nestjs/testing";
@@ -13,6 +14,8 @@ import { AasModule } from "../../aas/aas.module";
 import { Environment } from "../../aas/domain/environment";
 
 import { generateMongoConfig } from "../../database/config";
+import { describeEuSemanticPersistence } from "../../digital-product-document/infrastructure/eu-semantic-persistence.test-helpers";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -35,6 +38,8 @@ describe("passportRepository", () => {
     module = await Test.createTestingModule({
       imports: [
         EnvModule.forRoot(),
+        // AasModule reaches the organizations through the media module; they publish events
+        EventEmitterModule.forRoot(),
         MongooseModule.forRootAsync({
           imports: [EnvModule],
           useFactory: (configService: EnvService) => ({
@@ -548,6 +553,49 @@ describe("passportRepository", () => {
 
   it("countByOrganizationId — returns 0 for an organization without passports", async () => {
     expect(await passportRepository.countByOrganizationId(randomUUID())).toBe(0);
+  });
+
+  describeEuSemanticPersistence({
+    create: (euSemantic) =>
+      Passport.create({
+        organizationId: randomUUID(),
+        environment: Environment.create({}),
+        euSemantic,
+      }),
+    repository: () => passportRepository,
+    model: () => PassportDocument,
+    versionBeforeMarking: PassportDocVersion.v1_2_0,
+    latestVersion: PassportDocVersion.v1_3_0,
+    storedFields: { templateId: null },
+  });
+
+  it("combines the EU semantic marking filter with the template filter", async () => {
+    const organizationId = randomUUID();
+    const templateId = randomUUID();
+    const create = (ofTemplate: string, code: string) =>
+      Passport.create({
+        organizationId,
+        templateId: ofTemplate,
+        environment: Environment.create({}),
+        euSemantic: EuSemantic.fromPlain({
+          core: { version: "1.0.0" },
+          productGroup: { code, version: "1.0.0" },
+        }),
+      });
+    const match = create(templateId, "battery");
+    for (const passport of [
+      match,
+      create(templateId, "textile"),
+      create(randomUUID(), "battery"),
+    ]) {
+      await passportRepository.save(passport);
+    }
+
+    const found = await passportRepository.findAllByOrganizationId(organizationId, {
+      filter: { templateIds: [templateId], euSemantic: { productGroup: ["battery"] } },
+    });
+
+    expect(found.items.map((p) => p.id)).toEqual([match.id]);
   });
 
   afterAll(async () => {

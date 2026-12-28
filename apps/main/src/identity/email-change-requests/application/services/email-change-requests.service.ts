@@ -51,10 +51,7 @@ export class EmailChangeRequestsService {
       throw new ValueError("New email must differ from the current email");
     }
 
-    const passwordValid = await this.accountsService.verifyPassword(user.id, currentPassword);
-    if (!passwordValid) {
-      throw new ValueError("Current password is incorrect");
-    }
+    await this.accountsService.assertCorrectPassword(user.id, currentPassword);
 
     const next = EmailChangeRequest.create({
       userId: user.id,

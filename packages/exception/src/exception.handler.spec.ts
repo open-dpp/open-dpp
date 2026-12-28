@@ -3,9 +3,9 @@ import type { ArgumentsHost } from "@nestjs/common";
 import type { TestingModule } from "@nestjs/testing";
 import { HttpStatus } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { ConcurrentModificationError, ForbiddenError, ValueError } from "./domain.errors";
+import { ConflictError, ForbiddenError, ValueError } from "./domain.errors";
 import {
-  ConcurrentModificationErrorFilter,
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
   ValueErrorFilter,
@@ -57,9 +57,9 @@ describe("exceptionFilter", () => {
     vi.clearAllMocks();
   });
 
-  it("should transform ConcurrentModificationError to a 409 response", () => {
-    new ConcurrentModificationErrorFilter().catch(
-      new ConcurrentModificationError("changed in the meantime"),
+  it("should transform ConflictError to a 409 response", () => {
+    new ConflictErrorFilter().catch(
+      new ConflictError("changed in the meantime"),
       mockArgumentsHost,
     );
 

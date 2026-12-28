@@ -29,6 +29,7 @@ import { UsersModule } from "../../../identity/users/users.module";
 import { Permalink } from "../../../permalink/domain/permalink";
 import { PermalinkRepository } from "../../../permalink/infrastructure/permalink.repository";
 import { PermalinkModule } from "../../../permalink/permalink.module";
+import { PolicyModule } from "../../../policy/policy.module";
 import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationRepository } from "../../../presentation-configurations/infrastructure/presentation-configuration.repository";
 import { PresentationConfigurationsModule } from "../../../presentation-configurations/presentation-configurations.module";
@@ -44,6 +45,8 @@ import { PassportDoc, PassportSchema } from "../../infrastructure/passport.schem
 import { PassportService } from "./passport.service";
 import { ActivityHistoryModule } from "../../../activity-history/activity-history.module";
 import { PassportEditingMode } from "../../../digital-product-document/domain/editing-mode";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import { EmailService } from "../../../email/email.service";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Template } from "../../../templates/domain/template";
@@ -57,6 +60,8 @@ describe("passportService", () => {
   let templateRepository: TemplateRepository;
   let module: TestingModule;
   let environmentService: EnvironmentService;
+  let permalinkRepository: PermalinkRepository;
+  let brandingModel: Model<BrandingDoc>;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -84,6 +89,7 @@ describe("passportService", () => {
         OrganizationsModule,
         PresentationConfigurationsModule,
         PermalinkModule,
+        PolicyModule,
       ],
       providers: [
         PassportService,
@@ -106,6 +112,10 @@ describe("passportService", () => {
     );
     templateRepository = module.get<TemplateRepository>(TemplateRepository);
     environmentService = module.get<EnvironmentService>(EnvironmentService);
+    permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
+    brandingModel = module.get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), {
+      strict: false,
+    });
   });
 
   afterAll(async () => {
@@ -156,6 +166,19 @@ describe("passportService", () => {
           referenceId: passport.id,
         }),
       ).toBeDefined();
+    });
+
+    it("gives the new passport a single permalink and makes it official", async () => {
+      const template = await saveTemplate({ published: false });
+
+      const passport = await service.createPassportFromTemplate(
+        organizationId,
+        template.id,
+        subject,
+      );
+
+      const permalinks = await permalinkRepository.findAllByPassportId(passport.id);
+      expect(permalinks.map((permalink) => permalink.isOfficial)).toEqual([true]);
     });
 
     it("stores full editing mode for a passport of a draft template", async () => {
@@ -221,6 +244,49 @@ describe("passportService", () => {
     });
   });
 
+  describe("EU semantic marking of a new passport", () => {
+    const organizationId = randomUUID();
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+    async function passportOfTemplate(euSemantic?: EuSemantic) {
+      const template = Template.create({
+        organizationId,
+        environment: await environmentService.createEnvironment(
+          { assetAdministrationShells: [{}] },
+          true,
+        ),
+        euSemantic,
+      });
+      await templateRepository.save(template);
+      return await service.createPassportFromTemplate(organizationId, template.id, subject);
+    }
+
+    it("is taken over from the template", async () => {
+      const passport = await passportOfTemplate(EuSemantic.create(batteryMarking));
+
+      expect(passport.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+      const persisted = await passportRepository.findOneOrFail(passport.id);
+      expect(persisted.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+    });
+
+    it("is absent when the template has none", async () => {
+      const passport = await passportOfTemplate();
+
+      expect((await passportRepository.findOneOrFail(passport.id)).euSemantic).toBeNull();
+    });
+
+    it("is absent on a passport created without a template", async () => {
+      const passport = await service.createAndPersistPassport(
+        organizationId,
+        await environmentService.createEnvironment({ assetAdministrationShells: [{}] }, false),
+      );
+
+      expect((await passportRepository.findOneOrFail(passport.id)).euSemantic).toBeNull();
+    });
+  });
+
   it("createPassportFromTemplate rejects an archived template", async () => {
     const organizationId = randomUUID();
     const subject = SubjectAttributes.create({
@@ -271,10 +337,7 @@ describe("passportService", () => {
       referenceId: passport.id,
     });
     await presentationConfigurationRepository.save(config);
-    await module
-      .get<Model<BrandingDoc>>(getModelToken(BrandingDoc.name), { strict: false })
-      .create({ organizationId });
-    const permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
+    await brandingModel.create({ organizationId });
     const permalink = Permalink.create({
       passportId: passport.id,
       presentationConfigurationId: config.id,
@@ -296,6 +359,50 @@ describe("passportService", () => {
     expect(frozen.publishedUrl).toBe("http://localhost:3000/p/frozen-on-publish");
   });
 
+  describe("modifyPassportStatus Publish of a passport without permalinks", () => {
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+
+    async function seedPassportWithoutPermalinks() {
+      const organizationId = randomUUID();
+      const passport = Passport.create({ organizationId, environment: Environment.create({}) });
+      await passportRepository.save(passport);
+      return passport;
+    }
+
+    const publish = (passport: Passport) =>
+      service.modifyPassportStatus(
+        randomUUID(),
+        passport.organizationId,
+        passport.id,
+        { method: "Publish" },
+        { subject, userId: randomUUID() },
+      );
+
+    it("creates a default permalink that is official and frozen", async () => {
+      const passport = await seedPassportWithoutPermalinks();
+      await brandingModel.create({ organizationId: passport.organizationId });
+
+      await publish(passport);
+
+      const permalinks = await permalinkRepository.findAllByPassportId(passport.id);
+      expect(permalinks).toHaveLength(1);
+      expect(permalinks[0].isOfficial).toBe(true);
+      expect(permalinks[0].publishedUrl).toBe(`http://localhost:3000/p/${permalinks[0].id}`);
+    });
+
+    it("leaves neither a permalink nor a published passport when publishing fails", async () => {
+      const passport = await seedPassportWithoutPermalinks();
+
+      await expect(publish(passport)).rejects.toThrow();
+
+      expect(await permalinkRepository.findAllByPassportId(passport.id)).toEqual([]);
+      expect((await passportRepository.findOneOrFail(passport.id)).isDraft()).toBe(true);
+    });
+  });
+
   it("modifyPassportStatus Archive (from draft) does not freeze permalinks", async () => {
     const organizationId = randomUUID();
     const subject = SubjectAttributes.create({
@@ -309,7 +416,6 @@ describe("passportService", () => {
       referenceId: passport.id,
     });
     await presentationConfigurationRepository.save(config);
-    const permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
     const permalink = Permalink.create({
       passportId: passport.id,
       presentationConfigurationId: config.id,
@@ -512,7 +618,6 @@ describe("passportService", () => {
     const upiRepository = module.get<UniqueProductIdentifierRepository>(
       UniqueProductIdentifierRepository,
     );
-    const permalinkRepository = module.get<PermalinkRepository>(PermalinkRepository);
 
     const upi = UniqueProductIdentifier.createGs1({
       referenceId: draft.id,

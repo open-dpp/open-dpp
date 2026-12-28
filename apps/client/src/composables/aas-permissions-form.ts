@@ -48,6 +48,8 @@ export interface AasPermissionsFormProps {
   modifyShell: (data: AssetAdministrationShellModificationDto) => Promise<void>;
   deletePolicyBySubjectAndObject: (data: DeletePolicyDto) => Promise<void>;
   ignoredPermissionOptions?: PermissionType[];
+  /** While true, saving does nothing: the form could not be edited. */
+  isDisabled?: () => boolean;
 }
 
 export function useAasPermissionsForm({
@@ -56,6 +58,7 @@ export function useAasPermissionsForm({
   modifyShell,
   deletePolicyBySubjectAndObject,
   ignoredPermissionOptions,
+  isDisabled,
 }: AasPermissionsFormProps): IAasPermissionsForm {
   const { canEditPermissionsOfRole, hierarchy } = useRoleHierarchy();
   const { asSubject } = useUserStore();
@@ -137,6 +140,8 @@ export function useAasPermissionsForm({
   }
 
   async function savePermissions() {
+    if (isDisabled?.()) return;
+
     if (accessPermissionRulesOfObjectWhichAreNotInherited.value.length > 0) {
       const rulesAllowedToModify = accessPermissionRulesOfObjectWhichAreNotInherited.value.filter(
         (r) => {

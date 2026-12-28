@@ -13,6 +13,7 @@ import apiClient from "./lib/api-client.ts";
 import { router } from "./router";
 import { useIndexStore } from "./stores";
 import { useLanguageStore } from "./stores/language.ts";
+import { setNotificationTranslator } from "./stores/notification.ts";
 import { useOrganizationsStore } from "./stores/organizations";
 import { useUserStore } from "./stores/user.ts";
 import { i18n } from "./translations/i18n.ts";
@@ -27,11 +28,36 @@ dayjs.extend(localizedFormat);
 
 const pinia = createPinia();
 
+// Corporate design colors. Text is Dunkelpetrol because the 100 % tones lack contrast on the 25 % ones.
+const DARK_PETROL = "#005F61";
+// The message text is the same on every toast; white would be unreadable on the light backgrounds.
+const TOAST_DETAIL_COLOR = "#000000";
+
+const brandToast = (background: string, accent: string) => ({
+  background,
+  borderColor: accent,
+  color: DARK_PETROL,
+  detailColor: TOAST_DETAIL_COLOR,
+  closeButton: { hoverBackground: accent, focusRing: { color: DARK_PETROL } },
+});
+
 const OpenDppPreset = definePreset(Aura, {
   semantic: {
     primary: {
       500: "#6BAD87",
       600: "#00965E",
+    },
+  },
+  components: {
+    toast: {
+      colorScheme: {
+        light: {
+          success: brandToast("#D3E2D6", "#A2C7AB"), // Grün 25 / 50
+          info: brandToast("#D4E4F3", "#A4C7E5"), // Türkis 25 / 50
+          warn: { detailColor: TOAST_DETAIL_COLOR },
+          error: { detailColor: TOAST_DETAIL_COLOR },
+        },
+      },
     },
   },
 });
@@ -50,6 +76,7 @@ const imagePassThrough = {
 async function startApp() {
   const app = createApp(App).use(pinia);
   app.use(i18n);
+  setNotificationTranslator((key) => i18n.global.t(key));
   app.use(PrimeVue, {
     theme: {
       preset: OpenDppPreset,

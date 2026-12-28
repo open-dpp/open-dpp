@@ -3,14 +3,17 @@ import type { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import { MEDIA_UPLOAD_MIME_TYPES } from "@open-dpp/dto";
+import { MEDIA_UPLOAD_MIME_TYPES, PolicyKeyList } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
 import _ from "lodash";
 import { Client as S3Client } from "minio";
+import { DbSessionOptions } from "../../database/query-options";
+import { TransactionService } from "../../database/transaction.service";
 import { findPageByCursor } from "../../lib/repositories";
 import { Pagination } from "../../pagination/pagination";
 import { PagingResult } from "../../pagination/paging-result";
+import { PolicyService } from "../../policy/infrastructure/policy.service";
 import { Media } from "../domain/media";
 import { detectMediaProcessor } from "./media-upload/media-upload-processor";
 import { MediaDoc } from "./media.schema";
@@ -19,6 +22,12 @@ export const BucketDefaultPaths = {
   PRODUCT_PASSPORT_FILES: "product-passport-files",
   ORGANIZATION_PROFILE_PICTURES: "organization-profile-pictures",
 } as const;
+
+/** Where an object is stored in the bucket. */
+interface StoredObject {
+  readonly bucket: string;
+  readonly objectName: string;
+}
 
 export interface UploadMediaOptions {
   /** Types the file may have; detected from its content. Defaults to the media upload types. */
@@ -32,19 +41,18 @@ export class MediaService {
   private readonly logger = new Logger(MediaService.name);
   private readonly client: S3Client;
   private readonly bucketNameDefault: string;
-  private readonly bucketNameProfilePictures: string;
   private readonly pathDelimiter = "/";
   private readonly fallbackMediaVersionId = "unversioned";
 
-  private readonly configService: EnvService;
   private mediaDoc: Model<MediaDoc>;
 
   constructor(
     configService: EnvService,
     @InjectModel(MediaDoc.name)
     mediaDoc: Model<MediaDoc>,
+    private readonly transactionService: TransactionService,
+    private readonly policyService: PolicyService,
   ) {
-    this.configService = configService;
     this.mediaDoc = mediaDoc;
     this.client = new S3Client({
       endPoint: configService.get("OPEN_DPP_S3_ENDPOINT") as string,
@@ -55,9 +63,6 @@ export class MediaService {
       region: "nbg1",
     });
     this.bucketNameDefault = configService.get("OPEN_DPP_S3_DEFAULT_BUCKET") as string;
-    this.bucketNameProfilePictures = configService.get(
-      "OPEN_DPP_S3_PROFILE_PICTURE_BUCKET",
-    ) as string;
   }
 
   buildBucketPath(objectName: string, remoteFolders: string[] = []) {
@@ -89,66 +94,68 @@ export class MediaService {
     };
   }
 
-  async deleteFileById(id: string) {
-    const object = await this.findOneOrFail(id);
-
-    try {
-      await this.client.removeObject(object.bucket, object.objectName);
-    } catch (error) {
-      this.logger.error(`Failed to remove the stored file of media ${id}`, error);
-      return new Error("failed to delete media object");
-    }
-
-    return this.removeById(id);
+  /**
+   * Deletes the media and frees its bytes of the storage Usage in one transaction, then removes
+   * the object of its file. Two deletes of one media at the same time free its bytes once:
+   * MongoDB aborts one of the two transactions, and when that one runs again the media is gone,
+   * so it fails as not found.
+   */
+  async deleteFileById(id: string): Promise<void> {
+    const deleted = await this.transactionService.withTransaction(async (options) => {
+      const media = await this.findOneOrFail(id, options);
+      await this.policyService.lowerUsage(
+        media.ownedByOrganizationId,
+        PolicyKeyList.MEDIA_STORAGE_LIMIT,
+        media.size,
+        options,
+      );
+      await this.mediaDoc.deleteOne({ _id: id }, options);
+      return media;
+    });
+    await this.removeUnusedObject(deleted);
   }
 
-  async uploadFileOfProductPassport(
-    originalFilename: string,
-    buffer: Buffer,
-    dataFieldId: string,
-    uniqueProductIdentifier: string,
-    createdByUserId: string,
-    ownedByOrganizationId: string,
-  ) {
-    // Processed first: a rejected file must not remove the media it was meant to replace.
-    const processor = await detectMediaProcessor(buffer);
-    const processed = await processor.process(buffer, MEDIA_UPLOAD_MIME_TYPES);
-    const findMedia = await this.mediaDoc.find({
-      dataFieldId,
-      uniqueProductIdentifier,
-    });
-    if (findMedia.length > 0) {
-      await this.mediaDoc.deleteMany({
-        dataFieldId,
-        uniqueProductIdentifier,
-      });
+  /**
+   * Removes an object that no media points to any more. A failure is only logged: it leaves an
+   * unused object in the bucket, while every media still points to a file that exists.
+   */
+  private async removeUnusedObject({ bucket, objectName }: StoredObject): Promise<void> {
+    try {
+      await this.client.removeObject(bucket, objectName);
+    } catch (error) {
+      this.logger.error(`Failed to remove unused object ${bucket}/${objectName}`, error);
     }
-    const uploadInfo = await this.uploadFile(
-      this.bucketNameDefault,
-      processed.buffer,
-      dataFieldId,
-      [BucketDefaultPaths.PRODUCT_PASSPORT_FILES, uniqueProductIdentifier],
-      processed.buffer.length,
-      processed.mimeType,
-    );
-    const media = Media.create({
-      createdByUserId,
-      ownedByOrganizationId,
-      title: originalFilename,
-      description: originalFilename,
-      mimeType: processed.mimeType,
-      fileExtension: processed.fileExtension,
-      size: processed.buffer.length,
-      originalFilename,
-      uniqueProductIdentifier,
-      dataFieldId,
-      bucket: uploadInfo.location.bucket,
-      objectName: uploadInfo.location.objectName,
-      eTag: uploadInfo.info.etag,
-      versionId: uploadInfo.info.versionId || this.fallbackMediaVersionId,
-    });
-    await this.save(media);
-    return media;
+  }
+
+  /**
+   * Runs the transaction that stores the media of a file that is already in the bucket. If the
+   * transaction fails, nothing of it was stored, so the object is removed again. Only a failed
+   * commit leaves open whether the media was written: the database can apply a commit after the
+   * connection was lost. The object then stays, because an unused object is better than a media
+   * that points to a missing file.
+   */
+  private async storeMediaOfObject(
+    object: StoredObject,
+    store: (options: DbSessionOptions) => Promise<void>,
+  ): Promise<void> {
+    let reachedCommit = false;
+    try {
+      await this.transactionService.withTransaction(async (options) => {
+        // MongoDB can run the transaction more than once
+        reachedCommit = false;
+        await store(options);
+        reachedCommit = true;
+      });
+    } catch (error) {
+      if (reachedCommit) {
+        this.logger.warn(
+          `Storing the media of object ${object.bucket}/${object.objectName} failed with an unknown outcome, keeping the object`,
+        );
+      } else {
+        await this.removeUnusedObject(object);
+      }
+      throw error;
+    }
   }
 
   async uploadMedia(
@@ -188,7 +195,16 @@ export class MediaService {
       eTag: uploadInfo.info.etag,
       versionId: uploadInfo.info.versionId || this.fallbackMediaVersionId,
     });
-    await this.save(media);
+    // The Usage moves first, so a file that is refused because the storage is full writes nothing.
+    await this.storeMediaOfObject(media, async (sessionOptions) => {
+      await this.policyService.raiseUsage(
+        ownedByOrganizationId,
+        PolicyKeyList.MEDIA_STORAGE_LIMIT,
+        media.size,
+        sessionOptions,
+      );
+      await this.save(media, sessionOptions);
+    });
     return media;
   }
 
@@ -203,15 +219,6 @@ export class MediaService {
     }
     const objectName = this.buildBucketPath(remoteFileBaseName, remoteFolders);
     return await this.client.getObject(bucketName, objectName);
-  }
-
-  async getFilestreamOfProductPassport(dataFieldId: string, uniqueProductIdentifier: string) {
-    const media = await this.findOneDppFileOrFail(dataFieldId, uniqueProductIdentifier);
-    const stream = await this.getFilestreamOfMedia(media);
-    return {
-      stream,
-      media,
-    };
   }
 
   async getFilestreamById(id: string) {
@@ -249,7 +256,7 @@ export class MediaService {
     });
   }
 
-  async save(media: Media) {
+  async save(media: Media, options?: DbSessionOptions) {
     const dataModelDoc = await this.mediaDoc.findOneAndUpdate(
       { _id: media.id },
       {
@@ -274,6 +281,7 @@ export class MediaService {
         new: true, // Return the updated document
         upsert: true, // Create a new document if none found
         runValidators: true,
+        session: options?.session,
       },
     );
     return this.convertToDomain(dataModelDoc);
@@ -287,32 +295,17 @@ export class MediaService {
     return docs.map((d) => this.convertToDomain(d));
   }
 
-  async findOneOrFail(id: string) {
-    const mediaDocument = await this.mediaDoc.findById(id);
+  async findOneOrFail(id: string, options?: DbSessionOptions) {
+    const mediaDocument = await this.mediaDoc.findById(id, null, options);
     if (!mediaDocument) {
       throw new NotFoundInDatabaseException(Media.name);
     }
     return this.convertToDomain(mediaDocument);
   }
 
-  async findOneDppFileOrFail(dataFieldId: string, uniqueProductIdentifier: string) {
-    const mediaDocuments = await this.mediaDoc.find({
-      dataFieldId,
-      uniqueProductIdentifier,
-    });
-    if (mediaDocuments.length === 0) {
-      throw new NotFoundInDatabaseException(Media.name);
-    }
-    return this.convertToDomain(mediaDocuments[0]); // Assuming there's only one match
-  }
-
   async findAll() {
     const mediaDocuments = await this.mediaDoc.find();
     return mediaDocuments.map((mediaDocument) => this.convertToDomain(mediaDocument));
-  }
-
-  async removeById(id: string) {
-    await this.mediaDoc.deleteOne({ _id: id });
   }
 
   /** One page of the organization's media, newest first, with the number of all its media. */
@@ -333,18 +326,23 @@ export class MediaService {
    * @param organizationId The organization ID
    * @returns The total storage usage in bytes
    */
-  async calculateOrganizationStorageUsage(organizationId: string): Promise<number> {
-    const result = await this.mediaDoc.aggregate([
-      {
-        $match: { ownedByOrganizationId: organizationId },
-      },
-      {
-        $group: {
-          _id: null,
-          totalSize: { $sum: "$size" },
+  async calculateOrganizationStorageUsage(
+    organizationId: string,
+    options?: DbSessionOptions,
+  ): Promise<number> {
+    const result = await this.mediaDoc
+      .aggregate([
+        {
+          $match: { ownedByOrganizationId: organizationId },
         },
-      },
-    ]);
+        {
+          $group: {
+            _id: null,
+            totalSize: { $sum: "$size" },
+          },
+        },
+      ])
+      .session(options?.session ?? null);
     return result.length > 0 ? result[0].totalSize : 0;
   }
 }

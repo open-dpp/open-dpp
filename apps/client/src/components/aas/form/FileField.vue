@@ -1,18 +1,19 @@
 <script lang="ts" setup>
 import type { MediaInfo } from "../../media/MediaInfo.interface.ts";
-import { PencilIcon } from "@heroicons/vue/16/solid";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMediaFile } from "../../../composables/media-file.ts";
+import { EMPTY_FILE_CONTENT_TYPE } from "../../../lib/submodel-element.ts";
 import MediaModal from "../../media/MediaModal.vue";
 import MediaPreview from "../../media/MediaPreview.vue";
+import FileFieldActions from "./FileFieldActions.vue";
 
 const props = defineProps<{ disabled?: boolean }>();
-const mediaInfoId = defineModel<string>();
+const mediaInfoId = defineModel<string | null>();
 const contentType = defineModel<string>("contentType");
 const { t } = useI18n();
 
-const { download, mediaInfo, notFound } = useMediaFile();
+const { download, clear, mediaInfo, notFound } = useMediaFile();
 const openFileModal = ref<boolean>(false);
 
 watch(
@@ -24,10 +25,21 @@ watch(
       } catch (e) {
         notFound.value = true;
       }
+    } else {
+      clear();
     }
   },
   { immediate: true },
 );
+
+/**
+ * Empties the field. The file itself stays in the media library. The content type is set
+ * first: a table cell saves as soon as the value changes and must already carry it.
+ */
+function removeFile() {
+  contentType.value = EMPTY_FILE_CONTENT_TYPE;
+  mediaInfoId.value = null;
+}
 
 async function updateFileFromModal(items: Array<MediaInfo>) {
   if (items.length === 0) {
@@ -52,17 +64,19 @@ async function updateFileFromModal(items: Array<MediaInfo>) {
         >
           <div v-if="mediaInfo" class="flex max-w-full flex-col gap-4">
             <div class="flex w-full flex-row justify-between gap-4">
-              <MediaPreview :media="mediaInfo" class="h-48 grow" />
-              <Button
-                size="small"
-                class="my-auto shrink"
+              <!-- A square that widens under a long file name and narrows in a tight column -->
+              <div class="h-48 w-48 min-w-0 grow">
+                <MediaPreview :media="mediaInfo" class="h-full" />
+              </div>
+              <FileFieldActions
+                stacked
+                removable
                 :disabled="props.disabled"
-                @click.prevent="openFileModal = true"
-              >
-                <PencilIcon class="h-4 w-4" />
-              </Button>
+                @edit="openFileModal = true"
+                @remove="removeFile"
+              />
             </div>
-            <div class="my-auto max-w-full truncate text-sm text-gray-600">
+            <div class="text-ink-muted my-auto max-w-full truncate text-sm">
               {{ mediaInfo.title }}
             </div>
           </div>
@@ -70,24 +84,18 @@ async function updateFileFromModal(items: Array<MediaInfo>) {
             <div class="my-auto text-red-600">
               {{ t("media.deletedFile") }}
             </div>
-            <Button
-              size="small"
-              class="my-auto shrink"
+            <FileFieldActions
+              removable
               :disabled="props.disabled"
-              @click.prevent="openFileModal = true"
-            >
-              <PencilIcon class="h-4 w-4" />
-            </Button>
+              @edit="openFileModal = true"
+              @remove="removeFile"
+            />
           </div>
           <div v-else class="flex w-full flex-row justify-between gap-4">
-            <div class="my-auto text-gray-600">
+            <div class="text-ink-muted my-auto">
               {{ t("file.noSelection") }}
             </div>
-            <div class="my-auto">
-              <Button size="small" :disabled="props.disabled" @click.prevent="openFileModal = true">
-                <PencilIcon class="h-4 w-4" />
-              </Button>
-            </div>
+            <FileFieldActions :disabled="props.disabled" @edit="openFileModal = true" />
           </div>
         </div>
       </div>

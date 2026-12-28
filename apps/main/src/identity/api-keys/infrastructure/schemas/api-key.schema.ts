@@ -5,9 +5,10 @@ import { HydratedDocument, SchemaTypes } from "mongoose";
 export type ApiKeyDocument = HydratedDocument<ApiKeyDoc>;
 
 /**
- * Read-only Mongoose view over better-auth's `apikey` collection.
+ * Mongoose view over better-auth's `apikey` collection.
  * Writes go through `auth.api` (see ApiKeysRepository) so key hashing and
- * ownership checks stay in better-auth. `_id` and `referenceId` are Mixed:
+ * ownership checks stay in better-auth; only the keys of a deleted user are
+ * removed here. `_id` and `referenceId` are Mixed:
  * better-auth stores string ids while its adapter may store reference
  * fields as ObjectId — Mixed disables Mongoose casting on both.
  */

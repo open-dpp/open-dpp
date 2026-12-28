@@ -89,7 +89,7 @@ test("a short name already taken by another passport is reported on the field", 
   await expect(editDialog.shortNameError).toBeVisible();
 });
 
-test("every unpublished permalink can be deleted — even the passport's last one", async ({
+test("an unpublished permalink can be deleted, but not the passport's last one", async ({
   page,
 }) => {
   const ids = await createBlankPassport(page);
@@ -108,9 +108,7 @@ test("every unpublished permalink can be deleted — even the passport's last on
   await gs1DigitalLink.delete();
   await expect(permalinks.rows).toHaveCount(1);
 
-  await expect(presentation.deleteButton).toBeEnabled();
-  await presentation.delete();
-  await expect(permalinks.rows).toHaveCount(0);
+  await expect(presentation.deleteButton).toHaveCount(0);
 });
 
 test("creating a GS1 Digital Link does not publish the passport", async ({ page }) => {

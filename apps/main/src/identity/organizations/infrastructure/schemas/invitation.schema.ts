@@ -35,3 +35,8 @@ export class InvitationDoc {
 }
 
 export const InvitationSchema = SchemaFactory.createForClass(InvitationDoc);
+
+// TTL: better-auth only changes the status of an invitation and never deletes one. MongoDB
+// deletes every invitation once its expiresAt has passed: an expired pending one, and an
+// accepted, rejected or canceled one at the latest when it would have expired.
+InvitationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

@@ -29,12 +29,14 @@ export class InstanceSettingsRepository {
   }
 
   async save(settings: InstanceSettings): Promise<InstanceSettings> {
+    // The generic save() writes what toPlain() returns; for the settings that is toDatabase()
+    const persistable = { id: settings.id, toPlain: () => settings.toDatabase() };
     // Named explicitly: from a model of hydrated documents TypeScript infers the schema
     // class, which is no mongoose `Document` and so fails the helper's constraint.
     return await save<InstanceSettingsDocument, InstanceSettings>(
-      settings,
+      persistable,
       this.model,
-      InstanceSettingsDocVersion.v1_3_0,
+      InstanceSettingsDocVersion.v1_4_0,
       this.fromPlain.bind(this),
     );
   }

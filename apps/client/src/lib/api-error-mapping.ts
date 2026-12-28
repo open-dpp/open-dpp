@@ -1,4 +1,4 @@
-import { AxiosError } from "axios";
+import { AxiosError, isAxiosError } from "axios";
 import { HTTPCode } from "../stores/http-codes";
 
 export class LimitError extends Error {
@@ -24,6 +24,25 @@ interface LimitErrorResponse {
 /** True if the API rejected the request itself (400): what was sent is unsupported or invalid. */
 export function isBadRequestError(error: unknown): boolean {
   return error instanceof AxiosError && error.response?.status === HTTPCode.BAD_REQUEST;
+}
+
+/** Why the API refused a change that a User confirms with their current password. */
+export type PasswordConfirmedChangeFailure = "wrongPassword" | "rateLimited" | "failed";
+
+/**
+ * Reads the failure of a change that a User confirms with their current password, such as an
+ * email change or the deletion of their account. It takes every 400 for a wrong password, so the
+ * caller has to rule out every other invalid input before it sends the request.
+ */
+export function passwordConfirmedChangeFailureOf(error: unknown): PasswordConfirmedChangeFailure {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  if (status === HTTPCode.BAD_REQUEST) {
+    return "wrongPassword";
+  }
+  if (status === HTTPCode.TOO_MANY_REQUESTS) {
+    return "rateLimited";
+  }
+  return "failed";
 }
 
 export function handleApiError(error: unknown): Error {

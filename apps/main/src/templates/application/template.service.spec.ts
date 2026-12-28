@@ -7,6 +7,7 @@ import { DigitalProductDocumentStatusModificationMethodDto } from "@open-dpp/dto
 import { AasModule } from "../../aas/aas.module";
 import { Environment } from "../../aas/domain/environment";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
+import { EnvironmentService } from "../../aas/presentation/environment.service";
 import {
   AssetAdministrationShellDoc,
   AssetAdministrationShellSchema,
@@ -15,6 +16,8 @@ import { SubmodelDoc, SubmodelSchema } from "../../aas/infrastructure/schemas/su
 import { ActivityHistoryModule } from "../../activity-history/activity-history.module";
 import { BulkImportConfigService } from "../../bulk-import/application/services/bulk-import-config.service";
 import { generateMongoConfig } from "../../database/config";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import { DatabaseModule } from "../../database/database.module";
 import { EmailService } from "../../email/email.service";
 import { MemberRole } from "../../identity/organizations/domain/member-role.enum";
@@ -99,5 +102,35 @@ describe("templateService", () => {
     );
 
     expect((await templateRepository.findOneOrFail(template.id)).isPublished()).toBeTruthy();
+  });
+
+  describe("copyTemplate EU semantic marking", () => {
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+    async function copyOfTemplate(euSemantic?: EuSemantic) {
+      const organizationId = randomUUID();
+      const template = Template.create({
+        organizationId,
+        environment: await module
+          .get(EnvironmentService)
+          .createEnvironment({ assetAdministrationShells: [{}] }, true),
+        euSemantic,
+      });
+      await templateRepository.save(template);
+      const copy = await service.copyTemplate(template.id, organizationId, subject);
+      return await templateRepository.findOneOrFail(copy.id);
+    }
+
+    it("keeps the marking", async () => {
+      const copy = await copyOfTemplate(EuSemantic.create(batteryMarking));
+
+      expect(copy.euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+    });
+
+    it("adds none to an unmarked template", async () => {
+      expect((await copyOfTemplate()).euSemantic).toBeNull();
+    });
   });
 });

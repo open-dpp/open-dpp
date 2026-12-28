@@ -1,7 +1,7 @@
 import type { AxiosInstance } from "axios";
 import type { ContinueAuthorizationDto, ContinueAuthorizationResponseDto } from "@open-dpp/dto";
 
-/** The OAuth Provider steps open-dpp's own pages take (see CONTEXT.md: OAuth Provider). */
+/** The OAuth Provider steps open-dpp's own pages take (see GLOSSARY.md: OAuth Provider). */
 export class OAuthProviderNamespace {
   constructor(private readonly axiosInstance: AxiosInstance) {}
 

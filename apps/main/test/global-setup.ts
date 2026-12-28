@@ -17,6 +17,9 @@ export default async function setup(project: TestProject) {
     replSet: {
       count: 1, // single node replica set is fine for transactions
       storageEngine: "wiredTiger", // required for transactions
+      // TTL indexes (sessions, invitations, guest accesses) would otherwise delete test data
+      // with past dates whenever the monitor happens to run during a test.
+      args: ["--setParameter", "ttlMonitorEnabled=false"],
     },
   });
   project.provide("mongoUri", mongod.getUri());
