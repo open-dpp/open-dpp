@@ -1,5 +1,26 @@
 # @open-dpp/main
 
+## 7.16.1
+
+### Patch Changes
+
+- [#1569](https://github.com/open-dpp/open-dpp/pull/1569) [`d6db1e7`](https://github.com/open-dpp/open-dpp/commit/d6db1e73f9d012e8f968039a204350374fcdc857) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.6 → ^1.5.7
+
+- [#1569](https://github.com/open-dpp/open-dpp/pull/1569) [`d6db1e7`](https://github.com/open-dpp/open-dpp/commit/d6db1e73f9d012e8f968039a204350374fcdc857) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/axios` ^12.0.2 → ^12.0.3
+
+- [#1570](https://github.com/open-dpp/open-dpp/pull/1570) [`172a62b`](https://github.com/open-dpp/open-dpp/commit/172a62b9010abf73c7c8e4b394849f72e5d0e9fa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/event-emitter` ^12.0.3 → ^12.0.4
+
+- [#1571](https://github.com/open-dpp/open-dpp/pull/1571) [`32bac13`](https://github.com/open-dpp/open-dpp/commit/32bac13005b91de39aaa9bbb635d2aaf86d8b674) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/mongoose` ^12.0.2 → ^12.0.3
+  - @open-dpp/testing: `@nestjs/mongoose` ^12.0.2 → ^12.0.3
+
 ## 7.16.0
 
 ### Minor Changes
