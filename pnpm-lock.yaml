@@ -470,8 +470,8 @@ importers:
         specifier: ^12.0.4
         version: 12.0.4(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)
       '@nestjs/mongoose':
-        specifier: ^12.0.2
-        version: 12.0.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(mongoose@9.7.0)(rxjs@7.8.2)
+        specifier: ^12.0.3
+        version: 12.0.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(mongoose@9.7.0)(rxjs@7.8.2)
       '@nestjs/platform-express':
         specifier: ^12.7.3
         version: 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(rxjs@7.8.2)(supports-color@7.2.0)
@@ -842,8 +842,8 @@ importers:
         specifier: ^12.7.3
         version: 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@12.7.3)(@nestjs/websockets@12.7.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/mongoose':
-        specifier: ^12.0.2
-        version: 12.0.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(mongoose@9.7.0)(rxjs@7.8.2)
+        specifier: ^12.0.3
+        version: 12.0.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(mongoose@9.7.0)(rxjs@7.8.2)
       '@open-dpp/dto':
         specifier: workspace:*
         version: link:../dto
@@ -2284,8 +2284,8 @@ packages:
       class-validator:
         optional: true
 
-  '@nestjs/mongoose@12.0.2':
-    resolution: {integrity: sha512-Hy1WgAwOS2ss+4V/evgeTcIrUcQrRT7rzpHksOu/NdFe3K7ZgXBx8SD+vBPckog1HRb95GGTN0vADtafsyn0vw==}
+  '@nestjs/mongoose@12.0.3':
+    resolution: {integrity: sha512-LPEAJW5pjrb1cZrfQ9Q+GDL/hYn0k/etdOkpSF3dwU2BmplLvrCWvs8afBEQvDuYkrBbhY4OARf+EEFHbtlWtQ==}
     peerDependencies:
       '@nestjs/common': ^11.0.0 || ^12.0.0
       '@nestjs/core': ^11.0.0 || ^12.0.0
@@ -10353,7 +10353,7 @@ snapshots:
       '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       reflect-metadata: 0.2.2
 
-  '@nestjs/mongoose@12.0.2(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(mongoose@9.7.0)(rxjs@7.8.2)':
+  '@nestjs/mongoose@12.0.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.3)(mongoose@9.7.0)(rxjs@7.8.2)':
     dependencies:
       '@nestjs/common': 12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/core': 12.7.3(@nestjs/common@12.7.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@12.7.3)(@nestjs/websockets@12.7.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
