@@ -15,11 +15,17 @@ import { PolicyModule } from "../policy.module";
 import { LimitDoc } from "./limit.schema";
 import { PolicyService } from "./policy.service";
 import { QuotaDoc } from "./quota.schema";
-import { UsageSourceRegistry } from "./usage-source.registry";
+import { type UsageCountOptions, UsageSourceRegistry } from "./usage-source.registry";
 
 const MEGABYTE = 1024 * 1024;
 const { PASSPORT_CREATE_LIMIT, MEDIA_STORAGE_LIMIT, ORGANIZATION_MEMBER_LIMIT, AI_TOKEN_QUOTA } =
   PolicyKeyList;
+
+/** Both kinds of policy whose Usage is counted from source data. */
+const COUNTED_POLICIES = [
+  { name: "a limit", key: ORGANIZATION_MEMBER_LIMIT },
+  { name: "a yearly quota", key: PASSPORT_CREATE_LIMIT },
+];
 
 describe("PolicyService", () => {
   let module: TestingModule;
@@ -29,11 +35,24 @@ describe("PolicyService", () => {
   let limitModel: Model<LimitDoc>;
   let quotaModel: Model<QuotaDoc>;
 
+  const thisYear = new Date();
+  const lastYear = new Date(thisYear.getFullYear() - 1, 11, 31, 23, 59, 59);
+  const nextNewYear = new Date(thisYear.getFullYear() + 1, 0, 1);
+
   // Stands in for the passports, media and Members of the other modules.
   const sourceData = new Map<string, number>();
-  const countInSource = vi.fn(async (organizationId: string, key: PolicyKey) => {
-    return sourceData.get(`${organizationId}/${key}`) ?? 0;
-  });
+  /** Records of an earlier year, which count for a limit but not for a yearly quota. */
+  const olderSourceData = new Map<string, number>();
+  const countInSource = vi.fn(
+    async (organizationId: string, key: PolicyKey, options?: UsageCountOptions) => {
+      const records = `${organizationId}/${key}`;
+      const older =
+        options?.createdSince && options.createdSince > lastYear
+          ? 0
+          : (olderSourceData.get(records) ?? 0);
+      return (sourceData.get(records) ?? 0) + older;
+    },
+  );
   const setSourceData = (organizationId: string, key: PolicyKey, count: number) =>
     sourceData.set(`${organizationId}/${key}`, count);
 
@@ -63,7 +82,7 @@ describe("PolicyService", () => {
     for (const key of [PASSPORT_CREATE_LIMIT, MEDIA_STORAGE_LIMIT, ORGANIZATION_MEMBER_LIMIT]) {
       registry.register({
         key,
-        count: (organizationId) => countInSource(organizationId, key),
+        count: (organizationId, options) => countInSource(organizationId, key, options),
       });
     }
   });
@@ -90,61 +109,59 @@ describe("PolicyService", () => {
   const usedOf = async (organizationId: string, key: PolicyKey) =>
     (await management.getPolicyUtilization(organizationId))[key].used;
 
-  const raise = (organizationId: string, key: PolicyKey, amount = 1) =>
+  const raise = (organizationId: string, key: PolicyKey, amount = 1, createdAt?: Date) =>
     transactions.withTransaction((options) =>
-      service.raiseUsage(organizationId, key, amount, options),
+      service.raiseUsage(organizationId, key, amount, options, createdAt),
     );
 
-  const lower = (organizationId: string, key: PolicyKey, amount = 1) =>
+  const lower = (organizationId: string, key: PolicyKey, amount = 1, createdAt?: Date) =>
     transactions.withTransaction((options) =>
-      service.lowerUsage(organizationId, key, amount, options),
+      service.lowerUsage(organizationId, key, amount, options, createdAt),
     );
 
-  describe("raising the usage", () => {
+  describe.each(COUNTED_POLICIES)("raising the usage of $name", ({ key }) => {
     it("stores the raised usage", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 2);
+      const organizationId = await organizationWith(key, 5, 2);
 
-      await raise(organizationId, PASSPORT_CREATE_LIMIT);
+      await raise(organizationId, key);
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(3);
+      expect(await usedOf(organizationId, key)).toBe(3);
     });
 
     it("refuses once the limit is reached and keeps the usage", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 5);
+      const organizationId = await organizationWith(key, 5, 5);
 
-      await expect(raise(organizationId, PASSPORT_CREATE_LIMIT)).rejects.toThrow(
-        LimitExceededError,
-      );
+      await expect(raise(organizationId, key)).rejects.toThrow(LimitExceededError);
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(5);
+      expect(await usedOf(organizationId, key)).toBe(5);
     });
 
     it("refuses nothing while the limit is 0", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 0, 50);
+      const organizationId = await organizationWith(key, 0, 50);
 
-      await raise(organizationId, PASSPORT_CREATE_LIMIT);
+      await raise(organizationId, key);
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(51);
+      expect(await usedOf(organizationId, key)).toBe(51);
     });
 
     it("leaves the usage as it was when the transaction of the caller fails", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 2);
+      const organizationId = await organizationWith(key, 5, 2);
 
       await expect(
         transactions.withTransaction(async (options) => {
-          await service.raiseUsage(organizationId, PASSPORT_CREATE_LIMIT, 1, options);
+          await service.raiseUsage(organizationId, key, 1, options);
           throw new Error("the record could not be written");
         }),
       ).rejects.toThrow("the record could not be written");
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(2);
+      expect(await usedOf(organizationId, key)).toBe(2);
     });
 
     it("lets exactly one of several parallel changes take the last free place", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 4);
+      const organizationId = await organizationWith(key, 5, 4);
 
       const outcomes = await Promise.allSettled(
-        Array.from({ length: 5 }, () => raise(organizationId, PASSPORT_CREATE_LIMIT)),
+        Array.from({ length: 5 }, () => raise(organizationId, key)),
       );
 
       const refused = outcomes.filter((outcome) => outcome.status === "rejected");
@@ -153,36 +170,34 @@ describe("PolicyService", () => {
       for (const refusal of refused) {
         expect(refusal.reason).toBeInstanceOf(LimitExceededError);
       }
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(5);
+      expect(await usedOf(organizationId, key)).toBe(5);
     });
 
     it("counts every one of several parallel changes", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 0, 0);
+      const organizationId = await organizationWith(key, 0, 0);
 
-      await Promise.all(
-        Array.from({ length: 8 }, () => raise(organizationId, PASSPORT_CREATE_LIMIT)),
-      );
+      await Promise.all(Array.from({ length: 8 }, () => raise(organizationId, key)));
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(8);
+      expect(await usedOf(organizationId, key)).toBe(8);
     });
   });
 
-  describe("lowering the usage", () => {
+  describe.each(COUNTED_POLICIES)("lowering the usage of $name", ({ key }) => {
     it("stores the lowered usage", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 5);
+      const organizationId = await organizationWith(key, 5, 5);
 
-      await lower(organizationId, PASSPORT_CREATE_LIMIT, 2);
+      await lower(organizationId, key, 2);
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(3);
+      expect(await usedOf(organizationId, key)).toBe(3);
     });
 
     it("stops at 0 and warns, because the usage has drifted", async () => {
-      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 1);
+      const organizationId = await organizationWith(key, 5, 1);
       const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
 
-      await lower(organizationId, PASSPORT_CREATE_LIMIT, 3);
+      await lower(organizationId, key, 3);
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(0);
+      expect(await usedOf(organizationId, key)).toBe(0);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining(organizationId));
     });
   });
@@ -211,24 +226,24 @@ describe("PolicyService", () => {
   describe("a policy document that is missing", () => {
     it("is created from a recount before the change applies", async () => {
       const organizationId = randomUUID();
-      setSourceData(organizationId, PASSPORT_CREATE_LIMIT, 3);
+      setSourceData(organizationId, ORGANIZATION_MEMBER_LIMIT, 3);
 
-      await raise(organizationId, PASSPORT_CREATE_LIMIT);
+      await raise(organizationId, ORGANIZATION_MEMBER_LIMIT);
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(4);
+      expect(await usedOf(organizationId, ORGANIZATION_MEMBER_LIMIT)).toBe(4);
     });
 
     it("is created once when several changes need it at the same time", async () => {
       const organizationId = randomUUID();
 
       await Promise.all(
-        Array.from({ length: 5 }, () => raise(organizationId, PASSPORT_CREATE_LIMIT)),
+        Array.from({ length: 5 }, () => raise(organizationId, ORGANIZATION_MEMBER_LIMIT)),
       );
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(5);
-      expect(await limitModel.countDocuments({ organizationId, key: PASSPORT_CREATE_LIMIT })).toBe(
-        1,
-      );
+      expect(await usedOf(organizationId, ORGANIZATION_MEMBER_LIMIT)).toBe(5);
+      expect(
+        await limitModel.countDocuments({ organizationId, key: ORGANIZATION_MEMBER_LIMIT }),
+      ).toBe(1);
     });
 
     it("is created from a recount when it is read", async () => {
@@ -272,9 +287,9 @@ describe("PolicyService", () => {
     }
 
     it("is recounted and stored when it is read", async () => {
-      const organizationId = await organizationWithUncountedLimit(PASSPORT_CREATE_LIMIT, 5, 4);
+      const organizationId = await organizationWithUncountedLimit(ORGANIZATION_MEMBER_LIMIT, 5, 4);
 
-      const utilization = await service.isLimitReached(organizationId, PASSPORT_CREATE_LIMIT);
+      const utilization = await service.isLimitReached(organizationId, ORGANIZATION_MEMBER_LIMIT);
 
       expect(utilization).toEqual({ limit: 5, used: 4 });
       const stored = await limitModel.findOne({ organizationId }).lean();
@@ -282,17 +297,17 @@ describe("PolicyService", () => {
     });
 
     it("is recounted before a change applies", async () => {
-      const organizationId = await organizationWithUncountedLimit(PASSPORT_CREATE_LIMIT, 5, 4);
+      const organizationId = await organizationWithUncountedLimit(ORGANIZATION_MEMBER_LIMIT, 5, 4);
 
-      await raise(organizationId, PASSPORT_CREATE_LIMIT);
+      await raise(organizationId, ORGANIZATION_MEMBER_LIMIT);
 
-      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(5);
+      expect(await usedOf(organizationId, ORGANIZATION_MEMBER_LIMIT)).toBe(5);
     });
 
     it("keeps its limit", async () => {
-      const organizationId = await organizationWithUncountedLimit(PASSPORT_CREATE_LIMIT, 5, 5);
+      const organizationId = await organizationWithUncountedLimit(ORGANIZATION_MEMBER_LIMIT, 5, 5);
 
-      await expect(raise(organizationId, PASSPORT_CREATE_LIMIT)).rejects.toThrow(
+      await expect(raise(organizationId, ORGANIZATION_MEMBER_LIMIT)).rejects.toThrow(
         LimitExceededError,
       );
     });
@@ -324,6 +339,7 @@ describe("PolicyService", () => {
         key: PASSPORT_CREATE_LIMIT,
         limit: 5,
         used: 5,
+        reset: nextNewYear,
       });
     });
 
@@ -369,28 +385,113 @@ describe("PolicyService", () => {
       });
     });
 
-    it("counts again when another recount found the stored usage right in the meantime", async () => {
-      // Two Members are stored. A third one joins, and the first recount counts three of them.
-      const organizationId = await organizationWith(ORGANIZATION_MEMBER_LIMIT, 10, 2);
-      setSourceData(organizationId, ORGANIZATION_MEMBER_LIMIT, 3);
-      const counted = Promise.withResolvers<void>();
-      const mayStore = Promise.withResolvers<void>();
-      countInSource.mockImplementationOnce(async () => {
-        counted.resolve();
-        await mayStore.promise;
-        return 3;
+    it.each(COUNTED_POLICIES)(
+      "counts $name again when another recount found the stored usage right in the meantime",
+      async ({ key }) => {
+        // Two records are stored. A third one is added, and the first recount counts three of them.
+        const organizationId = await organizationWith(key, 10, 2);
+        setSourceData(organizationId, key, 3);
+        const counted = Promise.withResolvers<void>();
+        const mayStore = Promise.withResolvers<void>();
+        countInSource.mockImplementationOnce(async () => {
+          counted.resolve();
+          await mayStore.promise;
+          return 3;
+        });
+        const firstRecount = service.recount(organizationId, key);
+        await counted.promise;
+
+        // Before it stores them, a record is removed. The recount of that change finds two, which is
+        // what is stored, so it has no new usage to write.
+        setSourceData(organizationId, key, 2);
+        await service.recount(organizationId, key);
+        mayStore.resolve();
+        await firstRecount;
+
+        expect(await usedOf(organizationId, key)).toBe(2);
+      },
+    );
+  });
+
+  describe("yearly passport quota", () => {
+    /** As if the quota was last used in the year before. */
+    const moveToLastYear = (organizationId: string) =>
+      quotaModel.updateOne(
+        { organizationId, key: PASSPORT_CREATE_LIMIT },
+        { lastSetBack: lastYear },
+      );
+
+    it("tells when it renews", async () => {
+      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 2);
+
+      expect(await service.isQuotaExceeded(organizationId, PASSPORT_CREATE_LIMIT)).toEqual({
+        limit: 5,
+        used: 2,
+        reset: nextNewYear,
       });
-      const firstRecount = service.recount(organizationId, ORGANIZATION_MEMBER_LIMIT);
-      await counted.promise;
+    });
 
-      // Before it stores them, a Member leaves. The recount of that change finds two, which is
-      // what is stored, so it has no new usage to write.
-      setSourceData(organizationId, ORGANIZATION_MEMBER_LIMIT, 2);
-      await service.recount(organizationId, ORGANIZATION_MEMBER_LIMIT);
-      mayStore.resolve();
-      await firstRecount;
+    it("refuses with the date it renews on", async () => {
+      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 5);
 
-      expect(await usedOf(organizationId, ORGANIZATION_MEMBER_LIMIT)).toBe(2);
+      await expect(raise(organizationId, PASSPORT_CREATE_LIMIT)).rejects.toMatchObject({
+        details: { key: PASSPORT_CREATE_LIMIT, limit: 5, used: 5, reset: nextNewYear },
+      });
+    });
+
+    it("has its full room again once the year has turned", async () => {
+      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 5);
+      await moveToLastYear(organizationId);
+
+      expect(await service.enforce(organizationId, [PASSPORT_CREATE_LIMIT])).toBeNull();
+      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(0);
+    });
+
+    it("counts the first passport of a new year for that year", async () => {
+      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 5);
+      await moveToLastYear(organizationId);
+
+      await raise(organizationId, PASSPORT_CREATE_LIMIT);
+
+      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(1);
+    });
+
+    it("keeps its usage when a passport of an earlier year is removed", async () => {
+      const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 3);
+
+      await lower(organizationId, PASSPORT_CREATE_LIMIT, 1, lastYear);
+
+      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(3);
+    });
+
+    it("is created and recounted from the passports of this year only", async () => {
+      const organizationId = randomUUID();
+      setSourceData(organizationId, PASSPORT_CREATE_LIMIT, 3);
+      olderSourceData.set(`${organizationId}/${PASSPORT_CREATE_LIMIT}`, 40);
+
+      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(3);
+
+      setSourceData(organizationId, PASSPORT_CREATE_LIMIT, 4);
+      const { policy, previousCount } = await service.recount(
+        organizationId,
+        PASSPORT_CREATE_LIMIT,
+      );
+      expect(policy.getCount()).toBe(4);
+      expect(previousCount).toBe(3);
+    });
+
+    it("is created once, with every passport, when several changes need it at the same time", async () => {
+      const organizationId = randomUUID();
+      setSourceData(organizationId, PASSPORT_CREATE_LIMIT, 3);
+
+      await Promise.all(
+        Array.from({ length: 5 }, () => raise(organizationId, PASSPORT_CREATE_LIMIT)),
+      );
+
+      expect(await usedOf(organizationId, PASSPORT_CREATE_LIMIT)).toBe(8);
+      expect(await quotaModel.countDocuments({ organizationId, key: PASSPORT_CREATE_LIMIT })).toBe(
+        1,
+      );
     });
   });
 
@@ -466,18 +567,19 @@ describe("PolicyService", () => {
     });
 
     it("refuses a limit key", async () => {
-      await expect(service.isQuotaExceeded(randomUUID(), PASSPORT_CREATE_LIMIT)).rejects.toThrow(
-        "Policy PASSPORT_CREATE_LIMIT is not a quota rule",
+      await expect(service.isQuotaExceeded(randomUUID(), MEDIA_STORAGE_LIMIT)).rejects.toThrow(
+        "Policy MEDIA_STORAGE_LIMIT is not a quota rule",
       );
     });
 
-    it("has no usage to raise, lower or recount like that of a limit", async () => {
+    it("has no usage to raise, lower or recount, because no source data holds it", async () => {
       const organizationId = randomUUID();
+      const notCounted = "The usage of AI_TOKEN_QUOTA is not counted from source data";
       const notALimit = "Policy AI_TOKEN_QUOTA is not a limit rule";
 
-      await expect(raise(organizationId, AI_TOKEN_QUOTA)).rejects.toThrow(notALimit);
-      await expect(lower(organizationId, AI_TOKEN_QUOTA)).rejects.toThrow(notALimit);
-      await expect(service.recount(organizationId, AI_TOKEN_QUOTA)).rejects.toThrow(notALimit);
+      await expect(raise(organizationId, AI_TOKEN_QUOTA)).rejects.toThrow(notCounted);
+      await expect(lower(organizationId, AI_TOKEN_QUOTA)).rejects.toThrow(notCounted);
+      await expect(service.recount(organizationId, AI_TOKEN_QUOTA)).rejects.toThrow(notCounted);
       await expect(service.isLimitReached(organizationId, AI_TOKEN_QUOTA)).rejects.toThrow(
         notALimit,
       );

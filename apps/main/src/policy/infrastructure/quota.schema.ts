@@ -1,4 +1,4 @@
-import type { QuotaPeriod } from "../domain/quota";
+import type { QuotaPeriod } from "../domain/quota-period";
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { POLICY_INDEX, PolicyDoc } from "./policy.schema";
 

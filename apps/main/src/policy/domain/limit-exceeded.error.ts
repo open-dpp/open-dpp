@@ -5,6 +5,8 @@ export interface LimitExceededDetails {
   limit: number;
   /** In the unit of the limit, so in MB for media storage. */
   used: number;
+  /** When a Quota starts over. Missing for a Limit, which never does. */
+  reset?: Date;
 }
 
 /**

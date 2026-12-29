@@ -551,6 +551,21 @@ describe("passportRepository", () => {
     expect(await passportRepository.countByOrganizationId(otherOrganizationId)).toBe(1);
   });
 
+  it("countByOrganizationId — counts only the passports created since the given moment", async () => {
+    const organizationId = randomUUID();
+    const newYear = new Date(2026, 0, 1);
+    for (const createdAt of [new Date(newYear.getTime() - 1), newYear, new Date(2026, 5, 1)]) {
+      await passportRepository.save(
+        Passport.create({ organizationId, environment: Environment.create({}), createdAt }),
+      );
+    }
+
+    expect(
+      await passportRepository.countByOrganizationId(organizationId, { createdSince: newYear }),
+    ).toBe(2);
+    expect(await passportRepository.countByOrganizationId(organizationId)).toBe(3);
+  });
+
   it("countByOrganizationId — returns 0 for an organization without passports", async () => {
     expect(await passportRepository.countByOrganizationId(randomUUID())).toBe(0);
   });

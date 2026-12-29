@@ -6,7 +6,7 @@ export const LIMITS_COLLECTION = "limits";
 @Schema({ collection: LIMITS_COLLECTION, timestamps: true })
 export class LimitDoc extends PolicyDoc {
   /**
-   * The Usage in counted units: passports, Members or bytes of media. Missing on a document that
+   * The Usage in counted units: Members or bytes of media. Missing on a document that
    * an older release stored; it is then recounted when the document is read.
    */
   @Prop({ required: false, type: Number })

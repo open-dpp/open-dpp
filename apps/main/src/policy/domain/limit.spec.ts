@@ -16,7 +16,7 @@ describe("limit", () => {
 
   const passports = (cap: number, count: number) =>
     Limit.loadFromDb({
-      key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
       organizationId: "org1",
       limit: cap,
       count,
@@ -88,7 +88,7 @@ describe("limit", () => {
 
       expect(refusal).toBeInstanceOf(LimitExceededError);
       expect((refusal as LimitExceededError).details).toEqual({
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 5,
         used: 7,
       });
@@ -171,7 +171,7 @@ describe("limit", () => {
 
     it("needs a recount while no usage is stored", () => {
       const uncounted = Limit.loadFromDb({
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         organizationId: "org1",
         limit: 5,
       });
@@ -182,7 +182,7 @@ describe("limit", () => {
 
     it("has no usage to read or change before the recount", () => {
       const uncounted = Limit.loadFromDb({
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         organizationId: "org1",
         limit: 5,
       });

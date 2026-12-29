@@ -1,7 +1,7 @@
 import type { PolicyKey } from "@open-dpp/dto";
+import { DateTime } from "../../lib/date-time";
 import { Policy, PolicyCreateProps } from "./policy";
-
-export type QuotaPeriod = "year" | "month" | "day";
+import { type QuotaPeriod, startOfNextPeriod, startOfPeriod } from "./quota-period";
 
 export type QuotaCreateProps = PolicyCreateProps & {
   period: QuotaPeriod;
@@ -12,6 +12,12 @@ export type QuotaCreateDbProps = QuotaCreateProps & {
   lastSetBack: Date;
 };
 
+/**
+ * A cap on how much an Organization may consume within a period, together with the Usage of the
+ * period that `lastSetBack` lies in. AI tokens are recorded after they are spent. Passports are
+ * counted while they are created, and one that is deleted in the period it was created in gives
+ * its place back.
+ */
 export class Quota extends Policy {
   private readonly period: QuotaPeriod;
   private readonly count: number;
@@ -32,7 +38,7 @@ export class Quota extends Policy {
   }
 
   static create(props: QuotaCreateProps) {
-    return new Quota(props.key, props.limit, props.organizationId, 0, props.period, new Date());
+    return new Quota(props.key, props.limit, props.organizationId, 0, props.period, DateTime.now());
   }
 
   static loadFromDb(props: QuotaCreateDbProps) {
@@ -60,20 +66,16 @@ export class Quota extends Policy {
   }
 
   needsReset(now: Date): boolean {
-    const sameYear = now.getFullYear() === this.lastSetBack.getFullYear();
-    const sameMonth = now.getMonth() === this.lastSetBack.getMonth();
-    const sameDay = sameYear && sameMonth && now.getDate() === this.lastSetBack.getDate();
+    return !this.isInPeriod(now);
+  }
 
-    switch (this.period) {
-      case "day":
-        return !sameDay;
-      case "month":
-        return !sameYear || !sameMonth;
-      case "year":
-        return !sameYear;
-      default:
-        return false;
-    }
+  /** The first moment of the period whose Usage is counted. */
+  getPeriodStart(): Date {
+    return startOfPeriod(this.period, this.lastSetBack);
+  }
+
+  private isInPeriod(at: Date): boolean {
+    return startOfPeriod(this.period, at).getTime() === this.getPeriodStart().getTime();
   }
 
   getUsed(): number {
@@ -96,11 +98,51 @@ export class Quota extends Policy {
 
   /** Records Usage that is already spent, so it never refuses, not even beyond the cap. */
   withIncrement(amount: number = 1): Quota {
+    return this.withCount(this.count + amount);
+  }
+
+  /**
+   * Counts `amount` new records, or refuses once the cap is reached. Records that were created
+   * outside the period do not count, so the Usage stays what a Recount finds.
+   */
+  withUsageRaisedBy(amount: number, createdAt: Date): Quota {
+    Quota.assertWholeAmount(amount, "Amount");
+    this.assertNotReached();
+
+    return this.isInPeriod(createdAt) ? this.withCount(this.count + amount) : this;
+  }
+
+  /**
+   * True when giving `amount` back would leave less than nothing. More goes than was counted, so
+   * the Usage has drifted from the source data.
+   */
+  wouldDropBelowZero(amount: number, createdAt: Date): boolean {
+    return this.isInPeriod(createdAt) && amount > this.count;
+  }
+
+  /**
+   * Gives the places of `amount` removed records back. Records from another period were counted
+   * there, so removing them changes nothing. Never refuses and stops at 0.
+   */
+  withUsageLoweredBy(amount: number, createdAt: Date): Quota {
+    Quota.assertWholeAmount(amount, "Amount");
+
+    return this.isInPeriod(createdAt) ? this.withCount(Math.max(0, this.count - amount)) : this;
+  }
+
+  /** Takes the Usage a Recount found in the source data for the period of this quota. */
+  withRecountedUsage(count: number): Quota {
+    Quota.assertWholeAmount(count, "Usage");
+
+    return this.withCount(count);
+  }
+
+  private withCount(count: number): Quota {
     return new Quota(
       this.getKey(),
       this.getLimit(),
       this.getOrganizationId(),
-      this.count + amount,
+      count,
       this.period,
       this.lastSetBack,
     );
@@ -114,24 +156,7 @@ export class Quota extends Policy {
     return this.lastSetBack;
   }
 
-  getNextReset(): Date {
-    const nextReset = new Date(this.lastSetBack);
-    nextReset.setHours(0, 0, 0, 0);
-
-    switch (this.period) {
-      case "day":
-        nextReset.setDate(nextReset.getDate() + 1);
-        break;
-      case "month":
-        nextReset.setDate(1);
-        nextReset.setMonth(nextReset.getMonth() + 1);
-        break;
-      case "year":
-        nextReset.setMonth(0, 1);
-        nextReset.setFullYear(nextReset.getFullYear() + 1);
-        break;
-    }
-
-    return nextReset;
+  override getNextReset(): Date {
+    return startOfNextPeriod(this.period, this.lastSetBack);
   }
 }
