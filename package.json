@@ -43,7 +43,7 @@
     "@typescript-eslint/parser": "^8.76.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
-    "oxfmt": "^0.83.0",
+    "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "tsx": "^4.23.16",
     "turbo": "^2.11.17",
