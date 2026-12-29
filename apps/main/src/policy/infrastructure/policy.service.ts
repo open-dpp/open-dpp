@@ -85,31 +85,30 @@ export class PolicyService {
    * decides: when two transactions change the same Usage, MongoDB aborts one of them, and it is
    * run again against the Usage the other one stored.
    *
-   * `createdAt` is the creation date of the record. Only a Quota looks at it, because it counts
-   * the records of its own period.
+   * `createdAt` is the creation date of the record. A Quota requires it, because it counts only
+   * the records of its own period; a Limit ignores it.
    */
   async raiseUsage(
     organizationId: string,
     key: PolicyKey,
     amount: number,
     options: DbSessionOptions,
-    createdAt: Date = DateTime.now(),
+    createdAt?: Date,
   ): Promise<void> {
     const policy = await this.loadCountedPolicy(organizationId, key, options);
     await this.store(policy.withUsageRaisedBy(amount, createdAt), options);
   }
 
   /**
-   * Lowers the Usage in the transaction of the caller, before the caller removes its record. The
-   * caller must pass the creation date of the record for a Quota: a record of an earlier period
-   * gives nothing back.
+   * Lowers the Usage in the transaction of the caller, before the caller removes its record. A
+   * Quota requires the creation date of the record: one of an earlier period gives nothing back.
    */
   async lowerUsage(
     organizationId: string,
     key: PolicyKey,
     amount: number,
     options: DbSessionOptions,
-    createdAt: Date = DateTime.now(),
+    createdAt?: Date,
   ): Promise<void> {
     const policy = await this.loadCountedPolicy(organizationId, key, options);
     if (policy.wouldDropBelowZero(amount, createdAt)) {
@@ -143,7 +142,7 @@ export class PolicyService {
         await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key, options)
       )?.withResetIfDue(DateTime.now());
       const recounted = await this.recountedQuota(
-        stored ?? this.createDefaultQuota(organizationId, key),
+        stored ?? (await this.createCountedQuota(organizationId, key, options)),
         options,
       );
       return {
@@ -250,8 +249,32 @@ export class PolicyService {
       return stored.withResetIfDue(DateTime.now());
     }
 
-    const created = this.createDefaultQuota(organizationId, key);
-    return isCountedFromSource(rule) ? await this.recountedQuota(created, options) : created;
+    return isCountedFromSource(rule)
+      ? await this.recountedQuota(
+          await this.createCountedQuota(organizationId, key, options),
+          options,
+        )
+      : this.createDefaultQuota(organizationId, key);
+  }
+
+  /**
+   * A new quota for a key whose records are counted, not recounted yet. The previous release
+   * stored the cap of such a key as a limit. If that document exists, its cap applies instead of
+   * the default: a bulk import that resumes at startup can need the quota before the migration
+   * `20261229090000-yearly-passport-quota` has moved the cap.
+   */
+  private async createCountedQuota(
+    organizationId: string,
+    key: PolicyKey,
+    options: DbSessionOptions,
+  ): Promise<Quota> {
+    const quota = this.createDefaultQuota(organizationId, key);
+    const formerLimit = await this.limitRepository.findOneByOrganizationIdAndKey(
+      organizationId,
+      key,
+      options,
+    );
+    return formerLimit ? quota.withLimit(formerLimit.getLimit()) : quota;
   }
 
   /**

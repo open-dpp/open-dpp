@@ -109,12 +109,12 @@ describe("PolicyService", () => {
   const usedOf = async (organizationId: string, key: PolicyKey) =>
     (await management.getPolicyUtilization(organizationId))[key].used;
 
-  const raise = (organizationId: string, key: PolicyKey, amount = 1, createdAt?: Date) =>
+  const raise = (organizationId: string, key: PolicyKey, amount = 1, createdAt = new Date()) =>
     transactions.withTransaction((options) =>
       service.raiseUsage(organizationId, key, amount, options, createdAt),
     );
 
-  const lower = (organizationId: string, key: PolicyKey, amount = 1, createdAt?: Date) =>
+  const lower = (organizationId: string, key: PolicyKey, amount = 1, createdAt = new Date()) =>
     transactions.withTransaction((options) =>
       service.lowerUsage(organizationId, key, amount, options, createdAt),
     );
@@ -149,7 +149,7 @@ describe("PolicyService", () => {
 
       await expect(
         transactions.withTransaction(async (options) => {
-          await service.raiseUsage(organizationId, key, 1, options);
+          await service.raiseUsage(organizationId, key, 1, options, new Date());
           throw new Error("the record could not be written");
         }),
       ).rejects.toThrow("the record could not be written");
@@ -478,6 +478,29 @@ describe("PolicyService", () => {
       );
       expect(policy.getCount()).toBe(4);
       expect(previousCount).toBe(3);
+    });
+
+    it("takes the limit over that the previous release stored, also before the migration ran", async () => {
+      const organizationId = randomUUID();
+      setSourceData(organizationId, PASSPORT_CREATE_LIMIT, 3);
+      await limitModel.collection.insertOne({
+        _schemaVersion: "1.1.0",
+        organizationId,
+        key: PASSPORT_CREATE_LIMIT,
+        limit: 4,
+        count: 90,
+      });
+
+      // as a bulk import does that resumes at startup
+      await raise(organizationId, PASSPORT_CREATE_LIMIT);
+      await expect(raise(organizationId, PASSPORT_CREATE_LIMIT)).rejects.toThrow(
+        LimitExceededError,
+      );
+
+      expect(await service.isQuotaExceeded(organizationId, PASSPORT_CREATE_LIMIT)).toMatchObject({
+        limit: 4,
+        used: 4,
+      });
     });
 
     it("is created once, with every passport, when several changes need it at the same time", async () => {

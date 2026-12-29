@@ -206,7 +206,7 @@ describe("PolicyManagementService", () => {
     it("keeps the usage and the year of the passport quota whose cap changes", async () => {
       const organizationId = await organization();
       await transactions.withTransaction((options) =>
-        policyService.raiseUsage(organizationId, PASSPORT_CREATE_LIMIT, 3, options),
+        policyService.raiseUsage(organizationId, PASSPORT_CREATE_LIMIT, 3, options, new Date()),
       );
 
       const utilization = await service.setLimits(organizationId, { [PASSPORT_CREATE_LIMIT]: 60 });

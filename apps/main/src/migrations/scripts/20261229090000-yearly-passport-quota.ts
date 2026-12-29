@@ -18,8 +18,8 @@ const PERIOD = "year";
  * limit, this copies the limit from `limits` to `quotas` and sets the Usage to the number of
  * passports created in the current year.
  *
- * It overwrites a quota that exists. `PolicyInitializerService` also runs at startup and may have
- * stored one with the default limit before. An Organization without a passport limit gets its
+ * It overwrites the limit and the count of a quota that exists. `PolicyInitializerService` and a
+ * resumed bulk import also run at startup and may have stored one before. An Organization without a passport limit gets its
  * quota from the default, as every new Organization does.
  *
  * Each Organization is handled in a transaction of its own. A bulk import that was interrupted
@@ -38,25 +38,27 @@ export class YearlyPassportQuotaMigration implements Migration {
   constructor(@InjectConnection() private readonly connection: Connection) {}
 
   async up(): Promise<void> {
-    const yearStart = startOfPeriod(PERIOD, DateTime.now());
     const limits = await this.connection
       .collection<{ organizationId: string; limit: number }>(LIMITS_COLLECTION)
       .find({ key: KEY }, { projection: { organizationId: 1, limit: 1 } })
       .toArray();
 
     for (const { organizationId, limit } of limits) {
-      await this.storeQuota(organizationId, limit, yearStart);
+      await this.storeQuota(organizationId, limit);
     }
     this.logger.log(`Turned ${limits.length} passport limits into yearly quotas`);
   }
 
-  private async storeQuota(organizationId: string, limit: number, yearStart: Date): Promise<void> {
+  private async storeQuota(organizationId: string, limit: number): Promise<void> {
+    const now = DateTime.now();
+    const yearStart = startOfPeriod(PERIOD, now);
+    const quotas = this.connection.collection<{ lastSetBack: Date }>(QUOTAS_COLLECTION);
     await this.connection.transaction(async (session) => {
       const count = await this.connection
         .collection(PASSPORT_COLLECTION)
         .countDocuments({ organizationId, createdAt: { $gte: yearStart } }, { session });
-      const storedAt = DateTime.now();
-      await this.connection.collection(QUOTAS_COLLECTION).updateOne(
+      const stored = await quotas.findOne({ organizationId, key: KEY }, { session });
+      await quotas.updateOne(
         { organizationId, key: KEY },
         {
           $set: {
@@ -64,10 +66,11 @@ export class YearlyPassportQuotaMigration implements Migration {
             limit,
             count,
             period: PERIOD,
-            // the start of the year, so that a second run stores the same
-            lastSetBack: yearStart,
+            // Any moment of this year does. Not its first one: with another time zone (`TZ`) that
+            // could lie in the year before, and the count would start over.
+            lastSetBack: stored && stored.lastSetBack >= yearStart ? stored.lastSetBack : now,
           },
-          $setOnInsert: { createdAt: storedAt, updatedAt: storedAt },
+          $setOnInsert: { createdAt: now, updatedAt: now },
         },
         { upsert: true, session },
       );

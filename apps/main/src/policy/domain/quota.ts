@@ -1,4 +1,5 @@
 import type { PolicyKey } from "@open-dpp/dto";
+import { ValueError } from "@open-dpp/exception";
 import { DateTime } from "../../lib/date-time";
 import { Policy, PolicyCreateProps } from "./policy";
 import { type QuotaPeriod, startOfNextPeriod, startOfPeriod } from "./quota-period";
@@ -101,33 +102,43 @@ export class Quota extends Policy {
     return this.withCount(this.count + amount);
   }
 
+  /** Whether a record counts for the period. Guessing its date could free a place for nothing. */
+  private countsRecordOf(createdAt: Date | undefined): boolean {
+    if (!createdAt) {
+      throw new ValueError(
+        `The usage of ${this.getKey()} needs the creation date of the record it counts`,
+      );
+    }
+    return this.isInPeriod(createdAt);
+  }
+
   /**
    * Counts `amount` new records, or refuses once the cap is reached. Records that were created
    * outside the period do not count, so the Usage stays what a Recount finds.
    */
-  withUsageRaisedBy(amount: number, createdAt: Date): Quota {
+  withUsageRaisedBy(amount: number, createdAt?: Date): Quota {
     Quota.assertWholeAmount(amount, "Amount");
     this.assertNotReached();
 
-    return this.isInPeriod(createdAt) ? this.withCount(this.count + amount) : this;
+    return this.countsRecordOf(createdAt) ? this.withCount(this.count + amount) : this;
   }
 
   /**
    * True when giving `amount` back would leave less than nothing. More goes than was counted, so
    * the Usage has drifted from the source data.
    */
-  wouldDropBelowZero(amount: number, createdAt: Date): boolean {
-    return this.isInPeriod(createdAt) && amount > this.count;
+  wouldDropBelowZero(amount: number, createdAt?: Date): boolean {
+    return this.countsRecordOf(createdAt) && amount > this.count;
   }
 
   /**
    * Gives the places of `amount` removed records back. Records from another period were counted
    * there, so removing them changes nothing. Never refuses and stops at 0.
    */
-  withUsageLoweredBy(amount: number, createdAt: Date): Quota {
+  withUsageLoweredBy(amount: number, createdAt?: Date): Quota {
     Quota.assertWholeAmount(amount, "Amount");
 
-    return this.isInPeriod(createdAt) ? this.withCount(Math.max(0, this.count - amount)) : this;
+    return this.countsRecordOf(createdAt) ? this.withCount(Math.max(0, this.count - amount)) : this;
   }
 
   /** Takes the Usage a Recount found in the source data for the period of this quota. */

@@ -124,7 +124,7 @@ describe("YearlyPassportQuotaMigration", () => {
         limit: 50,
         count: 2,
         period: "year",
-        lastSetBack: newYear,
+        lastSetBack: now,
       }),
     ]);
   });
@@ -179,6 +179,18 @@ describe("YearlyPassportQuotaMigration", () => {
       expect(await quotasOf(organizationId)).toMatchObject([{ limit: 50, count: 2 }]);
     },
   );
+
+  it("stores the same when it runs again later in the year", async () => {
+    const organizationId = randomUUID();
+    await insertLimit(organizationId, 50, 1);
+    await migration.up();
+    const before = await quotasOf(organizationId);
+    vi.mocked(DateTime.now).mockReturnValue(new Date(now.getTime() + 60_000));
+
+    await migration.up();
+
+    expect(await quotasOf(organizationId)).toEqual(before);
+  });
 
   it("leaves the other limits and the AI token quota as they are", async () => {
     const organizationId = randomUUID();

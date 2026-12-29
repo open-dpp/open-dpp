@@ -272,6 +272,13 @@ describe("the yearly passport quota", () => {
     expect(passportQuota(100, 100).withUsageLoweredBy(1, lastYear).getCount()).toBe(100);
   });
 
+  it("refuses to guess when a record without a creation date is counted or removed", () => {
+    const quota = passportQuota(100, 3);
+
+    expect(() => quota.withUsageRaisedBy(1)).toThrow(ValueError);
+    expect(() => quota.withUsageLoweredBy(1)).toThrow(ValueError);
+  });
+
   it("stops at 0 and tells beforehand that the usage has drifted", () => {
     const empty = passportQuota(100, 0);
 
