@@ -91,11 +91,18 @@ export class CustomDomainGate {
     next: NextFunction,
     servesDevAssets: boolean,
   ): Promise<void> {
+    const isRead = READ_METHODS.includes(req.method);
+    const view = PATHS.view.exec(req.path);
+    // First, because a permalink can have a slug like "api" from before these were reserved
+    if (isRead && view && isPermalinkParam(view[1])) {
+      serveClient(req, next);
+      return;
+    }
     if (await this.isAllowedRequest(domain, req, servesDevAssets)) {
       next();
       return;
     }
-    if (!READ_METHODS.includes(req.method) || /^\/(?:api|gs1)(?:\/|$)/i.test(req.path)) {
+    if (!isRead || /^\/(?:api|gs1)(?:\/|$)/i.test(req.path)) {
       notFound(res);
       return;
     }
@@ -112,15 +119,8 @@ export class CustomDomainGate {
       res.redirect(HttpStatus.FOUND, `/${permalink}${chat}${queryOf(req)}`);
       return;
     }
-    const view = PATHS.view.exec(req.path);
-    if (!view || !isPermalinkParam(view[1])) {
-      res.status(HttpStatus.NOT_FOUND);
-    }
-    // Every page is the client, which shows the passport or that there is none. Asking for its
-    // start page, and not for the path of the request, means no other route can answer. It is asked
-    // for by name, because the static files answer "/" with a redirect that adds a slash to the path.
-    req.url = CLIENT_START_PAGE;
-    next();
+    res.status(HttpStatus.NOT_FOUND);
+    serveClient(req, next);
   }
 
   /** Whether the request may go on to the route or file it asks for. */
@@ -163,6 +163,16 @@ export class CustomDomainGate {
       (await this.permalinkApplicationService.findOrganizationId(permalinkParam)) === organizationId
     );
   }
+}
+
+/**
+ * Every page is the client, which shows the passport or that there is none. Asking for its start
+ * page, and not for the path of the request, means no other route can answer. It is asked for by
+ * name, because the static files answer "/" with a redirect that adds a slash to the path.
+ */
+function serveClient(req: Request, next: NextFunction): void {
+  req.url = CLIENT_START_PAGE;
+  next();
 }
 
 /** Ids and slugs consist of characters that are never encoded in a path, so none is decoded. */

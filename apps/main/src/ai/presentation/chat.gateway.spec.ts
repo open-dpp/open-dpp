@@ -17,6 +17,7 @@ describe("ChatGateway", () => {
   let client: Socket;
   let logs: CapturedLogs;
   let customDomain: CustomDomain | null;
+  let customDomainsEnabled: boolean;
   let resolveToPassport: Mock;
 
   function connectClient(user?: { id: string }): Socket {
@@ -30,10 +31,12 @@ describe("ChatGateway", () => {
   beforeEach(() => {
     askAgent = vi.fn<ChatService["askAgent"]>();
     customDomain = null;
+    customDomainsEnabled = true;
     resolveToPassport = vi.fn(async () => ({
       passport: { id: "passport-1", organizationId: "org-1" },
     }));
     const customDomainService = {
+      isEnabled: () => customDomainsEnabled,
       findByRequestHostname: vi.fn(async (hostname) =>
         hostname === "passports.acme.com" ? customDomain : null,
       ),
@@ -101,6 +104,20 @@ describe("ChatGateway", () => {
 
       await gateway.handleMessage({ msg: CHAT_CONTENT, permalink: "permalink-1" }, client);
 
+      expect(askAgent).not.toHaveBeenCalled();
+      expect(client.emit).toHaveBeenCalledWith("limitError", {
+        msg: "Not found on passports.acme.com",
+        code: "ERROR",
+      });
+    });
+
+    it("does not answer while the instance offers no custom domains", async () => {
+      customDomain = customDomainOf("org-1");
+      customDomainsEnabled = false;
+
+      await gateway.handleMessage({ msg: CHAT_CONTENT, permalink: "permalink-1" }, client);
+
+      expect(resolveToPassport).not.toHaveBeenCalled();
       expect(askAgent).not.toHaveBeenCalled();
       expect(client.emit).toHaveBeenCalledWith("limitError", {
         msg: "Not found on passports.acme.com",

@@ -241,6 +241,19 @@ describe("custom domains over HTTP", () => {
       expect((await get(`/${own.slug}`).set("Host", `${host}:443`)).text).toBe(START_PAGE);
     });
 
+    it.each(["api", "assets", "gs1"])(
+      "serves the client for a passport that got the slug %s before it was reserved",
+      async (slug) => {
+        for (const path of [`/${slug}`, `/${slug}/chat`]) {
+          const response = await get(path);
+          expect(response.status).toBe(200);
+          expect(response.text).toBe(START_PAGE);
+        }
+        expect((await get(`/p/${slug}`)).headers.location).toBe(`/${slug}`);
+        expect((await http().post(`/${slug}`).set("Host", host)).status).toBe(404);
+      },
+    );
+
     it("serves the client's files as they are", async () => {
       expect((await get("/assets/index-abc.js")).text).toBe("client /assets/index-abc.js");
     });

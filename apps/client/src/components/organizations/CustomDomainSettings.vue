@@ -63,6 +63,10 @@ async function save(hostname: string): Promise<string | null> {
 async function add() {
   if (newHostname.value === null || saving.value) return;
   error.value = await save(newHostname.value);
+  if (error.value === null) {
+    // The form comes back empty once the domain is removed
+    newHostname.value = null;
+  }
 }
 
 async function release(replacement: string | null): Promise<string | null> {

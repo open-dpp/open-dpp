@@ -115,6 +115,26 @@ describe("CustomDomainSettings", () => {
       expect(wrapper.find("dl").text()).toContain("cloud.example.com");
     });
 
+    it("starts with an empty form again once an added domain was removed", async () => {
+      const added = settingsWith(CustomDomainStatus.PENDING_DNS);
+      mocks.set.mockResolvedValue({ data: added });
+      mocks.check.mockResolvedValue({ data: added });
+      mocks.remove.mockResolvedValue({ data: undefined });
+      const wrapper = await mountSettings();
+
+      await byTestId(wrapper, "custom-domain-hostname").setValue(HOSTNAME);
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+      await byTestId(wrapper, "custom-domain-remove").trigger("click");
+      await byTestId(wrapper, "custom-domain-confirmation").setValue(HOSTNAME);
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+
+      expect(byTestId(wrapper, "custom-domain-add").attributes("disabled")).toBeDefined();
+      await wrapper.find("form").trigger("submit");
+      expect(mocks.set).toHaveBeenCalledOnce();
+    });
+
     it.each(["example.com", "https://passports.example.com", "passports.example.com/p"])(
       "does not accept %s",
       async (hostname) => {

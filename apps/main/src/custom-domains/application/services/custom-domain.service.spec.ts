@@ -68,10 +68,20 @@ describe("CustomDomainService", () => {
     await module.close();
   });
 
-  function givenFeatureDisabled() {
+  function givenEnv(name: Parameters<EnvService["get"]>[0], value: unknown) {
     const get = envService.get.bind(envService);
     vi.spyOn(envService, "get").mockImplementation((key) =>
-      key === "OPEN_DPP_CUSTOM_DOMAINS_ENABLED" ? (false as never) : get(key),
+      key === name ? (value as never) : get(key),
+    );
+  }
+
+  function givenFeatureDisabled() {
+    givenEnv("OPEN_DPP_CUSTOM_DOMAINS_ENABLED", false);
+  }
+
+  function givenInstanceBaseUrl(value: string) {
+    vi.spyOn(module.get(InstanceSettingsService), "getSettings").mockResolvedValue(
+      InstanceSettings.create({ permalinkBaseUrl: { value } }),
     );
   }
 
@@ -93,9 +103,7 @@ describe("CustomDomainService", () => {
     });
 
     it("refuses the hostnames the instance itself is reached on", async () => {
-      vi.spyOn(module.get(InstanceSettingsService), "getSettings").mockResolvedValue(
-        InstanceSettings.create({ permalinkBaseUrl: { value: "https://id.instance.example/p" } }),
-      );
+      givenInstanceBaseUrl("https://id.instance.example/p");
 
       await expect(service.getInstanceHostnames()).resolves.toEqual([
         targetHostname,
@@ -104,6 +112,15 @@ describe("CustomDomainService", () => {
       await expect(service.reserve("org-1", "id.instance.example", owner)).rejects.toThrow(
         ValueError,
       );
+    });
+
+    it("knows the instance's hostnames also when they are configured with a trailing dot", async () => {
+      givenEnv("OPEN_DPP_URL", "https://dpp.instance.example.");
+      givenInstanceBaseUrl("https://id.instance.example./p");
+
+      for (const hostname of ["dpp.instance.example", "id.instance.example"]) {
+        await expect(service.reserve("org-1", hostname, owner)).rejects.toThrow(ValueError);
+      }
     });
 
     it("refuses a hostname another organization has", async () => {
@@ -296,10 +313,19 @@ describe("CustomDomainService", () => {
 
     it("finds none for a hostname that became the instance's own afterwards", async () => {
       await service.reserve("org-1", "id.acme.com", owner);
-      vi.spyOn(module.get(InstanceSettingsService), "getSettings").mockResolvedValue(
-        InstanceSettings.create({ permalinkBaseUrl: { value: "https://id.acme.com/p" } }),
-      );
+      givenInstanceBaseUrl("https://id.acme.com/p");
       await expect(service.findByRequestHostname("id.acme.com")).resolves.toBeNull();
+    });
+  });
+
+  describe("getActiveUrl", () => {
+    it("is none for a hostname that became the instance's own afterwards", async () => {
+      await service.reserve("org-1", "id.acme.com", owner);
+      await service.check("org-1");
+      await expect(service.getActiveUrl("org-1")).resolves.toBe("https://id.acme.com");
+
+      givenInstanceBaseUrl("https://id.acme.com/p");
+      await expect(service.getActiveUrl("org-1")).resolves.toBeNull();
     });
   });
 

@@ -16,6 +16,11 @@ export interface CheckedCustomDomain {
   checks: CustomDomainChecksDto;
 }
 
+/** In the form the hostname of a custom domain has, so that the two can be compared. */
+function hostnameOfUrl(url: string): string {
+  return canonicaliseHostname(new URL(url).hostname);
+}
+
 @Injectable()
 export class CustomDomainService {
   constructor(
@@ -32,7 +37,7 @@ export class CustomDomainService {
 
   /** The hostname a custom domain's CNAME has to point to. It is the same for everyone. */
   getTargetHostname(): string {
-    return new URL(this.envService.get("OPEN_DPP_URL")).hostname;
+    return hostnameOfUrl(this.envService.get("OPEN_DPP_URL"));
   }
 
   /** The hostnames the instance itself is reached on, which nobody can have as custom domain. */
@@ -40,8 +45,13 @@ export class CustomDomainService {
     const { permalinkBaseUrl } = await this.instanceSettingsService.getSettings();
     return [
       this.getTargetHostname(),
-      ...(permalinkBaseUrl.value ? [new URL(permalinkBaseUrl.value).hostname] : []),
+      ...(permalinkBaseUrl.value ? [hostnameOfUrl(permalinkBaseUrl.value)] : []),
     ];
+  }
+
+  /** An admin can make a hostname the instance's own after an organization has entered it. */
+  private async isInstanceHostname(hostname: string): Promise<boolean> {
+    return (await this.getInstanceHostnames()).includes(hostname);
   }
 
   async findByOrganizationId(organizationId: string): Promise<CustomDomain | null> {
@@ -63,11 +73,7 @@ export class CustomDomainService {
       return null;
     }
     const domain = await this.findByHostname(hostname);
-    if (!domain) {
-      return null;
-    }
-    // An admin can make a hostname the instance's own after an organization has entered it
-    return (await this.getInstanceHostnames()).includes(domain.hostname) ? null : domain;
+    return domain && !(await this.isInstanceHostname(domain.hostname)) ? domain : null;
   }
 
   /** The base of the organization's new links, or null if it has no active custom domain. */
@@ -76,7 +82,9 @@ export class CustomDomainService {
       return null;
     }
     const domain = await this.findByOrganizationId(organizationId);
-    return domain?.isActive() ? domain.url : null;
+    return domain?.isActive() && !(await this.isInstanceHostname(domain.hostname))
+      ? domain.url
+      : null;
   }
 
   /**

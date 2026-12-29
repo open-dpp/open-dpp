@@ -6,7 +6,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from "@nestjs/websockets";
-import { SocketIoExceptionFilter } from "@open-dpp/exception";
+import { NotFoundError, SocketIoExceptionFilter } from "@open-dpp/exception";
 import { Server, Socket } from "socket.io";
 import { CustomDomainService } from "../../custom-domains/application/services/custom-domain.service";
 import { hostnameOfHostHeader } from "../../custom-domains/presentation/request-custom-domain";
@@ -46,6 +46,9 @@ export class ChatGateway {
       const customDomain = await this.customDomainService.findByRequestHostname(
         hostnameOfHostHeader(client.handshake.headers.host),
       );
+      if (customDomain && !this.customDomainService.isEnabled()) {
+        throw new NotFoundError(`Not found on ${customDomain.hostname}`);
+      }
       const user = customDomain ? undefined : client.data.user;
       const { passport } = await this.permalinkApplicationService.resolveToPassport(
         message.permalink,
