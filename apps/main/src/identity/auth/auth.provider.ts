@@ -19,7 +19,9 @@ import {
   resolveUserLanguage,
 } from "../email-change-requests/infrastructure/email-change-hooks";
 import { EMAIL_CHANGE_REQUEST_TTL_SECONDS } from "../email-change-requests/infrastructure/schemas/email-change-request.schema";
+import { PolicyService } from "../../policy/infrastructure/policy.service";
 import { findActiveOrganizationIdForUser } from "../organizations/infrastructure/active-organization-gate";
+import { memberUsageHooks } from "../organizations/infrastructure/member-usage-hooks";
 import { assignOrganizationSlugAsId } from "../organizations/infrastructure/organization-slug-hook";
 import { fillMissingDisplayName } from "../users/infrastructure/user-display-name-hook";
 import { recordLastLogin } from "../users/infrastructure/user-last-login-hook";
@@ -98,11 +100,12 @@ export async function ensureAdminSeeded(
 
 export const AuthProvider: Provider = {
   provide: AUTH,
-  inject: [EnvService, EmailService, getConnectionToken()],
+  inject: [EnvService, EmailService, getConnectionToken(), PolicyService],
   useFactory: async (
     configService: EnvService,
     emailService: EmailService,
     mongooseConnection: Connection,
+    policyService: PolicyService,
   ) => {
     const logger = new Logger("AuthProvider");
 
@@ -335,6 +338,7 @@ export const AuthProvider: Provider = {
             // The slug is the domain-minted id; see assignOrganizationSlugAsId.
             beforeCreateOrganization: async ({ organization }) =>
               assignOrganizationSlugAsId(organization.slug),
+            ...memberUsageHooks(policyService, logger),
           },
           async sendInvitationEmail(data) {
             try {

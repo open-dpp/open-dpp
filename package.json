@@ -38,10 +38,10 @@
     "@changesets/cli": "^3.2.0",
     "@dotenvx/dotenvx": "^2.38.2",
     "@shadcn/lint": "^0.2.5",
-    "@swc/core": "^1.16.31",
+    "@swc/core": "^1.16.32",
     "@types/node": "^26.6.12",
     "@typescript-eslint/parser": "^8.76.0",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
@@ -49,12 +49,12 @@
     "turbo": "^2.11.17",
     "typescript": "~6.0.3",
     "unplugin-swc": "^2.0.0",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.2",
     "vue-eslint-parser": "^10.5.1",
     "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=26.15.0"
   },
-  "packageManager": "pnpm@11.29.1"
+  "packageManager": "pnpm@12.30.1"
 }

@@ -12,11 +12,11 @@
     "e2e-test:ui": "pnpm exec playwright test --ui"
   },
   "devDependencies": {
-    "@open-dpp/env": "workspace:*",
+    "@open-dpp/env": "link:../../packages/env",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "uuid": "^13.0.2",
     "zod": "^4.6.7"
   },
-  "packageManager": "pnpm@11.29.1"
+  "packageManager": "pnpm@12.30.1"
 }

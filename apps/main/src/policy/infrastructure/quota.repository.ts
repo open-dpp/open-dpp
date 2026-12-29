@@ -1,6 +1,7 @@
 import type { Model as MongooseModel } from "mongoose";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
+import { DbSessionOptions } from "../../database/query-options";
 import { Quota } from "../domain/quota";
 import { QuotaDoc } from "./quota.schema";
 import { PolicyDocSchemaVersion } from "./policy.schema";
@@ -32,8 +33,9 @@ export class QuotaRepository {
   async findOneByOrganizationIdAndKey(
     organizationId: string,
     key: PolicyKey,
+    options?: DbSessionOptions,
   ): Promise<Quota | undefined> {
-    const quotaDoc = await this.quotaDoc.findOne({ key, organizationId }).exec();
+    const quotaDoc = await this.findDoc(organizationId, key, options);
     if (!quotaDoc) {
       return undefined;
     }
@@ -44,8 +46,9 @@ export class QuotaRepository {
   async findOneByOrganizationIdAndKeyOrFail(
     organizationId: string,
     key: PolicyKey,
+    options?: DbSessionOptions,
   ): Promise<Quota> {
-    const quota = await this.findOneByOrganizationIdAndKey(organizationId, key);
+    const quota = await this.findOneByOrganizationIdAndKey(organizationId, key, options);
     if (!quota) {
       throw new NotFoundError(this.quotaDoc.modelName);
     }
@@ -58,13 +61,10 @@ export class QuotaRepository {
     return quotaDocs.map((quotaDoc) => this.convertToDomain(quotaDoc));
   }
 
-  async update(quota: Quota): Promise<Quota> {
-    let quotaDoc = await this.quotaDoc
-      .findOne({ key: quota.getKey(), organizationId: quota.getOrganizationId() })
-      .exec();
-    if (!quotaDoc) {
-      quotaDoc = new this.quotaDoc();
-    }
+  async update(quota: Quota, options?: DbSessionOptions): Promise<Quota> {
+    const quotaDoc =
+      (await this.findDoc(quota.getOrganizationId(), quota.getKey(), options)) ??
+      new this.quotaDoc();
 
     quotaDoc.set({
       _schemaVersion: PolicyDocSchemaVersion.v1_0_0,
@@ -76,6 +76,13 @@ export class QuotaRepository {
       lastSetBack: quota.getLastReset(),
     });
 
-    return this.convertToDomain(await quotaDoc.save());
+    return this.convertToDomain(await quotaDoc.save({ session: options?.session }));
+  }
+
+  private async findDoc(organizationId: string, key: PolicyKey, options?: DbSessionOptions) {
+    return await this.quotaDoc
+      .findOne({ key, organizationId })
+      .session(options?.session ?? null)
+      .exec();
   }
 }

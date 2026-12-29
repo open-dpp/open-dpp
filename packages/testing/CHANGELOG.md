@@ -1,5 +1,34 @@
 # @open-dpp/testing
 
+## 7.17.0
+
+No changes in this release.
+
+## 7.16.1
+
+### Patch Changes
+
+- [#1571](https://github.com/open-dpp/open-dpp/pull/1571) [`32bac13`](https://github.com/open-dpp/open-dpp/commit/32bac13005b91de39aaa9bbb635d2aaf86d8b674) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/mongoose` ^12.0.2 → ^12.0.3
+  - @open-dpp/testing: `@nestjs/mongoose` ^12.0.2 → ^12.0.3
+
+## 7.16.0
+
+No changes in this release.
+
+## 7.15.4
+
+No changes in this release.
+
+## 7.15.3
+
+No changes in this release.
+
+## 7.15.2
+
+No changes in this release.
+
 ## 7.15.1
 
 ### Patch Changes

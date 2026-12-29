@@ -1,5 +1,93 @@
 # @open-dpp/main
 
+## 7.17.0
+
+### Minor Changes
+
+- [#1444](https://github.com/open-dpp/open-dpp/pull/1444) [`840b28b`](https://github.com/open-dpp/open-dpp/commit/840b28bf562a395d89e5cb401bab0d0ee67a256c) Thanks [@florianBieck](https://github.com/florianBieck)! - How many passports, bytes of media and Members an Organization has is now stored with its limits, instead of being counted on every request. Passports and media change the stored usage in the transaction that writes them. Members are counted again after every Member change; if that count fails, the change stays, the failure is logged, and the next Member change or the recount endpoint below corrects the usage. The limits behave as before, with one exception: two passports created at the same moment can no longer both take the last free place. A media upload is still checked against the storage used before it, so the upload that fills the storage can go past the limit.
+  
+  Media uploads and deletes now run in one transaction with the usage. An upload that is refused, or whose media cannot be saved, removes its file from the bucket again. The file stays in two cases: when the commit of the transaction fails, because the media may be stored then, and when the removal itself fails, which is logged. A delete removes the media first and its stored file after that: if the file cannot be removed, the media is gone and the unused file stays in the bucket, where before the media stayed.
+  
+  A migration stores the usage of every existing Organization and removes policy documents that concurrent requests had created twice for one Organization.
+  
+  New endpoint for instance admins: `POST /api/v2/policies/organizations/:organizationId/recount` recounts the usage of one Organization from its passports, media and Members, logs a warning for each value it corrects, and answers like `GET /api/v2/policies/organizations/:organizationId`. `@open-dpp/api-client` has it as `policies.recount(organizationId)`.
+  
+  After a rollback to a release that does not store the usage, followed by another upgrade, the stored usage misses every write made in between. Call the recount endpoint for each Organization to correct it.
+  
+  The better-auth routes `POST /api/v2/auth/organization/leave` and `POST /api/v2/auth/organization/remove-member` now answer with a 403, like the other routes the app replaces with endpoints of its own. A Member is removed through `DELETE /api/v2/organizations/members/:id`. The app itself never used either route.
+  
+  AI token usage is recorded in a transaction: tokens spent by chats that run at the same time are all counted, and the monthly reset no longer overwrites tokens that are recorded at the same moment.
+
+## 7.16.1
+
+### Patch Changes
+
+- [#1569](https://github.com/open-dpp/open-dpp/pull/1569) [`d6db1e7`](https://github.com/open-dpp/open-dpp/commit/d6db1e73f9d012e8f968039a204350374fcdc857) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/core` ^1.5.6 → ^1.5.7
+
+- [#1569](https://github.com/open-dpp/open-dpp/pull/1569) [`d6db1e7`](https://github.com/open-dpp/open-dpp/commit/d6db1e73f9d012e8f968039a204350374fcdc857) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/axios` ^12.0.2 → ^12.0.3
+
+- [#1570](https://github.com/open-dpp/open-dpp/pull/1570) [`172a62b`](https://github.com/open-dpp/open-dpp/commit/172a62b9010abf73c7c8e4b394849f72e5d0e9fa) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/event-emitter` ^12.0.3 → ^12.0.4
+
+- [#1571](https://github.com/open-dpp/open-dpp/pull/1571) [`32bac13`](https://github.com/open-dpp/open-dpp/commit/32bac13005b91de39aaa9bbb635d2aaf86d8b674) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/mongoose` ^12.0.2 → ^12.0.3
+  - @open-dpp/testing: `@nestjs/mongoose` ^12.0.2 → ^12.0.3
+
+## 7.16.0
+
+### Minor Changes
+
+- [#1214](https://github.com/open-dpp/open-dpp/pull/1214) [`19a1dd0`](https://github.com/open-dpp/open-dpp/commit/19a1dd00239f2059f34c337534f05e732dac4c08) Thanks [@florianBieck](https://github.com/florianBieck)! - Update the better-auth packages to 1.7.32, which closes their open security advisories. What changes for an instance:
+  
+  - **OAuth Provider, action needed for some Trusted Clients:** the provider now accepts the Trusted Client's secret in one position only. The new optional `OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD` names it: `client_secret_basic` (HTTP Basic header, the default) or `client_secret_post` (form body). Set it to `client_secret_post` if the Trusted Client sends its secret in the form body, otherwise its token requests fail with `invalid_client`. Discovery advertises the registered method only.
+  - OAuth Provider, token endpoint: a replayed authorization code is answered with `400 invalid_grant` (was `401 invalid_grant`) and also revokes the refresh token it yielded. A wrong `code_verifier` is answered with `400 invalid_grant` (was `401 invalid_request`). A `resource` other than the issuer is `400 invalid_target`. Revoking a JWT access token is refused with `400 unsupported_token_type` (was accepted without effect). A `code_challenge_method` other than `S256` comes back on the redirect URI as `invalid_request`.
+  - OAuth Provider, tokens: access tokens carry the header `typ: at+jwt` and the claims `client_id` and `jti`, id tokens carry `at_hash`. A refresh keeps the `resource` of the code exchange. `userinfo` and introspection stop answering for an access token once the session it was issued in has ended; API access with it still lasts until it expires.
+  - OAuth Provider, redirect URIs: a registered redirect URI matches exactly, the port of a loopback address included.
+  - Organizations: Members whose role may not invite no longer see the pending invitations of their Organization.
+  - Email change: a verification link sent before the update no longer completes the change; it has to be requested again. Opening a verification link no longer signs the User in.
+  - MongoDB: better-auth creates the indexes its collections need at startup, in the background. A database user without the `createIndex` privilege gets an error in the log, not a failed start.
+  - Rate limiting: better-auth tells clients apart by `X-Forwarded-For` only while the header holds a single address. Behind more than one proxy hop, its limits on sign-in, sign-up and password reset count all requests together; `OPEN_DPP_TRUST_PROXY` does not change that. See the note on `OPEN_DPP_TRUST_PROXY` in the configuration reference.
+  
+  Update dependencies:
+  
+  - @open-dpp/client: `@better-auth/api-key` ^1.6.17 → ^1.7.32
+  - @open-dpp/client: `better-auth` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/api-key` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/core` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/oauth-provider` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `better-auth` ^1.6.17 → ^1.7.32
+
+## 7.15.4
+
+### Patch Changes
+
+- [#1556](https://github.com/open-dpp/open-dpp/pull/1556) [`7d8b9bf`](https://github.com/open-dpp/open-dpp/commit/7d8b9bf4690c86f7de953d5b0f92bb761addbbbc) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.1 → ^3.5.2
+  - @open-dpp/main: `dompurify` ^3.5.1 → ^3.5.2
+
+## 7.15.3
+
+No changes in this release.
+
+## 7.15.2
+
+### Patch Changes
+
+- [#1544](https://github.com/open-dpp/open-dpp/pull/1544) [`2828780`](https://github.com/open-dpp/open-dpp/commit/28287800defe52b2f2002f278488441689b9546b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.7 → ^10.6.8
+
+- [#1545](https://github.com/open-dpp/open-dpp/pull/1545) [`6012afc`](https://github.com/open-dpp/open-dpp/commit/6012afcbdbf110bce879f6ea7ce9cb03425235de) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb-memory-server` ^12.0.0 → ^12.1.0 (dev)
+
 ## 7.15.1
 
 ### Patch Changes

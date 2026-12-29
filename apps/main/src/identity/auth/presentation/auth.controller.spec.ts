@@ -89,6 +89,8 @@ describe("AuthController", () => {
     "/organization/update",
     "/organization/check-slug",
     "/organization/update?organizationId=1",
+    "/organization/leave",
+    "/organization/remove-member",
     "/admin/remove-user",
   ])("rejects the raw better-auth route POST %s with 403", async (path) => {
     await expect(post(authUrl(path))).rejects.toThrow(ForbiddenException);

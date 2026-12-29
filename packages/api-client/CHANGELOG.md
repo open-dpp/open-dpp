@@ -1,5 +1,55 @@
 # @open-dpp/api-client
 
+## 7.17.0
+
+### Minor Changes
+
+- [#1444](https://github.com/open-dpp/open-dpp/pull/1444) [`840b28b`](https://github.com/open-dpp/open-dpp/commit/840b28bf562a395d89e5cb401bab0d0ee67a256c) Thanks [@florianBieck](https://github.com/florianBieck)! - How many passports, bytes of media and Members an Organization has is now stored with its limits, instead of being counted on every request. Passports and media change the stored usage in the transaction that writes them. Members are counted again after every Member change; if that count fails, the change stays, the failure is logged, and the next Member change or the recount endpoint below corrects the usage. The limits behave as before, with one exception: two passports created at the same moment can no longer both take the last free place. A media upload is still checked against the storage used before it, so the upload that fills the storage can go past the limit.
+  
+  Media uploads and deletes now run in one transaction with the usage. An upload that is refused, or whose media cannot be saved, removes its file from the bucket again. The file stays in two cases: when the commit of the transaction fails, because the media may be stored then, and when the removal itself fails, which is logged. A delete removes the media first and its stored file after that: if the file cannot be removed, the media is gone and the unused file stays in the bucket, where before the media stayed.
+  
+  A migration stores the usage of every existing Organization and removes policy documents that concurrent requests had created twice for one Organization.
+  
+  New endpoint for instance admins: `POST /api/v2/policies/organizations/:organizationId/recount` recounts the usage of one Organization from its passports, media and Members, logs a warning for each value it corrects, and answers like `GET /api/v2/policies/organizations/:organizationId`. `@open-dpp/api-client` has it as `policies.recount(organizationId)`.
+  
+  After a rollback to a release that does not store the usage, followed by another upgrade, the stored usage misses every write made in between. Call the recount endpoint for each Organization to correct it.
+  
+  The better-auth routes `POST /api/v2/auth/organization/leave` and `POST /api/v2/auth/organization/remove-member` now answer with a 403, like the other routes the app replaces with endpoints of its own. A Member is removed through `DELETE /api/v2/organizations/members/:id`. The app itself never used either route.
+  
+  AI token usage is recorded in a transaction: tokens spent by chats that run at the same time are all counted, and the monthly reset no longer overwrites tokens that are recorded at the same moment.
+
+## 7.16.1
+
+### Patch Changes
+
+- [#1564](https://github.com/open-dpp/open-dpp/pull/1564) [`6c78a0d`](https://github.com/open-dpp/open-dpp/commit/6c78a0d409c15d891309b52b684a9e3e6b3c9c13) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `msw` ^3.0.12 → ^3.0.13 (dev)
+
+- [#1565](https://github.com/open-dpp/open-dpp/pull/1565) [`1a90e96`](https://github.com/open-dpp/open-dpp/commit/1a90e96f784d7f8ec55f1fa32da9917a95538ede) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^5.1.0 → ^5.2.1 (dev)
+
+## 7.16.0
+
+No changes in this release.
+
+## 7.15.4
+
+No changes in this release.
+
+## 7.15.3
+
+No changes in this release.
+
+## 7.15.2
+
+### Patch Changes
+
+- [#1546](https://github.com/open-dpp/open-dpp/pull/1546) [`b199405`](https://github.com/open-dpp/open-dpp/commit/b1994051f0f640fcfb8ffdbb1950bdf920d26df6) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/api-client: `rollup` ^4.71.1 → ^5.1.0 (dev)
+
 ## 7.15.1
 
 ### Patch Changes
