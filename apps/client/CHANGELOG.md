@@ -1,5 +1,11 @@
 # @open-dpp/client
 
+## 7.17.2
+
+### Patch Changes
+
+- [#1583](https://github.com/open-dpp/open-dpp/pull/1583) [`64bc1ca`](https://github.com/open-dpp/open-dpp/commit/64bc1caa6906a9e315e5506e06436173ababdcbb) Thanks [@florianBieck](https://github.com/florianBieck)! - The German texts in the app and in the mails now address the user with "Sie" everywhere. Before, about 40 texts in the app, most of them for guest access and the account, and the mails about guest access and email changes used "du".
+
 ## 7.17.1
 
 No changes in this release.
