@@ -83,7 +83,7 @@ describe("EmailChangeRequest", () => {
 
       expect(mail.to).toBe("old@example.com");
       expect(mail.language).toBe("de");
-      expect(mail.subject).toBe("Deine E-Mail-Adresse wird geändert");
+      expect(mail.subject).toBe("Ihre E-Mail-Adresse wird geändert");
       const props = mail.templateProperties as {
         firstName: string;
         currentEmail: string;

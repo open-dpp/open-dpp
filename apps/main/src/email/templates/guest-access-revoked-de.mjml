@@ -7,18 +7,18 @@
       <mj-column>
         {{#if accepted}}
         <mj-text align="center" padding="10px 25px" font-size="20px" color="#512d0b"
-          ><strong>Dein Gastzugriff wurde entzogen</strong></mj-text
+          ><strong>Ihr Gastzugriff wurde entzogen</strong></mj-text
         >
         <mj-text align="center" font-size="18px" font-family="Arial"
-          >Die Organisation {{ organizationName }} hat dir den Zugriff entzogen. Du kannst keine
-          Daten dieser Organisation mehr sehen.</mj-text
+          >Die Organisation {{ organizationName }} hat Ihnen den Zugriff entzogen. Sie k&ouml;nnen
+          keine Daten dieser Organisation mehr sehen.</mj-text
         >
         {{else}}
         <mj-text align="center" padding="10px 25px" font-size="20px" color="#512d0b"
-          ><strong>Deine Einladung wurde zur&uuml;ckgezogen</strong></mj-text
+          ><strong>Ihre Einladung wurde zur&uuml;ckgezogen</strong></mj-text
         >
         <mj-text align="center" font-size="18px" font-family="Arial"
-          >Die Organisation {{ organizationName }} hat deine Einladung als Gast zur&uuml;ckgezogen.
+          >Die Organisation {{ organizationName }} hat Ihre Einladung als Gast zur&uuml;ckgezogen.
           Der Link in der Einladung funktioniert nicht mehr.</mj-text
         >
         {{/if}}
