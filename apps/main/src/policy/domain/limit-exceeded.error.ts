@@ -1,12 +1,20 @@
 import type { PolicyKey } from "@open-dpp/dto";
 
-export interface LimitExceededDetails {
+/** When a Quota starts over. Empty for a Limit, which never does. */
+export interface RenewalDetails {
+  reset?: Date;
+  /**
+   * The same moment as a date on the calendar of the server (`YYYY-MM-DD`), to be shown to a
+   * User. Elsewhere in the world `reset` can still lie on the day before.
+   */
+  resetDate?: string;
+}
+
+export interface LimitExceededDetails extends RenewalDetails {
   key: PolicyKey;
   limit: number;
   /** In the unit of the limit, so in MB for media storage. */
   used: number;
-  /** When a Quota starts over. Missing for a Limit, which never does. */
-  reset?: Date;
 }
 
 /**

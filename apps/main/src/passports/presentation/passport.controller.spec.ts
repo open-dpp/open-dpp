@@ -1474,6 +1474,7 @@ describe("passportController", () => {
   describe("the passport limit", () => {
     const { PASSPORT_CREATE_LIMIT } = PolicyKeyList;
     const nextNewYear = new Date(new Date().getFullYear() + 1, 0, 1).toISOString();
+    const nextNewYearDate = `${new Date().getFullYear() + 1}-01-01`;
 
     beforeEach(() => {
       // an earlier test sets the clock of the app to a fixed date
@@ -1523,6 +1524,7 @@ describe("passportController", () => {
           limit: 5,
           used: 5,
           reset: nextNewYear,
+          resetDate: nextNewYearDate,
         });
       }
       await expectUsage(organizationId, 5);
@@ -1550,6 +1552,7 @@ describe("passportController", () => {
         error: "limit_exceeded",
         key: PASSPORT_CREATE_LIMIT,
         reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
 
       await authorized(

@@ -1,6 +1,7 @@
 import type { PolicyKey } from "@open-dpp/dto";
 import { ValueError } from "@open-dpp/exception";
-import { LimitExceededError } from "./limit-exceeded.error";
+import { LimitExceededError, type RenewalDetails } from "./limit-exceeded.error";
+import { calendarDateOf } from "./quota-period";
 
 export interface PolicyCreateProps {
   organizationId: string;
@@ -62,18 +63,23 @@ export abstract class Policy {
     return undefined;
   }
 
+  /** When the Usage starts over, for an answer of the API. */
+  getRenewalDetails(): RenewalDetails {
+    const reset = this.getNextReset();
+    return reset ? { reset, resetDate: calendarDateOf(reset) } : {};
+  }
+
   /**
    * Refuses once the cap is reached. It looks at the Usage before the change, so the one write
    * that pushes the Usage over the cap is still accepted.
    */
   assertNotReached(): void {
     if (this.isReached()) {
-      const reset = this.getNextReset();
       throw new LimitExceededError({
         key: this.key,
         limit: this.limit,
         used: this.getUsed(),
-        ...(reset && { reset }),
+        ...this.getRenewalDetails(),
       });
     }
   }

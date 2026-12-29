@@ -5,6 +5,7 @@ import { DbSessionOptions } from "../../database/query-options";
 import { TransactionService } from "../../database/transaction.service";
 import { DateTime } from "../../lib/date-time";
 import { Limit } from "../domain/limit";
+import type { RenewalDetails } from "../domain/limit-exceeded.error";
 import {
   getCountedRule,
   getLimitRule,
@@ -17,17 +18,13 @@ import { LimitRepository } from "./limit.repository";
 import { QuotaRepository } from "./quota.repository";
 import { UsageSourceRegistry } from "./usage-source.registry";
 
-interface PolicyRuleUtilization {
+interface PolicyRuleUtilization extends LimitAndValue {
   key: PolicyKey;
-  used: number;
-  limit: number;
-  reset?: Date;
 }
 
-export interface LimitAndValue {
+export interface LimitAndValue extends RenewalDetails {
   limit: number;
   used: number;
-  reset?: Date;
 }
 
 export interface RecountResult {
@@ -389,10 +386,9 @@ export class PolicyService {
 
 /** What the API tells about a policy: its cap, the Usage and, for a quota, the next reset. */
 function utilizationOf(policy: Limit | Quota): LimitAndValue {
-  const reset = policy.getNextReset();
   return {
     limit: policy.getLimit(),
     used: policy.getUsed(),
-    ...(reset && { reset }),
+    ...policy.getRenewalDetails(),
   };
 }

@@ -50,46 +50,51 @@ describe("useLimitNotification", () => {
     vi.resetAllMocks();
   });
 
-  const newYear = new Date(2027, 0, 1).toISOString();
+  const newYear = "2027-01-01";
 
   it.each([
     {
       key: "PASSPORT_CREATE_LIMIT",
-      reset: newYear,
+      resetDate: newYear,
       en: "Yearly passport limit of 50 has been reached. It renews on January 1, 2027.",
       de: "Jährliches Limit von 50 Produktpässen ist erreicht. Es erneuert sich am 1. Januar 2027.",
     },
     {
       key: "AI_TOKEN_QUOTA",
-      reset: newYear,
+      resetDate: newYear,
       en: "Monthly token limit of 50 has been reached. It renews on January 1, 2027.",
       de: "Limit von 50 Tokens pro Monat ist erreicht. Es erneuert sich am 1. Januar 2027.",
     },
     {
       key: "MEDIA_STORAGE_LIMIT",
-      reset: undefined,
+      resetDate: undefined,
       en: "Storage limit of 50 MB has been reached.",
       de: "Limit von 50MB Speicherplatz ist erreicht.",
     },
     {
       key: "ORGANIZATION_MEMBER_LIMIT",
-      reset: undefined,
+      resetDate: undefined,
       en: "Team member limit of 50 has been reached. Remove a member or raise your limit to invite more people.",
       de: "Limit von 50 Teammitgliedern ist erreicht. Entfernen Sie ein Mitglied oder erweitern Sie Ihr Limit, um weitere Personen einzuladen.",
     },
-  ])("warns that $key is reached and reports the error as handled", ({ key, reset, en, de }) => {
-    for (const [locale, text] of [
-      ["en-US", en],
-      ["de-DE", de],
-    ]) {
-      const { notifyIfLimitReached } = useLimitNotificationIn(locale);
+  ])(
+    "warns that $key is reached and reports the error as handled",
+    ({ key, resetDate, en, de }) => {
+      for (const [locale, text] of [
+        ["en-US", en],
+        ["de-DE", de],
+      ]) {
+        const { notifyIfLimitReached } = useLimitNotificationIn(locale);
 
-      const handled = notifyIfLimitReached(apiError(429, { key, limit: 50, used: 50, reset }));
+        const handled = notifyIfLimitReached(
+          apiError(429, { key, limit: 50, used: 50, resetDate }),
+        );
 
-      expect(handled).toBe(true);
-      expect(mocks.addWarningNotification).toHaveBeenLastCalledWith(text);
-    }
-  });
+        expect(handled).toBe(true);
+        expect(mocks.addWarningNotification).toHaveBeenLastCalledWith(text);
+      }
+    },
+  );
 
   it.each([
     ["another status", apiError(500, {})],

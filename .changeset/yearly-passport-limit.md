@@ -8,4 +8,4 @@ The passport limit of an organization now applies per calendar year instead of t
 
 A migration keeps the limit of every organization and starts its count with the passports created so far this year, so no organization has less room than before. `OPEN_DPP_DEFAULT_MODEL_CREATE_CAP` keeps its name and is now the default number of passports per organization and calendar year. The year turns at midnight in the time zone of the server, which is UTC in the published image and can be changed with `TZ`.
 
-`GET /policies/organizations/:organizationId` now returns `reset` for `PASSPORT_CREATE_LIMIT`, and a 429 `limit_exceeded` answer carries `reset` for the passport limit and the AI tokens. The usage page and the messages about a reached limit show the date on which it renews.
+`GET /policies/organizations/:organizationId` now returns `reset` for `PASSPORT_CREATE_LIMIT`, and a 429 `limit_exceeded` answer carries `reset` for the passport limit and the AI tokens. Both also carry the new `resetDate`, the date of `reset` on the calendar of the server. The usage page and the messages about a reached limit show that date.

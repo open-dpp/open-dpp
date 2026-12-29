@@ -8,13 +8,13 @@ const {
   policyKey: key,
   limit,
   usage,
-  reset,
+  resetDate,
 } = defineProps<{
   policyKey: PolicyKey;
   limit: number;
   usage: number;
-  /** When the usage starts over, as an ISO date. Missing for a limit that never resets. */
-  reset?: string;
+  /** The date the usage starts over on. Missing for a limit that never resets. */
+  resetDate?: string;
 }>();
 
 const { t, locale } = useI18n();
@@ -56,8 +56,8 @@ const limitText = computed(() => {
       >
     </div>
     <ProgressBar :value="value" :showValue="false" />
-    <p v-if="reset" class="mt-2 text-sm text-gray-600" data-testid="policy-renewal">
-      {{ t("organizations.usage.renewsOn", { date: formatRenewalDate(reset, locale) }) }}
+    <p v-if="resetDate" class="mt-2 text-sm text-gray-600" data-testid="policy-renewal">
+      {{ t("organizations.usage.renewsOn", { date: formatRenewalDate(resetDate, locale) }) }}
     </p>
   </div>
 </template>

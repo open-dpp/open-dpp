@@ -30,6 +30,7 @@ describe("PolicyManagementService", () => {
   let quotaModel: Model<QuotaDoc>;
   let envService: EnvService;
   const nextNewYear = new Date(new Date().getFullYear() + 1, 0, 1);
+  const nextNewYearDate = `${new Date().getFullYear() + 1}-01-01`;
 
   // Stands in for the passports, media and Members of the other modules.
   const sourceData = new Map<string, number>();
@@ -215,6 +216,7 @@ describe("PolicyManagementService", () => {
         limit: 60,
         used: 3,
         reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
     });
 
@@ -311,6 +313,7 @@ describe("PolicyManagementService", () => {
         limit: 20,
         used: 4,
         reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
       expect(utilization[AI_TOKEN_QUOTA].used).toBe(42);
     });

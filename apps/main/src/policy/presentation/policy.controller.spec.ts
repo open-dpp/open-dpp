@@ -62,6 +62,7 @@ describe("PolicyController", () => {
   }
 
   const nextNewYear = new Date(new Date().getFullYear() + 1, 0, 1).toISOString();
+  const nextNewYearDate = `${new Date().getFullYear() + 1}-01-01`;
 
   async function seedOrganization(): Promise<string> {
     const organizationId = randomUUID();
@@ -178,6 +179,7 @@ describe("PolicyController", () => {
         limit: 0,
         used: 5,
         reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
       const read = await request(app.getHttpServer())
         .get(policiesPath(organizationId))
@@ -241,6 +243,7 @@ describe("PolicyController", () => {
         limit: 3,
         used: 3,
         reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
     });
   });

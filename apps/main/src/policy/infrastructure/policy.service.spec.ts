@@ -38,6 +38,7 @@ describe("PolicyService", () => {
   const thisYear = new Date();
   const lastYear = new Date(thisYear.getFullYear() - 1, 11, 31, 23, 59, 59);
   const nextNewYear = new Date(thisYear.getFullYear() + 1, 0, 1);
+  const nextNewYearDate = `${new Date().getFullYear() + 1}-01-01`;
 
   // Stands in for the passports, media and Members of the other modules.
   const sourceData = new Map<string, number>();
@@ -340,6 +341,7 @@ describe("PolicyService", () => {
         limit: 5,
         used: 5,
         reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
     });
 
@@ -428,6 +430,7 @@ describe("PolicyService", () => {
         limit: 5,
         used: 2,
         reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
     });
 
@@ -435,7 +438,13 @@ describe("PolicyService", () => {
       const organizationId = await organizationWith(PASSPORT_CREATE_LIMIT, 5, 5);
 
       await expect(raise(organizationId, PASSPORT_CREATE_LIMIT)).rejects.toMatchObject({
-        details: { key: PASSPORT_CREATE_LIMIT, limit: 5, used: 5, reset: nextNewYear },
+        details: {
+          key: PASSPORT_CREATE_LIMIT,
+          limit: 5,
+          used: 5,
+          reset: nextNewYear,
+          resetDate: nextNewYearDate,
+        },
       });
     });
 

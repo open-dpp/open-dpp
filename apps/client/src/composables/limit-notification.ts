@@ -17,7 +17,7 @@ export function useLimitNotification() {
     notificationStore.addWarningNotification(
       t(`api.error.limit.${apiError.key}`, {
         limit: apiError.limit,
-        ...(apiError.reset && { date: formatRenewalDate(apiError.reset, locale.value) }),
+        ...(apiError.resetDate && { date: formatRenewalDate(apiError.resetDate, locale.value) }),
       }),
     );
     return true;

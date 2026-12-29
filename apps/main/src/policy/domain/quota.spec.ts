@@ -243,6 +243,7 @@ describe("the yearly passport quota", () => {
           limit: 100,
           used: 100,
           reset: new Date(2027, 0, 1),
+          resetDate: "2027-01-01",
         },
       }),
     );

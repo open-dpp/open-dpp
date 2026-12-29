@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startOfNextPeriod, startOfPeriod } from "./quota-period";
+import { calendarDateOf, startOfNextPeriod, startOfPeriod } from "./quota-period";
 
 // Local time on purpose: periods turn at midnight on the clock of the server.
 describe("quota period", () => {
@@ -24,6 +24,13 @@ describe("quota period", () => {
 
   it("does not skip a month that is shorter than the current one", () => {
     expect(startOfNextPeriod("month", new Date(2026, 0, 31, 13))).toEqual(new Date(2026, 1, 1));
+  });
+
+  it.each([
+    [firstMomentOf2027, "2027-01-01"],
+    [lastMomentOf2026, "2026-12-31"],
+  ])("tells the date of %s on the calendar of the server", (at, date) => {
+    expect(calendarDateOf(at)).toBe(date);
   });
 
   it("leaves the given date as it is", () => {

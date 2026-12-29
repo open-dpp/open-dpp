@@ -39,7 +39,7 @@ const PassthroughStub = (name: string) =>
 
 const PolicyRuleStub = defineComponent({
   name: "PolicyRule",
-  props: ["policyKey", "usage", "limit", "reset"],
+  props: ["policyKey", "usage", "limit", "resetDate"],
   template: "<div />",
 });
 
@@ -72,7 +72,7 @@ describe("OrganizationUsageView — policies", () => {
   it("hands usage, limit and renewal date of every policy to its row", async () => {
     setActivePinia(createPinia());
     getPublic.mockResolvedValue({ data: { signupEnabled: true } });
-    const passports = { used: 4, limit: 100, reset: "2027-01-01T00:00:00.000Z" };
+    const passports = { used: 4, limit: 100, resetDate: "2027-01-01" };
     getPolicies.mockResolvedValue({
       data: { PASSPORT_CREATE_LIMIT: passports, MEDIA_STORAGE_LIMIT: { used: 1, limit: 5 } },
     });
@@ -82,8 +82,8 @@ describe("OrganizationUsageView — policies", () => {
 
     const rows = wrapper.findAllComponents({ name: "PolicyRule" });
     expect(rows.map((row) => row.props())).toEqual([
-      { policyKey: "PASSPORT_CREATE_LIMIT", usage: 4, limit: 100, reset: passports.reset },
-      { policyKey: "MEDIA_STORAGE_LIMIT", usage: 1, limit: 5, reset: undefined },
+      { policyKey: "PASSPORT_CREATE_LIMIT", usage: 4, limit: 100, resetDate: passports.resetDate },
+      { policyKey: "MEDIA_STORAGE_LIMIT", usage: 1, limit: 5, resetDate: undefined },
     ]);
   });
 });

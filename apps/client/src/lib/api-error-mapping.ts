@@ -7,8 +7,8 @@ export class LimitError extends Error {
     public readonly limit: number,
     public readonly used: number,
     message: string = "Limit exceeded",
-    /** When a Quota starts over, as an ISO date. Missing for a Limit, which never does. */
-    public readonly reset?: string,
+    /** The date a Quota starts over on. Missing for a Limit, which never does. */
+    public readonly resetDate?: string,
   ) {
     super(message);
     this.name = "LimitError";
@@ -21,7 +21,7 @@ interface LimitErrorResponse {
   key: string;
   limit: number;
   used: number;
-  reset?: string;
+  resetDate?: string;
 }
 
 /** True if the API rejected the request itself (400): what was sent is unsupported or invalid. */
@@ -53,7 +53,7 @@ export function handleApiError(error: unknown): Error {
     if (error.response?.status === 429) {
       const data = error.response.data as LimitErrorResponse;
       if (data.key && typeof data.limit === "number" && typeof data.used === "number") {
-        return new LimitError(data.key, data.limit, data.used, data.message, data.reset);
+        return new LimitError(data.key, data.limit, data.used, data.message, data.resetDate);
       }
     }
 

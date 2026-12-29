@@ -13,6 +13,12 @@ export function startOfNextPeriod(period: QuotaPeriod, at: Date): Date {
   return periodStart(period, at, 1);
 }
 
+/** The date of `at` on the calendar of the server, as `YYYY-MM-DD`. */
+export function calendarDateOf(at: Date): string {
+  const twoDigits = (part: number) => String(part).padStart(2, "0");
+  return [at.getFullYear(), twoDigits(at.getMonth() + 1), twoDigits(at.getDate())].join("-");
+}
+
 /** `Date` carries a day or month beyond the end over into the next month or year. */
 function periodStart(period: QuotaPeriod, at: Date, periodsLater: number): Date {
   switch (period) {

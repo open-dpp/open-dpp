@@ -6,9 +6,9 @@ import deDE from "../../translations/de-DE.json";
 import enUS from "../../translations/en-US.json";
 import PolicyRule from "./PolicyRule.vue";
 
-const newYear = new Date(2027, 0, 1).toISOString();
+const newYear = "2027-01-01";
 
-function mountRule(props: { policyKey: PolicyKey; reset?: string }, locale = "en-US") {
+function mountRule(props: { policyKey: PolicyKey; resetDate?: string }, locale = "en-US") {
   const i18n = createI18n({
     legacy: false,
     locale,
@@ -22,7 +22,7 @@ function mountRule(props: { policyKey: PolicyKey; reset?: string }, locale = "en
 
 describe("PolicyRule", () => {
   it("shows usage, limit and the renewal date of the yearly passport limit", () => {
-    const text = mountRule({ policyKey: "PASSPORT_CREATE_LIMIT", reset: newYear }).text();
+    const text = mountRule({ policyKey: "PASSPORT_CREATE_LIMIT", resetDate: newYear }).text();
 
     expect(text).toContain("Yearly passport limit");
     expect(text).toContain("40 Passes / 100 Passes");
@@ -30,14 +30,17 @@ describe("PolicyRule", () => {
   });
 
   it("shows the renewal date in German", () => {
-    const text = mountRule({ policyKey: "PASSPORT_CREATE_LIMIT", reset: newYear }, "de-DE").text();
+    const text = mountRule(
+      { policyKey: "PASSPORT_CREATE_LIMIT", resetDate: newYear },
+      "de-DE",
+    ).text();
 
     expect(text).toContain("Jährliches Produktpass-Limit");
     expect(text).toContain("Erneuert sich am 1. Januar 2027");
   });
 
   it("shows the renewal date of the AI tokens", () => {
-    const text = mountRule({ policyKey: "AI_TOKEN_QUOTA", reset: newYear }).text();
+    const text = mountRule({ policyKey: "AI_TOKEN_QUOTA", resetDate: newYear }).text();
 
     expect(text).toContain("Renews on January 1, 2027");
   });

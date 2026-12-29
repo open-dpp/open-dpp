@@ -43,7 +43,7 @@ onMounted(async () => {
         :policyKey="key"
         :usage="policy.used"
         :limit="policy.limit"
-        :reset="policy.reset"
+        :resetDate="policy.resetDate"
       />
       <div v-if="usageManagementUrl">
         <Button
