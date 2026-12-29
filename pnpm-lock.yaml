@@ -536,8 +536,8 @@ importers:
         specifier: ^2.3.3
         version: 2.3.3
       langchain:
-        specifier: ^1.6.13
-        version: 1.6.13(@langchain/core@1.5.7(ws@8.21.0))(ws@8.21.0)
+        specifier: ^1.6.14
+        version: 1.6.14(@langchain/core@1.5.7(ws@8.21.0))(ws@8.21.0)
       load-esm:
         specifier: ^1.0.3
         version: 1.0.3
@@ -6221,11 +6221,11 @@ packages:
     resolution: {integrity: sha512-s6WVJyEZrbm6jhBpiKHsGHyePMrVQKJ85wZCFCr9W4QHv6WTjWIrdvTmO9hDEA3bNK0xkrE2DqrHsXMLWuZpQg==}
     engines: {node: '>=22.0.0'}
 
-  langchain@1.6.13:
-    resolution: {integrity: sha512-U7JhYYxvKbDvmXH9qbJlQiTP5i/v/bQyK7VYhdPamD2MaGFoSmHOKg8BbHWnBMbbwC2pEGlSPED+7NQkz3+Hkg==}
+  langchain@1.6.14:
+    resolution: {integrity: sha512-lyvk4ve1k2hDqg8dAT1Ci81fjYIRMik+j9UjYTxa9CsakrKAfhMvy3mf1gNWml4QXZeZx9s0VutajffKILRfaA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@langchain/core': ^1.5.6
+      '@langchain/core': ^1.5.7
 
   langsmith@0.14.0:
     resolution: {integrity: sha512-GpOpjx2rfsfKD6A4nnWfG9kxYbLlx9//catR1eCUwW/nMQxj4Mq2OQL7NJO9MQ5ZcGnvgsnUZdxBZLd2JJC1qA==}
@@ -14100,7 +14100,7 @@ snapshots:
 
   kysely@0.29.2: {}
 
-  langchain@1.6.13(@langchain/core@1.5.7(ws@8.21.0))(ws@8.21.0):
+  langchain@1.6.14(@langchain/core@1.5.7(ws@8.21.0))(ws@8.21.0):
     dependencies:
       '@langchain/core': 1.5.7(ws@8.21.0)
       '@langchain/langgraph': 1.7.5(@langchain/core@1.5.7(ws@8.21.0))(zod@4.6.7)
