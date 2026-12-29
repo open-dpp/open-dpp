@@ -1,0 +1,20 @@
+/** A complete, valid environment as it arrives from `process.env`: every value a string. */
+export const baseEnv = {
+  OPEN_DPP_URL: "https://dpp.example.com",
+  OPEN_DPP_MONGODB_URI: "mongodb://localhost:27017",
+  OPEN_DPP_MONGODB_USER: "admin",
+  OPEN_DPP_MONGODB_PASSWORD: "admin",
+  OPEN_DPP_MONGODB_DATABASE: "open-dpp",
+  OPEN_DPP_S3_ENDPOINT: "localhost",
+  OPEN_DPP_S3_PORT: "9000",
+  OPEN_DPP_S3_SSL: "false",
+  OPEN_DPP_S3_ACCESS_KEY: "rustfsadmin",
+  OPEN_DPP_S3_SECRET_KEY: "rustfsadmin",
+  OPEN_DPP_CLAMAV_URL: "http://localhost:3310",
+  OPEN_DPP_MAIL_HOST: "localhost",
+  OPEN_DPP_MAIL_PORT: "1025",
+  OPEN_DPP_MAIL_USER: "admin",
+  OPEN_DPP_MAIL_PASSWORD: "admin",
+  OPEN_DPP_MAIL_SENDER_ADDRESS: "test@example.com",
+  OPEN_DPP_AUTH_SECRET: "test-secret",
+};

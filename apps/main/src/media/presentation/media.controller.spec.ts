@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import type { TestingModule } from "@nestjs/testing";
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
@@ -7,6 +7,7 @@ import { APP_GUARD } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
+import { PolicyKeyList } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
   ForbiddenExceptionFilter,
@@ -18,6 +19,8 @@ import { Auth } from "better-auth";
 import sharp from "sharp";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../test/better-auth-helper";
+import { expectUsageToEqualRecount, registerEmptyUsageSources } from "../../../test/usage.for.test";
+import { schemaValidationError } from "../../../test/utils.for.test";
 import { generateMongoConfig } from "../../database/config";
 import { EmailService } from "../../email/email.service";
 import { AuthModule } from "../../identity/auth/auth.module";
@@ -28,9 +31,9 @@ import { OrganizationsModule } from "../../identity/organizations/organizations.
 import { UsersService } from "../../identity/users/application/services/users.service";
 import { UsersModule } from "../../identity/users/users.module";
 import { Media } from "../domain/media";
-import { MediaDbSchema, MediaDoc } from "../infrastructure/media.schema";
+import { PolicyManagementService } from "../../policy/application/services/policy-management.service";
 import { MediaService } from "../infrastructure/media.service";
-import { MediaController } from "./media.controller";
+import { MediaModule } from "../media.module";
 
 // S3 is replaced by an in-memory object store; everything else (sharp, file-type, DOMPurify,
 // MongoDB) is real.
@@ -111,24 +114,17 @@ describe("MediaController", () => {
           }),
           inject: [EnvService],
         }),
-        MongooseModule.forFeature([
-          {
-            name: MediaDoc.name,
-            schema: MediaDbSchema,
-          },
-        ]),
         AuthModule,
         OrganizationsModule,
         UsersModule,
+        MediaModule,
       ],
       providers: [
-        MediaService,
         {
           provide: APP_GUARD,
           useClass: AuthGuard,
         },
       ],
-      controllers: [MediaController],
     })
       .overrideProvider(EmailService)
       .useValue({
@@ -143,7 +139,10 @@ describe("MediaController", () => {
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     betterAuthHelper.init(module.get<UsersService>(UsersService), module.get<Auth>(AUTH));
+    // The passport module is not part of this test, so an Organization has no passports.
+    registerEmptyUsageSources(module, [PolicyKeyList.PASSPORT_CREATE_LIMIT]);
     await app.init();
 
     const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
@@ -164,8 +163,14 @@ describe("MediaController", () => {
       .attach("file", file, { filename, contentType });
   }
 
+  /** Downloads as the Member who uploaded the file. */
   function download(path: string) {
-    return request(app.getHttpServer()).get(path).buffer(true).parse(binaryParser);
+    return request(app.getHttpServer())
+      .get(path)
+      .set("Cookie", cookie)
+      .set(ORGANIZATION_ID_HEADER, organizationId)
+      .buffer(true)
+      .parse(binaryParser);
   }
 
   /** Stores the record of a file created at the given time, without a file in the object store. */
@@ -285,7 +290,9 @@ describe("MediaController", () => {
       const { organizationId, list } = await signInToNewOrganization();
       await storeMedia(organizationId, "file.png", "2026-01-01T00:00:00.000Z");
 
-      await list({ limit }).expect(400);
+      const response = await list({ limit }).expect(400);
+
+      expect(response.body).toEqual(schemaValidationError([expect.any(String)]));
     });
 
     it("answers 100 files when no limit is given", async () => {
@@ -369,10 +376,17 @@ describe("MediaController", () => {
 
       const info = await request(app.getHttpServer())
         .get(`/media/${uploaded.body.mediaId}/info`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
         .expect(200);
 
-      expect(info.body.mimeType).toBe("image/svg+xml");
-      expect(info.body.fileExtension).toBe("svg");
+      // The four fields of the info answer: nothing about where the file is stored or who owns it
+      expect(info.body).toEqual({
+        id: uploaded.body.mediaId,
+        title: "photo.png",
+        mimeType: "image/svg+xml",
+        size: expect.any(Number),
+      });
     });
 
     it("rejects a text file named like an SVG", async () => {
@@ -413,40 +427,137 @@ describe("MediaController", () => {
     });
   });
 
-  describe("POST /media/dpp/:upi/:dataFieldId", () => {
-    it("serves a passport SVG with a sandboxing CSP", async () => {
-      const upi = randomUUID();
-      await upload(`/media/dpp/${upi}/logo`, SVG_WITH_SCRIPT, "logo.svg", "image/svg+xml").expect(
-        201,
-      );
+  describe("who may read or delete a file by its id", () => {
+    const routes = [
+      { name: "info", send: (id: string) => request(app.getHttpServer()).get(`/media/${id}/info`) },
+      {
+        name: "download",
+        send: (id: string) => request(app.getHttpServer()).get(`/media/${id}/download`),
+      },
+      { name: "delete", send: (id: string) => request(app.getHttpServer()).delete(`/media/${id}`) },
+    ];
 
-      const response = await download(`/media/dpp/${upi}/logo/download`).expect(200);
+    async function uploadFile(): Promise<string> {
+      const uploaded = await upload(
+        "/media/upload",
+        MINIMAL_PDF,
+        "manual.pdf",
+        "application/pdf",
+      ).expect(201);
+      return uploaded.body.mediaId;
+    }
 
-      expect(response.headers["content-type"]).toBe("image/svg+xml");
-      expect(response.headers["x-content-type-options"]).toBe("nosniff");
-      expect(response.headers["content-security-policy"]).toContain("sandbox");
+    it.each(routes)("refuses $name without a session", async ({ send }) => {
+      const mediaId = await uploadFile();
+
+      await send(mediaId).expect(403);
     });
 
-    it("keeps the existing file when its replacement is rejected", async () => {
-      const upi = randomUUID();
-      await upload(
-        `/media/dpp/${upi}/photo`,
-        await rasterImage("png"),
-        "photo.png",
-        "image/png",
-      ).expect(201);
+    it.each(routes)(
+      "answers $name of another Organization's file like a file that does not exist",
+      async ({ send }) => {
+        const mediaId = await uploadFile();
+        const stranger = await betterAuthHelper.createOrganizationAndUserWithCookie();
 
-      await upload(
-        `/media/dpp/${upi}/photo`,
-        Buffer.from("not an image"),
-        "photo.png",
-        "image/png",
-      ).expect(400);
+        // Membership is checked against the Organization that owns the file, not against the
+        // one the caller is signed in to
+        await send(mediaId)
+          .set("Cookie", stranger.userCookie)
+          .set(ORGANIZATION_ID_HEADER, stranger.org.id)
+          .expect(404);
+        await send(randomUUID())
+          .set("Cookie", stranger.userCookie)
+          .set(ORGANIZATION_ID_HEADER, stranger.org.id)
+          .expect(404);
+      },
+    );
 
-      const info = await request(app.getHttpServer())
-        .get(`/media/dpp/${upi}/photo/info`)
+    it("lets a Member delete a file of the Organization, after which it is gone", async () => {
+      const mediaId = await uploadFile();
+
+      await request(app.getHttpServer())
+        .delete(`/media/${mediaId}`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
         .expect(200);
-      expect(info.body.mimeType).toBe("image/webp");
+
+      await download(`/media/${mediaId}/download`).expect(404);
+    });
+
+    it("forbids storing the answers", async () => {
+      const mediaId = await uploadFile();
+
+      const file = await download(`/media/${mediaId}/download`).expect(200);
+      const info = await request(app.getHttpServer())
+        .get(`/media/${mediaId}/info`)
+        .set("Cookie", cookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
+        .expect(200);
+
+      expect(file.headers["cache-control"]).toBe("no-store");
+      expect(info.headers["cache-control"]).toBe("no-store");
+    });
+  });
+
+  describe("the media storage limit", () => {
+    const MEGABYTE = 1024 * 1024;
+    const { MEDIA_STORAGE_LIMIT } = PolicyKeyList;
+
+    /** A PDF of exactly `bytes` bytes. PDFs are stored unchanged. */
+    function pdfOfSize(bytes: number): Buffer {
+      const head = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%");
+      const tail = Buffer.from("\n%%EOF\n");
+      return Buffer.concat([head, Buffer.alloc(bytes - head.length - tail.length, "x"), tail]);
+    }
+
+    /** An Organization of its own, so the files of the other tests do not count. */
+    async function organizationWithLimit(megabytes: number) {
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const policyManagement = module.get(PolicyManagementService, { strict: false });
+      await policyManagement.ensureDefaultPolicies(org.id);
+      await policyManagement.setLimits(org.id, { [MEDIA_STORAGE_LIMIT]: megabytes });
+      const uploadPdf = (bytes: number) =>
+        request(app.getHttpServer())
+          .post("/media/upload")
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id)
+          .attach("file", pdfOfSize(bytes), {
+            filename: "file.pdf",
+            contentType: "application/pdf",
+          });
+      return { organizationId: org.id, userCookie, uploadPdf };
+    }
+
+    it("accepts the file that fills the storage and answers 429 for the next one", async () => {
+      const { organizationId, uploadPdf } = await organizationWithLimit(1);
+      await uploadPdf(MEGABYTE).expect(201);
+
+      // This app has no PolicyGuard, so the refusal comes from the transaction of the upload.
+      const refused = await uploadPdf(1000);
+
+      expect(refused.status).toBe(429);
+      expect(refused.body).toEqual({
+        error: "limit_exceeded",
+        message: "Limit exceeded",
+        key: MEDIA_STORAGE_LIMIT,
+        limit: 1,
+        used: 1,
+      });
+      await expectUsageToEqualRecount(module, organizationId, MEDIA_STORAGE_LIMIT, 1);
+    });
+
+    it("frees the bytes of a file that is deleted", async () => {
+      const { organizationId, userCookie, uploadPdf } = await organizationWithLimit(1);
+      const uploaded = await uploadPdf(MEGABYTE).expect(201);
+
+      await request(app.getHttpServer())
+        .delete(`/media/${uploaded.body.mediaId}`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, organizationId)
+        .expect(200);
+
+      await expectUsageToEqualRecount(module, organizationId, MEDIA_STORAGE_LIMIT, 0);
+      await uploadPdf(1000).expect(201);
     });
   });
 });

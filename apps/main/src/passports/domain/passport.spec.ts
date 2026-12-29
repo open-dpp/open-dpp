@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { Environment } from "../../aas/domain/environment";
+import { EuSemantic } from "../../digital-product-document/domain/eu-semantic";
+import { batteryMarking } from "../../digital-product-document/domain/eu-semantic-fixtures.test-helpers";
 import {
   DigitalProductDocumentStatus,
   DigitalProductDocumentStatusChange,
@@ -77,5 +79,31 @@ describe("passport", () => {
     const message = "Cannot modify an archived digital product document";
     expect(() => passport.assertStructureEditable()).toThrow(message);
     expect(() => passport.assertDataEditable()).toThrow(message);
+  });
+});
+
+describe("passport EU semantic marking", () => {
+  it("keeps the marking through plain data", () => {
+    const passport = Passport.create({
+      organizationId: randomUUID(),
+      environment: Environment.create({}),
+      euSemantic: EuSemantic.fromPlain(batteryMarking),
+    });
+
+    const plain = passport.toPlain();
+
+    expect(plain.euSemantic).toStrictEqual(batteryMarking);
+    expect(Passport.fromPlain(plain).euSemantic?.toPlain()).toStrictEqual(batteryMarking);
+  });
+
+  it("has no marking unless one is given", () => {
+    const passport = Passport.create({
+      organizationId: randomUUID(),
+      environment: Environment.create({}),
+    });
+
+    expect(passport.euSemantic).toBeNull();
+    expect(passport.toPlain()).not.toHaveProperty("euSemantic");
+    expect(Passport.fromPlain(passport.toPlain()).euSemantic).toBeNull();
   });
 });

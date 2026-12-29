@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { ForbiddenError } from "@open-dpp/exception";
+import { UserRole, UserRoleType } from "../../identity/users/domain/user-role.enum";
 import {
   InstanceSetting,
   InstanceSettingCreateProps,
@@ -6,6 +8,7 @@ import {
 } from "./instance-setting";
 import { MailEnabledSetting } from "./mail-enabled-setting";
 import { OrganizationCreationEnabledSetting } from "./organization-creation-enabled-setting";
+import { OrganizationCreationRequiresVerifiedEmailSetting } from "./organization-creation-requires-verified-email-setting";
 import { PermalinkBaseUrlSetting } from "./permalink-base-url-setting";
 import { SignupEnabledSetting } from "./signup-enabled-setting";
 
@@ -16,6 +19,7 @@ import { SignupEnabledSetting } from "./signup-enabled-setting";
 export interface InstanceSettingValues {
   signupEnabled: boolean;
   organizationCreationEnabled: boolean;
+  organizationCreationRequiresVerifiedEmail: boolean;
   permalinkBaseUrl: string | null;
   mailEnabled: boolean;
 }
@@ -41,6 +45,8 @@ const SETTING_FACTORIES: {
 } = {
   signupEnabled: SignupEnabledSetting.create,
   organizationCreationEnabled: OrganizationCreationEnabledSetting.create,
+  organizationCreationRequiresVerifiedEmail:
+    OrganizationCreationRequiresVerifiedEmailSetting.create,
   permalinkBaseUrl: PermalinkBaseUrlSetting.create,
   mailEnabled: MailEnabledSetting.create,
 };
@@ -75,6 +81,10 @@ export class InstanceSettings {
     return this.settings.organizationCreationEnabled;
   }
 
+  get organizationCreationRequiresVerifiedEmail() {
+    return this.settings.organizationCreationRequiresVerifiedEmail;
+  }
+
   get permalinkBaseUrl() {
     return this.settings.permalinkBaseUrl;
   }
@@ -91,7 +101,7 @@ export class InstanceSettings {
   }
 
   public static loadFromDb(props: InstanceSettingsDbProps): InstanceSettings {
-    // documents written before v1.4.0 carry no mailEnabled → its default (on)
+    // documents written before v1.5.0 carry no mailEnabled → its default (on)
     return new InstanceSettings(
       props.id,
       perSetting<"setting">((name) => SETTING_FACTORIES[name]({ value: props[name] })),
@@ -116,19 +126,6 @@ export class InstanceSettings {
     });
   }
 
-  /**
-   * The part of `updates` to persist on the stored settings. Throws a ValueError naming
-   * the lock when an update would change a locked setting, and drops updates to locked
-   * settings: their value comes from the env and must never end up in the DB.
-   */
-  public persistableUpdates(updates: InstanceSettingsUpdate): InstanceSettingsUpdate {
-    SETTING_NAMES.forEach((name) => this.assertCanUpdate(name, updates[name]));
-    const persistable = SETTING_NAMES.filter(
-      (name) => updates[name] !== undefined && !this.settings[name].locked,
-    );
-    return Object.fromEntries(persistable.map((name) => [name, updates[name]]));
-  }
-
   public update(props: InstanceSettingsUpdate): InstanceSettings {
     return new InstanceSettings(
       this.id,
@@ -136,10 +133,32 @@ export class InstanceSettings {
     );
   }
 
-  public toPlain(): InstanceSettingsDbProps {
+  /**
+   * Admins may always create organizations. Everyone else needs organization creation to be
+   * enabled and, while the instance requires it, a verified email address.
+   */
+  public assertMayCreateOrganization(userRole: UserRoleType, emailVerified: boolean): void {
+    if (userRole === UserRole.ADMIN) {
+      return;
+    }
+    if (!this.organizationCreationEnabled.value) {
+      throw new ForbiddenError("Organization creation is not enabled for this instance.");
+    }
+    if (this.organizationCreationRequiresVerifiedEmail.value && !emailVerified) {
+      throw new ForbiddenError(
+        "You must verify your email address before you can create an organization.",
+      );
+    }
+  }
+
+  /**
+   * What the database holds: the stored values. A value an environment variable sets is in
+   * force (see toResponse), but never saved.
+   */
+  public toDatabase(): InstanceSettingsDbProps {
     return {
       id: this.id,
-      ...perSetting<"value">((name) => this.settings[name].value),
+      ...perSetting<"value">((name) => this.settings[name].storedValue),
     };
   }
 
@@ -148,12 +167,5 @@ export class InstanceSettings {
       id: this.id,
       ...perSetting<"response">((name) => this.settings[name].toResponse()),
     };
-  }
-
-  private assertCanUpdate<K extends SettingName>(
-    name: K,
-    value: InstanceSettingValues[K] | undefined,
-  ): void {
-    this.settings[name].assertCanChangeTo(value);
   }
 }

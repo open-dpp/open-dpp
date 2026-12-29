@@ -107,7 +107,7 @@ describe("InstanceSettingsService across replicas", () => {
     ]);
 
     const stored = await repository.findOne();
-    expect(stored?.toPlain()).toMatchObject({
+    expect(stored?.toDatabase()).toMatchObject({
       signupEnabled: false,
       organizationCreationEnabled: false,
       mailEnabled: false,

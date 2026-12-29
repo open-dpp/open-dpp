@@ -18,6 +18,7 @@ import {
 import { AssetAdministrationShell } from "../../aas/domain/asset-adminstration-shell";
 import { LanguageText } from "../../aas/domain/common/language-text";
 import { Environment } from "../../aas/domain/environment";
+import { describeEuSemanticFilter } from "../../digital-product-document/presentation/eu-semantic-filter.test-helpers";
 import { SubjectAttributes } from "../../aas/domain/security/subject-attributes";
 import { Submodel } from "../../aas/domain/submodel-base/submodel";
 import {
@@ -32,6 +33,7 @@ import { MemberRole } from "../../identity/organizations/domain/member-role.enum
 import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { DateTime } from "../../lib/date-time";
 import { encodeCursor } from "../../pagination/pagination";
+import { PresentationConfiguration } from "../../presentation-configurations/domain/presentation-configuration";
 import { PresentationConfigurationRepository } from "../../presentation-configurations/infrastructure/presentation-configuration.repository";
 import { PresentationConfigurationsModule } from "../../presentation-configurations/presentation-configurations.module";
 import { OfficialTemplatesImportService } from "../application/services/official-templates-import.service";
@@ -282,6 +284,20 @@ describe("templateController", () => {
     await ctx.asserts.getActivities(createTemplate);
   });
 
+  describe("multi-language text field", () => {
+    it("can be created as a table column", async () => {
+      await ctx.asserts.addMultiLanguageColumn(createTemplate, saveTemplate);
+    });
+
+    it("allows editing name and texts and records the change", async () => {
+      await ctx.asserts.modifyMultiLanguageProperty(createTemplate, saveTemplate);
+    });
+
+    it("allows a value-only edit of a table cell", async () => {
+      await ctx.asserts.modifyMultiLanguagePropertyValue(createTemplate, saveTemplate);
+    });
+  });
+
   it(`/GET download activities`, async () => {
     await ctx.asserts.downloadActivities(createTemplate);
   });
@@ -490,6 +506,79 @@ describe("templateController", () => {
     expect(importResponse.body.environment.submodels).toHaveLength(2);
   });
 
+  describe("/POST copy template", () => {
+    it("creates an independent draft copy of the template", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      expect(response.body.id).not.toEqual(template.id);
+      expect(response.body.organizationId).toEqual(org.id);
+      expect(response.body.environment.assetAdministrationShells).toHaveLength(1);
+      expect(response.body.environment.assetAdministrationShells[0]).not.toEqual(
+        template.environment.assetAdministrationShells[0],
+      );
+      expect(response.body.environment.submodels).toHaveLength(2);
+      expect(response.body.environment.submodels).not.toEqual(
+        expect.arrayContaining(template.environment.submodels),
+      );
+      expect(response.body.lastStatusChange.currentStatus).toEqual(
+        DigitalProductDocumentStatus.Draft,
+      );
+    });
+
+    it("copies an archived template as a draft", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id, undefined, undefined, true);
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      expect(response.body.lastStatusChange.currentStatus).toEqual(
+        DigitalProductDocumentStatus.Draft,
+      );
+    });
+
+    it("copies the presentation configurations of the template", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+      const template = await createTemplate(org.id);
+      const presentationConfigurationRepository = ctx
+        .getModuleRef()
+        .get(PresentationConfigurationRepository);
+      await presentationConfigurationRepository.save(
+        PresentationConfiguration.create({
+          organizationId: org.id,
+          referenceId: template.id,
+          referenceType: DigitalProductDocumentTypes.Template,
+          label: "custom label",
+        }),
+      );
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/${template.id}/copy`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id);
+
+      expect(response.status).toEqual(201);
+      const configs = await presentationConfigurationRepository.findManyByReference({
+        referenceType: DigitalProductDocumentTypes.Template,
+        referenceId: response.body.id,
+      });
+      expect(configs.map((c) => c.label)).toEqual(["custom label"]);
+    });
+  });
+
   it("/POST import template with invalid data returns 400", async () => {
     const { betterAuthHelper, app } = ctx.globals();
     const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
@@ -579,6 +668,101 @@ describe("templateController", () => {
     } finally {
       getSpy.mockRestore();
     }
+  });
+
+  describe("EU semantic marking import", () => {
+    const markedPayload = (productGroupCode: string) => {
+      const payload = buildEmptyExportPayload();
+      return {
+        ...payload,
+        version: "6.0",
+        environment: {
+          ...payload.environment,
+          assetAdministrationShells: payload.environment.assetAdministrationShells.map((shell) => ({
+            ...shell,
+            security: { localAccessControl: { accessPermissionRules: [] } },
+          })),
+        },
+        euSemantic: {
+          core: { version: "1.0.0" },
+          productGroup: { code: productGroupCode, version: "1.0.0" },
+          productSubGroup: { code: "evb", version: "1.0.0" },
+        },
+      };
+    };
+
+    it.each([
+      ["battery", 201],
+      ["batery", 400],
+      ["textile", 400],
+    ])("/POST import of a marking with product group %s returns %i", async (code, status) => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.getRandomOrganizationAndUserWithCookie();
+
+      const response = await request(app.getHttpServer())
+        .post(`${basePathV2}/import`)
+        .set("Cookie", userCookie)
+        .set(ORGANIZATION_ID_HEADER, org.id)
+        .send(markedPayload(code));
+
+      expect(response.status).toEqual(status);
+    });
+
+    it("/POST import-official marks templates and reports a file with an invalid marking", async () => {
+      const { betterAuthHelper, app } = ctx.globals();
+      const { org, userCookie } = await betterAuthHelper.createOrganizationAndUserWithCookie();
+      const getSpy = vi.spyOn(HttpService.prototype, "get").mockImplementation((url: string) => {
+        if (url.includes("api.github.com")) {
+          return of({
+            data: [
+              { name: "battery.json", type: "file" },
+              { name: "wrong.json", type: "file" },
+            ],
+          } as AxiosResponse);
+        }
+        return of({
+          data: markedPayload(url.endsWith("wrong.json") ? "textile" : "battery"),
+        } as AxiosResponse);
+      });
+
+      try {
+        const response = await request(app.getHttpServer())
+          .post(`${basePathV2}/import-official`)
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id)
+          .send();
+
+        expect(response.body.failed).toEqual([
+          {
+            fileName: "wrong.json",
+            reason: 'Product sub-group "evb" does not belong to product group "textile"',
+          },
+        ]);
+        const listResponse = await request(app.getHttpServer())
+          .get(basePathV2)
+          .set("Cookie", userCookie)
+          .set(ORGANIZATION_ID_HEADER, org.id);
+        expect(listResponse.body.result.map((t: any) => t.euSemantic)).toEqual([
+          markedPayload("battery").euSemantic,
+        ]);
+      } finally {
+        getSpy.mockRestore();
+      }
+    });
+  });
+
+  describeEuSemanticFilter({
+    basePath: basePathV2,
+    globals: () => ctx.globals(),
+    save: async (organizationId, euSemantic) => {
+      const template = Template.create({
+        organizationId,
+        environment: Environment.create({}),
+        euSemantic,
+      });
+      await ctx.getRepositories().dppIdentifiableRepository.save(template);
+      return template.id;
+    },
   });
 
   it("/PUT template status", async () => {

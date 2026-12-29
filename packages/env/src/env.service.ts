@@ -19,7 +19,7 @@ export class EnvService {
 
   /**
    * The Trusted Client of the OAuth Provider, or `undefined` while the OAuth Provider
-   * is disabled. `validateEnv` already guarantees the client is complete and valid when
+   * is disabled. `envSchema` already guarantees the client is complete and valid when
    * enabled; the throw only guards a ConfigService that skipped validation.
    */
   getTrustedClient(): TrustedClientEnv | undefined {
@@ -32,6 +32,9 @@ export class EnvService {
       OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID: this.get("OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID"),
       OPEN_DPP_OAUTH_PROVIDER_CLIENT_SECRET: this.get("OPEN_DPP_OAUTH_PROVIDER_CLIENT_SECRET"),
       OPEN_DPP_OAUTH_PROVIDER_REDIRECT_URIS: this.get("OPEN_DPP_OAUTH_PROVIDER_REDIRECT_URIS"),
+      OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD: this.get(
+        "OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD",
+      ),
       OPEN_DPP_OAUTH_PROVIDER_CLIENT_NAME: this.get("OPEN_DPP_OAUTH_PROVIDER_CLIENT_NAME"),
     });
     if (!result.success) {

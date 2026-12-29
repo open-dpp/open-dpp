@@ -14,8 +14,8 @@ const SUBJECT_BY_LANGUAGE: Record<
     invitationWithdrawn: "Your invitation was withdrawn",
   },
   de: {
-    accepted: "Dein Gastzugriff wurde entzogen",
-    invitationWithdrawn: "Deine Einladung wurde zurückgezogen",
+    accepted: "Ihr Gastzugriff wurde entzogen",
+    invitationWithdrawn: "Ihre Einladung wurde zurückgezogen",
   },
 };
 

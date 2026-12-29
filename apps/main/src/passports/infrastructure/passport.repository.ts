@@ -1,6 +1,7 @@
 import type { Model as MongooseModel } from "mongoose";
 import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
+import { NotFoundInDatabaseException } from "@open-dpp/exception";
 
 import { DbSessionOptions } from "../../database/query-options";
 import { DigitalProductDocumentStatus } from "../../digital-product-document/domain/digital-product-document-status";
@@ -56,6 +57,14 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     };
   }
 
+  /** 1.3.0 adds the optional EU semantic marking; older passports have none. */
+  migrate1_2_0To1_3_0(plain: any) {
+    return {
+      ...plain,
+      _schemaVersion: PassportDocVersion.v1_3_0,
+    };
+  }
+
   async fromPlainWithMigration(plain: any): Promise<Passport> {
     let migratedVersion = plain;
     if (
@@ -67,6 +76,9 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     if (migratedVersion._schemaVersion === PassportDocVersion.v1_1_0) {
       migratedVersion = this.migrate1_1_0To1_2_0(migratedVersion);
     }
+    if (migratedVersion._schemaVersion === PassportDocVersion.v1_2_0) {
+      migratedVersion = this.migrate1_2_0To1_3_0(migratedVersion);
+    }
     return this.fromPlain(migratedVersion);
   }
 
@@ -74,7 +86,7 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     return await save(
       passport,
       this.passportDoc,
-      PassportDocVersion.v1_2_0,
+      PassportDocVersion.v1_3_0,
       this.fromPlain.bind(this),
       undefined,
       options,
@@ -103,8 +115,11 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     );
   }
 
-  async countByOrganizationId(organizationId: string): Promise<number> {
-    return await this.passportDoc.countDocuments({ organizationId }).exec();
+  async countByOrganizationId(organizationId: string, options?: DbSessionOptions): Promise<number> {
+    return await this.passportDoc
+      .countDocuments({ organizationId })
+      .session(options?.session ?? null)
+      .exec();
   }
 
   async findByIds(ids: string[]): Promise<Map<string, Passport>> {
@@ -113,5 +128,13 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
 
   async deleteById(id: string, options?: DbSessionOptions): Promise<void> {
     await this.passportDoc.findByIdAndDelete(id, options);
+  }
+
+  /** Fails if no passport with this id is left, because another request deleted it first. */
+  async deleteByIdOrFail(id: string, options?: DbSessionOptions): Promise<void> {
+    const deleted = await this.passportDoc.findByIdAndDelete(id, options);
+    if (!deleted) {
+      throw new NotFoundInDatabaseException(this.passportDoc.modelName);
+    }
   }
 }

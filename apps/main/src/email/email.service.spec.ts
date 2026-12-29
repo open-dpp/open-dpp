@@ -364,10 +364,10 @@ describe("EmailService template localization", () => {
       expect(lastHtml()).not.toContain("Create an account");
 
       await service.send(invitation(true, "de"));
-      expect(lastHtml()).toContain("Du wurdest als Gast eingeladen");
-      expect(lastHtml()).toContain("Melde dich mit dieser E-Mail-Adresse an");
+      expect(lastHtml()).toContain("Sie wurden als Gast eingeladen");
+      expect(lastHtml()).toContain("Melden Sie sich mit dieser E-Mail-Adresse an");
       expect(lastHtml()).toMatch(/>\s*Einladung annehmen\s*</);
-      expect(lastHtml()).not.toContain("Erstelle ein Konto");
+      expect(lastHtml()).not.toContain("Erstellen Sie ein Konto");
     });
 
     it("renders the invitation for someone who needs an account first", async () => {
@@ -378,7 +378,7 @@ describe("EmailService template localization", () => {
       expect(lastHtml()).not.toMatch(/>\s*Accept invitation\s*</);
 
       await service.send(invitation(false, "de"));
-      expect(lastHtml()).toContain("Erstelle ein Konto mit dieser E-Mail-Adresse");
+      expect(lastHtml()).toMatch(/Erstellen Sie ein Konto mit dieser\s+E-Mail-Adresse/);
       expect(lastHtml()).toContain("zweite E-Mail");
       expect(lastHtml()).toMatch(/>\s*Konto erstellen\s*</);
       expect(lastHtml()).not.toMatch(/>\s*Einladung annehmen\s*</);
@@ -426,7 +426,7 @@ describe("EmailService template localization", () => {
           templateProperties: { ...properties, link, hasAccount: true },
         }),
       );
-      expect(lastHtml()).toContain("Deine Gastrolle wurde ge&auml;ndert");
+      expect(lastHtml()).toContain("Ihre Gastrolle wurde ge&auml;ndert");
       expect(lastHtml()).toContain("Einladung annehmen");
 
       await service.send(
@@ -456,10 +456,10 @@ describe("EmailService template localization", () => {
       expect(lastHtml()).not.toContain("Your guest access was revoked");
 
       await service.send(mail(true, "de"));
-      expect(lastHtml()).toContain("Dein Gastzugriff wurde entzogen");
+      expect(lastHtml()).toContain("Ihr Gastzugriff wurde entzogen");
 
       await service.send(mail(false, "de"));
-      expect(lastHtml()).toContain("Deine Einladung wurde zur&uuml;ckgezogen");
+      expect(lastHtml()).toContain("Ihre Einladung wurde zur&uuml;ckgezogen");
     });
 
     it("uses the subject of the language", () => {
@@ -469,7 +469,7 @@ describe("EmailService template localization", () => {
           language: "de",
           templateProperties: { organizationName: "ACME GmbH", accepted: false },
         }).subject,
-      ).toEqual("Deine Einladung wurde zurückgezogen");
+      ).toEqual("Ihre Einladung wurde zurückgezogen");
       expect(
         GuestRoleChangedMail.create({
           to: "to@example.com",

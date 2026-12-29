@@ -19,6 +19,7 @@ export const InstanceSettingsDtoSchema = z.object({
   id: z.string(),
   signupEnabled: BooleanSettingsResponseDtoSchema,
   organizationCreationEnabled: BooleanSettingsResponseDtoSchema,
+  organizationCreationRequiresVerifiedEmail: BooleanSettingsResponseDtoSchema,
   permalinkBaseUrl: StringSettingsResponseDtoSchema,
   mailEnabled: BooleanSettingsResponseDtoSchema,
   effectiveFallback: z.string(),
@@ -41,6 +42,7 @@ export const BOOLEAN_INSTANCE_SETTING_KEYS = Object.entries(InstanceSettingsDtoS
 export const InstanceSettingsUpdateDtoSchema = z.object({
   signupEnabled: z.boolean().optional(),
   organizationCreationEnabled: z.boolean().optional(),
+  organizationCreationRequiresVerifiedEmail: z.boolean().optional(),
   permalinkBaseUrl: PermalinkBaseUrlSchema.nullable().optional(),
   mailEnabled: z.boolean().optional(),
 });
@@ -59,6 +61,9 @@ export type LegalLinksDto = z.infer<typeof LegalLinksDtoSchema>;
 export const PublicInstanceSettingsDtoSchema = z.object({
   signupEnabled: z.boolean(),
   organizationCreationEnabled: z.boolean().optional(),
+  // Sent to signed-in users only: whoever is not an admin needs a verified email address to
+  // create an organization.
+  organizationCreationRequiresVerifiedEmail: z.boolean().optional(),
   usageManagementUrl: z.string().optional(),
   legalLinks: LegalLinksDtoSchema,
 });

@@ -2,30 +2,22 @@ import type {
   CreateGs1UniqueProductIdentifierRequest,
   UniqueProductIdentifierListItemDto,
 } from "@open-dpp/dto";
-import type { PagingParamsDto } from "@open-dpp/dto";
-import { ref } from "vue";
+import { type MaybeRefOrGetter, ref, toValue } from "vue";
 
 import apiClient from "../lib/api-client.ts";
-import type { PagingResult } from "./pagination.ts";
 
-export function useUniqueProductIdentifiers() {
+export function useUniqueProductIdentifiers(passportId: MaybeRefOrGetter<string>) {
   const upis = ref<UniqueProductIdentifierListItemDto[]>([]);
   const loading = ref(false);
 
-  const fetchUniqueProductIdentifiers = async (
-    passportId: string,
-    pagingParams: PagingParamsDto,
-  ): Promise<PagingResult> => {
+  /** Loads the newest identifiers of the passport, as many as the API returns by default. */
+  const loadUniqueProductIdentifiers = async () => {
     loading.value = true;
     try {
       const response = await apiClient.dpp.passports.getUniqueProductIdentifiers(
-        passportId,
-        pagingParams,
+        toValue(passportId),
       );
-      const items = (response.data?.result ?? []) as UniqueProductIdentifierListItemDto[];
-      const cursor = response.data?.paging_metadata?.cursor ?? null;
-      upis.value = items;
-      return { paging_metadata: { cursor }, result: items };
+      upis.value = response.data.result;
     } finally {
       loading.value = false;
     }
@@ -43,13 +35,11 @@ export function useUniqueProductIdentifiers() {
     }
   };
 
-  const createInternalUpi = async (
-    passportId: string,
-  ): Promise<UniqueProductIdentifierListItemDto> => {
+  const createInternalUpi = async (): Promise<UniqueProductIdentifierListItemDto> => {
     loading.value = true;
     try {
       const response = await apiClient.dpp.uniqueProductIdentifiers.createInternal({
-        referenceId: passportId,
+        referenceId: toValue(passportId),
       });
       return response.data;
     } finally {
@@ -69,7 +59,7 @@ export function useUniqueProductIdentifiers() {
   return {
     upis,
     loading,
-    fetchUniqueProductIdentifiers,
+    loadUniqueProductIdentifiers,
     createGs1Upi,
     createInternalUpi,
     deleteUpi,

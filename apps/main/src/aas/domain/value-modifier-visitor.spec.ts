@@ -7,7 +7,7 @@ import {
   Permissions,
   ReferenceTypes,
 } from "@open-dpp/dto";
-import { ForbiddenError } from "@open-dpp/exception";
+import { ForbiddenError, ValueError } from "@open-dpp/exception";
 import { MemberRole } from "../../identity/organizations/domain/member-role.enum";
 import { UserRole } from "../../identity/users/domain/user-role.enum";
 import { IdShortPath } from "./common/id-short-path";
@@ -19,6 +19,7 @@ import { Security } from "./security/security";
 import { SubjectAttributes } from "./security/subject-attributes";
 import { File } from "./submodel-base/file";
 import { MultiLanguageProperty } from "./submodel-base/multi-language-property";
+import { MultiLanguagePropertyValueChanged } from "../../activity-history/domain/change-events/language-text-collection-changed";
 import { Property } from "./submodel-base/property";
 import { ReferenceElement } from "./submodel-base/reference-element";
 import { registerSubmodelElementClasses } from "./submodel-base/register-submodel-element-classes";
@@ -409,5 +410,46 @@ describe("value modifier visitor", () => {
     ).toThrow(
       new ForbiddenError(`${prefixPermissionError} ${submodel.idShort}.list.collection.prop1.`),
     );
+  });
+
+  it("should track value changes of a multi language property", () => {
+    const submodel = Submodel.create({ id: "s1", idShort: "s1" });
+    const security = Security.create({});
+    const subject = SubjectAttributes.create({
+      userRole: UserRole.USER,
+      memberRole: MemberRole.MEMBER,
+    });
+    security.addPolicy(subject, IdShortPath.create({ path: submodel.idShort }), [
+      Permission.create({ permission: Permissions.Read, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Create, kindOfPermission: PermissionKind.Allow }),
+      Permission.create({ permission: Permissions.Edit, kindOfPermission: PermissionKind.Allow }),
+    ]);
+    const ability = security.defineAbilityForSubject(subject);
+    const property = MultiLanguageProperty.create({
+      idShort: "text",
+      value: [LanguageText.create({ language: "en", text: "english" })],
+    });
+    submodel.addSubmodelElement(property, { ability });
+    submodel.withTracking();
+    const path = IdShortPath.create({ path: "text" });
+
+    submodel.modifyValueOfSubmodelElement([{ en: "new" }, { de: "neu" }], path, { ability });
+
+    expect(() =>
+      submodel.modifyValueOfSubmodelElement([{ en: "first" }, { en: "second" }], path, {
+        ability,
+      }),
+    ).toThrow(new ValueError("All language texts must have unique languages"));
+
+    expect(submodel.tracker.stop()).toEqual([
+      MultiLanguagePropertyValueChanged.create({
+        path: IdShortPath.create({ path: "s1.text" }),
+        oldValue: [LanguageText.create({ language: "en", text: "english" })],
+        newValue: [
+          LanguageText.create({ language: "en", text: "new" }),
+          LanguageText.create({ language: "de", text: "neu" }),
+        ],
+      }),
+    ]);
   });
 });

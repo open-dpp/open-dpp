@@ -3,6 +3,7 @@ import type { Ref } from "vue";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useErrorHandlingStore } from "../stores/error.handling.ts";
+import { useLimitNotification } from "./limit-notification.ts";
 
 interface ExportImportOptions {
   exportFn: (id: string) => Promise<Record<string, unknown>>;
@@ -21,6 +22,7 @@ interface ExportImportReturn {
 export function useExportImport(options: ExportImportOptions): ExportImportReturn {
   const { logErrorWithNotification } = useErrorHandlingStore();
   const { t } = useI18n();
+  const { notifyIfLimitReached } = useLimitNotification();
   const importing = ref(false);
 
   async function exportItem(id: string) {
@@ -61,7 +63,9 @@ export function useExportImport(options: ExportImportOptions): ExportImportRetur
       }
       await options.importFn(json as Record<string, unknown>);
     } catch (error) {
-      logErrorWithNotification(t(options.importErrorKey), error);
+      if (!notifyIfLimitReached(error)) {
+        logErrorWithNotification(t(options.importErrorKey), error);
+      }
     } finally {
       importing.value = false;
     }

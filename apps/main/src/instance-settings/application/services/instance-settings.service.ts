@@ -5,6 +5,7 @@ import { TransactionService } from "../../../database/transaction.service";
 import { InstanceSettings, InstanceSettingsUpdate } from "../../domain/instance-settings";
 import { MailEnabledSetting } from "../../domain/mail-enabled-setting";
 import { OrganizationCreationEnabledSetting } from "../../domain/organization-creation-enabled-setting";
+import { OrganizationCreationRequiresVerifiedEmailSetting } from "../../domain/organization-creation-requires-verified-email-setting";
 import { PermalinkBaseUrlSetting } from "../../domain/permalink-base-url-setting";
 import { SignupEnabledSetting } from "../../domain/signup-enabled-setting";
 import { InstanceSettingsRepository } from "../../infrastructure/adapters/instance-settings.repository";
@@ -44,10 +45,9 @@ export class InstanceSettingsService {
     // withTransaction reruns this on that replica's document instead of undoing its change
     const saved = await this.transactionService.withTransaction(async (options) => {
       const stored = await this.readOrCreate(options);
-      // locks are checked on the effective settings, but the update is persisted on
-      // the stored ones so env-forced values never end up in the DB
-      const persistable = this.applyEnvOverrides(stored).persistableUpdates(updates);
-      return this.repository.save(stored.update(persistable), options);
+      // the overrides make update() reject changes to locked settings; save() writes the
+      // stored values, so env-forced values never end up in the DB
+      return this.repository.save(this.applyEnvOverrides(stored).update(updates), options);
     });
     this.cacheGeneration += 1;
     this.cache.set(saved);
@@ -81,6 +81,9 @@ export class InstanceSettingsService {
     const overridden = settings.withEnvOverrides({
       signupEnabled: this.envService.get(SignupEnabledSetting.ENV_NAME),
       organizationCreationEnabled: this.envService.get(OrganizationCreationEnabledSetting.ENV_NAME),
+      organizationCreationRequiresVerifiedEmail: this.envService.get(
+        OrganizationCreationRequiresVerifiedEmailSetting.ENV_NAME,
+      ),
       permalinkBaseUrl: this.envService.get(PermalinkBaseUrlSetting.ENV_NAME),
       mailEnabled: this.envService.get(MailEnabledSetting.ENV_NAME),
     });

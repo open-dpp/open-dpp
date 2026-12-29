@@ -6,6 +6,7 @@ import {
   Permissions,
   PropertyModificationSchema,
   ReferenceElementModificationSchema,
+  MultiLanguagePropertyModificationSchema,
   ReferenceModificationSchema,
   SubmodelElementCollectionModificationSchema,
   SubmodelElementListModificationSchema,
@@ -51,6 +52,7 @@ import {
 import {
   DescriptionChanged,
   DisplayNameChanged,
+  MultiLanguagePropertyValueChanged,
 } from "../../activity-history/domain/change-events/language-text-collection-changed";
 import { IdShortPath } from "./common/id-short-path";
 import { PropertyValueChanged } from "../../activity-history/domain/change-events/property-value-changed";
@@ -223,8 +225,24 @@ export class ModifierVisitor implements IVisitor<ModifierVisitorContextType, voi
     throw new NotSupportedError("LanguageText is not supported.");
   }
 
-  visitMultiLanguageProperty(_element: MultiLanguageProperty, _context: unknown): void {
-    throw new NotSupportedError("MultiLanguageProperty is not supported.");
+  visitMultiLanguageProperty(
+    element: MultiLanguageProperty,
+    context?: ModifierVisitorContextType,
+  ): void {
+    this.modificationGuard(element);
+    const parsed = MultiLanguagePropertyModificationSchema.parse(context?.data);
+    this.modifyNameAndDescription(element, parsed);
+    if (parsed.value !== undefined) {
+      const oldValue = element.value;
+      element.value = parsed.value.map(LanguageText.fromPlain);
+      this.tracker.track(
+        MultiLanguagePropertyValueChanged.create({
+          path: element.getIdShortPath(),
+          oldValue,
+          newValue: element.value,
+        }),
+      );
+    }
   }
 
   visitProperty(element: Property, context?: ModifierVisitorContextType): void {

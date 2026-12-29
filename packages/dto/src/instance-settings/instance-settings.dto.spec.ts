@@ -6,6 +6,7 @@ describe("BOOLEAN_INSTANCE_SETTING_KEYS", () => {
     expect(BOOLEAN_INSTANCE_SETTING_KEYS).toEqual([
       "signupEnabled",
       "organizationCreationEnabled",
+      "organizationCreationRequiresVerifiedEmail",
       "mailEnabled",
     ]);
   });

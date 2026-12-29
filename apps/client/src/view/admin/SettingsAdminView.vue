@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useToast } from "primevue";
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ExclamationTriangleIcon } from "@heroicons/vue/24/solid";
@@ -12,18 +11,27 @@ import {
   type StringSettingsResponseDto,
 } from "@open-dpp/dto";
 import { authClient } from "../../auth-client.ts";
+import { useNotificationStore } from "../../stores/notification.ts";
 
 const { t } = useI18n();
 const errorHandlingStore = useErrorHandlingStore();
-const toast = useToast();
+const notificationStore = useNotificationStore();
 type BooleanInstanceSetting = {
   key: BooleanInstanceSettingKey;
   setting: BooleanSettingsResponseDto;
 };
 
+// shown until the stored settings are loaded
+const INITIAL_VALUES: Record<BooleanInstanceSettingKey, boolean> = {
+  signupEnabled: true,
+  organizationCreationEnabled: true,
+  organizationCreationRequiresVerifiedEmail: false,
+  mailEnabled: true,
+};
+
 // one toggle per boolean setting of the admin DTO
 const instanceSettings = ref<BooleanInstanceSetting[]>(
-  BOOLEAN_INSTANCE_SETTING_KEYS.map((key) => ({ key, setting: { value: true } })),
+  BOOLEAN_INSTANCE_SETTING_KEYS.map((key) => ({ key, setting: { value: INITIAL_VALUES[key] } })),
 );
 
 const permalinkBaseUrl = ref<StringSettingsResponseDto>({ value: null });
@@ -62,11 +70,7 @@ async function toggleInstanceSetting(settingKey: string) {
       [setting.key]: setting.setting.value,
     });
     setting.setting = res.data[setting.key];
-    toast.add({
-      severity: "success",
-      summary: t("organizations.admin.instanceSettings.saved"),
-      life: 3000,
-    });
+    notificationStore.addSuccessNotification(t("organizations.admin.instanceSettings.saved"));
   } catch (error) {
     setting.setting.value = !setting.setting.value;
     errorHandlingStore.logErrorWithNotification(
@@ -86,11 +90,7 @@ async function commitPermalinkBaseUrl(value: string | null) {
     const res = await apiClient.dpp.instanceSettings.update({ permalinkBaseUrl: value });
     permalinkBaseUrl.value = res.data.permalinkBaseUrl;
     effectiveFallback.value = res.data.effectiveFallback;
-    toast.add({
-      severity: "success",
-      summary: t("organizations.admin.instanceSettings.saved"),
-      life: 3000,
-    });
+    notificationStore.addSuccessNotification(t("organizations.admin.instanceSettings.saved"));
   } catch (error) {
     permalinkBaseUrl.value = previous;
     errorHandlingStore.logErrorWithNotification(

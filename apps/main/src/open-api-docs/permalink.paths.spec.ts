@@ -18,6 +18,16 @@ type ParameterObject = {
   $ref?: string;
 };
 
+function hasOrgHeader(parameters: unknown): boolean {
+  return (parameters as unknown[]).some(
+    (p) =>
+      typeof p === "object" &&
+      p !== null &&
+      "$ref" in p &&
+      (p as { $ref: string })["$ref"] === "#/components/parameters/OrganizationIdHeader",
+  );
+}
+
 describe("permalinkPaths", () => {
   it("should export GET /p with passportId query param", () => {
     expect(permalinkPaths).toHaveProperty("/p");
@@ -69,74 +79,43 @@ describe("permalinkPaths", () => {
     expect(path).toHaveProperty("delete");
   });
 
-  it("should export POST /permalinks/{id}/primary", () => {
-    expect(permalinkPaths).toHaveProperty("/permalinks/{id}/primary");
-    const path = permalinkPaths["/permalinks/{id}/primary"];
+  it("should export POST /permalinks/{id}/official", () => {
+    expect(permalinkPaths).toHaveProperty("/permalinks/{id}/official");
+    const path = permalinkPaths["/permalinks/{id}/official"];
     expect(path).toHaveProperty("post");
+  });
+
+  it("no longer documents the removed primary endpoint", () => {
+    expect(permalinkPaths).not.toHaveProperty("/permalinks/{id}/primary");
   });
 
   it("GET /permalinks declares OrganizationIdHeader $ref and security", () => {
     const get = permalinkPaths["/permalinks"].get;
-    const hasOrgHeader = (get.parameters as unknown[]).some(
-      (p) =>
-        typeof p === "object" &&
-        p !== null &&
-        "$ref" in p &&
-        (p as { $ref: string })["$ref"] === "#/components/parameters/OrganizationIdHeader",
-    );
-    expect(hasOrgHeader).toBe(true);
+    expect(hasOrgHeader(get.parameters)).toBe(true);
     expect(get.security).toEqual([{ apiKeyAuth: [] }]);
   });
 
   it("POST /permalinks declares OrganizationIdHeader $ref and security", () => {
     const post = permalinkPaths["/permalinks"].post;
-    const hasOrgHeader = (post.parameters as unknown[]).some(
-      (p) =>
-        typeof p === "object" &&
-        p !== null &&
-        "$ref" in p &&
-        (p as { $ref: string })["$ref"] === "#/components/parameters/OrganizationIdHeader",
-    );
-    expect(hasOrgHeader).toBe(true);
+    expect(hasOrgHeader(post.parameters)).toBe(true);
     expect(post.security).toEqual([{ apiKeyAuth: [] }]);
   });
 
   it("PATCH /permalinks/{id} declares OrganizationIdHeader $ref and security", () => {
     const patch = permalinkPaths["/permalinks/{id}"].patch;
-    const hasOrgHeader = (patch.parameters as unknown[]).some(
-      (p) =>
-        typeof p === "object" &&
-        p !== null &&
-        "$ref" in p &&
-        (p as { $ref: string })["$ref"] === "#/components/parameters/OrganizationIdHeader",
-    );
-    expect(hasOrgHeader).toBe(true);
+    expect(hasOrgHeader(patch.parameters)).toBe(true);
     expect(patch.security).toEqual([{ apiKeyAuth: [] }]);
   });
 
   it("DELETE /permalinks/{id} declares OrganizationIdHeader $ref and security", () => {
     const del = permalinkPaths["/permalinks/{id}"].delete;
-    const hasOrgHeader = (del.parameters as unknown[]).some(
-      (p) =>
-        typeof p === "object" &&
-        p !== null &&
-        "$ref" in p &&
-        (p as { $ref: string })["$ref"] === "#/components/parameters/OrganizationIdHeader",
-    );
-    expect(hasOrgHeader).toBe(true);
+    expect(hasOrgHeader(del.parameters)).toBe(true);
     expect(del.security).toEqual([{ apiKeyAuth: [] }]);
   });
 
-  it("POST /permalinks/{id}/primary declares OrganizationIdHeader $ref and security", () => {
-    const post = permalinkPaths["/permalinks/{id}/primary"].post;
-    const hasOrgHeader = (post.parameters as unknown[]).some(
-      (p) =>
-        typeof p === "object" &&
-        p !== null &&
-        "$ref" in p &&
-        (p as { $ref: string })["$ref"] === "#/components/parameters/OrganizationIdHeader",
-    );
-    expect(hasOrgHeader).toBe(true);
+  it("POST /permalinks/{id}/official declares OrganizationIdHeader $ref and security", () => {
+    const post = permalinkPaths["/permalinks/{id}/official"].post;
+    expect(hasOrgHeader(post.parameters)).toBe(true);
     expect(post.security).toEqual([{ apiKeyAuth: [] }]);
   });
 
@@ -148,14 +127,7 @@ describe("permalinkPaths", () => {
 
   it("GET /passports/{id}/permalinks declares OrganizationIdHeader $ref and security", () => {
     const get = permalinkPaths["/passports/{id}/permalinks"].get;
-    const hasOrgHeader = (get.parameters as unknown[]).some(
-      (p) =>
-        typeof p === "object" &&
-        p !== null &&
-        "$ref" in p &&
-        (p as { $ref: string })["$ref"] === "#/components/parameters/OrganizationIdHeader",
-    );
-    expect(hasOrgHeader).toBe(true);
+    expect(hasOrgHeader(get.parameters)).toBe(true);
     expect(get.security).toEqual([{ apiKeyAuth: [] }]);
   });
 

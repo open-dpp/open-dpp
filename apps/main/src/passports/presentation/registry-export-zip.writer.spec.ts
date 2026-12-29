@@ -73,7 +73,7 @@ describe("writeRegistryExportZip", () => {
 
     expect(names()).toEqual(["batteries-001.json", "failed-passports.json"]);
     expect(JSON.parse(archive.append.mock.calls[1][0] as string)).toEqual([
-      { passportId: "p1", reason: "No published permalink" },
+      { passportId: "p1", reason: "No published official permalink" },
     ]);
   });
 

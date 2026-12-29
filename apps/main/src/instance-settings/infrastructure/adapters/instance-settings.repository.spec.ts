@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getModelToken, MongooseModule } from "@nestjs/mongoose";
+import type { Model } from "mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
-import { Model } from "mongoose";
 import { generateMongoConfig } from "../../../database/config";
 import { InstanceSettings } from "../../domain/instance-settings";
 import {
-  InstanceSettingsDocument,
+  type InstanceSettingsDocument,
   InstanceSettingsDocVersion,
   InstanceSettingsMongooseSchema,
   InstanceSettingsSchema,
@@ -15,8 +15,8 @@ import { InstanceSettingsRepository } from "./instance-settings.repository";
 
 describe("InstanceSettingsRepository", () => {
   let repository: InstanceSettingsRepository;
-  let model: Model<InstanceSettingsDocument>;
   let module: TestingModule;
+  let model: Model<InstanceSettingsDocument>;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
@@ -40,8 +40,7 @@ describe("InstanceSettingsRepository", () => {
     model = module.get<Model<InstanceSettingsDocument>>(getModelToken(InstanceSettingsSchema.name));
   });
 
-  // the settings are a singleton and findOne() returns whichever document exists,
-  // so every test starts from an empty collection
+  // an instance has one settings document, and findOne() reads whichever comes first
   beforeEach(async () => {
     await model.deleteMany({});
   });
@@ -69,11 +68,71 @@ describe("InstanceSettingsRepository", () => {
     expect(found!.mailEnabled.value).toBe(false);
   });
 
-  it("persists documents with schema version 1.4.0", async () => {
+  it("persists documents with schema version 1.5.0", async () => {
     await repository.save(InstanceSettings.create());
 
     const raw = await model.findOne().lean();
 
-    expect(raw?._schemaVersion).toBe(InstanceSettingsDocVersion.v1_4_0);
+    expect(raw?._schemaVersion).toBe(InstanceSettingsDocVersion.v1_5_0);
+  });
+
+  it("reads settings stored before mailEnabled existed as sending mail", async () => {
+    await model.collection.insertOne({
+      _id: "legacy-settings",
+      signupEnabled: true,
+      organizationCreationEnabled: true,
+      organizationCreationRequiresVerifiedEmail: true,
+      permalinkBaseUrl: null,
+      _schemaVersion: "1.4.0",
+    } as never);
+
+    const found = await repository.findOne();
+
+    expect(found!.mailEnabled.value).toBe(true);
+    expect(found!.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+  });
+
+  it("round-trips the verified email requirement for organization creation", async () => {
+    const settings = InstanceSettings.create({
+      organizationCreationRequiresVerifiedEmail: { value: true },
+    });
+
+    await repository.save(settings);
+    const found = await repository.findOne();
+
+    expect(found!.organizationCreationRequiresVerifiedEmail.value).toBe(true);
+  });
+
+  it("reads settings stored before the verified email requirement existed as not requiring it", async () => {
+    await model.collection.insertOne({
+      _id: "legacy-settings",
+      signupEnabled: false,
+      organizationCreationEnabled: true,
+      permalinkBaseUrl: null,
+      _schemaVersion: "1.3.0",
+    } as never);
+
+    const found = await repository.findOne();
+
+    expect(found!.id).toBe("legacy-settings");
+    expect(found!.signupEnabled.value).toBe(false);
+    expect(found!.organizationCreationRequiresVerifiedEmail.value).toBe(false);
+  });
+
+  it("keeps the verified email requirement off when legacy settings are saved again", async () => {
+    await model.collection.insertOne({
+      _id: "legacy-settings",
+      signupEnabled: true,
+      organizationCreationEnabled: true,
+      permalinkBaseUrl: null,
+      _schemaVersion: "1.3.0",
+    } as never);
+    const legacy = await repository.findOne();
+
+    await repository.save(legacy!.update({ signupEnabled: false }));
+    const found = await repository.findOne();
+
+    expect(found!.signupEnabled.value).toBe(false);
+    expect(found!.organizationCreationRequiresVerifiedEmail.value).toBe(false);
   });
 });

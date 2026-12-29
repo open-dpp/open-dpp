@@ -1,4 +1,4 @@
-import type { INestApplication } from "@nestjs/common";
+import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/common";
 import type { Auth } from "better-auth";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { GuestAccessInvitationDtoSchema, GuestAccessResponseDtoSchema } from "@open-dpp/dto";
 import { EnvModule, EnvService } from "@open-dpp/env";
 import {
-  ConcurrentModificationErrorFilter,
+  ConflictErrorFilter,
   ForbiddenExceptionFilter,
   NotFoundExceptionFilter,
   NotFoundInDatabaseExceptionFilter,
@@ -17,6 +17,7 @@ import {
 } from "@open-dpp/exception";
 import request from "supertest";
 import { BetterAuthHelper } from "../../../../test/better-auth-helper";
+import { schemaValidationError } from "../../../../test/utils.for.test";
 import { generateMongoConfig } from "../../../database/config";
 import { BaseEmailTypes, type BaseEmail } from "../../../email/domain/base-email";
 import { EmailService } from "../../../email/email.service";
@@ -71,8 +72,9 @@ describe("GuestAccessController", () => {
       new NotFoundExceptionFilter(),
       new ValueErrorFilter(),
       new ForbiddenExceptionFilter(),
-      new ConcurrentModificationErrorFilter(),
+      new ConflictErrorFilter(),
     );
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
   });
 
@@ -156,7 +158,9 @@ describe("GuestAccessController", () => {
       { ...valid, kind: "Organization" },
       { kind: "Direct" },
     ]) {
-      expect((await invite(owner.userCookie, owner.org.id, body)).status).toEqual(400);
+      const response = await invite(owner.userCookie, owner.org.id, body);
+      expect(response.status).toEqual(400);
+      expect(response.body).toEqual(schemaValidationError());
     }
   });
 

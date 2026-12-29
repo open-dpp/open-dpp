@@ -513,6 +513,30 @@ describe("PermalinkCreateRequestSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it.each(["open-dpp", "gs1-link"])("accepts an optional makeOfficial on a %s request", (kind) => {
+    const base = {
+      kind,
+      passportId,
+      uniqueProductIdentifierId: upiId,
+      presentationConfigurationId: null,
+    };
+
+    const omitted = PermalinkCreateRequestSchema.parse(base);
+    const unticked = PermalinkCreateRequestSchema.parse({ ...base, makeOfficial: false });
+
+    expect("makeOfficial" in omitted ? omitted.makeOfficial : undefined).toBeUndefined();
+    expect(unticked.makeOfficial).toBe(false);
+  });
+
+  it("rejects a makeOfficial that is not a boolean", () => {
+    const result = PermalinkCreateRequestSchema.safeParse({
+      kind: "open-dpp",
+      passportId,
+      makeOfficial: "yes",
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("rejects an open-dpp create request without passportId", () => {
     const result = PermalinkCreateRequestSchema.safeParse({
       kind: "open-dpp",
@@ -671,5 +695,24 @@ describe("PermalinkPaginationDtoSchema", () => {
 
   it("rejects an envelope missing paging_metadata", () => {
     expect(() => PermalinkPaginationDtoSchema.parse({ result: [] })).toThrow();
+  });
+});
+
+describe("PermalinkDtoSchema isOfficial", () => {
+  const plain = {
+    id: configId,
+    passportId,
+    slug: null,
+    presentationConfigurationId: null,
+    createdAt: isoNow,
+    updatedAt: isoNow,
+  };
+
+  it("defaults to false for data written before the flag existed", () => {
+    expect(PermalinkDtoSchema.parse(plain).isOfficial).toBe(false);
+  });
+
+  it("keeps true", () => {
+    expect(PermalinkDtoSchema.parse({ ...plain, isOfficial: true }).isOfficial).toBe(true);
   });
 });

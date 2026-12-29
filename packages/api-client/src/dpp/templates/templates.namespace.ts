@@ -49,6 +49,10 @@ export class TemplatesNamespace implements IDigitalProductDocumentNamespace {
     return await this.axiosInstance.post<TemplateDto>(this.templatesEndpoint, data);
   }
 
+  public async copy(id: string): Promise<AxiosResponse<TemplateDto>> {
+    return await this.axiosInstance.post<TemplateDto>(`${this.templatesEndpoint}/${id}/copy`);
+  }
+
   public async export(id: string) {
     return await this.axiosInstance.get<Record<string, unknown>>(
       `${this.templatesEndpoint}/${id}/export`,

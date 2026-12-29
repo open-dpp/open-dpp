@@ -111,6 +111,10 @@ describe("authGuard Allowlist Repro", () => {
   );
 
   describe("api key authentication", () => {
+    beforeEach(() => {
+      mockUsersRepository.findOneById.mockResolvedValue({ id: "user-789", role: "user" });
+    });
+
     it("should create synthetic session when API key is valid", async () => {
       mockSessionsService.verifyApiKey.mockResolvedValue({ userId: "user-789" });
       const context = createMockContext("/api/items", { "x-api-key": "valid-key" });
@@ -165,6 +169,17 @@ describe("authGuard Allowlist Repro", () => {
       const result = await guard.canActivate(context);
 
       expect(result).toBe(false);
+    });
+
+    it("denies a valid API key whose User no longer exists", async () => {
+      mockSessionsService.verifyApiKey.mockResolvedValue({ userId: "user-789" });
+      mockUsersRepository.findOneById.mockResolvedValue(null);
+      const context = createMockContext("/api/items", { "x-api-key": "valid-key" });
+
+      const result = await guard.canActivate(context);
+
+      expect(result).toBe(false);
+      expect((context as any)._request.session).toBeNull();
     });
 
     it("should treat API key verification failure as no session", async () => {
@@ -356,6 +371,7 @@ describe("authGuard Allowlist Repro", () => {
 
     it("refuse api-key sessions with 403", async () => {
       mockSessionsService.verifyApiKey.mockResolvedValue({ userId: "user-789" });
+      mockUsersRepository.findOneById.mockResolvedValue({ id: "user-789" });
       const context = createMockContext("/api/users/me/api-keys", { "x-api-key": "valid-key" });
 
       await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);

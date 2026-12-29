@@ -1,5 +1,236 @@
 # @open-dpp/env
 
+## 7.17.2
+
+No changes in this release.
+
+## 7.17.1
+
+No changes in this release.
+
+## 7.17.0
+
+No changes in this release.
+
+## 7.16.1
+
+No changes in this release.
+
+## 7.16.0
+
+### Minor Changes
+
+- [#1214](https://github.com/open-dpp/open-dpp/pull/1214) [`19a1dd0`](https://github.com/open-dpp/open-dpp/commit/19a1dd00239f2059f34c337534f05e732dac4c08) Thanks [@florianBieck](https://github.com/florianBieck)! - Update the better-auth packages to 1.7.32, which closes their open security advisories. What changes for an instance:
+  
+  - **OAuth Provider, action needed for some Trusted Clients:** the provider now accepts the Trusted Client's secret in one position only. The new optional `OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD` names it: `client_secret_basic` (HTTP Basic header, the default) or `client_secret_post` (form body). Set it to `client_secret_post` if the Trusted Client sends its secret in the form body, otherwise its token requests fail with `invalid_client`. Discovery advertises the registered method only.
+  - OAuth Provider, token endpoint: a replayed authorization code is answered with `400 invalid_grant` (was `401 invalid_grant`) and also revokes the refresh token it yielded. A wrong `code_verifier` is answered with `400 invalid_grant` (was `401 invalid_request`). A `resource` other than the issuer is `400 invalid_target`. Revoking a JWT access token is refused with `400 unsupported_token_type` (was accepted without effect). A `code_challenge_method` other than `S256` comes back on the redirect URI as `invalid_request`.
+  - OAuth Provider, tokens: access tokens carry the header `typ: at+jwt` and the claims `client_id` and `jti`, id tokens carry `at_hash`. A refresh keeps the `resource` of the code exchange. `userinfo` and introspection stop answering for an access token once the session it was issued in has ended; API access with it still lasts until it expires.
+  - OAuth Provider, redirect URIs: a registered redirect URI matches exactly, the port of a loopback address included.
+  - Organizations: Members whose role may not invite no longer see the pending invitations of their Organization.
+  - Email change: a verification link sent before the update no longer completes the change; it has to be requested again. Opening a verification link no longer signs the User in.
+  - MongoDB: better-auth creates the indexes its collections need at startup, in the background. A database user without the `createIndex` privilege gets an error in the log, not a failed start.
+  - Rate limiting: better-auth tells clients apart by `X-Forwarded-For` only while the header holds a single address. Behind more than one proxy hop, its limits on sign-in, sign-up and password reset count all requests together; `OPEN_DPP_TRUST_PROXY` does not change that. See the note on `OPEN_DPP_TRUST_PROXY` in the configuration reference.
+  
+  Update dependencies:
+  
+  - @open-dpp/client: `@better-auth/api-key` ^1.6.17 → ^1.7.32
+  - @open-dpp/client: `better-auth` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/api-key` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/core` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/oauth-provider` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `better-auth` ^1.6.17 → ^1.7.32
+
+## 7.15.4
+
+No changes in this release.
+
+## 7.15.3
+
+### Patch Changes
+
+- [#1313](https://github.com/open-dpp/open-dpp/pull/1313) [`4cb0559`](https://github.com/open-dpp/open-dpp/commit/4cb0559b92de75d2d0d20ab1afbce00789e8b7e6) Thanks [@florianBieck](https://github.com/florianBieck)! - A misconfigured environment still stops the backend at startup, but the error reads differently: it begins with `Config validation error:` (was `Environment is not properly configured:`) and lists one `VARIABLE: problem` line per problem. Log alerts that match the old text need updating. An incomplete cloud auth configuration now names each missing `OPEN_DPP_AUTH_CLOUD_*` variable, and an admin user with only one of `OPEN_DPP_AUTH_ADMIN_USERNAME` and `OPEN_DPP_AUTH_ADMIN_PASSWORD` names the missing one. Variables in a `.env` file in the backend's working directory that open-dpp does not know now reach the process environment instead of being dropped, so a setting for Node.js or a library that is placed there takes effect.
+
+## 7.15.2
+
+No changes in this release.
+
+## 7.15.1
+
+### Patch Changes
+
+- [#1537](https://github.com/open-dpp/open-dpp/pull/1537) [`bc02fc7`](https://github.com/open-dpp/open-dpp/commit/bc02fc75e9fe91f494590d2af45fb8cc946b5636) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/core` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/platform-express` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/websockets` ^12.7.2 → ^12.7.3
+  - @open-dpp/main: `@nestjs/testing` ^12.7.2 → ^12.7.3 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/env: `@nestjs/core` ^12.7.2 → ^12.7.3
+  - @open-dpp/exception: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/exception: `@nestjs/core` ^12.7.2 → ^12.7.3
+  - @open-dpp/exception: `@nestjs/testing` ^12.7.2 → ^12.7.3 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.7.2 → ^12.7.3
+  - @open-dpp/testing: `@nestjs/core` ^12.7.2 → ^12.7.3
+
+## 7.15.0
+
+No changes in this release.
+
+## 7.14.4
+
+No changes in this release.
+
+## 7.14.3
+
+No changes in this release.
+
+## 7.14.2
+
+### Patch Changes
+
+- [#1519](https://github.com/open-dpp/open-dpp/pull/1519) [`9b8c7f5`](https://github.com/open-dpp/open-dpp/commit/9b8c7f594615bf1b0a6e67e4cdac0da0fdf41b8c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-express` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/websockets` ^12.6.3 → ^12.7.2
+  - @open-dpp/main: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/env: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/core` ^12.6.3 → ^12.7.2
+  - @open-dpp/exception: `@nestjs/testing` ^12.6.3 → ^12.7.2 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.6.3 → ^12.7.2
+  - @open-dpp/testing: `@nestjs/core` ^12.6.3 → ^12.7.2
+
+## 7.14.1
+
+No changes in this release.
+
+## 7.14.0
+
+### Minor Changes
+
+- [#1431](https://github.com/open-dpp/open-dpp/pull/1431) [`edf7dce`](https://github.com/open-dpp/open-dpp/commit/edf7dced9823314ef58d9c97db98afd65273362f) Thanks [@mr42](https://github.com/mr42)! - Passports and templates can hold multi-language text fields, based on the Multi-Language Property of the Asset Administration Shell.
+  
+  - Add a "Multi-language text field" to a section, a subsection or a table column, with one text per language.
+  - Edit its texts in the field editor or directly in a table cell.
+  - The Value column of the editor's element tree shows its text.
+  - The public view shows the text in the viewer's language, with a fallback to English or the first available language.
+  - The activity history lists the changed texts per language.
+  
+  The API now rejects a multi-language property that holds two texts for the same language.
+
+## 7.13.5
+
+No changes in this release.
+
+## 7.13.4
+
+No changes in this release.
+
+## 7.13.3
+
+No changes in this release.
+
+## 7.13.2
+
+No changes in this release.
+
+## 7.13.1
+
+### Patch Changes
+
+- [#1441](https://github.com/open-dpp/open-dpp/pull/1441) [`485f284`](https://github.com/open-dpp/open-dpp/commit/485f284ee8c29f9fb81085c4bafd465a9db60d04) Thanks [@Aschenbath](https://github.com/Aschenbath)! - Keep activity history in sync with saved changes. Rolled-back changes no longer leave history entries, and retrying a save after a write conflict no longer fails on its own duplicate entry.
+
+## 7.13.0
+
+### Minor Changes
+
+- [#1399](https://github.com/open-dpp/open-dpp/pull/1399) [`6c83902`](https://github.com/open-dpp/open-dpp/commit/6c83902d4339ebd85490dfef0cc8e5d2b5a7439a) Thanks [@mr42](https://github.com/mr42)! - The tree in the editor shows the value of each property in a new "Value" column, so members can read values without opening every element. Dates, numbers and the other types are formatted as in the table editor, and a long value is cut to one line with the full text on hover. The column stays empty for elements that are not properties, for properties without a value, and for properties the member is not allowed to read. The values are read-only for now.
+
+## 7.12.3
+
+No changes in this release.
+
+## 7.12.2
+
+No changes in this release.
+
+## 7.12.1
+
+No changes in this release.
+
+## 7.12.0
+
+No changes in this release.
+
+## 7.11.0
+
+No changes in this release.
+
+## 7.10.1
+
+No changes in this release.
+
+## 7.10.0
+
+No changes in this release.
+
+## 7.9.0
+
+No changes in this release.
+
+## 7.8.3
+
+No changes in this release.
+
+## 7.8.2
+
+No changes in this release.
+
+## 7.8.1
+
+No changes in this release.
+
+## 7.8.0
+
+No changes in this release.
+
+## 7.7.2
+
+No changes in this release.
+
+## 7.7.1
+
+### Patch Changes
+
+- [#1344](https://github.com/open-dpp/open-dpp/pull/1344) [`a601aad`](https://github.com/open-dpp/open-dpp/commit/a601aad50f0707c6a52dd0f3495cdbf7057d25df) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/dto: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/env: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/exception: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/permission: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+  - @open-dpp/testing: `@tsconfig/node-lts` ^24.0.1 → ^26.0.1 (dev)
+
+## 7.7.0
+
+### Minor Changes
+
+- [#1348](https://github.com/open-dpp/open-dpp/pull/1348) [`488de6e`](https://github.com/open-dpp/open-dpp/commit/488de6e84896ec5f9d50dbe1e68802813b4b4d0c) Thanks [@mr42](https://github.com/mr42)! - Templates can be copied by one click in the templates overview
+
+## 7.6.2
+
+No changes in this release.
+
+## 7.6.1
+
+## 7.6.0
+
 ## 7.5.3
 
 ### Patch Changes

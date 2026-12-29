@@ -4,11 +4,7 @@ import { ForbiddenException, Logger } from "@nestjs/common";
 import { getConnectionToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
 import { EnvModule, EnvService } from "@open-dpp/env";
-import {
-  ConcurrentModificationError,
-  NotFoundInDatabaseException,
-  ValueError,
-} from "@open-dpp/exception";
+import { ConflictError, NotFoundInDatabaseException, ValueError } from "@open-dpp/exception";
 import { Connection } from "mongoose";
 import { generateMongoConfig } from "../../../../database/config";
 import { BaseEmail, BaseEmailTypes } from "../../../../email/domain/base-email";
@@ -508,7 +504,7 @@ describe("GuestAccessService", () => {
           actingUserId: ownerId,
           guestRole: GuestRole.SUPPLIER,
         }),
-      ).rejects.toBeInstanceOf(ConcurrentModificationError);
+      ).rejects.toBeInstanceOf(ConflictError);
 
       expect(await service.findGuestRole(user.id, organizationId)).toBeUndefined();
       expect((await repository.findOneByIdOrFail(id)).status).toEqual(GuestAccessStatus.REVOKED);
@@ -527,9 +523,7 @@ describe("GuestAccessService", () => {
       const user = createUser();
       readStaleOnce(stale);
 
-      await expect(service.accept(pending.id, user)).rejects.toBeInstanceOf(
-        ConcurrentModificationError,
-      );
+      await expect(service.accept(pending.id, user)).rejects.toBeInstanceOf(ConflictError);
 
       expect(await service.findGuestRole(user.id, organizationId)).toBeUndefined();
     });
@@ -553,7 +547,7 @@ describe("GuestAccessService", () => {
           actingUserId: ownerId,
           guestRole: GuestRole.SUPPLIER,
         }),
-      ).rejects.toBeInstanceOf(ConcurrentModificationError);
+      ).rejects.toBeInstanceOf(ConflictError);
 
       expect((await repository.findOneByIdOrFail(id)).guestRole).toEqual(GuestRole.RECYCLER);
       expect(sentMails).toHaveLength(0);
@@ -666,7 +660,7 @@ describe("GuestAccessService", () => {
       expect(sentMails).toHaveLength(1);
       expect(mail.to).toEqual("repairer@example.com");
       expect(mail.language).toEqual("de");
-      expect(mail.subject).toEqual("Dein Gastzugriff wurde entzogen");
+      expect(mail.subject).toEqual("Ihr Gastzugriff wurde entzogen");
       expect(mail.templateProperties).toMatchObject({
         organizationName: "ACME GmbH",
         accepted: true,
@@ -680,7 +674,7 @@ describe("GuestAccessService", () => {
       await service.revoke({ organizationId, guestAccessId: pending.id, actingUserId: ownerId });
 
       const [mail] = mailsOfType(BaseEmailTypes.GuestAccessRevoked);
-      expect(mail.subject).toEqual("Deine Einladung wurde zurückgezogen");
+      expect(mail.subject).toEqual("Ihre Einladung wurde zurückgezogen");
       expect(mail.templateProperties).toMatchObject({ accepted: false });
     });
 

@@ -79,3 +79,89 @@ describe("InstanceSettingsController — mailEnabled", () => {
     expect(dto.mailEnabled).toEqual({ value: false, locked: true });
   });
 });
+
+describe("InstanceSettingsController — verified email requirement for organization creation", () => {
+  const SETTINGS_PATH = `${API_PATH}/instance-settings`;
+  let app: INestApplication;
+  let betterAuthHelper: BetterAuthHelper;
+  let adminCookie: string;
+  let userCookie: string;
+
+  beforeAll(async () => {
+    const testApp = await createAuthTestContext({
+      imports: [EventEmitterModule.forRoot(), InstanceSettingsModule],
+      withAuthGuard: true,
+    });
+    app = testApp.app;
+    betterAuthHelper = testApp.betterAuthHelper;
+    const { user: admin } = await betterAuthHelper.createUser({ role: UserRole.ADMIN });
+    adminCookie = await betterAuthHelper.signAsUser(admin.id);
+    const { user } = await betterAuthHelper.createUser();
+    userCookie = await betterAuthHelper.signAsUser(user.id);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function publicSettings(cookie?: string) {
+    const pending = request(app.getHttpServer()).get(`${SETTINGS_PATH}/public`);
+    return cookie ? pending.set("Cookie", cookie) : pending;
+  }
+
+  it("is off and not locked on a fresh instance", async () => {
+    const response = await request(app.getHttpServer())
+      .get(SETTINGS_PATH)
+      .set("Cookie", adminCookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body.organizationCreationRequiresVerifiedEmail).toEqual({ value: false });
+  });
+
+  it("tells signed-in users that it is off, and anonymous visitors nothing", async () => {
+    const signedIn = await publicSettings(userCookie);
+    const anonymous = await publicSettings();
+
+    expect(signedIn.body.organizationCreationRequiresVerifiedEmail).toBe(false);
+    expect(anonymous.status).toBe(200);
+    expect(anonymous.body).not.toHaveProperty("organizationCreationRequiresVerifiedEmail");
+  });
+
+  it("refuses a user who is not an admin", async () => {
+    const response = await request(app.getHttpServer())
+      .patch(SETTINGS_PATH)
+      .set("Cookie", userCookie)
+      .send({ organizationCreationRequiresVerifiedEmail: true });
+
+    expect(response.status).toBe(403);
+    expect((await publicSettings(userCookie)).body.organizationCreationRequiresVerifiedEmail).toBe(
+      false,
+    );
+  });
+
+  it("rejects a value that is not a boolean", async () => {
+    const response = await request(app.getHttpServer())
+      .patch(SETTINGS_PATH)
+      .set("Cookie", adminCookie)
+      .send({ organizationCreationRequiresVerifiedEmail: "yes" });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("lets an admin turn it on, keeps the other settings, and tells signed-in users", async () => {
+    const response = await request(app.getHttpServer())
+      .patch(SETTINGS_PATH)
+      .set("Cookie", adminCookie)
+      .send({ organizationCreationRequiresVerifiedEmail: true });
+
+    expect(response.status).toBe(200);
+    expect(response.body.organizationCreationRequiresVerifiedEmail).toEqual({ value: true });
+    expect(response.body.organizationCreationEnabled).toEqual({ value: true });
+    expect(response.body.signupEnabled).toEqual({ value: true });
+
+    const signedIn = await publicSettings(userCookie);
+    expect(signedIn.body.organizationCreationRequiresVerifiedEmail).toBe(true);
+    const anonymous = await publicSettings();
+    expect(anonymous.body).not.toHaveProperty("organizationCreationRequiresVerifiedEmail");
+  });
+});

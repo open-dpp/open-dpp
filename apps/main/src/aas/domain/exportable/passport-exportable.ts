@@ -1,5 +1,6 @@
 import { DigitalProductDocumentTypes } from "@open-dpp/dto";
 import { DigitalProductDocumentStatusChange } from "../../../digital-product-document/domain/digital-product-document-status";
+import { EuSemantic } from "../../../digital-product-document/domain/eu-semantic";
 import { PassportEditingModeType } from "../../../digital-product-document/domain/editing-mode";
 import { Passport } from "../../../passports/domain/passport";
 import { PresentationConfiguration } from "../../../presentation-configurations/domain/presentation-configuration";
@@ -17,6 +18,7 @@ export class PassportExportable extends BaseAasExportable {
     lastStatusChange: DigitalProductDocumentStatusChange,
     presentationConfiguration: PresentationConfiguration | null,
     public readonly editingMode: PassportEditingModeType,
+    euSemantic: EuSemantic | null,
   ) {
     super(
       id,
@@ -27,6 +29,7 @@ export class PassportExportable extends BaseAasExportable {
       lastStatusChange,
       presentationConfiguration,
       DigitalProductDocumentTypes.Passport,
+      euSemantic,
     );
   }
 
@@ -45,6 +48,7 @@ export class PassportExportable extends BaseAasExportable {
       data.getLastStatusChange(),
       presentationConfiguration,
       data.getEditingMode(),
+      data.euSemantic,
     );
   }
 
