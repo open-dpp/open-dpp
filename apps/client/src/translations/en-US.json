@@ -603,6 +603,7 @@
       "checkNow": "Check now",
       "loadError": "The custom domain could not be loaded.",
       "checkError": "The custom domain could not be checked. Please try again.",
+      "changedMeanwhile": "The custom domain was changed or removed in the meantime. You now see the current state.",
       "problem": "Your domain does not work right now, so links to your passports may be broken. See below what is wrong.",
       "failure": {
         "invalid": "This domain cannot be used. It has to be a subdomain that does not belong to open-dpp itself.",

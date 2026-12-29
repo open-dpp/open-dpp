@@ -603,6 +603,7 @@
       "checkNow": "Jetzt prüfen",
       "loadError": "Die eigene Domain konnte nicht geladen werden.",
       "checkError": "Die eigene Domain konnte nicht geprüft werden. Bitte versuchen Sie es erneut.",
+      "changedMeanwhile": "Die eigene Domain wurde inzwischen geändert oder entfernt. Sie sehen jetzt den aktuellen Stand.",
       "problem": "Ihre Domain funktioniert gerade nicht, daher können Links zu Ihren Produktpässen ins Leere führen. Unten sehen Sie, woran es liegt.",
       "failure": {
         "invalid": "Diese Domain kann nicht verwendet werden. Es muss eine Subdomain sein, die nicht zu open-dpp selbst gehört.",

@@ -1,5 +1,6 @@
 import type { Connection } from "mongoose";
 import type { Mock } from "vitest";
+import type { OrganizationSettingsActor } from "../../../identity/organizations/domain/organization-settings-access";
 import { randomUUID } from "node:crypto";
 import { getConnectionToken, getModelToken, MongooseModule } from "@nestjs/mongoose";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -85,10 +86,21 @@ describe("CustomDomainService", () => {
     );
   }
 
+  function reserve(
+    organizationId: string,
+    hostname: string,
+    {
+      replaces = null,
+      actor = owner,
+    }: { replaces?: string | null; actor?: OrganizationSettingsActor } = {},
+  ) {
+    return service.reserve(organizationId, { hostname, replaces }, actor);
+  }
+
   describe("reserve", () => {
     it("reserves the hostname for the organization", async () => {
       const organizationId = randomUUID();
-      const domain = await service.reserve(organizationId, "Passports.Acme.com", owner);
+      const domain = await reserve(organizationId, "Passports.Acme.com");
 
       expect(domain.hostname).toBe("passports.acme.com");
       expect(domain.status).toBe(CustomDomainStatus.PENDING_DNS);
@@ -97,7 +109,7 @@ describe("CustomDomainService", () => {
     });
 
     it("refuses a member who is no owner", async () => {
-      await expect(service.reserve("org-1", "passports.acme.com", member)).rejects.toThrow(
+      await expect(reserve("org-1", "passports.acme.com", { actor: member })).rejects.toThrow(
         ForbiddenError,
       );
     });
@@ -109,9 +121,7 @@ describe("CustomDomainService", () => {
         targetHostname,
         "id.instance.example",
       ]);
-      await expect(service.reserve("org-1", "id.instance.example", owner)).rejects.toThrow(
-        ValueError,
-      );
+      await expect(reserve("org-1", "id.instance.example")).rejects.toThrow(ValueError);
     });
 
     it("knows the instance's hostnames also when they are configured with a trailing dot", async () => {
@@ -119,21 +129,19 @@ describe("CustomDomainService", () => {
       givenInstanceBaseUrl("https://id.instance.example./p");
 
       for (const hostname of ["dpp.instance.example", "id.instance.example"]) {
-        await expect(service.reserve("org-1", hostname, owner)).rejects.toThrow(ValueError);
+        await expect(reserve("org-1", hostname)).rejects.toThrow(ValueError);
       }
     });
 
     it("refuses a hostname another organization has", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
-      await expect(service.reserve("org-2", "passports.acme.com", owner)).rejects.toThrow(
-        ConflictError,
-      );
+      await reserve("org-1", "passports.acme.com");
+      await expect(reserve("org-2", "passports.acme.com")).rejects.toThrow(ConflictError);
     });
 
     it("gives a hostname to only one of two organizations that enter it at the same time", async () => {
       const results = await Promise.allSettled([
-        service.reserve("org-1", "passports.acme.com", owner),
-        service.reserve("org-2", "passports.acme.com", owner),
+        reserve("org-1", "passports.acme.com"),
+        reserve("org-2", "passports.acme.com"),
       ]);
 
       expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
@@ -142,73 +150,101 @@ describe("CustomDomainService", () => {
     });
 
     it("keeps the domain and its state when the same hostname is entered again", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       const { domain } = await service.check("org-1");
 
-      await expect(service.reserve("org-1", "passports.acme.com", owner)).resolves.toEqual(domain);
+      await expect(reserve("org-1", "passports.acme.com")).resolves.toEqual(domain);
     });
 
     it("releases the old domain when another hostname is entered", async () => {
-      await service.reserve("org-1", "old.acme.com", owner);
+      await reserve("org-1", "old.acme.com");
       await service.check("org-1");
-      const next = await service.reserve("org-1", "new.acme.com", owner);
+      const next = await reserve("org-1", "new.acme.com", { replaces: "old.acme.com" });
 
       expect(next.isActive()).toBe(false);
       await expect(service.findByOrganizationId("org-1")).resolves.toEqual(next);
       expect((await service.findByHostname("old.acme.com"))?.isReleased()).toBe(true);
     });
 
-    it("keeps the old domain when the new hostname is taken", async () => {
-      const current = await service.reserve("org-1", "old.acme.com", owner);
-      await service.reserve("org-2", "taken.acme.com", owner);
+    it.each([null, "older.acme.com"])(
+      "does not replace a domain the caller does not know of, but %j",
+      async (replaces) => {
+        const current = await reserve("org-1", "old.acme.com");
 
-      await expect(service.reserve("org-1", "taken.acme.com", owner)).rejects.toThrow(
+        await expect(reserve("org-1", "new.acme.com", { replaces })).rejects.toThrow(ConflictError);
+        await expect(service.findByOrganizationId("org-1")).resolves.toEqual(current);
+      },
+    );
+
+    it("does not reserve another hostname when the domain to replace was removed", async () => {
+      await expect(reserve("org-1", "new.acme.com", { replaces: "old.acme.com" })).rejects.toThrow(
         ConflictError,
       );
+    });
+
+    it("keeps the old domain when the new hostname is taken", async () => {
+      const current = await reserve("org-1", "old.acme.com");
+      await reserve("org-2", "taken.acme.com");
+
+      await expect(
+        reserve("org-1", "taken.acme.com", { replaces: "old.acme.com" }),
+      ).rejects.toThrow(ConflictError);
       await expect(service.findByOrganizationId("org-1")).resolves.toEqual(current);
     });
 
     it("lets another organization enter a released hostname, starting from the beginning", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       await service.check("org-1");
-      await service.release("org-1", owner);
+      await service.release("org-1", "passports.acme.com", owner);
 
-      const domain = await service.reserve("org-2", "passports.acme.com", owner);
+      const domain = await reserve("org-2", "passports.acme.com");
       expect(domain.organizationId).toBe("org-2");
       expect(domain.status).toBe(CustomDomainStatus.PENDING_DNS);
     });
 
     it("is refused while the instance offers no custom domains", async () => {
       givenFeatureDisabled();
-      await expect(service.reserve("org-1", "passports.acme.com", owner)).rejects.toThrow(
-        ForbiddenError,
-      );
+      await expect(reserve("org-1", "passports.acme.com")).rejects.toThrow(ForbiddenError);
     });
   });
 
   describe("release", () => {
     it("remembers the hostname as released", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
-      await service.release("org-1", owner);
+      await reserve("org-1", "passports.acme.com");
+      await service.release("org-1", "passports.acme.com", owner);
 
       await expect(service.findByOrganizationId("org-1")).resolves.toBeNull();
       expect((await service.findByHostname("passports.acme.com"))?.isReleased()).toBe(true);
     });
 
+    it("does not remove a domain that took the place of the one the caller knows of", async () => {
+      await reserve("org-1", "passports.acme.com");
+      const next = await reserve("org-1", "new.acme.com", { replaces: "passports.acme.com" });
+
+      await expect(service.release("org-1", "passports.acme.com", owner)).rejects.toThrow(
+        ConflictError,
+      );
+      await expect(service.findByOrganizationId("org-1")).resolves.toEqual(next);
+    });
+
     it("refuses a member who is no owner, and a missing domain", async () => {
-      await expect(service.release("org-1", member)).rejects.toThrow(ForbiddenError);
-      await expect(service.release("org-1", owner)).rejects.toThrow(NotFoundError);
+      await expect(service.release("org-1", "passports.acme.com", member)).rejects.toThrow(
+        ForbiddenError,
+      );
+      await expect(service.release("org-1", "passports.acme.com", owner)).rejects.toThrow(
+        NotFoundError,
+      );
     });
 
     it("works while the instance offers no custom domains", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       givenFeatureDisabled();
-      await service.release("org-1", owner);
+      await service.release("org-1", "passports.acme.com", owner);
       await expect(service.findByOrganizationId("org-1")).resolves.toBeNull();
     });
 
     it("takes a hostname from whichever organization has it", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       await service.releaseByHostname("Passports.acme.com");
 
       await expect(service.findByOrganizationId("org-1")).resolves.toBeNull();
@@ -219,7 +255,7 @@ describe("CustomDomainService", () => {
 
   describe("check", () => {
     it("activates the domain once DNS and HTTPS work", async () => {
-      const reserved = await service.reserve("org-1", "passports.acme.com", owner);
+      const reserved = await reserve("org-1", "passports.acme.com");
       const { domain, checks } = await service.check("org-1");
 
       expect(probe.checkDns).toHaveBeenCalledWith("passports.acme.com", targetHostname);
@@ -239,7 +275,7 @@ describe("CustomDomainService", () => {
 
     it("does not try HTTPS while the DNS entry is wrong", async () => {
       probe.checkDns.mockResolvedValue({ passed: false, records: ["shop.example.net"] });
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       const { domain, checks } = await service.check("org-1");
 
       expect(probe.checkHttps).not.toHaveBeenCalled();
@@ -258,7 +294,7 @@ describe("CustomDomainService", () => {
         allowed = await service.mayHaveCertificate("passports.acme.com");
         return false;
       });
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       const { domain } = await service.check("org-1");
 
       expect(allowed).toBe(true);
@@ -267,7 +303,7 @@ describe("CustomDomainService", () => {
     });
 
     it("keeps an active domain active and reports the problem", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       await service.check("org-1");
       probe.checkDns.mockResolvedValue({ passed: false, records: [] });
       const { domain, checks } = await service.check("org-1");
@@ -278,9 +314,9 @@ describe("CustomDomainService", () => {
     });
 
     it("does not bring back a domain that is removed while the check runs", async () => {
-      await service.reserve("org-1", "passports.acme.com", owner);
+      await reserve("org-1", "passports.acme.com");
       probe.checkHttps.mockImplementation(async () => {
-        await service.release("org-1", owner);
+        await service.release("org-1", "passports.acme.com", owner);
         return true;
       });
 
@@ -297,10 +333,10 @@ describe("CustomDomainService", () => {
 
   describe("findByRequestHostname", () => {
     it("finds the domain in every state, so that none of them shows the application", async () => {
-      const pending = await service.reserve("org-1", "passports.acme.com", owner);
+      const pending = await reserve("org-1", "passports.acme.com");
       await expect(service.findByRequestHostname("Passports.acme.com")).resolves.toEqual(pending);
 
-      await service.release("org-1", owner);
+      await service.release("org-1", "passports.acme.com", owner);
       const released = await service.findByRequestHostname("passports.acme.com");
       expect(released?.isReleased()).toBe(true);
     });
@@ -312,7 +348,7 @@ describe("CustomDomainService", () => {
     });
 
     it("finds none for a hostname that became the instance's own afterwards", async () => {
-      await service.reserve("org-1", "id.acme.com", owner);
+      await reserve("org-1", "id.acme.com");
       givenInstanceBaseUrl("https://id.acme.com/p");
       await expect(service.findByRequestHostname("id.acme.com")).resolves.toBeNull();
     });
@@ -320,7 +356,7 @@ describe("CustomDomainService", () => {
 
   describe("getActiveUrl", () => {
     it("is none for a hostname that became the instance's own afterwards", async () => {
-      await service.reserve("org-1", "id.acme.com", owner);
+      await reserve("org-1", "id.acme.com");
       await service.check("org-1");
       await expect(service.getActiveUrl("org-1")).resolves.toBe("https://id.acme.com");
 
@@ -331,15 +367,15 @@ describe("CustomDomainService", () => {
 
   describe("certificates", () => {
     beforeEach(async () => {
-      await service.reserve("org-1", "b.acme.com", owner);
+      await reserve("org-1", "b.acme.com");
       await service.check("org-1");
-      await service.reserve("org-2", "a.acme.com", owner);
+      await reserve("org-2", "a.acme.com");
       probe.checkHttps.mockResolvedValue(false);
       await service.check("org-2");
-      await service.reserve("org-3", "c.acme.com", owner);
-      await service.reserve("org-4", "d.acme.com", owner);
+      await reserve("org-3", "c.acme.com");
+      await reserve("org-4", "d.acme.com");
       await service.check("org-4");
-      await service.release("org-4", owner);
+      await service.release("org-4", "d.acme.com", owner);
     });
 
     it("lists the domains whose DNS entry is correct", async () => {

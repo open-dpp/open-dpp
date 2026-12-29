@@ -46,7 +46,7 @@ export const customDomainPaths = {
       tags: [tag],
       summary: "Reserves a custom domain for the current organization",
       description:
-        "The hostname is reserved right away and replaces the one the organization had. It becomes active once its CNAME entry points to `targetHostname` and an HTTPS request over it has reached open-dpp, see `POST /custom-domain/check`.",
+        "The hostname is reserved right away. If the organization has a custom domain already, `replaces` has to name it; published links under that domain stop working. The new one becomes active once its CNAME entry points to `targetHostname` and an HTTPS request over it has reached open-dpp, see `POST /custom-domain/check`.",
       parameters: [orgaIdHeader],
       requestBody: {
         required: true,
@@ -60,7 +60,10 @@ export const customDomainPaths = {
           description: "The hostname is not a subdomain or belongs to this instance",
         },
         [HTTPCode.FORBIDDEN]: notAllowedResponse,
-        [HTTPCode.CONFLICT]: { description: "Another organization uses the hostname" },
+        [HTTPCode.CONFLICT]: {
+          description:
+            "Another organization uses the hostname, or the custom domain of the organization is not the one in `replaces`",
+        },
       },
       security,
     },
@@ -69,13 +72,17 @@ export const customDomainPaths = {
       summary: "Removes the custom domain of the current organization",
       description:
         "Published links under the domain stop working, and another organization can reserve it.",
-      parameters: [orgaIdHeader],
+      parameters: [orgaIdHeader, hostname.meta({ param: { in: "query", name: "hostname" } })],
       responses: {
         [HTTPCode.NO_CONTENT]: { description: "The custom domain is removed" },
+        [HTTPCode.BAD_REQUEST]: { description: "The hostname is missing or invalid" },
         [HTTPCode.FORBIDDEN]: {
           description: "The caller is neither an owner of the organization nor an instance admin",
         },
         [HTTPCode.NOT_FOUND]: noCustomDomainResponse,
+        [HTTPCode.CONFLICT]: {
+          description: "The custom domain of the organization is not the given hostname",
+        },
       },
       security,
     },
@@ -100,7 +107,7 @@ export const customDomainPaths = {
       tags: [tag],
       summary: "Lists the custom domains of all organizations that need a certificate",
       description:
-        "For a reverse proxy that is configured from a list. Holds only domains whose DNS entry points to this instance. Needs the token from `OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN` as bearer token.",
+        "For a reverse proxy that is configured from a list. Holds a domain once its DNS entry points to this instance. An active domain stays in the list if its DNS entry breaks later. Needs the token from `OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN` as bearer token.",
       responses: {
         [HTTPCode.OK]: {
           content: {
@@ -122,7 +129,8 @@ export const customDomainPaths = {
       parameters: [hostname.meta({ param: { in: "query", name: "domain" } })],
       responses: {
         [HTTPCode.OK]: {
-          description: "The hostname is a custom domain whose DNS entry points to this instance",
+          description:
+            "The hostname is a custom domain whose DNS entry points to this instance, or an active one",
         },
         [HTTPCode.NOT_FOUND]: { description: "Any other hostname" },
       },

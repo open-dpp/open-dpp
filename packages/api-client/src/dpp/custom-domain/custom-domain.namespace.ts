@@ -11,7 +11,7 @@ export class CustomDomainNamespace {
     return await this.axiosInstance.get<CustomDomainSettingsDto>(this.customDomainEndpoint);
   }
 
-  /** Reserves the hostname for the organization, in place of the one it had. */
+  /** Reserves the hostname for the organization, in place of the one in `replaces`. */
   public async set(request: CustomDomainRequest) {
     return await this.axiosInstance.put<CustomDomainSettingsDto>(
       this.customDomainEndpoint,
@@ -19,8 +19,11 @@ export class CustomDomainNamespace {
     );
   }
 
-  public async remove() {
-    return await this.axiosInstance.delete<void>(this.customDomainEndpoint);
+  /** Removes the custom domain, but only if it is still this one. */
+  public async remove(hostname: string) {
+    return await this.axiosInstance.delete<void>(this.customDomainEndpoint, {
+      params: { hostname },
+    });
   }
 
   /** Checks the DNS entry and HTTPS now, and answers with what it found. */

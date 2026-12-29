@@ -109,7 +109,7 @@ describe("CustomDomainSettings", () => {
       await wrapper.find("form").trigger("submit");
       await flushPromises();
 
-      expect(mocks.set).toHaveBeenCalledExactlyOnceWith({ hostname: HOSTNAME });
+      expect(mocks.set).toHaveBeenCalledExactlyOnceWith({ hostname: HOSTNAME, replaces: null });
       expect(byTestId(wrapper, "custom-domain-current").text()).toBe(HOSTNAME);
       expect(wrapper.find("dl").text()).toContain("CNAME");
       expect(wrapper.find("dl").text()).toContain("cloud.example.com");
@@ -238,9 +238,25 @@ describe("CustomDomainSettings", () => {
       await wrapper.find("form").trigger("submit");
       await flushPromises();
 
-      expect(mocks.remove).toHaveBeenCalledOnce();
+      expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(HOSTNAME);
       expect(byTestId(wrapper, "custom-domain-current").exists()).toBe(false);
       expect(wrapper.emitted("update:activeHostname")).toEqual([[HOSTNAME], [null]]);
+    });
+
+    it("asks again when another domain took its place in the meantime", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      givenDomain(settingsWith(CustomDomainStatus.ACTIVE));
+      mocks.remove.mockRejectedValue(new Error("409"));
+      const wrapper = await mountSettings();
+      givenDomain(settingsWith(CustomDomainStatus.ACTIVE, { hostname: NEW_HOSTNAME }));
+
+      await byTestId(wrapper, "custom-domain-remove").trigger("click");
+      await byTestId(wrapper, "custom-domain-confirmation").setValue(HOSTNAME);
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+
+      expect(byTestId(wrapper, "custom-domain-current").text()).toBe(NEW_HOSTNAME);
+      expect(byTestId(wrapper, "custom-domain-confirmation").exists()).toBe(false);
     });
 
     it("changes it to another subdomain after its name was typed", async () => {
@@ -259,7 +275,10 @@ describe("CustomDomainSettings", () => {
       await wrapper.find("form").trigger("submit");
       await flushPromises();
 
-      expect(mocks.set).toHaveBeenCalledExactlyOnceWith({ hostname: NEW_HOSTNAME });
+      expect(mocks.set).toHaveBeenCalledExactlyOnceWith({
+        hostname: NEW_HOSTNAME,
+        replaces: HOSTNAME,
+      });
       expect(byTestId(wrapper, "custom-domain-current").text()).toBe(NEW_HOSTNAME);
       expect(byTestId(wrapper, "custom-domain-confirmation").exists()).toBe(false);
     });

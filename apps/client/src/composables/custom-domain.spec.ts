@@ -175,7 +175,7 @@ describe("useCustomDomain", () => {
 
     await expect(reserve(HOSTNAME)).resolves.toBeNull();
 
-    expect(mocks.set).toHaveBeenCalledExactlyOnceWith({ hostname: HOSTNAME });
+    expect(mocks.set).toHaveBeenCalledExactlyOnceWith({ hostname: HOSTNAME, replaces: null });
     expect(customDomain.value?.hostname).toBe(HOSTNAME);
     expect(mocks.check).toHaveBeenCalledTimes(1);
   });
@@ -203,7 +203,8 @@ describe("useCustomDomain", () => {
     await load();
     expect(checking.value).toBe(true);
 
-    await expect(remove()).resolves.toBe(true);
+    await expect(remove()).resolves.toBeNull();
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(HOSTNAME);
     expect(checking.value).toBe(false);
     answer({ data: settingsWith(CustomDomainStatus.ACTIVE) });
     await flushPromises();
@@ -218,8 +219,57 @@ describe("useCustomDomain", () => {
     const { load, remove, customDomain } = setup();
     await load();
 
-    await expect(remove()).resolves.toBe(false);
+    await expect(remove()).resolves.toBe("failed");
 
     expect(customDomain.value?.hostname).toBe(HOSTNAME);
+  });
+
+  it("keeps the domain when it cannot be loaded again either", async () => {
+    mocks.get.mockResolvedValueOnce({ data: settingsWith(CustomDomainStatus.ACTIVE) });
+    mocks.get.mockRejectedValue(new Error("offline"));
+    mocks.check.mockResolvedValue({ data: settingsWith(CustomDomainStatus.ACTIVE) });
+    mocks.remove.mockRejectedValue(new Error("offline"));
+    const { load, remove, customDomain } = setup();
+    await load();
+
+    await expect(remove()).resolves.toBe("failed");
+
+    expect(customDomain.value?.hostname).toBe(HOSTNAME);
+  });
+
+  it.each([
+    ["was replaced by another one", "new.example.com"],
+    ["was removed", null],
+  ])("shows the current state when the domain %s in the meantime", async (_, hostname) => {
+    const active = settingsWith(CustomDomainStatus.ACTIVE);
+    const current = settingsWith(null, {
+      customDomain: hostname
+        ? { hostname, status: CustomDomainStatus.ACTIVE, publishedLinkCount: 2 }
+        : null,
+    });
+    mocks.check.mockResolvedValue({ data: active });
+    const conflict = new AxiosError("", "", undefined, undefined, { status: 409 } as AxiosResponse);
+    mocks.remove.mockRejectedValue(conflict);
+    mocks.set.mockRejectedValue(conflict);
+
+    for (const change of ["remove", "reserve"] as const) {
+      mocks.get.mockResolvedValueOnce({ data: active }).mockResolvedValueOnce({ data: current });
+      mocks.logErrorWithNotification.mockClear();
+      const customDomains = setup();
+      await customDomains.load();
+
+      await expect(customDomains[change]("other.example.com")).resolves.toBe("changed");
+
+      expect(customDomains.customDomain.value).toEqual(current.customDomain);
+      expect(mocks.logErrorWithNotification).toHaveBeenCalledExactlyOnceWith(
+        "organizations.customDomain.changedMeanwhile",
+        conflict,
+      );
+    }
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(HOSTNAME);
+    expect(mocks.set).toHaveBeenCalledExactlyOnceWith({
+      hostname: "other.example.com",
+      replaces: HOSTNAME,
+    });
   });
 });

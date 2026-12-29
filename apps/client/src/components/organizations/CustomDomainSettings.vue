@@ -6,7 +6,11 @@ import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCopyToClipboard } from "../../composables/copy-to-clipboard.ts";
 import { useCustomDomain } from "../../composables/custom-domain.ts";
-import { type CustomDomainStepState, customDomainStepsOf } from "../../lib/custom-domain.ts";
+import {
+  type CustomDomainFailure,
+  type CustomDomainStepState,
+  customDomainStepsOf,
+} from "../../lib/custom-domain.ts";
 import { useUserStore } from "../../stores/user.ts";
 import CustomDomainHostnameField from "./CustomDomainHostnameField.vue";
 import CustomDomainReleaseDialog from "./CustomDomainReleaseDialog.vue";
@@ -54,15 +58,19 @@ const dnsEntry = computed(() => [
   { key: "target", value: settings.value?.targetHostname ?? "" },
 ]);
 
-/** Answers with what went wrong, for the user to read, or null. */
-async function save(hostname: string): Promise<string | null> {
-  const failure = await reserve(hostname);
-  return failure && t(`organizations.customDomain.failure.${failure}`);
+/**
+ * What went wrong, for the user to read next to what they entered. Null as well if somebody else
+ * has changed the domain: what they entered was meant for another one, and a notification says so.
+ */
+function messageOf(failure: CustomDomainFailure | null): string | null {
+  return failure === null || failure === "changed"
+    ? null
+    : t(`organizations.customDomain.failure.${failure}`);
 }
 
 async function add() {
   if (newHostname.value === null || saving.value) return;
-  error.value = await save(newHostname.value);
+  error.value = messageOf(await reserve(newHostname.value));
   if (error.value === null) {
     // The form comes back empty once the domain is removed
     newHostname.value = null;
@@ -70,10 +78,7 @@ async function add() {
 }
 
 async function release(replacement: string | null): Promise<string | null> {
-  if (replacement !== null) {
-    return await save(replacement);
-  }
-  return (await remove()) ? null : t("organizations.customDomain.failure.failed");
+  return messageOf(await (replacement === null ? remove() : reserve(replacement)));
 }
 
 watch(

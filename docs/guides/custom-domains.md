@@ -52,7 +52,7 @@ open-dpp itself has to be able to look up public DNS entries and to connect to i
 
 ### Telling the reverse proxy about the domains
 
-Both ways include only custom domains whose DNS entry already leads to the instance, so the proxy does not ask for certificates it cannot get.
+Both ways include a custom domain once its DNS entry leads to the instance, so the proxy does not ask for certificates it cannot get yet. A domain that is in use stays included if its DNS entry breaks later, so that it works again as soon as the entry is repaired. Until then, renewing its certificate can fail.
 
 **Ask for each domain.** For a proxy that gets a certificate during the first request for a hostname, and can ask an HTTP endpoint for permission before:
 

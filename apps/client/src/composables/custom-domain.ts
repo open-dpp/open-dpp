@@ -89,15 +89,37 @@ export function useCustomDomain() {
     void checkInBackground();
   }
 
+  /**
+   * Why a change did not work. The API changes only the domain that is shown here. If somebody else
+   * has changed it since it was loaded, the settings show the current state from now on.
+   */
+  async function explainFailure(error: unknown): Promise<CustomDomainFailure> {
+    try {
+      const { data } = await apiClient.dpp.customDomain.get();
+      if (data.customDomain?.hostname !== customDomain.value?.hostname) {
+        settings.value = data;
+        errorHandlingStore.logErrorWithNotification(
+          t("organizations.customDomain.changedMeanwhile"),
+          error,
+        );
+        return "changed";
+      }
+    } catch (loadError) {
+      console.error("Failed to look for a change of the custom domain", loadError);
+    }
+    return customDomainFailureOf(error);
+  }
+
   /** Reserves the hostname in place of the current one. Answers why it could not, or null. */
   async function reserve(hostname: string): Promise<CustomDomainFailure | null> {
     dropRunningCheck();
     saving.value = true;
     try {
-      settings.value = (await apiClient.dpp.customDomain.set({ hostname })).data;
+      const replaces = customDomain.value?.hostname ?? null;
+      settings.value = (await apiClient.dpp.customDomain.set({ hostname, replaces })).data;
     } catch (error) {
       console.error("Failed to reserve the custom domain", error);
-      return customDomainFailureOf(error);
+      return await explainFailure(error);
     } finally {
       saving.value = false;
     }
@@ -105,22 +127,25 @@ export function useCustomDomain() {
     return null;
   }
 
-  /** Answers whether the domain is removed. */
-  async function remove(): Promise<boolean> {
+  /** Removes the current domain. Answers why it could not, or null. */
+  async function remove(): Promise<CustomDomainFailure | null> {
+    if (customDomain.value === null) {
+      return null;
+    }
     dropRunningCheck();
     saving.value = true;
     try {
-      await apiClient.dpp.customDomain.remove();
+      await apiClient.dpp.customDomain.remove(customDomain.value.hostname);
     } catch (error) {
       console.error("Failed to remove the custom domain", error);
-      return false;
+      return await explainFailure(error);
     } finally {
       saving.value = false;
     }
     if (settings.value) {
       settings.value = { ...settings.value, customDomain: null, checks: null };
     }
-    return true;
+    return null;
   }
 
   const visibility = useDocumentVisibility();

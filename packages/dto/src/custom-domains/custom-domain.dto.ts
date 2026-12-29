@@ -85,10 +85,21 @@ export const CustomDomainSettingsDtoSchema = z
 export type CustomDomainSettingsDto = z.infer<typeof CustomDomainSettingsDtoSchema>;
 
 export const CustomDomainRequestSchema = z
-  .object({ hostname: CustomDomainHostnameSchema })
+  .object({
+    hostname: CustomDomainHostnameSchema,
+    replaces: CustomDomainHostnameSchema.nullable().default(null).meta({
+      description:
+        "The custom domain the organization gives up for this one. Left out or null if it has none.",
+    }),
+  })
   .meta({ id: "CustomDomainRequest" });
 
 export type CustomDomainRequest = z.infer<typeof CustomDomainRequestSchema>;
+
+/** Names the custom domain to remove, so that none is removed that took its place meanwhile. */
+export const CustomDomainReleaseQuerySchema = z.object({ hostname: CustomDomainHostnameSchema });
+
+export type CustomDomainReleaseQuery = z.infer<typeof CustomDomainReleaseQuerySchema>;
 
 export const CustomDomainListEntryDtoSchema = z.object({
   id: z.string(),

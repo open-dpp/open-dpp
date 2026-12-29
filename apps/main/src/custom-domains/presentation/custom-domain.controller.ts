@@ -1,13 +1,28 @@
 import type {
   CustomDomainChecksDto,
+  CustomDomainReleaseQuery,
   CustomDomainRequest,
   CustomDomainSettingsDto,
 } from "@open-dpp/dto";
 import type { MemberRoleType } from "../../identity/organizations/domain/member-role.enum";
 import type { UserRoleType } from "../../identity/users/domain/user-role.enum";
 import type { CustomDomain } from "../domain/custom-domain";
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put } from "@nestjs/common";
-import { CustomDomainRequestSchema, CustomDomainSettingsDtoSchema } from "@open-dpp/dto";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Put,
+  Query,
+} from "@nestjs/common";
+import {
+  CustomDomainReleaseQuerySchema,
+  CustomDomainRequestSchema,
+  CustomDomainSettingsDtoSchema,
+} from "@open-dpp/dto";
 import { MemberRoleDecorator } from "../../identity/auth/presentation/decorators/member-role.decorator";
 import { OrganizationId } from "../../identity/auth/presentation/decorators/organization-id.decorator";
 import { UserRoleDecorator } from "../../identity/auth/presentation/decorators/user-role.decorator";
@@ -37,10 +52,7 @@ export class CustomDomainController {
     @UserRoleDecorator() userRole: UserRoleType,
   ): Promise<CustomDomainSettingsDto> {
     return await this.toSettingsDto(
-      await this.customDomainService.reserve(organizationId, body.hostname, {
-        memberRole,
-        userRole,
-      }),
+      await this.customDomainService.reserve(organizationId, body, { memberRole, userRole }),
     );
   }
 
@@ -48,10 +60,14 @@ export class CustomDomainController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async release(
     @OrganizationId() organizationId: string,
+    @Query({ schema: CustomDomainReleaseQuerySchema }) query: CustomDomainReleaseQuery,
     @MemberRoleDecorator() memberRole: MemberRoleType | undefined,
     @UserRoleDecorator() userRole: UserRoleType,
   ): Promise<void> {
-    await this.customDomainService.release(organizationId, { memberRole, userRole });
+    await this.customDomainService.release(organizationId, query.hostname, {
+      memberRole,
+      userRole,
+    });
   }
 
   @Post("/check")

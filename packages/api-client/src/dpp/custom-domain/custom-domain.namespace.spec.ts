@@ -18,18 +18,19 @@ describe("CustomDomainNamespace", () => {
     expect(axios.get).toHaveBeenCalledWith("/custom-domain");
   });
 
-  it("set → PUT /custom-domain with the hostname", async () => {
+  it("set → PUT /custom-domain with the hostname and the one it replaces", async () => {
     const { ns, axios } = makeNamespace();
-    await ns.set({ hostname: "passports.example.com" });
-    expect(axios.put).toHaveBeenCalledWith("/custom-domain", {
-      hostname: "passports.example.com",
-    });
+    const request = { hostname: "passports.example.com", replaces: "old.example.com" };
+    await ns.set(request);
+    expect(axios.put).toHaveBeenCalledWith("/custom-domain", request);
   });
 
-  it("remove → DELETE /custom-domain", async () => {
+  it("remove → DELETE /custom-domain with the hostname", async () => {
     const { ns, axios } = makeNamespace();
-    await ns.remove();
-    expect(axios.delete).toHaveBeenCalledWith("/custom-domain");
+    await ns.remove("passports.example.com");
+    expect(axios.delete).toHaveBeenCalledWith("/custom-domain", {
+      params: { hostname: "passports.example.com" },
+    });
   });
 
   it("check → POST /custom-domain/check", async () => {

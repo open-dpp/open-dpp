@@ -35,10 +35,13 @@ export function customDomainStepsOf(
   ];
 }
 
-/** Why the API refused to reserve a custom domain. */
-export type CustomDomainFailure = "invalid" | "taken" | "failed";
+/**
+ * Why a custom domain could not be changed. `changed`: somebody else has changed it since it was
+ * loaded, which the answer of the API alone does not tell.
+ */
+export type CustomDomainFailure = "invalid" | "taken" | "failed" | "changed";
 
-export function customDomainFailureOf(error: unknown): CustomDomainFailure {
+export function customDomainFailureOf(error: unknown): Exclude<CustomDomainFailure, "changed"> {
   const status = isAxiosError(error) ? error.response?.status : undefined;
   if (status === HTTPCode.BAD_REQUEST) {
     return "invalid";

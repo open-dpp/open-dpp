@@ -1,9 +1,9 @@
-import type { CustomDomainChecksDto } from "@open-dpp/dto";
+import type { CustomDomainChecksDto, CustomDomainRequest } from "@open-dpp/dto";
 import type { OrganizationSettingsActor } from "../../../identity/organizations/domain/organization-settings-access";
 import { Injectable } from "@nestjs/common";
 import { canonicaliseHostname } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import { ForbiddenError, NotFoundError } from "@open-dpp/exception";
+import { ConflictError, ForbiddenError, NotFoundError } from "@open-dpp/exception";
 import { TransactionService } from "../../../database/transaction.service";
 import { assertMayChangeOrganizationSettings } from "../../../identity/organizations/domain/organization-settings-access";
 import { InstanceSettingsService } from "../../../instance-settings/application/services/instance-settings.service";
@@ -19,6 +19,18 @@ export interface CheckedCustomDomain {
 /** In the form the hostname of a custom domain has, so that the two can be compared. */
 function hostnameOfUrl(url: string): string {
   return canonicaliseHostname(new URL(url).hostname);
+}
+
+/**
+ * Links under a domain stop working when an organization gives it up. So whoever does that names
+ * the domain they mean, and never gives up one that somebody else has entered in the meantime.
+ *
+ * @throws ConflictError if the organization's domain is not the one the caller knows of
+ */
+function assertIsKnownDomain(current: CustomDomain | null, knownHostname: string | null): void {
+  if ((current?.hostname ?? null) !== knownHostname) {
+    throw new ConflictError("The custom domain was changed in the meantime");
+  }
 }
 
 @Injectable()
@@ -88,17 +100,18 @@ export class CustomDomainService {
   }
 
   /**
-   * Reserves `hostname` for the organization and releases the domain it had before. Entering the
-   * same hostname again changes nothing.
+   * Reserves `hostname` for the organization and releases the domain it had before, which has to be
+   * `replaces`. Entering the same hostname again changes nothing.
    *
    * @throws ForbiddenError if the actor may not change the organization's settings, or the
    * instance offers no custom domains
    * @throws ValueError if the hostname cannot be a custom domain
-   * @throws ConflictError if another organization has the hostname
+   * @throws ConflictError if another organization has the hostname, or the domain the organization
+   * had before is not `replaces`
    */
   async reserve(
     organizationId: string,
-    hostname: string,
+    { hostname, replaces }: CustomDomainRequest,
     actor: OrganizationSettingsActor,
   ): Promise<CustomDomain> {
     assertMayChangeOrganizationSettings(actor);
@@ -116,6 +129,7 @@ export class CustomDomainService {
       if (current?.hostname === next.hostname) {
         return current;
       }
+      assertIsKnownDomain(current, replaces);
       if (current) {
         await this.customDomainRepository.save(current.release(), options);
       }
@@ -130,10 +144,16 @@ export class CustomDomainService {
   /**
    * @throws ForbiddenError if the actor may not change the organization's settings
    * @throws NotFoundError if the organization has no custom domain
+   * @throws ConflictError if its custom domain is not `hostname`
    */
-  async release(organizationId: string, actor: OrganizationSettingsActor): Promise<void> {
+  async release(
+    organizationId: string,
+    hostname: string,
+    actor: OrganizationSettingsActor,
+  ): Promise<void> {
     assertMayChangeOrganizationSettings(actor);
     const domain = await this.findByOrganizationIdOrFail(organizationId);
+    assertIsKnownDomain(domain, hostname);
     await this.update(domain.id, (current) => current.release());
   }
 

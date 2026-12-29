@@ -126,7 +126,7 @@ describe("custom domains over HTTP", () => {
       if (/^\/(?:api|gs1)\//i.test(req.path)) {
         next();
       } else {
-        res.send(`client ${req.url}`);
+        res.type("text/plain").send(`client ${req.url}`);
       }
     });
     app.setGlobalPrefix("api", {
@@ -207,7 +207,7 @@ describe("custom domains over HTTP", () => {
   }
 
   async function createActiveDomain(organizationId: string) {
-    await service.reserve(organizationId, hostnameFor(), owner);
+    await service.reserve(organizationId, { hostname: hostnameFor(), replaces: null }, owner);
     return (await service.check(organizationId)).domain;
   }
 
@@ -434,7 +434,11 @@ describe("custom domains over HTTP", () => {
     }
 
     it("only answers the probe while it is set up", async () => {
-      const domain = await service.reserve(randomUUID(), hostnameFor(), owner);
+      const domain = await service.reserve(
+        randomUUID(),
+        { hostname: hostnameFor(), replaces: null },
+        owner,
+      );
 
       await expectNothingServed(domain.hostname);
       const probed = await http()
@@ -447,7 +451,7 @@ describe("custom domains over HTTP", () => {
     it("serves nothing after it was removed, also not the application", async () => {
       const organizationId = randomUUID();
       const { hostname } = await createActiveDomain(organizationId);
-      await service.release(organizationId, owner);
+      await service.release(organizationId, hostname, owner);
 
       await expectNothingServed(hostname);
       const probed = await http().get("/.well-known/open-dpp-custom-domain").set("Host", hostname);
@@ -515,8 +519,24 @@ describe("custom domains over HTTP", () => {
       await createPassport(organizationId);
       expect((await send("get")).body.customDomain).toEqual({ ...active, publishedLinkCount: 1 });
 
-      expect((await send("delete")).status).toBe(204);
+      expect((await send("delete").query({ hostname })).status).toBe(204);
       expect((await send("get")).body).toEqual(empty);
+    });
+
+    it("changes and removes only the domain the request names", async () => {
+      const { send } = await createOrganization();
+      const [first, second, third] = [hostnameFor(), hostnameFor(), hostnameFor()];
+      expect((await send("put").send({ hostname: first })).status).toBe(200);
+
+      expect((await send("put").send({ hostname: second })).status).toBe(409);
+      expect((await send("put").send({ hostname: second, replaces: first })).status).toBe(200);
+
+      expect((await send("put").send({ hostname: third, replaces: first })).status).toBe(409);
+      expect((await send("delete").query({ hostname: first })).status).toBe(409);
+      const unnamed = await send("delete");
+      expect(unnamed.status).toBe(400);
+      expect(unnamed.body).toEqual(schemaValidationError([expect.stringMatching(/^hostname: /)]));
+      expect((await send("get")).body.customDomain.hostname).toBe(second);
     });
 
     it("answers invalid, taken and missing hostnames", async () => {
@@ -526,10 +546,10 @@ describe("custom domains over HTTP", () => {
       expect(invalid.body).toEqual(schemaValidationError([expect.stringMatching(/^hostname: /)]));
 
       const hostname = hostnameFor();
-      await service.reserve(randomUUID(), hostname, owner);
+      await service.reserve(randomUUID(), { hostname, replaces: null }, owner);
       expect((await send("put").send({ hostname })).status).toBe(409);
       expect((await send("post", "/check")).status).toBe(404);
-      expect((await send("delete")).status).toBe(404);
+      expect((await send("delete").query({ hostname })).status).toBe(404);
     });
 
     it("needs a member of the organization", async () => {
@@ -549,7 +569,11 @@ describe("custom domains over HTTP", () => {
   describe("for whoever runs the instance", () => {
     it("tells whether a hostname may get a certificate", async () => {
       const { hostname } = await createActiveDomain(randomUUID());
-      const pending = await service.reserve(randomUUID(), hostnameFor(), owner);
+      const pending = await service.reserve(
+        randomUUID(),
+        { hostname: hostnameFor(), replaces: null },
+        owner,
+      );
       const check = (query: string) => http().get(`${API}/custom-domains/check${query}`);
 
       expect((await check(`?domain=${hostname}`)).status).toBe(200);
@@ -568,7 +592,7 @@ describe("custom domains over HTTP", () => {
     it("lists the domains for a caller with the token", async () => {
       givenEnv({ OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN: LIST_TOKEN });
       const { id, hostname } = await createActiveDomain(randomUUID());
-      await service.reserve(randomUUID(), hostnameFor(), owner);
+      await service.reserve(randomUUID(), { hostname: hostnameFor(), replaces: null }, owner);
 
       const list = () => http().get(`${API}/custom-domains`);
       const response = await list().set("Authorization", `Bearer ${LIST_TOKEN}`);
