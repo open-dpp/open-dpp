@@ -1,5 +1,56 @@
 # @open-dpp/main
 
+## 7.17.3
+
+### Patch Changes
+
+- [#1575](https://github.com/open-dpp/open-dpp/pull/1575) [`8fb3e38`](https://github.com/open-dpp/open-dpp/commit/8fb3e38089bf44ef66949829f4663525d1216bbf) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/serve-static` ^12.1.1 → ^12.1.2
+
+- [#1578](https://github.com/open-dpp/open-dpp/pull/1578) [`eb96fb7`](https://github.com/open-dpp/open-dpp/commit/eb96fb77da7a198ce52254893fd0d07c477562ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.13 → ^1.6.14
+
+- [#1578](https://github.com/open-dpp/open-dpp/pull/1578) [`eb96fb7`](https://github.com/open-dpp/open-dpp/commit/eb96fb77da7a198ce52254893fd0d07c477562ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.8 → ^10.6.11
+
+- [#1590](https://github.com/open-dpp/open-dpp/pull/1590) [`2e82ca3`](https://github.com/open-dpp/open-dpp/commit/2e82ca37a1b4bf5bacb54557dc86fdbf60a262a6) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/swagger` ^12.1.3 → ^12.2.0
+
+- [#1591](https://github.com/open-dpp/open-dpp/pull/1591) [`f778863`](https://github.com/open-dpp/open-dpp/commit/f7788636f3ba38338e843dc59c3afd7d04333500) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/main: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/api-client: `axios` ^1.22.0 → ^1.23.0
+
+- [#1594](https://github.com/open-dpp/open-dpp/pull/1594) [`a4fbcba`](https://github.com/open-dpp/open-dpp/commit/a4fbcbac63b9f3ea3576ec3deff988f8269116f9) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/config` ^12.1.1 → ^12.1.2
+  - @open-dpp/main: `@nestjs/core` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/platform-express` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/websockets` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/cli` ^12.0.15 → ^12.1.0 (dev)
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.17 → ^12.1.0 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.7.3 → ^12.7.6 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/env: `@nestjs/config` ^12.1.1 → ^12.1.2
+  - @open-dpp/env: `@nestjs/core` ^12.7.3 → ^12.7.6
+  - @open-dpp/exception: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/exception: `@nestjs/core` ^12.7.3 → ^12.7.6
+  - @open-dpp/exception: `@nestjs/testing` ^12.7.3 → ^12.7.6 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/testing: `@nestjs/config` ^12.1.1 → ^12.1.2
+  - @open-dpp/testing: `@nestjs/core` ^12.7.3 → ^12.7.6
+
+- [#1595](https://github.com/open-dpp/open-dpp/pull/1595) [`8309ee3`](https://github.com/open-dpp/open-dpp/commit/8309ee3be207c08db6f36dbed58485da9e2ddcf1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/langgraph` ^0.4.10 → ^1.8.2
+
 ## 7.17.2
 
 ### Patch Changes

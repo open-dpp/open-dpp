@@ -1,5 +1,31 @@
 # @open-dpp/client
 
+## 7.17.3
+
+### Patch Changes
+
+- [#1579](https://github.com/open-dpp/open-dpp/pull/1579) [`3c1ff4f`](https://github.com/open-dpp/open-dpp/commit/3c1ff4f88c2abff280557e878743369ba3c77351) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `chart.js` ^4.6.3 → ^4.6.4
+
+- [#1579](https://github.com/open-dpp/open-dpp/pull/1579) [`3c1ff4f`](https://github.com/open-dpp/open-dpp/commit/3c1ff4f88c2abff280557e878743369ba3c77351) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.6 → ^5.7.7
+
+- [#1588](https://github.com/open-dpp/open-dpp/pull/1588) [`ca48c5d`](https://github.com/open-dpp/open-dpp/commit/ca48c5d4ac8dc0cf639e3ccc4d1b280c5e5e2b7f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.4 → ^3.4.5 (dev)
+
+- [#1591](https://github.com/open-dpp/open-dpp/pull/1591) [`f778863`](https://github.com/open-dpp/open-dpp/commit/f7788636f3ba38338e843dc59c3afd7d04333500) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/main: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/api-client: `axios` ^1.22.0 → ^1.23.0
+
+- [#1593](https://github.com/open-dpp/open-dpp/pull/1593) [`9147773`](https://github.com/open-dpp/open-dpp/commit/9147773a704768aa517ff72471ad8a793608a42b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.5.2 → ^11.7.0
+
 ## 7.17.2
 
 ### Patch Changes
