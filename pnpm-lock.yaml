@@ -449,8 +449,8 @@ importers:
         specifier: ^1.5.7
         version: 1.5.7(ws@8.21.0)
       '@langchain/langgraph':
-        specifier: ^0.4.10
-        version: 0.4.10(@langchain/core@1.5.7(ws@8.21.0))(zod-to-json-schema@3.25.2(zod@4.6.7))
+        specifier: ^1.8.2
+        version: 1.8.2(@langchain/core@1.5.7(ws@8.21.0))(zod@4.6.7)
       '@langchain/mistralai':
         specifier: ^0.2.3
         version: 0.2.3(@langchain/core@1.5.7(ws@8.21.0))
@@ -2050,34 +2050,14 @@ packages:
     resolution: {integrity: sha512-xJRbQnoCqRsgZSL5DxKoyGVyA3KCIPEIiUJBzY69Wi9sJiMTQD1WJje8AflMsxRKq0NOv1RCwU+XzAj8GY3jUw==}
     engines: {node: '>=20'}
 
-  '@langchain/langgraph-checkpoint@0.1.3':
-    resolution: {integrity: sha512-hCfCqvbAS5iAbKxEtSEQVSQSEkeoAOvDumVZ1RwCFGi5CxV1/3dTnHpQn2DcvKm+M4fchhV7mq++Ej2GB/hSdQ==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      '@langchain/core': '>=0.2.31 <0.4.0 || ^1.0.0-alpha'
-
   '@langchain/langgraph-checkpoint@1.2.3':
     resolution: {integrity: sha512-7pjMUAA23SgENm4kyrPACmvjh+hVb/dT9nutYlCWEErhZTPbBZe0KWcuAA62ZU+Xqopu7r/wDNxGjRXCrpYFVA==}
     engines: {node: '>=18'}
     peerDependencies:
       '@langchain/core': ^1.1.48
 
-  '@langchain/langgraph-sdk@0.1.10':
-    resolution: {integrity: sha512-9srSCb2bSvcvehMgjA2sMMwX0o1VUgPN6ghwm5Fwc9JGAKsQa6n1S4eCwy1h4abuYxwajH5n3spBw+4I2WYbgw==}
-    peerDependencies:
-      '@langchain/core': '>=0.2.31 <0.4.0 || ^1.0.0-alpha'
-      react: ^18 || ^19
-      react-dom: ^18 || ^19
-    peerDependenciesMeta:
-      '@langchain/core':
-        optional: true
-      react:
-        optional: true
-      react-dom:
-        optional: true
-
-  '@langchain/langgraph-sdk@1.17.0':
-    resolution: {integrity: sha512-m6fAzU7N5yXyG+9QY3A/92tXiT8KXj2hz2wa0XpC7h6DLg0ynNjaVHeyZPxyAd5ioEw9ylUabreSdE7HrZt5Ag==}
+  '@langchain/langgraph-sdk@1.18.3':
+    resolution: {integrity: sha512-os1OPccElTkGqhzzvTHbfo/Xki/IAKzt5jJYl4wSGCEf7oD1Ln26E6oDmFbRtnIqQS7HjM6DR9RwdcgYSCljjA==}
     peerDependencies:
       '@langchain/core': ^1.3.2
       react: ^18 || ^19
@@ -2088,18 +2068,8 @@ packages:
       react-dom:
         optional: true
 
-  '@langchain/langgraph@0.4.10':
-    resolution: {integrity: sha512-4gS6Y7aKu82ZhY3y5QVJ0TNaXGNHgsiBm7JNy4eUP42z1/73l2an8lcaQrpHtEF/Lpopwkp8Lz3j3rCnTJNUTg==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      '@langchain/core': '>=0.3.58 < 0.4.0'
-      zod-to-json-schema: ^3.x
-    peerDependenciesMeta:
-      zod-to-json-schema:
-        optional: true
-
-  '@langchain/langgraph@1.7.5':
-    resolution: {integrity: sha512-HeT0O1aOrOIUXLEER5uEvb4HjuYhYOfLKr2vid2HR+NjRVsHnhTfF+wZdzARTBYvWmP83xJx6ItQOPFN3KcfuQ==}
+  '@langchain/langgraph@1.8.2':
+    resolution: {integrity: sha512-sKH+e/O+oFHhJvFfxuyiXEI7rHcaBOVuPbwQq7Y+EzoIl5llOV3btueCfYd3wItViZb7pEcPLNCUbx2IuQrtuw==}
     engines: {node: '>=18'}
     peerDependencies:
       '@langchain/core': ^1.3.4
@@ -3647,9 +3617,6 @@ packages:
 
   '@types/relateurl@0.2.33':
     resolution: {integrity: sha512-bTQCKsVbIdzLqZhLkF5fcJQreE4y1ro4DIyVrlDNSCJRRwHhB8Z+4zXXa8jN6eDvc2HbRsEYgbvrnGvi54EpSw==}
-
-  '@types/retry@0.12.0':
-    resolution: {integrity: sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA==}
 
   '@types/semver@7.8.0':
     resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
@@ -7064,10 +7031,6 @@ packages:
     resolution: {integrity: sha512-7NED7xhQ74Ngp4JP/2e0VZHp7vSWfJfqeiR92jPgxsz6m0Se4P03YoTKa9dDXyZ3r6P616gUXttrB6nnHYKang==}
     engines: {node: '>=20'}
 
-  p-retry@4.6.2:
-    resolution: {integrity: sha512-312Id396EbJdvRONlngUx0NydfrIQ5lsYu0znKVUzVvArzEIt08V1qhtyESbGVd1FGX7UKtiFp5uwKZdM8wIuQ==}
-    engines: {node: '>=8'}
-
   p-retry@7.1.1:
     resolution: {integrity: sha512-J5ApzjyRkkf601HpEeykoiCvzHQjWxPAHhyjFcEUP2SWq0+35NKh8TLhpLw+Dkq5TZBFvUM6UigdE9hIVYTl5w==}
     engines: {node: '>=20'}
@@ -7596,10 +7559,6 @@ packages:
   ret@0.1.15:
     resolution: {integrity: sha512-TTlYpa+OL+vMMNG24xSlQGEJ3B/RzEfUlLct7b5G/ytav+wPrplCpVMFuwzXbkecJrb6IYo1iFb0S9v37754mg==}
     engines: {node: '>=0.12'}
-
-  retry@0.13.1:
-    resolution: {integrity: sha512-XQBQ3I8W1Cge0Seh+6gjj03LbmRFWuoszgK9ooCpwYIrhhoO80pfq4cUkU5DkknwfOfFteRwlZ56PYOGYyFWdg==}
-    engines: {node: '>= 4'}
 
   rettime@0.11.13:
     resolution: {integrity: sha512-kzDWDmrxn6KPqqyFaBcXtV+GzaUzgYulSrWBetyxsPZjlXabWoeg3uZJU+zK/TnFUtkWC2Yw7J/VAWYnzy0tRA==}
@@ -8398,11 +8357,6 @@ packages:
     resolution: {integrity: sha512-vzi9uRZ926x4XV73S/4qQaTwPXM2JBj6/6lI/byHH1jOpCzb0zDbfytgA9LcN/hzb2l7WQSQnxITOVx5un/wGw==}
     hasBin: true
 
-  uuid@9.0.1:
-    resolution: {integrity: sha512-b+1eJOlsR9K8HJpow9Ok3fiWOWSIcIzXodvv0rQjVoOVNpWMpxf1wZNpt4y9h10odCNrqnYp1OBzRktckBe3sA==}
-    deprecated: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
-    hasBin: true
-
   valid-data-url@3.0.1:
     resolution: {integrity: sha512-jOWVmzVceKlVVdwjNSenT4PbGghU0SBIizAev8ofZVgivk/TVHXSbNL8LP6M3spZvkR9/QolkyJavGSX5Cs0UA==}
     engines: {node: '>=10'}
@@ -8841,9 +8795,6 @@ packages:
     peerDependencies:
       vue-i18n: ^11.2.0
       zod: ^3.25.0 || ^4.0.0
-
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -10012,25 +9963,11 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint@0.1.3(@langchain/core@1.5.7(ws@8.21.0))':
-    dependencies:
-      '@langchain/core': 1.5.7(ws@8.21.0)
-      uuid: 10.0.0
-
   '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.7(ws@8.21.0))':
     dependencies:
       '@langchain/core': 1.5.7(ws@8.21.0)
 
-  '@langchain/langgraph-sdk@0.1.10(@langchain/core@1.5.7(ws@8.21.0))':
-    dependencies:
-      '@types/json-schema': 7.0.15
-      p-queue: 6.6.2
-      p-retry: 4.6.2
-      uuid: 9.0.1
-    optionalDependencies:
-      '@langchain/core': 1.5.7(ws@8.21.0)
-
-  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.7(ws@8.21.0))':
+  '@langchain/langgraph-sdk@1.18.3(@langchain/core@1.5.7(ws@8.21.0))':
     dependencies:
       '@langchain/core': 1.5.7(ws@8.21.0)
       '@langchain/protocol': 0.0.21
@@ -10038,24 +9975,11 @@ snapshots:
       p-queue: 9.3.0
       p-retry: 7.1.1
 
-  '@langchain/langgraph@0.4.10(@langchain/core@1.5.7(ws@8.21.0))(zod-to-json-schema@3.25.2(zod@4.6.7))':
-    dependencies:
-      '@langchain/core': 1.5.7(ws@8.21.0)
-      '@langchain/langgraph-checkpoint': 0.1.3(@langchain/core@1.5.7(ws@8.21.0))
-      '@langchain/langgraph-sdk': 0.1.10(@langchain/core@1.5.7(ws@8.21.0))
-      uuid: 10.0.0
-      zod: 3.25.76
-    optionalDependencies:
-      zod-to-json-schema: 3.25.2(zod@4.6.7)
-    transitivePeerDependencies:
-      - react
-      - react-dom
-
-  '@langchain/langgraph@1.7.5(@langchain/core@1.5.7(ws@8.21.0))(zod@4.6.7)':
+  '@langchain/langgraph@1.8.2(@langchain/core@1.5.7(ws@8.21.0))(zod@4.6.7)':
     dependencies:
       '@langchain/core': 1.5.7(ws@8.21.0)
       '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.7(ws@8.21.0))
-      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.5.7(ws@8.21.0))
+      '@langchain/langgraph-sdk': 1.18.3(@langchain/core@1.5.7(ws@8.21.0))
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
       zod: 4.6.7
@@ -11206,8 +11130,6 @@ snapshots:
       '@types/node': 26.6.12
 
   '@types/relateurl@0.2.33': {}
-
-  '@types/retry@0.12.0': {}
 
   '@types/semver@7.8.0': {}
 
@@ -14103,7 +14025,7 @@ snapshots:
   langchain@1.6.14(@langchain/core@1.5.7(ws@8.21.0))(ws@8.21.0):
     dependencies:
       '@langchain/core': 1.5.7(ws@8.21.0)
-      '@langchain/langgraph': 1.7.5(@langchain/core@1.5.7(ws@8.21.0))(zod@4.6.7)
+      '@langchain/langgraph': 1.8.2(@langchain/core@1.5.7(ws@8.21.0))(zod@4.6.7)
       '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.7(ws@8.21.0))
       langsmith: 0.14.0(ws@8.21.0)
       zod: 4.6.7
@@ -15337,11 +15259,6 @@ snapshots:
       eventemitter3: 5.0.4
       p-timeout: 7.0.1
 
-  p-retry@4.6.2:
-    dependencies:
-      '@types/retry': 0.12.0
-      retry: 0.13.1
-
   p-retry@7.1.1:
     dependencies:
       is-network-error: 1.3.2
@@ -15842,8 +15759,6 @@ snapshots:
       signal-exit: 4.1.0
 
   ret@0.1.15: {}
-
-  retry@0.13.1: {}
 
   rettime@0.11.13: {}
 
@@ -16749,8 +16664,6 @@ snapshots:
 
   uuid@13.0.2: {}
 
-  uuid@9.0.1: {}
-
   valid-data-url@3.0.1: {}
 
   vary@1.1.2: {}
@@ -17207,8 +17120,6 @@ snapshots:
     dependencies:
       vue-i18n: 11.7.2(vue@3.5.48(typescript@6.0.3))
       zod: 4.6.7
-
-  zod@3.25.76: {}
 
   zod@4.6.7: {}
 

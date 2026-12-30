@@ -25,7 +25,7 @@
     "@better-auth/oauth-provider": "^1.7.32",
     "@e965/xlsx": "^0.20.3",
     "@langchain/core": "^1.5.7",
-    "@langchain/langgraph": "^0.4.10",
+    "@langchain/langgraph": "^1.8.2",
     "@langchain/mistralai": "^0.2.3",
     "@nestjs/axios": "^12.0.3",
     "@nestjs/common": "^12.7.3",
