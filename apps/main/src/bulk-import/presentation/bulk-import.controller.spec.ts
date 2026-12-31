@@ -404,7 +404,7 @@ describe("BulkImport controllers", () => {
     ).sort((a, b) => a.rowIndex - b.rowIndex);
     expect(items.map((item) => item.status)).toEqual(["created", "created", "failed"]);
     expect(items[2].error).toEqual(
-      "Passport limit exceeded: 2/2 passports used. No further passports can be created.",
+      `Passport limit exceeded: 2/2 passports used this year. No further passports can be created until January 1, ${new Date().getFullYear() + 1}.`,
     );
     await expectUsageToEqualRecount(moduleRef, org.id, PolicyKeyList.PASSPORT_CREATE_LIMIT, 2);
   });
@@ -434,13 +434,14 @@ describe("BulkImport controllers", () => {
       key,
       amount,
       options,
+      createdAt,
     ) {
       await limitRepository.findOneByOrganizationIdAndKey(organizationId, key, options);
       await passportService.createAndPersistPassport(
         organizationId,
         await environmentService.createEnvironment({ assetAdministrationShells: [{}] }, false),
       );
-      await raiseUsage.call(this, organizationId, key, amount, options);
+      await raiseUsage.call(this, organizationId, key, amount, options, createdAt);
     });
     const copyEnvironment = vi.spyOn(EnvironmentService.prototype, "copyEnvironment");
 

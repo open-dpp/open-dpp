@@ -85,14 +85,14 @@
     },
     "presentationTab": {
       "title": "Darstellung",
-      "description": "Lege fest, wie numerische Eigenschaften angezeigt werden.",
+      "description": "Legen Sie fest, wie numerische Eigenschaften angezeigt werden.",
       "property": "Name",
       "component": "Komponente",
       "preview": "Vorschau",
       "previewSampleBadge": "Beispielwert",
       "default": "Standard",
       "bigNumber": "BigNumber",
-      "emptyState": "Noch keine Submodelle. Lege eines im Tab \"Struktur\" an, um die Darstellung seiner Felder festzulegen.",
+      "emptyState": "Noch keine Submodelle. Legen Sie eines im Tab \"Struktur\" an, um die Darstellung seiner Felder festzulegen.",
       "empty": "Für diesen Feldtyp sind noch keine alternativen Darstellungskomponenten verfügbar.",
       "configPicker": {
         "label": "Darstellungskonfiguration",
@@ -464,7 +464,7 @@
   },
   "guestAccess": {
     "title": "Gäste",
-    "description": "Externe Personen wie Reparateur*innen, Recycler*innen oder Behörden, die ausgewählte Daten von Produktpässen sehen dürfen. Gäste können nur lesen und sehen nichts anderes aus deiner Organisation.",
+    "description": "Externe Personen wie Reparateur*innen, Recycler*innen oder Behörden, die ausgewählte Daten von Produktpässen sehen dürfen. Gäste können nur lesen und sehen nichts anderes aus Ihrer Organisation.",
     "invite": "Gast einladen",
     "email": "E-Mail-Adresse",
     "role": "Rolle",
@@ -475,25 +475,25 @@
       "Revoked": "Entzogen"
     },
     "inviteSuccess": "Die Einladung wurde versendet.",
-    "inviteError": "Der Gast konnte nicht eingeladen werden. Prüfe, ob diese E-Mail-Adresse bereits Zugriff hat oder zu einem Mitglied gehört.",
+    "inviteError": "Der Gast konnte nicht eingeladen werden. Prüfen Sie, ob diese E-Mail-Adresse bereits Zugriff hat oder zu einem Mitglied gehört.",
     "changeRole": "Rolle ändern",
     "changeRoleError": "Die Rolle konnte nicht geändert werden.",
     "revoke": "Zugriff entziehen",
     "revokeError": "Der Zugriff konnte nicht entzogen werden.",
     "revokeDialog": {
       "header": "Gastzugriff entziehen",
-      "message": "Möchtest du den Zugriff von {email} wirklich entziehen? Der Gast kann dann keine Daten deiner Organisation mehr sehen."
+      "message": "Möchten Sie den Zugriff von {email} wirklich entziehen? Der Gast kann dann keine Daten Ihrer Organisation mehr sehen."
     },
     "errorLoading": "Die Gäste konnten nicht geladen werden.",
     "accept": {
       "title": "Gastzugriff annehmen",
       "organization": "Organisation",
-      "readOnly": "Als Gast kannst du ausgewählte Daten von Produktpässen nur lesen. Du kannst sonst nichts aus der Organisation sehen oder ändern.",
+      "readOnly": "Als Gast können Sie ausgewählte Daten von Produktpässen nur lesen. Sie können sonst nichts aus der Organisation sehen oder ändern.",
       "accept": "Zugriff annehmen",
-      "accepted": "Du hast jetzt Zugriff. Scanne den QR-Code eines Produkts der Organisation, zu der du als Gast hinzugefügt wurdest. Wenn du angemeldet bist, kannst du nun die Daten sehen, die für deine Rolle freigegeben wurden.",
+      "accepted": "Sie haben jetzt Zugriff. Scannen Sie den QR-Code eines Produkts der Organisation, zu der Sie als Gast hinzugefügt wurden. Wenn Sie angemeldet sind, können Sie nun die Daten sehen, die für Ihre Rolle freigegeben wurden.",
       "revoked": "Diese Einladung ist nicht mehr gültig.",
-      "unavailable": "Diese Einladung ist für dein Konto nicht verfügbar. Melde dich mit der E-Mail-Adresse an, an die die Einladung gesendet wurde, und stelle sicher, dass die Adresse bestätigt ist.",
-      "verifyEmail": "Bitte bestätige zuerst deine E-Mail-Adresse. Wir haben einen Bestätigungslink an {email} gesendet. Klicke darauf, danach kommst du zu dieser Seite zurück und kannst den Zugriff annehmen.",
+      "unavailable": "Diese Einladung ist für Ihr Konto nicht verfügbar. Melden Sie sich mit der E-Mail-Adresse an, an die die Einladung gesendet wurde, und stellen Sie sicher, dass die Adresse bestätigt ist.",
+      "verifyEmail": "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse. Wir haben einen Bestätigungslink an {email} gesendet. Klicken Sie darauf, danach kommen Sie zu dieser Seite zurück und können den Zugriff annehmen.",
       "resend": "Bestätigungs-E-Mail erneut senden",
       "resent": "Die Bestätigungs-E-Mail wurde erneut gesendet.",
       "checkAgain": "Ich habe meine Adresse bestätigt",
@@ -546,7 +546,7 @@
       "description": "Beschreibung",
       "image": {
         "label": "Logo Ihrer Organisation",
-        "help": "Lade ein Bild für die Organisation hoch",
+        "help": "Laden Sie ein Bild für die Organisation hoch",
         "shortLabel": "Logo"
       },
       "name": {
@@ -578,7 +578,7 @@
       "expired": "Abgelaufen",
       "acceptSuccess": "Die Einladung wurde erfolgreich angenommen.",
       "acceptError": "Fehler bei der Akzeptanz der Einladung.",
-      "acceptTitle": "Du wurdest zu einer Organisation eingeladen.",
+      "acceptTitle": "Sie wurden zu einer Organisation eingeladen.",
       "errorLoading": "Fehler beim Laden der Einladung | Fehler beim Laden der Einladungen",
       "invitedBy": "Eingeladen von",
       "invitedToOrganization": "Eingeladen zu der Organisation"
@@ -652,6 +652,7 @@
     "usage": {
       "title": "Nutzungskontingente",
       "manage": "Nutzung verwalten",
+      "renewsOn": "Erneuert sich am {date}",
       "setLimitsDialog": {
         "title": "Nutzungslimits setzen",
         "nullIsUnlimited": "Ein Wert von 0 bedeuted unbegrenzten Zugang."
@@ -668,9 +669,9 @@
           "description": "Begrenzt die Gesamtgröße der Mediendateien, die eine Organisation speichern kann, gemessen in MB."
         },
         "PASSPORT_CREATE_LIMIT": {
-          "title": "Produktpass Limit",
+          "title": "Jährliches Produktpass-Limit",
           "unit": "Pass | Pässe",
-          "description": "Begrenzt die Gesamtzahl der Produktpässe, die eine Organisation erstellen kann."
+          "description": "Begrenzt, wie viele Produktpässe die Organisation pro Kalenderjahr erstellen kann. Wird ein Entwurf aus demselben Jahr gelöscht, wird sein Platz wieder frei."
         },
         "ORGANIZATION_MEMBER_LIMIT": {
           "title": "Teammitglieder Limit",
@@ -859,7 +860,7 @@
     "label": "Produktpass | Produktpässe",
     "create": "Neuen Produktpass erstellen",
     "delete": "Soll der Produktpass wirklich gelöscht werden? Damit ist dieser nicht mehr verfügbar.",
-    "publishConfirm": "Diesen Produktpass veröffentlichen? Nach der Veröffentlichung ist er über seinen dauerhaften Link öffentlich zugänglich, nicht nur für Mitglieder deiner Organisation. Seine Permalinks und Produktkennungen sind dann festgelegt und können nicht mehr geändert oder gelöscht werden.",
+    "publishConfirm": "Diesen Produktpass veröffentlichen? Nach der Veröffentlichung ist er über seinen dauerhaften Link öffentlich zugänglich, nicht nur für Mitglieder Ihrer Organisation. Seine Permalinks und Produktkennungen sind dann festgelegt und können nicht mehr geändert oder gelöscht werden.",
     "errorCreate": "Produktpass konnte nicht erstellt werden",
     "errorDelete": "Löschen des Produktpasses fehlgeschlagen",
     "errorFetch": "Produktpass konnte nicht geladen werden",
@@ -880,7 +881,7 @@
       "filters": "Produktpässe",
       "onlyStatus": "Es werden nur Produktpässe mit dem Status „{status}“ exportiert.",
       "export": "Exportieren",
-      "success": "Der Export wurde heruntergeladen. Prüfe failed-passports.json im ZIP, falls vorhanden.",
+      "success": "Der Export wurde heruntergeladen. Prüfen Sie failed-passports.json im ZIP, falls vorhanden.",
       "noMatch": "Keine veröffentlichten Produktpässe entsprechen diesen Filtern.",
       "error": "Der Export ist fehlgeschlagen."
     }
@@ -957,7 +958,7 @@
       "IndependentOperator": "Vom Hersteller unabhängig und direkt oder indirekt an der Aufarbeitung, Reparatur, Wartung oder Umnutzung von Produkten beteiligt. Dazu zählen Abfallbewirtschafter, Aufarbeiter, Reparateure, Hersteller oder Händler von Reparaturausrüstung, Werkzeugen oder Ersatzteilen, Herausgeber technischer Informationen sowie Anbieter von Prüf-, Test- oder Schulungsleistungen.",
       "Supplier": "Liefert Materialien, Bauteile oder Teile, die zur Herstellung des Produkts verwendet werden."
     },
-    "profile": "Dein Profil",
+    "profile": "Ihr Profil",
     "personalInformation": "Persönliche Informationen",
     "logout": "Abmelden",
     "backToPassport": "Zurück zum Produktpass",
@@ -970,15 +971,15 @@
     "passwordRepeat": "Passwort wiederholen",
     "save": "Änderungen speichern",
     "profileSaved": "Profil aktualisiert",
-    "profileSaveFailed": "Dein Profil konnte nicht gespeichert werden",
-    "profileLoadFailed": "Dein Profil konnte nicht geladen werden. Bitte lade die Seite neu.",
+    "profileSaveFailed": "Ihr Profil konnte nicht gespeichert werden",
+    "profileLoadFailed": "Ihr Profil konnte nicht geladen werden. Bitte laden Sie die Seite neu.",
     "profileLoadRetry": "Erneut versuchen",
-    "profileSubtitle": "Deine Identität in open-dpp.",
+    "profileSubtitle": "Ihre Identität in open-dpp.",
     "nameHelper": "Sichtbar auf Pässen und in Audit-Protokollen.",
     "languageHelper": "Wird für die Oberfläche und Benachrichtigungs-Mails verwendet.",
     "discardChanges": "Änderungen verwerfen",
-    "emailChangeRequested": "Bestätigungs-E-Mail an deine neue Adresse gesendet",
-    "emailChangeHint": "Wir senden einen Bestätigungslink an die neue Adresse. Deine aktuelle E-Mail-Adresse bleibt aktiv, bis du bestätigst.",
+    "emailChangeRequested": "Bestätigungs-E-Mail an Ihre neue Adresse gesendet",
+    "emailChangeHint": "Wir senden einen Bestätigungslink an die neue Adresse. Ihre aktuelle E-Mail-Adresse bleibt aktiv, bis Sie bestätigen.",
     "emailChangeFailed": "E-Mail-Änderung konnte nicht angefordert werden",
     "changeEmail": "E-Mail-Adresse ändern",
     "newEmail": "Neue E-Mail-Adresse",
@@ -996,32 +997,32 @@
     "emailChangeCancelFailed": "Die E-Mail-Änderungsanfrage konnte nicht abgebrochen werden",
     "emailPendingRequestedAt": "Angefordert { time }",
     "emailChangeConfirmTitle": "Ausstehende E-Mail-Änderung abbrechen?",
-    "emailChangeConfirmMessage": "Du musst von vorne beginnen und die neue Adresse über eine neue E-Mail bestätigen.",
+    "emailChangeConfirmMessage": "Sie müssen von vorne beginnen und die neue Adresse über eine neue E-Mail bestätigen.",
     "emailChangeConfirmYes": "Änderung abbrechen",
     "emailChangeConfirmNo": "Ausstehend lassen",
     "emailChangeCurrentPassword": "Aktuelles Passwort",
     "emailChangeCurrentPasswordRequired": "Erforderlich, um diese Änderung zu bestätigen.",
     "emailChangeCurrentPasswordIncorrect": "Das eingegebene Passwort ist falsch.",
-    "emailChangeRateLimited": "Zu viele Versuche zur E-Mail-Änderung. Bitte versuche es in einer Stunde erneut.",
+    "emailChangeRateLimited": "Zu viele Versuche zur E-Mail-Änderung. Bitte versuchen Sie es in einer Stunde erneut.",
     "deleteAccount": {
       "title": "Gefahrenbereich",
-      "description": "Lösche dein Konto und alles, was nur dir gehört. Organisationen und Pässe bleiben bestehen.",
+      "description": "Löschen Sie Ihr Konto und alles, was nur Ihnen gehört. Organisationen und Pässe bleiben bestehen.",
       "action": "Konto löschen",
       "dialogTitle": "Konto löschen?",
       "consequences": {
-        "memberships": "Deine Mitgliedschaften in Organisationen werden entfernt.",
-        "apiKeys": "Deine API-Schlüssel werden widerrufen.",
+        "memberships": "Ihre Mitgliedschaften in Organisationen werden entfernt.",
+        "apiKeys": "Ihre API-Schlüssel werden widerrufen.",
         "dataStays": "Organisationen und Pässe bleiben bestehen.",
         "irreversible": "Das kann nicht rückgängig gemacht werden."
       },
-      "soleOwner": "Organisationen, deren einzige Organisationsadministrator*in du bist, bleiben ohne Organisationsadministrator*in zurück.",
-      "lastAdmin": "Wenn du die letzte Administrator*in der Instanz bist, kann niemand die Admin-Seiten öffnen, bis es wieder eine Administrator*in gibt.",
-      "password": "Dein Passwort",
+      "soleOwner": "Organisationen, deren einzige Organisationsadministrator*in Sie sind, bleiben ohne Organisationsadministrator*in zurück.",
+      "lastAdmin": "Wenn Sie die letzte Administrator*in der Instanz sind, kann niemand die Admin-Seiten öffnen, bis es wieder eine Administrator*in gibt.",
+      "password": "Ihr Passwort",
       "confirm": "Konto löschen",
       "wrongPassword": "Das eingegebene Passwort ist falsch.",
-      "rateLimited": "Zu viele Versuche. Bitte versuche es in einer Stunde erneut.",
-      "failed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
-      "deleted": "Dein Konto wurde gelöscht"
+      "rateLimited": "Zu viele Versuche. Bitte versuchen Sie es in einer Stunde erneut.",
+      "failed": "Ihr Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+      "deleted": "Ihr Konto wurde gelöscht"
     },
     "tabs": {
       "profile": "Profil",
@@ -1042,7 +1043,7 @@
       "noExpiry": "Kein Ablauf",
       "expiryDays": "{days} Tage",
       "createdTitle": "API-Schlüssel erstellt",
-      "createdHint": "Kopiere diesen Schlüssel jetzt. Er wird nur einmal angezeigt.",
+      "createdHint": "Kopieren Sie diesen Schlüssel jetzt. Er wird nur einmal angezeigt.",
       "renameTitle": "API-Schlüssel umbenennen",
       "renameSuccess": "API-Schlüssel umbenannt",
       "renameError": "Der API-Schlüssel konnte nicht umbenannt werden",
@@ -1052,7 +1053,7 @@
       "revokeSuccess": "API-Schlüssel widerrufen",
       "revokeError": "Der API-Schlüssel konnte nicht widerrufen werden",
       "createError": "Der API-Schlüssel konnte nicht erstellt werden",
-      "loadError": "Deine API-Schlüssel konnten nicht geladen werden",
+      "loadError": "Ihre API-Schlüssel konnten nicht geladen werden",
       "empty": "Noch keine API-Schlüssel"
     }
   },
@@ -1073,7 +1074,7 @@
   },
   "auth": {
     "signin": {
-      "title": "Melde dich in deinem Account an",
+      "title": "Melden Sie sich in Ihrem Account an",
       "button": "Anmelden",
       "rememberMe": "Angemeldet bleiben",
       "forgotPassword": "Passwort vergessen?",
@@ -1103,7 +1104,7 @@
       "button": "Passwort zurücksetzen",
       "rememberLogin": "Logindaten wieder eingefallen?",
       "ctaSignIn": "Jetzt anmelden",
-      "success": "Bitte überprüfe deine Mails."
+      "success": "Bitte überprüfen Sie Ihre Mails."
     },
     "passwordReset": {
       "title": "Passwort zurücksetzen",
@@ -1113,26 +1114,26 @@
     },
     "emailChangeRevokeConfirm": {
       "title": "E-Mail-Änderung abbrechen?",
-      "bodyWithEmail": "Für dein Konto wurde eine E-Mail-Änderung zu {email} angefordert. Wenn du das nicht warst, brich sie jetzt ab, um deine aktuelle Adresse zu behalten.",
-      "body": "Für dein Konto wurde eine E-Mail-Änderung angefordert. Wenn du das nicht warst, brich sie jetzt ab, um deine aktuelle Adresse zu behalten.",
+      "bodyWithEmail": "Für Ihr Konto wurde eine E-Mail-Änderung zu {email} angefordert. Wenn Sie das nicht waren, brechen Sie sie jetzt ab, um Ihre aktuelle Adresse zu behalten.",
+      "body": "Für Ihr Konto wurde eine E-Mail-Änderung angefordert. Wenn Sie das nicht waren, brechen Sie sie jetzt ab, um Ihre aktuelle Adresse zu behalten.",
       "loading": "Anfrage wird geprüft…",
       "cancelButton": "E-Mail-Änderung abbrechen",
       "ctaSignIn": "Zur Anmeldung"
     },
     "emailChangeRevoked": {
       "successTitle": "E-Mail-Änderung abgebrochen",
-      "successBody": "Die ausstehende E-Mail-Änderung wurde widerrufen. Deine Konto-E-Mail-Adresse wurde nicht geändert.",
+      "successBody": "Die ausstehende E-Mail-Änderung wurde widerrufen. Ihre Konto-E-Mail-Adresse wurde nicht geändert.",
       "invalidTitle": "Dieser Link ist nicht mehr gültig",
-      "invalidBody": "Der Widerruf-Link ist möglicherweise abgelaufen oder wurde bereits verwendet. Wenn du die Änderung nicht angefordert hast, melde dich an und überprüfe dein Konto.",
+      "invalidBody": "Der Widerruf-Link ist möglicherweise abgelaufen oder wurde bereits verwendet. Wenn Sie die Änderung nicht angefordert haben, melden Sie sich an und überprüfen Sie Ihr Konto.",
       "errorTitle": "Etwas ist schiefgelaufen",
-      "errorBody": "Die E-Mail-Änderung konnte gerade nicht widerrufen werden. Bitte versuche den Link in einem Moment erneut. Falls es weiterhin fehlschlägt, melde dich an und überprüfe dein Konto.",
+      "errorBody": "Die E-Mail-Änderung konnte gerade nicht widerrufen werden. Bitte versuchen Sie den Link in einem Moment erneut. Falls es weiterhin fehlschlägt, melden Sie sich an und überprüfen Sie Ihr Konto.",
       "ctaSignIn": "Zur Anmeldung"
     },
     "emailVerified": {
       "successTitle": "E-Mail verifiziert",
-      "successBody": "Deine E-Mail-Adresse wurde verifiziert. Du kannst dich jetzt anmelden.",
+      "successBody": "Ihre E-Mail-Adresse wurde verifiziert. Sie können sich jetzt anmelden.",
       "expiredTitle": "Link abgelaufen",
-      "expiredBody": "Dieser Verifizierungslink ist abgelaufen. Bitte fordere einen neuen über dein Profil an oder bitte einen Administrator, ihn erneut zu senden.",
+      "expiredBody": "Dieser Verifizierungslink ist abgelaufen. Bitte fordern Sie einen neuen über Ihr Profil an oder bitten Sie einen Administrator, ihn erneut zu senden.",
       "invalidTitle": "Link ungültig",
       "invalidBody": "Dieser Verifizierungslink ist ungültig oder wurde bereits verwendet.",
       "ctaSignIn": "Zur Anmeldung"
@@ -1141,9 +1142,9 @@
   "api": {
     "error": {
       "limit": {
-        "PASSPORT_CREATE_LIMIT": "Limit von {limit} Produktpässen ist erreicht.",
+        "PASSPORT_CREATE_LIMIT": "Jährliches Limit von {limit} Produktpässen ist erreicht. Es erneuert sich am {date}.",
         "MEDIA_STORAGE_LIMIT": "Limit von {limit}MB Speicherplatz ist erreicht.",
-        "AI_TOKEN_QUOTA": "Limit von {limit} Tokens pro Monat ist erreicht.",
+        "AI_TOKEN_QUOTA": "Limit von {limit} Tokens pro Monat ist erreicht. Es erneuert sich am {date}.",
         "ORGANIZATION_MEMBER_LIMIT": "Limit von {limit} Teammitgliedern ist erreicht. Entfernen Sie ein Mitglied oder erweitern Sie Ihr Limit, um weitere Personen einzuladen."
       }
     }

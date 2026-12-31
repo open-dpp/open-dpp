@@ -652,6 +652,7 @@
     "usage": {
       "title": "Usage quotas",
       "manage": "Manage usage",
+      "renewsOn": "Renews on {date}",
       "setLimitsDialog": {
         "title": "Set usage limits",
         "nullIsUnlimited": "A value of 0 will make the limit be unlimited."
@@ -668,9 +669,9 @@
           "description": "Limits the total size of media files the organization can store, measured in MB."
         },
         "PASSPORT_CREATE_LIMIT": {
-          "title": "Passport limit",
+          "title": "Yearly passport limit",
           "unit": "Pass | Passes",
-          "description": "Limits the total number of passports the organization can create."
+          "description": "Limits how many passports the organization can create per calendar year. Deleting a draft created in the same year frees its place."
         },
         "ORGANIZATION_MEMBER_LIMIT": {
           "title": "Team member limit",
@@ -1141,9 +1142,9 @@
   "api": {
     "error": {
       "limit": {
-        "PASSPORT_CREATE_LIMIT": "Passport limit of {limit} has been reached.",
+        "PASSPORT_CREATE_LIMIT": "Yearly passport limit of {limit} has been reached. It renews on {date}.",
         "MEDIA_STORAGE_LIMIT": "Storage limit of {limit} MB has been reached.",
-        "AI_TOKEN_QUOTA": "Monthly token limit of {limit} has been reached.",
+        "AI_TOKEN_QUOTA": "Monthly token limit of {limit} has been reached. It renews on {date}.",
         "ORGANIZATION_MEMBER_LIMIT": "Team member limit of {limit} has been reached. Remove a member or raise your limit to invite more people."
       }
     }

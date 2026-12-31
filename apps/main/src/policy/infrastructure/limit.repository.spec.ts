@@ -39,7 +39,7 @@ describe("limitRepository", () => {
     await limitRepository.update(
       Limit.create({
         organizationId,
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 5,
         count: 0,
       }),
@@ -56,7 +56,7 @@ describe("limitRepository", () => {
     await limitRepository.update(
       Limit.create({
         organizationId,
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 5,
         count: 0,
       }),
@@ -64,10 +64,10 @@ describe("limitRepository", () => {
 
     const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
       organizationId,
-      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
     );
     expect(found?.getLimit()).toBe(5);
-    expect(found?.getKey()).toBe(PolicyKeyList.PASSPORT_CREATE_LIMIT);
+    expect(found?.getKey()).toBe(PolicyKeyList.ORGANIZATION_MEMBER_LIMIT);
     expect(found?.getOrganizationId()).toBe(organizationId);
   });
 
@@ -77,7 +77,7 @@ describe("limitRepository", () => {
     await limitRepository.update(
       Limit.create({
         organizationId,
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 5,
         count: 0,
       }),
@@ -85,7 +85,7 @@ describe("limitRepository", () => {
     await limitRepository.update(
       Limit.create({
         organizationId,
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 9,
         count: 0,
       }),
@@ -103,7 +103,7 @@ describe("limitRepository", () => {
     await limitRepository.update(
       Limit.create({
         organizationId,
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 5,
         count: 0,
       }),
@@ -119,7 +119,7 @@ describe("limitRepository", () => {
     await limitRepository.update(
       Limit.create({
         organizationId: otherOrganizationId,
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 1,
         count: 0,
       }),
@@ -130,7 +130,7 @@ describe("limitRepository", () => {
 
     const other = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
       otherOrganizationId,
-      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
     );
     expect(other?.getLimit()).toBe(1);
   });
@@ -141,7 +141,7 @@ describe("limitRepository", () => {
     await limitRepository.update(
       Limit.create({
         organizationId,
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 5,
         count: 3,
       }),
@@ -149,7 +149,7 @@ describe("limitRepository", () => {
 
     const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
       organizationId,
-      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
     );
     expect(found.getCount()).toBe(3);
   });
@@ -161,13 +161,13 @@ describe("limitRepository", () => {
     await model.collection.insertOne({
       _schemaVersion: PolicyDocSchemaVersion.v1_0_0,
       organizationId,
-      key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
       limit: 5,
     });
 
     const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
       organizationId,
-      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
     );
 
     expect(found.needsRecount()).toBe(true);
@@ -180,12 +180,12 @@ describe("limitRepository", () => {
     await model.collection.insertOne({
       _schemaVersion: PolicyDocSchemaVersion.v1_0_0,
       organizationId,
-      key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
       limit: 5,
     });
     const found = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
       organizationId,
-      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
     );
 
     const updated = await limitRepository.update(found.withLimit(9));
@@ -201,7 +201,7 @@ describe("limitRepository", () => {
     await expect(
       limitRepository.findOneByOrganizationIdAndKey(
         randomUUID(),
-        PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
       ),
     ).resolves.toBeUndefined();
   });

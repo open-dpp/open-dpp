@@ -10,12 +10,13 @@
           ><strong>Hallo {{ firstName }},</strong></mj-text
         >
         <mj-text align="center" font-size="18px" font-family="Arial"
-          >bitte best&auml;tige, dass du deine open-dpp-Konto-E-Mail-Adresse auf
-          <strong>{{ newEmail }}</strong> &auml;ndern m&ouml;chtest.<br />
+          >bitte best&auml;tigen Sie, dass Sie Ihre open-dpp-Konto-E-Mail-Adresse auf
+          <strong>{{ newEmail }}</strong> &auml;ndern m&ouml;chten.<br />
           <p></p
         ></mj-text>
         <mj-text align="center" font-size="18px" font-family="Arial"
-          >Klicke auf den Button unten, um deine neue E-Mail-Adresse zu best&auml;tigen.</mj-text
+          >Klicken Sie auf den Button unten, um Ihre neue E-Mail-Adresse zu
+          best&auml;tigen.</mj-text
         >
         <mj-button
           background-color="#6BAD87"
@@ -28,8 +29,8 @@
           >Neue E-Mail best&auml;tigen</mj-button
         >
         <mj-text align="center" font-size="18px" font-family="Arial" padding-top="20px"
-          >Falls du diese &Auml;nderung nicht angefordert hast, kannst du diese Nachricht ignorieren
-          &mdash; deine Konto-E-Mail-Adresse bleibt dann unver&auml;ndert.</mj-text
+          >Falls Sie diese &Auml;nderung nicht angefordert haben, k&ouml;nnen Sie diese Nachricht
+          ignorieren &mdash; Ihre Konto-E-Mail-Adresse bleibt dann unver&auml;ndert.</mj-text
         >
       </mj-column>
     </mj-section>

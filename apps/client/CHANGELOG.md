@@ -1,5 +1,63 @@
 # @open-dpp/client
 
+## 7.18.0
+
+### Minor Changes
+
+- [#1587](https://github.com/open-dpp/open-dpp/pull/1587) [`1520aa5`](https://github.com/open-dpp/open-dpp/commit/1520aa57470512626dfbe8239cc130240261641e) Thanks [@florianBieck](https://github.com/florianBieck)! - The passport limit of an organization now applies per calendar year instead of to all passports it ever had. It counts the passports created in the current year that still exist, drafts included, and starts over on 1 January. Deleting a draft frees its place only in the year it was created. A limit of `0` still means unlimited.
+  
+  A migration keeps the limit of every organization and starts its count with the passports created so far this year, so no organization has less room than before. `OPEN_DPP_DEFAULT_MODEL_CREATE_CAP` keeps its name and is now the default number of passports per organization and calendar year. The year turns at midnight in the time zone of the server, which is UTC in the published image and can be changed with `TZ`.
+  
+  `GET /policies/organizations/:organizationId` now returns `reset` for `PASSPORT_CREATE_LIMIT`, and a 429 `limit_exceeded` answer carries `reset` for the passport limit and the AI tokens. Both also carry the new `resetDate`, the date of `reset` on the calendar of the server. The usage page and the messages about a reached limit show that date.
+
+## 7.17.4
+
+### Patch Changes
+
+- [#1596](https://github.com/open-dpp/open-dpp/pull/1596) [`d29bbee`](https://github.com/open-dpp/open-dpp/commit/d29bbeee634d742d5e2e2ed95ca7df4819aa9c2c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.7.0 → ^11.7.2
+
+- [#1596](https://github.com/open-dpp/open-dpp/pull/1596) [`d29bbee`](https://github.com/open-dpp/open-dpp/commit/d29bbeee634d742d5e2e2ed95ca7df4819aa9c2c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vueuse/core` ^14.4.0 → ^15.1.0
+
+## 7.17.3
+
+### Patch Changes
+
+- [#1579](https://github.com/open-dpp/open-dpp/pull/1579) [`3c1ff4f`](https://github.com/open-dpp/open-dpp/commit/3c1ff4f88c2abff280557e878743369ba3c77351) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `chart.js` ^4.6.3 → ^4.6.4
+
+- [#1579](https://github.com/open-dpp/open-dpp/pull/1579) [`3c1ff4f`](https://github.com/open-dpp/open-dpp/commit/3c1ff4f88c2abff280557e878743369ba3c77351) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.6 → ^5.7.7
+
+- [#1588](https://github.com/open-dpp/open-dpp/pull/1588) [`ca48c5d`](https://github.com/open-dpp/open-dpp/commit/ca48c5d4ac8dc0cf639e3ccc4d1b280c5e5e2b7f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.4 → ^3.4.5 (dev)
+
+- [#1591](https://github.com/open-dpp/open-dpp/pull/1591) [`f778863`](https://github.com/open-dpp/open-dpp/commit/f7788636f3ba38338e843dc59c3afd7d04333500) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/main: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/api-client: `axios` ^1.22.0 → ^1.23.0
+
+- [#1593](https://github.com/open-dpp/open-dpp/pull/1593) [`9147773`](https://github.com/open-dpp/open-dpp/commit/9147773a704768aa517ff72471ad8a793608a42b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.5.2 → ^11.7.0
+
+## 7.17.2
+
+### Patch Changes
+
+- [#1583](https://github.com/open-dpp/open-dpp/pull/1583) [`64bc1ca`](https://github.com/open-dpp/open-dpp/commit/64bc1caa6906a9e315e5506e06436173ababdcbb) Thanks [@florianBieck](https://github.com/florianBieck)! - The German texts in the app and in the mails now address the user with "Sie" everywhere. Before, about 40 texts in the app, most of them for guest access and the account, and the mails about guest access and email changes used "du".
+
+## 7.17.1
+
+No changes in this release.
+
 ## 7.17.0
 
 No changes in this release.

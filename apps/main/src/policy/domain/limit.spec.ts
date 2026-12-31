@@ -14,9 +14,9 @@ describe("limit", () => {
     count: 0,
   });
 
-  const passports = (cap: number, count: number) =>
+  const members = (cap: number, count: number) =>
     Limit.loadFromDb({
-      key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
       organizationId: "org1",
       limit: cap,
       count,
@@ -57,12 +57,12 @@ describe("limit", () => {
   });
 
   it("keeps the usage when the cap changes", () => {
-    expect(passports(5, 3).withLimit(10).getCount()).toBe(3);
+    expect(members(5, 3).withLimit(10).getCount()).toBe(3);
   });
 
   describe("raising the usage", () => {
     it("returns a new limit with the raised usage", () => {
-      const before = passports(5, 3);
+      const before = members(5, 3);
 
       const after = before.withUsageRaisedBy(1);
 
@@ -71,42 +71,42 @@ describe("limit", () => {
     });
 
     it("lets the usage reach the cap", () => {
-      expect(passports(5, 4).withUsageRaisedBy(1).getCount()).toBe(5);
+      expect(members(5, 4).withUsageRaisedBy(1).getCount()).toBe(5);
     });
 
     it("refuses once the usage has reached the cap", () => {
-      expect(() => passports(5, 5).withUsageRaisedBy(1)).toThrow(LimitExceededError);
+      expect(() => members(5, 5).withUsageRaisedBy(1)).toThrow(LimitExceededError);
     });
 
     it("tells which cap was reached and how much of it is used", () => {
       let refusal: unknown;
       try {
-        passports(5, 7).withUsageRaisedBy(1);
+        members(5, 7).withUsageRaisedBy(1);
       } catch (error) {
         refusal = error;
       }
 
       expect(refusal).toBeInstanceOf(LimitExceededError);
       expect((refusal as LimitExceededError).details).toEqual({
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         limit: 5,
         used: 7,
       });
     });
 
     it("never refuses while the cap is 0, which means unlimited", () => {
-      expect(passports(0, 1000).withUsageRaisedBy(1).getCount()).toBe(1001);
+      expect(members(0, 1000).withUsageRaisedBy(1).getCount()).toBe(1001);
     });
 
     it("rejects an amount that is not a whole, non-negative number", () => {
-      expect(() => passports(5, 0).withUsageRaisedBy(-1)).toThrow(ValueError);
-      expect(() => passports(5, 0).withUsageRaisedBy(0.5)).toThrow(ValueError);
+      expect(() => members(5, 0).withUsageRaisedBy(-1)).toThrow(ValueError);
+      expect(() => members(5, 0).withUsageRaisedBy(0.5)).toThrow(ValueError);
     });
   });
 
   describe("lowering the usage", () => {
     it("returns a new limit with the lowered usage", () => {
-      const before = passports(5, 3);
+      const before = members(5, 3);
 
       const after = before.withUsageLoweredBy(2);
 
@@ -115,33 +115,33 @@ describe("limit", () => {
     });
 
     it("stops at 0", () => {
-      expect(passports(5, 1).withUsageLoweredBy(3).getCount()).toBe(0);
+      expect(members(5, 1).withUsageLoweredBy(3).getCount()).toBe(0);
     });
 
     it("never refuses, even above the cap", () => {
-      expect(passports(5, 9).withUsageLoweredBy(1).getCount()).toBe(8);
+      expect(members(5, 9).withUsageLoweredBy(1).getCount()).toBe(8);
     });
 
     it("tells when more would go than was counted, which means the usage has drifted", () => {
-      expect(passports(5, 1).wouldDropBelowZero(3)).toBe(true);
-      expect(passports(5, 3).wouldDropBelowZero(3)).toBe(false);
+      expect(members(5, 1).wouldDropBelowZero(3)).toBe(true);
+      expect(members(5, 3).wouldDropBelowZero(3)).toBe(false);
     });
 
     it("rejects an amount that is not a whole, non-negative number", () => {
-      expect(() => passports(5, 3).withUsageLoweredBy(-1)).toThrow(ValueError);
-      expect(() => passports(5, 3).withUsageLoweredBy(0.5)).toThrow(ValueError);
+      expect(() => members(5, 3).withUsageLoweredBy(-1)).toThrow(ValueError);
+      expect(() => members(5, 3).withUsageLoweredBy(0.5)).toThrow(ValueError);
     });
   });
 
   describe("reaching the cap", () => {
     it("is reached once the usage equals the cap", () => {
-      expect(passports(5, 4).isReached()).toBe(false);
-      expect(passports(5, 5).isReached()).toBe(true);
-      expect(passports(5, 6).isReached()).toBe(true);
+      expect(members(5, 4).isReached()).toBe(false);
+      expect(members(5, 5).isReached()).toBe(true);
+      expect(members(5, 6).isReached()).toBe(true);
     });
 
     it("is never reached while the cap is 0, which means unlimited", () => {
-      expect(passports(0, 1000).isReached()).toBe(false);
+      expect(members(0, 1000).isReached()).toBe(false);
     });
   });
 
@@ -166,12 +166,12 @@ describe("limit", () => {
 
   describe("recount", () => {
     it("takes the recounted usage as it is", () => {
-      expect(passports(5, 3).withRecountedUsage(9).getCount()).toBe(9);
+      expect(members(5, 3).withRecountedUsage(9).getCount()).toBe(9);
     });
 
     it("needs a recount while no usage is stored", () => {
       const uncounted = Limit.loadFromDb({
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         organizationId: "org1",
         limit: 5,
       });
@@ -182,7 +182,7 @@ describe("limit", () => {
 
     it("has no usage to read or change before the recount", () => {
       const uncounted = Limit.loadFromDb({
-        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        key: PolicyKeyList.ORGANIZATION_MEMBER_LIMIT,
         organizationId: "org1",
         limit: 5,
       });
@@ -192,8 +192,8 @@ describe("limit", () => {
     });
 
     it("rejects a recounted usage that is not a whole, non-negative number", () => {
-      expect(() => passports(5, 3).withRecountedUsage(-1)).toThrow(ValueError);
-      expect(() => passports(5, 3).withRecountedUsage(1.5)).toThrow(ValueError);
+      expect(() => members(5, 3).withRecountedUsage(-1)).toThrow(ValueError);
+      expect(() => members(5, 3).withRecountedUsage(1.5)).toThrow(ValueError);
     });
   });
 });

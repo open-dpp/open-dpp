@@ -20,7 +20,7 @@ import { SignupPage } from "./signup.page";
 // The setup user, who owns the organization of these specs, prefers German
 const INVITATION_SUBJECT = "Einladung zum Zugriff";
 const VERIFY_SUBJECT = "Verify E-Mail address";
-const REVOKED_SUBJECT = "Dein Gastzugriff wurde entzogen";
+const REVOKED_SUBJECT = "Ihr Gastzugriff wurde entzogen";
 
 /** Visible to repairers only: the public rule of this section is deleted. */
 const GUEST_SECTION = "GuestOnly";

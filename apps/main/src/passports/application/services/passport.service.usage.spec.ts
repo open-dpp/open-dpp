@@ -1,6 +1,6 @@
 import type { TestingModule } from "@nestjs/testing";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { MongooseModule } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
@@ -15,6 +15,7 @@ import { TransactionService } from "../../../database/transaction.service";
 import { EmailService } from "../../../email/email.service";
 import { MemberRole } from "../../../identity/organizations/domain/member-role.enum";
 import { UserRole } from "../../../identity/users/domain/user-role.enum";
+import { DateTime } from "../../../lib/date-time";
 import { PolicyManagementService } from "../../../policy/application/services/policy-management.service";
 import { LimitExceededError } from "../../../policy/domain/limit-exceeded.error";
 import { Template } from "../../../templates/domain/template";
@@ -26,7 +27,7 @@ import { PassportService } from "./passport.service";
 
 const { PASSPORT_CREATE_LIMIT } = PolicyKeyList;
 
-describe("PassportService and the usage of the passport limit", () => {
+describe("PassportService and the usage of the yearly passport quota", () => {
   let module: TestingModule;
   let service: PassportService;
   let passportRepository: PassportRepository;
@@ -64,6 +65,10 @@ describe("PassportService and the usage of the passport limit", () => {
     environmentService = module.get(EnvironmentService);
     policyManagement = module.get(PolicyManagementService, { strict: false });
     transactions = module.get(TransactionService, { strict: false });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -147,6 +152,62 @@ describe("PassportService and the usage of the passport limit", () => {
 
     await expectUsage(organizationId, 1);
     expect(await passportRepository.findOne(kept.id)).toBeDefined();
+  });
+
+  it("gives the organization its full room again when the year turns and keeps every passport", async () => {
+    const organizationId = await organizationWithLimit(2);
+    const ofThisYear = [
+      await createBlankPassport(organizationId),
+      await createBlankPassport(organizationId),
+    ];
+    await expect(createBlankPassport(organizationId)).rejects.toThrow(LimitExceededError);
+    vi.spyOn(DateTime, "now").mockReturnValue(new Date(new Date().getFullYear() + 1, 0, 1));
+
+    await createBlankPassport(organizationId);
+    await createBlankPassport(organizationId);
+
+    await expect(createBlankPassport(organizationId)).rejects.toThrow(LimitExceededError);
+    await expectUsage(organizationId, 2);
+    for (const passport of ofThisYear) {
+      expect(await passportRepository.findOne(passport.id)).toBeDefined();
+    }
+  });
+
+  describe("a passport of an earlier year", () => {
+    const lastDayOfLastYear = new Date(new Date().getFullYear() - 1, 11, 31, 23, 59, 59);
+
+    const passportOfLastYear = async (organizationId: string) =>
+      passportRepository.save(
+        Passport.create({
+          organizationId,
+          environment: await blankEnvironment(),
+          createdAt: lastDayOfLastYear,
+        }),
+      );
+
+    it("does not count", async () => {
+      const organizationId = randomUUID();
+      const older = await passportOfLastYear(organizationId);
+      await policyManagement.ensureDefaultPolicies(organizationId);
+      await policyManagement.setLimits(organizationId, { [PASSPORT_CREATE_LIMIT]: 1 });
+
+      await createBlankPassport(organizationId);
+
+      await expectUsage(organizationId, 1);
+      expect(await passportRepository.findOne(older.id)).toBeDefined();
+    });
+
+    it("frees no place when it is deleted", async () => {
+      const organizationId = await organizationWithLimit(1);
+      const older = await passportOfLastYear(organizationId);
+      await createBlankPassport(organizationId);
+
+      await service.deletePassport(older.id, organizationId, subject);
+
+      expect(await passportRepository.findOne(older.id)).toBeUndefined();
+      await expectUsage(organizationId, 1);
+      await expect(createBlankPassport(organizationId)).rejects.toThrow(LimitExceededError);
+    });
   });
 
   it("frees the place once when a passport is deleted twice at the same time", async () => {

@@ -55,11 +55,11 @@ better-auth's internal alias of an Organization. It always equals the Organizati
 ## Usage Caps
 
 **Limit**:
-A cap on how much of something an Organization may hold at once: passports, media storage or Members. Room is freed by removing things or by raising the cap.
+A cap on how much of something an Organization may hold at once: media storage or Members. Room is freed by removing things or by raising the cap.
 _Avoid_: quota (see below).
 
 **Quota**:
-A cap on how much an Organization may consume within a period, such as AI tokens per month. Consumption starts over with each new period; removing things frees nothing.
+A cap on how much an Organization may consume within a period: AI tokens per month, passports per calendar year. Consumption starts over with each new period. Removing things frees nothing, with one exception: a draft passport deleted in the year it was created no longer counts.
 _Note_: "Usage quotas" is the title of the page that shows both Limits and Quotas.
 
 **Usage**:

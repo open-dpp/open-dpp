@@ -1,5 +1,25 @@
 # @open-dpp/permission
 
+## 7.18.0
+
+No changes in this release.
+
+## 7.17.4
+
+No changes in this release.
+
+## 7.17.3
+
+No changes in this release.
+
+## 7.17.2
+
+No changes in this release.
+
+## 7.17.1
+
+No changes in this release.
+
 ## 7.17.0
 
 No changes in this release.

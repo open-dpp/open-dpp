@@ -44,7 +44,7 @@ export class PolicyController {
   }
 
   /**
-   * Recounts the Usage of every limit of the Organization from the source data. For an operator
+   * Recounts the Usage of every limit and of the yearly passports of the Organization from the source data. For an operator
    * whose stored Usage has drifted, for example after a rollback to a release that did not store
    * it. Answers like the GET endpoint above.
    */

@@ -2,18 +2,22 @@
 import type { PolicyKey } from "@open-dpp/dto";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { formatRenewalDate } from "../../lib/renewal-date";
 
 const {
   policyKey: key,
   limit,
   usage,
+  resetDate,
 } = defineProps<{
   policyKey: PolicyKey;
   limit: number;
   usage: number;
+  /** The date the usage starts over on. Missing for a limit that never resets. */
+  resetDate?: string;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const value = computed(() => {
   if (limit === 0) {
@@ -52,5 +56,8 @@ const limitText = computed(() => {
       >
     </div>
     <ProgressBar :value="value" :showValue="false" />
+    <p v-if="resetDate" class="mt-2 text-sm text-gray-600" data-testid="policy-renewal">
+      {{ t("organizations.usage.renewsOn", { date: formatRenewalDate(resetDate, locale) }) }}
+    </p>
   </div>
 </template>
