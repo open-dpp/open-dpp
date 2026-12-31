@@ -29,6 +29,8 @@ describe("PolicyManagementService", () => {
   let limitModel: Model<LimitDoc>;
   let quotaModel: Model<QuotaDoc>;
   let envService: EnvService;
+  const nextNewYear = new Date(new Date().getFullYear() + 1, 0, 1);
+  const nextNewYearDate = `${new Date().getFullYear() + 1}-01-01`;
 
   // Stands in for the passports, media and Members of the other modules.
   const sourceData = new Map<string, number>();
@@ -86,14 +88,14 @@ describe("PolicyManagementService", () => {
       expect(limits.map((limit) => limit.key).sort()).toEqual([
         MEDIA_STORAGE_LIMIT,
         ORGANIZATION_MEMBER_LIMIT,
-        PASSPORT_CREATE_LIMIT,
       ]);
-      expect(quotas.map((quota) => quota.key)).toEqual([AI_TOKEN_QUOTA]);
+      expect(quotas.map((quota) => [quota.key, quota.period, quota.count]).sort()).toEqual([
+        [AI_TOKEN_QUOTA, "month", 0],
+        [PASSPORT_CREATE_LIMIT, "year", 0],
+      ]);
       for (const policy of [...limits, ...quotas]) {
         expect(policy.limit).toBe(7);
       }
-      expect(quotas[0].period).toBe("month");
-      expect(quotas[0].count).toBe(0);
     });
 
     it("stores a new limit with the usage the source data holds", async () => {
@@ -117,8 +119,8 @@ describe("PolicyManagementService", () => {
       const utilization = await service.getPolicyUtilization(organizationId);
       expect(utilization[PASSPORT_CREATE_LIMIT].limit).toBe(20);
       expect(utilization[AI_TOKEN_QUOTA].limit).toBe(9);
-      expect(await limitModel.countDocuments({ organizationId })).toBe(3);
-      expect(await quotaModel.countDocuments({ organizationId })).toBe(1);
+      expect(await limitModel.countDocuments({ organizationId })).toBe(2);
+      expect(await quotaModel.countDocuments({ organizationId })).toBe(2);
     });
 
     it("stores one document per policy when it runs twice at the same time", async () => {
@@ -129,8 +131,8 @@ describe("PolicyManagementService", () => {
         service.ensureDefaultPolicies(organizationId),
       ]);
 
-      expect(await limitModel.countDocuments({ organizationId })).toBe(3);
-      expect(await quotaModel.countDocuments({ organizationId })).toBe(1);
+      expect(await limitModel.countDocuments({ organizationId })).toBe(2);
+      expect(await quotaModel.countDocuments({ organizationId })).toBe(2);
     });
   });
 
@@ -161,7 +163,7 @@ describe("PolicyManagementService", () => {
 
       await service.setLimits(organizationId, { [AI_TOKEN_QUOTA]: 2000 });
 
-      const quota = await quotaModel.findOne({ organizationId }).lean();
+      const quota = await quotaModel.findOne({ organizationId, key: AI_TOKEN_QUOTA }).lean();
       expect(quota?.limit).toBe(2000);
       expect(quota?.count).toBe(42);
       expect(quota?.period).toBe("month");
@@ -202,15 +204,20 @@ describe("PolicyManagementService", () => {
       );
     });
 
-    it("keeps the usage of a limit whose cap changes", async () => {
+    it("keeps the usage and the year of the passport quota whose cap changes", async () => {
       const organizationId = await organization();
       await transactions.withTransaction((options) =>
-        policyService.raiseUsage(organizationId, PASSPORT_CREATE_LIMIT, 3, options),
+        policyService.raiseUsage(organizationId, PASSPORT_CREATE_LIMIT, 3, options, new Date()),
       );
 
       const utilization = await service.setLimits(organizationId, { [PASSPORT_CREATE_LIMIT]: 60 });
 
-      expect(utilization[PASSPORT_CREATE_LIMIT]).toEqual({ limit: 60, used: 3 });
+      expect(utilization[PASSPORT_CREATE_LIMIT]).toEqual({
+        limit: 60,
+        used: 3,
+        reset: nextNewYear,
+        resetDate: nextNewYearDate,
+      });
     });
 
     it("accepts 0, which means unlimited", async () => {
@@ -295,14 +302,19 @@ describe("PolicyManagementService", () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
-    it("keeps the limits and leaves the quota alone", async () => {
+    it("keeps the caps and leaves the AI tokens alone", async () => {
       const organizationId = await organization({ [PASSPORT_CREATE_LIMIT]: 4 });
       await service.setLimits(organizationId, { [PASSPORT_CREATE_LIMIT]: 20 });
       await policyService.incrementQuota(organizationId, AI_TOKEN_QUOTA, 42);
 
       const utilization = await service.recount(organizationId);
 
-      expect(utilization[PASSPORT_CREATE_LIMIT]).toEqual({ limit: 20, used: 4 });
+      expect(utilization[PASSPORT_CREATE_LIMIT]).toEqual({
+        limit: 20,
+        used: 4,
+        reset: nextNewYear,
+        resetDate: nextNewYearDate,
+      });
       expect(utilization[AI_TOKEN_QUOTA].used).toBe(42);
     });
   });

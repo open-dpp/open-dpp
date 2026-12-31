@@ -3,30 +3,34 @@ import { type PolicyKey } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
 import { DbSessionOptions } from "../../database/query-options";
 import { TransactionService } from "../../database/transaction.service";
+import { DateTime } from "../../lib/date-time";
 import { Limit } from "../domain/limit";
-import { getLimitRule, getQuotaRule, PolicyDefinitions } from "../domain/policy-rules";
+import type { RenewalDetails } from "../domain/limit-exceeded.error";
+import {
+  getCountedRule,
+  getLimitRule,
+  getQuotaRule,
+  isCountedFromSource,
+  PolicyDefinitions,
+} from "../domain/policy-rules";
 import { Quota } from "../domain/quota";
 import { LimitRepository } from "./limit.repository";
 import { QuotaRepository } from "./quota.repository";
 import { UsageSourceRegistry } from "./usage-source.registry";
 
-interface PolicyRuleUtilization {
-  key: string;
-  used: number;
-  limit: number;
-  reset?: Date;
+interface PolicyRuleUtilization extends LimitAndValue {
+  key: PolicyKey;
 }
 
-export interface LimitAndValue {
+export interface LimitAndValue extends RenewalDetails {
   limit: number;
   used: number;
-  reset?: Date;
 }
 
 export interface RecountResult {
-  /** The limit with the recounted Usage, as it is stored now. */
-  limit: Limit;
-  /** The Usage that was stored before, or undefined if none was. */
+  /** The policy with the recounted Usage, as it is stored now. */
+  policy: Limit | Quota;
+  /** The Usage that was stored before for the same period, or undefined if none was. */
   previousCount: number | undefined;
 }
 
@@ -77,43 +81,52 @@ export class PolicyService {
    * refuses with a `LimitExceededError` once the limit is reached, which is the check that
    * decides: when two transactions change the same Usage, MongoDB aborts one of them, and it is
    * run again against the Usage the other one stored.
+   *
+   * `createdAt` is the creation date of the record. A Quota requires it, because it counts only
+   * the records of its own period; a Limit ignores it.
    */
   async raiseUsage(
     organizationId: string,
     key: PolicyKey,
     amount: number,
     options: DbSessionOptions,
+    createdAt?: Date,
   ): Promise<void> {
-    const limit = await this.loadCountedLimit(organizationId, key, options);
-    await this.limitRepository.update(limit.withUsageRaisedBy(amount), options);
+    const policy = await this.loadCountedPolicy(organizationId, key, options);
+    await this.store(policy.withUsageRaisedBy(amount, createdAt), options);
   }
 
-  /** Lowers the Usage in the transaction of the caller, before the caller removes its record. */
+  /**
+   * Lowers the Usage in the transaction of the caller, before the caller removes its record. A
+   * Quota requires the creation date of the record: one of an earlier period gives nothing back.
+   */
   async lowerUsage(
     organizationId: string,
     key: PolicyKey,
     amount: number,
     options: DbSessionOptions,
+    createdAt?: Date,
   ): Promise<void> {
-    const limit = await this.loadCountedLimit(organizationId, key, options);
-    if (limit.wouldDropBelowZero(amount)) {
+    const policy = await this.loadCountedPolicy(organizationId, key, options);
+    if (policy.wouldDropBelowZero(amount, createdAt)) {
       this.logger.warn(
-        `The usage of ${key} for organization ${organizationId} has drifted: lowering ${limit.getCount()} by ${amount} stops at 0`,
+        `The usage of ${key} for organization ${organizationId} has drifted: lowering ${policy.getCount()} by ${amount} stops at 0`,
       );
     }
-    await this.limitRepository.update(limit.withUsageLoweredBy(amount), options);
+    await this.store(policy.withUsageLoweredBy(amount, createdAt), options);
   }
 
   /**
-   * Recomputes the Usage of a limit from the source data and stores it. It runs in the
-   * transaction of the caller, where it sees the caller's own writes, or in its own.
+   * Recomputes the Usage of a policy from the source data and stores it. For a Quota that is the
+   * Usage of the current period. It runs in the transaction of the caller, where it sees the
+   * caller's own writes, or in its own.
    */
   async recount(
     organizationId: string,
     key: PolicyKey,
     options?: DbSessionOptions,
   ): Promise<RecountResult> {
-    getLimitRule(key);
+    const rule = getCountedRule(key);
 
     if (!options) {
       return await this.transactionService.withTransaction((ownOptions) =>
@@ -121,21 +134,35 @@ export class PolicyService {
       );
     }
 
+    if (rule.type === "quota") {
+      const stored = (
+        await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key, options)
+      )?.withResetIfDue(DateTime.now());
+      const recounted = await this.recountedQuota(
+        stored ?? (await this.createCountedQuota(organizationId, key, options)),
+        options,
+      );
+      return {
+        policy: await this.quotaRepository.update(recounted, options),
+        previousCount: stored?.getCount(),
+      };
+    }
+
     const stored = await this.limitRepository.findOneByOrganizationIdAndKey(
       organizationId,
       key,
       options,
     );
-    const recounted = await this.recounted(stored, organizationId, key, options);
+    const recounted = await this.recountedLimit(stored, organizationId, key, options);
 
     return {
-      limit: await this.limitRepository.update(recounted, options),
+      policy: await this.limitRepository.update(recounted, options),
       previousCount: stored && !stored.needsRecount() ? stored.getCount() : undefined,
     };
   }
 
   /** The stored limit, or a new one with the default cap, with the Usage of the source data. */
-  private async recounted(
+  private async recountedLimit(
     stored: Limit | undefined,
     organizationId: string,
     key: PolicyKey,
@@ -145,6 +172,34 @@ export class PolicyService {
     return stored
       ? stored.withRecountedUsage(count)
       : this.createDefaultLimit(organizationId, key, count);
+  }
+
+  /** The quota with the Usage that the source data holds for its period. */
+  private async recountedQuota(quota: Quota, options: DbSessionOptions): Promise<Quota> {
+    const count = await this.usageSources.count(quota.getOrganizationId(), quota.getKey(), {
+      ...options,
+      createdSince: quota.getPeriodStart(),
+    });
+    return quota.withRecountedUsage(count);
+  }
+
+  /** The policy as the transaction sees it, with its current Usage, for a change to that Usage. */
+  private async loadCountedPolicy(
+    organizationId: string,
+    key: PolicyKey,
+    options: DbSessionOptions,
+  ): Promise<Limit | Quota> {
+    return getCountedRule(key).type === "quota"
+      ? await this.loadCurrentQuota(organizationId, key, options)
+      : await this.loadCountedLimit(organizationId, key, options);
+  }
+
+  private async store(policy: Limit | Quota, options: DbSessionOptions): Promise<void> {
+    if (policy instanceof Quota) {
+      await this.quotaRepository.update(policy, options);
+    } else {
+      await this.limitRepository.update(policy, options);
+    }
   }
 
   /**
@@ -167,18 +222,67 @@ export class PolicyService {
       return stored;
     }
 
-    return await this.recounted(stored, organizationId, key, options);
+    return await this.recountedLimit(stored, organizationId, key, options);
+  }
+
+  /**
+   * The quota as the transaction sees it, started over if its period has elapsed. A missing one
+   * is created from the default, with the Usage of a Recount if its records can be counted. The
+   * caller stores it together with its change.
+   */
+  private async loadCurrentQuota(
+    organizationId: string,
+    key: PolicyKey,
+    options: DbSessionOptions,
+  ): Promise<Quota> {
+    const rule = getQuotaRule(key);
+
+    const stored = await this.quotaRepository.findOneByOrganizationIdAndKey(
+      organizationId,
+      key,
+      options,
+    );
+    if (stored) {
+      return stored.withResetIfDue(DateTime.now());
+    }
+
+    return isCountedFromSource(rule)
+      ? await this.recountedQuota(
+          await this.createCountedQuota(organizationId, key, options),
+          options,
+        )
+      : this.createDefaultQuota(organizationId, key);
+  }
+
+  /**
+   * A new quota for a key whose records are counted, not recounted yet. The previous release
+   * stored the cap of such a key as a limit. If that document exists, its cap applies instead of
+   * the default: a bulk import that resumes at startup can need the quota before the migration
+   * `20261229090000-yearly-passport-quota` has moved the cap.
+   */
+  private async createCountedQuota(
+    organizationId: string,
+    key: PolicyKey,
+    options: DbSessionOptions,
+  ): Promise<Quota> {
+    const quota = this.createDefaultQuota(organizationId, key);
+    const formerLimit = await this.limitRepository.findOneByOrganizationIdAndKey(
+      organizationId,
+      key,
+      options,
+    );
+    return formerLimit ? quota.withLimit(formerLimit.getLimit()) : quota;
   }
 
   /**
    * The quota, started over if its period has elapsed. The reset runs in a transaction, so it
-   * cannot overwrite tokens that are recorded at the same time.
+   * cannot overwrite Usage that is recorded at the same time.
    */
   async getQuota(organizationId: string, key: PolicyKey): Promise<Quota | undefined> {
     getQuotaRule(key);
 
     const quota = await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key);
-    if (!quota?.needsReset(new Date())) {
+    if (!quota?.needsReset(DateTime.now())) {
       return quota;
     }
 
@@ -188,7 +292,7 @@ export class PolicyService {
         key,
         options,
       );
-      const now = new Date();
+      const now = DateTime.now();
       if (!current?.needsReset(now)) {
         return current;
       }
@@ -209,7 +313,10 @@ export class PolicyService {
     return await this.transactionService.withTransaction(
       async (options) =>
         (await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key, options)) ??
-        (await this.quotaRepository.update(this.createDefaultQuota(organizationId, key), options)),
+        (await this.quotaRepository.update(
+          await this.loadCurrentQuota(organizationId, key, options),
+          options,
+        )),
     );
   }
 
@@ -271,13 +378,8 @@ export class PolicyService {
     getQuotaRule(key);
 
     return await this.transactionService.withTransaction(async (options) => {
-      const stored =
-        (await this.quotaRepository.findOneByOrganizationIdAndKey(organizationId, key, options)) ??
-        this.createDefaultQuota(organizationId, key);
-      return await this.quotaRepository.update(
-        stored.withResetIfDue(new Date()).withIncrement(amount),
-        options,
-      );
+      const quota = await this.loadCurrentQuota(organizationId, key, options);
+      return await this.quotaRepository.update(quota.withIncrement(amount), options);
     });
   }
 }
@@ -287,6 +389,6 @@ function utilizationOf(policy: Limit | Quota): LimitAndValue {
   return {
     limit: policy.getLimit(),
     used: policy.getUsed(),
-    ...(policy instanceof Quota ? { reset: policy.getNextReset() } : {}),
+    ...policy.getRenewalDetails(),
   };
 }

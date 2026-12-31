@@ -95,17 +95,23 @@ describe("SeedUsageCountsMigration and the usage sources of the app", () => {
     await mediaService.uploadMedia("a.pdf", MINIMAL_PDF, user.id, org.id);
     await mediaService.uploadMedia("b.pdf", MINIMAL_PDF, user.id, org.id);
     // What the previous release leaves behind: limits without a usage, and one that is wrong.
+    // Passports had a limit then, which a later migration turned into a yearly quota.
     const limits = connection.collection(LIMITS_COLLECTION);
     await limits.updateMany({ organizationId: org.id }, { $unset: { count: "" } });
-    await limits.updateOne(
-      { organizationId: org.id, key: PASSPORT_CREATE_LIMIT },
-      { $set: { count: 99 } },
-    );
+    await limits.insertOne({
+      _schemaVersion: "1.1.0",
+      organizationId: org.id,
+      key: PASSPORT_CREATE_LIMIT,
+      limit: 0,
+      count: 99,
+    });
     expect(await limits.countDocuments({ organizationId: org.id })).toBe(3);
 
     await migration.up();
 
-    await expectUsageToEqualRecount(module, org.id, PASSPORT_CREATE_LIMIT, 2);
+    expect(await limits.findOne({ organizationId: org.id, key: PASSPORT_CREATE_LIMIT })).toEqual(
+      expect.objectContaining({ count: 2 }),
+    );
     await expectUsageToEqualRecount(
       module,
       org.id,

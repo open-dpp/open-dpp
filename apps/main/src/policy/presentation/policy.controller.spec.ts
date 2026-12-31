@@ -61,6 +61,9 @@ describe("PolicyController", () => {
     };
   }
 
+  const nextNewYear = new Date(new Date().getFullYear() + 1, 0, 1).toISOString();
+  const nextNewYearDate = `${new Date().getFullYear() + 1}-01-01`;
+
   async function seedOrganization(): Promise<string> {
     const organizationId = randomUUID();
     await policyManagementService.ensureDefaultPolicies(organizationId);
@@ -155,7 +158,7 @@ describe("PolicyController", () => {
         .set("Cookie", cookie)
         .expect(403);
 
-      const stored = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
+      const stored = await quotaRepository.findOneByOrganizationIdAndKeyOrFail(
         organizationId,
         PolicyKeyList.PASSPORT_CREATE_LIMIT,
       );
@@ -172,7 +175,12 @@ describe("PolicyController", () => {
         .set("Cookie", cookie)
         .expect(200);
 
-      expect(response.body[PolicyKeyList.PASSPORT_CREATE_LIMIT]).toEqual({ limit: 0, used: 5 });
+      expect(response.body[PolicyKeyList.PASSPORT_CREATE_LIMIT]).toEqual({
+        limit: 0,
+        used: 5,
+        reset: nextNewYear,
+        resetDate: nextNewYearDate,
+      });
       const read = await request(app.getHttpServer())
         .get(policiesPath(organizationId))
         .set("Cookie", cookie)
@@ -215,6 +223,7 @@ describe("PolicyController", () => {
             PolicyKeyList.PASSPORT_CREATE_LIMIT,
             1,
             options,
+            new Date(),
           );
           throw new Error("the raise must have been refused");
         }),
@@ -233,6 +242,8 @@ describe("PolicyController", () => {
         key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
         limit: 3,
         used: 3,
+        reset: nextNewYear,
+        resetDate: nextNewYearDate,
       });
     });
   });
@@ -296,7 +307,7 @@ describe("PolicyController", () => {
 
     it("leaves policy keys that were not sent untouched", async () => {
       const organizationId = await seedOrganization();
-      const before = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
+      const before = await quotaRepository.findOneByOrganizationIdAndKeyOrFail(
         organizationId,
         PolicyKeyList.PASSPORT_CREATE_LIMIT,
       );
@@ -309,7 +320,7 @@ describe("PolicyController", () => {
         .send({ [PolicyKeyList.MEDIA_STORAGE_LIMIT]: 500 })
         .expect(200);
 
-      const after = await limitRepository.findOneByOrganizationIdAndKeyOrFail(
+      const after = await quotaRepository.findOneByOrganizationIdAndKeyOrFail(
         organizationId,
         PolicyKeyList.PASSPORT_CREATE_LIMIT,
       );

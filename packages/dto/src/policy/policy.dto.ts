@@ -19,6 +19,11 @@ export const PolicyUtilizationDtoSchema = z.object({
     .datetime()
     .optional()
     .meta({ description: "When the counter resets. Absent for limits, which never reset." }),
+  resetDate: z.iso.date().optional().meta({
+    description:
+      "The date of `reset` on the calendar of the server, to be shown to users. Absent for limits.",
+    example: "2027-01-01",
+  }),
 });
 
 export type PolicyUtilizationDto = z.infer<typeof PolicyUtilizationDtoSchema>;

@@ -116,7 +116,7 @@ describe("BulkImportRunService", () => {
           (
             organizationId: string,
             keys: PolicyKey[],
-          ) => Promise<{ key: string; used: number; limit: number } | null>
+          ) => Promise<{ key: string; used: number; limit: number; reset?: Date } | null>
         >(),
     };
     policyService.enforce.mockResolvedValue(null);
@@ -369,6 +369,7 @@ describe("BulkImportRunService", () => {
       key: "PASSPORT_CREATE_LIMIT",
       used: 10,
       limit: 10,
+      reset: new Date(2027, 0, 1),
     });
 
     await (service as any).processRun(run.id);
@@ -379,7 +380,9 @@ describe("BulkImportRunService", () => {
     expect(passportService.createPassportFromTemplate).not.toHaveBeenCalled();
     expect(productLinkRepository.save).not.toHaveBeenCalled();
     expect(item.status).toEqual("failed");
-    expect(item.error).toContain("Passport limit exceeded: 10/10");
+    expect(item.error).toEqual(
+      "Passport limit exceeded: 10/10 passports used this year. No further passports can be created until January 1, 2027.",
+    );
     expect(run.failedCount).toEqual(1);
     expect(run.status).toEqual(BulkImportRunStatusDto.CompletedWithErrors);
   });
@@ -416,7 +419,12 @@ describe("BulkImportRunService", () => {
     productLinkRepository.findOne.mockResolvedValue(undefined);
     // The check before the transaction still saw a free place; the transaction did not.
     passportService.createPassportFromTemplate.mockRejectedValue(
-      new LimitExceededError({ key: PolicyKeyList.PASSPORT_CREATE_LIMIT, used: 10, limit: 10 }),
+      new LimitExceededError({
+        key: PolicyKeyList.PASSPORT_CREATE_LIMIT,
+        used: 10,
+        limit: 10,
+        reset: new Date(2027, 0, 1),
+      }),
     );
 
     await (service as any).processRun(run.id);
@@ -424,7 +432,7 @@ describe("BulkImportRunService", () => {
     expect(productLinkRepository.save).not.toHaveBeenCalled();
     expect(item.status).toEqual("failed");
     expect(item.error).toEqual(
-      "Passport limit exceeded: 10/10 passports used. No further passports can be created.",
+      "Passport limit exceeded: 10/10 passports used this year. No further passports can be created until January 1, 2027.",
     );
     expect(run.status).toEqual(BulkImportRunStatusDto.CompletedWithErrors);
   });
@@ -471,6 +479,7 @@ describe("BulkImportRunService", () => {
       key: "PASSPORT_CREATE_LIMIT",
       used: 10,
       limit: 10,
+      reset: new Date(2027, 0, 1),
     });
 
     await (service as any).processRun(run.id);

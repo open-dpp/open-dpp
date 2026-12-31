@@ -597,6 +597,7 @@
     "usage": {
       "title": "Nutzungskontingente",
       "manage": "Nutzung verwalten",
+      "renewsOn": "Erneuert sich am {date}",
       "setLimitsDialog": {
         "title": "Nutzungslimits setzen",
         "nullIsUnlimited": "Ein Wert von 0 bedeuted unbegrenzten Zugang."
@@ -613,9 +614,9 @@
           "description": "Begrenzt die Gesamtgröße der Mediendateien, die eine Organisation speichern kann, gemessen in MB."
         },
         "PASSPORT_CREATE_LIMIT": {
-          "title": "Produktpass Limit",
+          "title": "Jährliches Produktpass-Limit",
           "unit": "Pass | Pässe",
-          "description": "Begrenzt die Gesamtzahl der Produktpässe, die eine Organisation erstellen kann."
+          "description": "Begrenzt, wie viele Produktpässe die Organisation pro Kalenderjahr erstellen kann. Wird ein Entwurf aus demselben Jahr gelöscht, wird sein Platz wieder frei."
         },
         "ORGANIZATION_MEMBER_LIMIT": {
           "title": "Teammitglieder Limit",
@@ -1086,9 +1087,9 @@
   "api": {
     "error": {
       "limit": {
-        "PASSPORT_CREATE_LIMIT": "Limit von {limit} Produktpässen ist erreicht.",
+        "PASSPORT_CREATE_LIMIT": "Jährliches Limit von {limit} Produktpässen ist erreicht. Es erneuert sich am {date}.",
         "MEDIA_STORAGE_LIMIT": "Limit von {limit}MB Speicherplatz ist erreicht.",
-        "AI_TOKEN_QUOTA": "Limit von {limit} Tokens pro Monat ist erreicht.",
+        "AI_TOKEN_QUOTA": "Limit von {limit} Tokens pro Monat ist erreicht. Es erneuert sich am {date}.",
         "ORGANIZATION_MEMBER_LIMIT": "Limit von {limit} Teammitgliedern ist erreicht. Entfernen Sie ein Mitglied oder erweitern Sie Ihr Limit, um weitere Personen einzuladen."
       }
     }

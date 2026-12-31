@@ -115,9 +115,16 @@ export class PassportRepository implements IDigitalProductDocumentRepository<Pas
     );
   }
 
-  async countByOrganizationId(organizationId: string, options?: DbSessionOptions): Promise<number> {
+  /** With `createdSince`, only the passports created at that moment or later. */
+  async countByOrganizationId(
+    organizationId: string,
+    options?: DbSessionOptions & { createdSince?: Date },
+  ): Promise<number> {
     return await this.passportDoc
-      .countDocuments({ organizationId })
+      .countDocuments({
+        organizationId,
+        ...(options?.createdSince && { createdAt: { $gte: options.createdSince } }),
+      })
       .session(options?.session ?? null)
       .exec();
   }

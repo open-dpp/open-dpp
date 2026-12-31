@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import {
   buildEmptyExportPayload,
@@ -1473,6 +1473,13 @@ describe("passportController", () => {
 
   describe("the passport limit", () => {
     const { PASSPORT_CREATE_LIMIT } = PolicyKeyList;
+    const nextNewYear = new Date(new Date().getFullYear() + 1, 0, 1).toISOString();
+    const nextNewYearDate = `${new Date().getFullYear() + 1}-01-01`;
+
+    beforeEach(() => {
+      // an earlier test sets the clock of the app to a fixed date
+      vi.restoreAllMocks();
+    });
 
     async function organizationWithLimit(limit: number) {
       const { betterAuthHelper, app } = ctx.globals();
@@ -1516,6 +1523,8 @@ describe("passportController", () => {
           key: PASSPORT_CREATE_LIMIT,
           limit: 5,
           used: 5,
+          reset: nextNewYear,
+          resetDate: nextNewYearDate,
         });
       }
       await expectUsage(organizationId, 5);
@@ -1539,7 +1548,12 @@ describe("passportController", () => {
         request(app.getHttpServer()).post(`${basePathV2}/import`),
       ).send(exported.body);
       expect(refused.status).toEqual(429);
-      expect(refused.body).toMatchObject({ error: "limit_exceeded", key: PASSPORT_CREATE_LIMIT });
+      expect(refused.body).toMatchObject({
+        error: "limit_exceeded",
+        key: PASSPORT_CREATE_LIMIT,
+        reset: nextNewYear,
+        resetDate: nextNewYearDate,
+      });
 
       await authorized(
         request(app.getHttpServer()).delete(`${basePathV2}/${imported.body.id}`),
