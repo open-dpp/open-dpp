@@ -103,7 +103,8 @@ open-dpp sends mail for signup verification, password resets, email changes and 
 | `OPEN_DPP_MAIL_SENDER_ADDRESS` | From address used in all outgoing emails, e.g. `open-dpp <noreply@example.com>`                |
 
 - `OPEN_DPP_MAIL_SENDER_ADDRESS` is required as soon as `OPEN_DPP_MAIL_HOST` is set; startup fails otherwise.
-- Port `587` (the default) connects in plain text and upgrades to TLS via STARTTLS when the server offers it. Port `465` uses implicit TLS from the first byte. Leave `OPEN_DPP_MAIL_USER` unset to send without an `AUTH` handshake.
+- `OPEN_DPP_MAIL_USER` and `OPEN_DPP_MAIL_PASSWORD` belong together: set both, or neither for a relay without authentication. Startup fails when a host and only one of them are set.
+- Port `587` (the default) connects in plain text and upgrades to TLS via STARTTLS when the server offers it. Port `465` uses implicit TLS from the first byte.
 - With credentials on port `587`, make sure the relay advertises STARTTLS: the upgrade is opportunistic, so against a relay without it the password is sent in plain text. Use `465` when in doubt.
 
 ### Disabled mode

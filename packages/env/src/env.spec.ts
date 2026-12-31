@@ -77,6 +77,32 @@ describe("envSchema — mail", () => {
     expect(env.OPEN_DPP_MAIL_PASSWORD).toBeUndefined();
   });
 
+  it.each([
+    ["OPEN_DPP_MAIL_PASSWORD", "OPEN_DPP_MAIL_USER"],
+    ["OPEN_DPP_MAIL_USER", "OPEN_DPP_MAIL_PASSWORD"],
+  ])(
+    "reports the missing %s when a host and only %s are set",
+    (missingKey: string, presentKey: string) => {
+      const env = {
+        ...envWithoutMail,
+        OPEN_DPP_MAIL_HOST: "smtp.example.com",
+        OPEN_DPP_MAIL_SENDER_ADDRESS: "noreply@example.com",
+        [presentKey]: "mailer",
+      };
+      const missing = {
+        path: [missingKey],
+        message:
+          "Provide both OPEN_DPP_MAIL_USER and OPEN_DPP_MAIL_PASSWORD, or neither for a relay without authentication.",
+      };
+      expect(issuesOf(env)).toEqual([missing]);
+      expect(issuesOf({ ...env, [missingKey]: "" })).toEqual([missing]);
+    },
+  );
+
+  it("ignores a single credential while no host is set", () => {
+    expect(issuesOf({ ...envWithoutMail, OPEN_DPP_MAIL_USER: "mailer" })).toEqual([]);
+  });
+
   it("parses an explicit port", () => {
     const env = parseEnv({
       ...envWithoutMail,

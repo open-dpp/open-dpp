@@ -234,6 +234,17 @@ export const envSchema = z
         path: ["OPEN_DPP_MAIL_SENDER_ADDRESS"],
       });
     }
+    const hasMailUser = !!val.OPEN_DPP_MAIL_USER;
+    const hasMailPassword = !!val.OPEN_DPP_MAIL_PASSWORD;
+    if (isMailConfigured(val) && hasMailUser !== hasMailPassword) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "Provide both OPEN_DPP_MAIL_USER and OPEN_DPP_MAIL_PASSWORD, or neither for a relay without authentication.",
+        // addressed to the one that is missing
+        path: [hasMailUser ? "OPEN_DPP_MAIL_PASSWORD" : "OPEN_DPP_MAIL_USER"],
+      });
+    }
     // an enabled OAuth Provider needs its whole Trusted Client; a disabled one ignores it
     if (val.OPEN_DPP_OAUTH_PROVIDER_ENABLED) {
       const trustedClient = parseTrustedClientEnv(val);

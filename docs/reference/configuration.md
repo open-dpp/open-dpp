@@ -65,10 +65,12 @@ open-dpp is configured through environment variables. Some settings can also be 
 | ------------------------------ | ------ | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
 | `OPEN_DPP_MAIL_HOST`           | string | No          | –       | SMTP host. Unset (or empty) ⇒ mail is disabled and mail links are written to the log.                  |
 | `OPEN_DPP_MAIL_PORT`           | number | No          | `587`   | SMTP port. `465` switches to implicit TLS; other ports upgrade via STARTTLS when the server offers it. |
-| `OPEN_DPP_MAIL_USER`           | string | No          | –       | SMTP username. Unset ⇒ no authentication (unauthenticated relay).                                      |
-| `OPEN_DPP_MAIL_PASSWORD`       | string | No          | –       | SMTP password.                                                                                         |
+| `OPEN_DPP_MAIL_USER`           | string | Conditional | –       | SMTP username.                                                                                         |
+| `OPEN_DPP_MAIL_PASSWORD`       | string | Conditional | –       | SMTP password.                                                                                         |
 | `OPEN_DPP_MAIL_SENDER_ADDRESS` | string | Conditional | –       | Sender address used in outgoing emails. Required when `OPEN_DPP_MAIL_HOST` is set.                     |
 
+> When `OPEN_DPP_MAIL_HOST` is set, `OPEN_DPP_MAIL_USER` and `OPEN_DPP_MAIL_PASSWORD` must be provided together, or both omitted for a relay without authentication.
+>
 > See the [Production setup guide](/guides/production-setup#mail-smtp) for the full behaviour of the disabled mode.
 
 ## Authentication
