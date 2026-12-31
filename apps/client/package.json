@@ -17,7 +17,7 @@
     "@open-dpp/dto": "workspace:*",
     "@open-dpp/permission": "workspace:*",
     "@primeicons/vue": "^8.1.0",
-    "@primeuix/themes": "^2.0.3",
+    "@primeuix/themes": "^3.1.1",
     "@tailwindcss/aspect-ratio": "^0.4.2",
     "@tailwindcss/forms": "^0.5.11",
     "@vee-validate/zod": "^4.15.1",
