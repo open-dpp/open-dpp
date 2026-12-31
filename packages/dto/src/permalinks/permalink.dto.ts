@@ -7,9 +7,19 @@ import { DateTimeSchema } from "../digital-product-document/digital-product-docu
 import { PagingMetadataDtoSchema } from "../shared/pagination.dto";
 import { PermalinkBaseUrlSchema } from "../shared/permalink-base-url.schema";
 
-export const PERMALINK_RESERVED_SLUGS: readonly string[] = ["new", "edit"];
+/** Reserved from the start, so no stored permalink has one of them. */
+const ALWAYS_RESERVED_SLUGS: readonly string[] = ["new", "edit"];
 
-const reservedSlugSet = new Set<string>(PERMALINK_RESERVED_SLUGS);
+/**
+ * Slugs no permalink can be given. On a custom domain a slug is the first part of the path, where
+ * "api", "assets" and "gs1" lead to something else.
+ */
+export const PERMALINK_RESERVED_SLUGS: readonly string[] = [
+  ...ALWAYS_RESERVED_SLUGS,
+  "api",
+  "assets",
+  "gs1",
+];
 
 export const PermalinkSlugSchema = z
   .string()
@@ -17,9 +27,18 @@ export const PermalinkSlugSchema = z
   .max(64)
   .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/)
   .refine((slug) => !/^\d+$/.test(slug), { error: "Slug cannot be numeric-only" })
-  .refine((slug) => !reservedSlugSet.has(slug), { error: "Slug is reserved" });
+  .refine((slug) => !ALWAYS_RESERVED_SLUGS.includes(slug), { error: "Slug is reserved" });
 
 export type PermalinkSlug = z.infer<typeof PermalinkSlugSchema>;
+
+/**
+ * A slug in a request. Stricter than {@link PermalinkSlugSchema}, because a permalink that got its
+ * slug before that slug was reserved must still load.
+ */
+export const PermalinkNewSlugSchema = PermalinkSlugSchema.refine(
+  (slug) => !PERMALINK_RESERVED_SLUGS.includes(slug),
+  { error: "Slug is reserved" },
+);
 
 export const PermalinkSchema = z.union([z.uuid(), PermalinkSlugSchema]);
 
@@ -105,7 +124,11 @@ export const PermalinkDtoSchema = z
 
 export type PermalinkDto = z.infer<typeof PermalinkDtoSchema>;
 
-export const PermalinkFallbackBaseUrlSourceSchema = z.enum(["branding", "instance"]);
+export const PermalinkFallbackBaseUrlSourceSchema = z.enum([
+  "custom-domain",
+  "branding",
+  "instance",
+]);
 export type PermalinkFallbackBaseUrlSource = z.infer<typeof PermalinkFallbackBaseUrlSourceSchema>;
 
 export const PermalinkPublicDtoSchema = PermalinkDtoSchema.extend({
@@ -147,7 +170,7 @@ const PermalinkCreateOpenDppSchema = z
     passportId: z.uuid(),
     presentationConfigurationId: z.uuid().nullish(),
     uniqueProductIdentifierId: z.uuid().nullish(),
-    slug: PermalinkSlugSchema.nullish(),
+    slug: PermalinkNewSlugSchema.nullish(),
     baseUrl: PermalinkBaseUrlSchema.nullable().optional(),
     makeOfficial: MakeOfficialSchema,
   })
@@ -159,7 +182,7 @@ const PermalinkCreateGs1LinkSchema = z.object({
   uniqueProductIdentifierId: z.uuid(),
   presentationConfigurationId: z.uuid().nullable().optional(),
   gs1DataAttributes: Gs1DataAttributesSchema.nullable().optional(),
-  slug: PermalinkSlugSchema.nullish(),
+  slug: PermalinkNewSlugSchema.nullish(),
   baseUrl: PermalinkBaseUrlSchema.nullable().optional(),
   makeOfficial: MakeOfficialSchema,
 });
@@ -172,7 +195,7 @@ export type PermalinkCreateRequest = z.infer<typeof PermalinkCreateRequestSchema
 
 export const PermalinkUpdateRequestSchema = z
   .object({
-    slug: PermalinkSlugSchema.nullish(),
+    slug: PermalinkNewSlugSchema.nullish(),
     baseUrl: PermalinkBaseUrlSchema.nullish(),
     gs1DataAttributes: Gs1DataAttributesSchema.nullish(),
     presentationConfigurationId: z.uuid().nullish(),

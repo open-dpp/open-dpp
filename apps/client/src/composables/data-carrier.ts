@@ -18,6 +18,7 @@ import {
 import { useI18n } from "vue-i18n";
 import apiClient from "../lib/api-client.ts";
 import { downloadBlob, fileNameFromContentDisposition } from "../lib/download.ts";
+import { permalinkHrefOf } from "../lib/permalink-href.ts";
 import { useErrorHandlingStore } from "../stores/error.handling.ts";
 import { useCopyToClipboard } from "./copy-to-clipboard.ts";
 
@@ -25,6 +26,8 @@ export interface DataCarrierPermalink {
   id: string;
   kind: PermalinkKindType;
   publicUrl: string;
+  /** Missing or null while the passport is a draft. */
+  publishedUrl?: string | null;
 }
 
 export interface DataCarrierIdentity {
@@ -64,6 +67,7 @@ export function useDataCarrier(
 
   const isGs1Link = computed(() => toValue(permalink).kind === PermalinkKind.GS1_LINK);
   const url = computed(() => toValue(permalink).publicUrl);
+  const href = computed(() => permalinkHrefOf(toValue(permalink)));
   const urlLabel = computed(() =>
     isGs1Link.value ? t("dataCarrier.digitalLink.label") : t("permalink.list.publicUrl"),
   );
@@ -141,6 +145,7 @@ export function useDataCarrier(
     loadFailed: readonly(loadFailed),
     downloading: readonly(downloading),
     url,
+    href,
     urlLabel,
     elementString,
     download,

@@ -359,6 +359,38 @@ describe("envSchema — OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIE
   });
 });
 
+describe("envSchema — custom domains", () => {
+  const ENABLED = "OPEN_DPP_CUSTOM_DOMAINS_ENABLED";
+  const LIST_TOKEN = "OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN";
+
+  it("offers them by default, without a list", () => {
+    const env = parseEnv(baseEnv);
+
+    expect(env[ENABLED]).toBe(true);
+    expect(env[LIST_TOKEN]).toBeUndefined();
+  });
+
+  it("counts an empty value as unset", () => {
+    const env = parseEnv({ ...baseEnv, [ENABLED]: "", [LIST_TOKEN]: "" });
+
+    expect(env[ENABLED]).toBe(true);
+    expect(env[LIST_TOKEN]).toBeUndefined();
+  });
+
+  it("can be turned off", () => {
+    expect(parseEnv({ ...baseEnv, [ENABLED]: "false" })[ENABLED]).toBe(false);
+  });
+
+  it("rejects anything but true and false", () => {
+    expect(() => parseEnv({ ...baseEnv, [ENABLED]: "off" })).toThrow(ENABLED);
+  });
+
+  it("rejects a token that is easy to guess", () => {
+    expect(() => parseEnv({ ...baseEnv, [LIST_TOKEN]: "a".repeat(15) })).toThrow(LIST_TOKEN);
+    expect(parseEnv({ ...baseEnv, [LIST_TOKEN]: "a".repeat(16) })[LIST_TOKEN]).toBe("a".repeat(16));
+  });
+});
+
 describe("envSchema — AI SDK debug switches", () => {
   it.each(["MISTRAL_DEBUG", "LANGCHAIN_VERBOSE"])("accepts %s unset or empty", (name: string) => {
     expect(() => parseEnv(baseEnv)).not.toThrow();

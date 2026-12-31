@@ -25,6 +25,7 @@ import { applyBodySizeHandler } from "./body-handler";
 import { LOG_LEVELS, logLevelsUpTo } from "./common/logging/log-levels";
 import { correlationIdMiddleware } from "./common/middleware/correlation-id.middleware";
 import { createLoggerMiddleware } from "./common/middleware/logger.middleware";
+import { CustomDomainGate } from "./custom-domains/presentation/custom-domain.gate";
 import { addSwaggerToApp, buildOpenApiDocumentation } from "./open-api-docs";
 import { AllApiVersions, ApiVersionsDto, GS1_RESOLVER_PATH_PREFIX } from "@open-dpp/dto";
 
@@ -93,6 +94,9 @@ async function bootstrap() {
 
   app.use(correlationIdMiddleware);
   app.use(createLoggerMiddleware(envService.get("OPEN_DPP_LOG_FORMAT")));
+
+  // Before everything that answers requests: a custom domain only shows its organization's passports
+  app.use(app.get(CustomDomainGate).middleware({ servesDevAssets: proxiesToVite }));
 
   if (!envService.get("OPEN_DPP_CLAMAV_URL")) {
     logger.warn("OPEN_DPP_CLAMAV_URL is not set — uploaded files are not virus-scanned");

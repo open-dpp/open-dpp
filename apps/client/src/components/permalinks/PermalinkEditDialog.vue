@@ -65,6 +65,7 @@ async function save() {
   slugError.value = null;
   saving.value = true;
   try {
+    const newSlug = trimToNull(slug.value);
     const body = isGs1Link.value
       ? {
           baseUrl: trimToNull(baseUrl.value),
@@ -73,7 +74,8 @@ async function save() {
         }
       : {
           // ponytail: presentationConfigurationId omitted (#684) — backend preserves existing
-          slug: trimToNull(slug.value),
+          // Only a new slug is sent: the current one may have been reserved since it was given
+          ...(newSlug !== props.permalink.slug && { slug: newSlug }),
           baseUrl: trimToNull(baseUrl.value),
         };
 
