@@ -1,5 +1,9 @@
 # @open-dpp/main
 
+## 7.19.0
+
+No changes in this release.
+
 ## 7.18.0
 
 ### Minor Changes
