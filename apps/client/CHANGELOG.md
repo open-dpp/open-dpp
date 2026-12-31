@@ -1,5 +1,17 @@
 # @open-dpp/client
 
+## 7.17.4
+
+### Patch Changes
+
+- [#1596](https://github.com/open-dpp/open-dpp/pull/1596) [`d29bbee`](https://github.com/open-dpp/open-dpp/commit/d29bbeee634d742d5e2e2ed95ca7df4819aa9c2c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.7.0 → ^11.7.2
+
+- [#1596](https://github.com/open-dpp/open-dpp/pull/1596) [`d29bbee`](https://github.com/open-dpp/open-dpp/commit/d29bbeee634d742d5e2e2ed95ca7df4819aa9c2c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vueuse/core` ^14.4.0 → ^15.1.0
+
 ## 7.17.3
 
 ### Patch Changes

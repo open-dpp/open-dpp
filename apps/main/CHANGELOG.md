@@ -1,5 +1,21 @@
 # @open-dpp/main
 
+## 7.17.4
+
+### Patch Changes
+
+- [#1597](https://github.com/open-dpp/open-dpp/pull/1597) [`23dab1f`](https://github.com/open-dpp/open-dpp/commit/23dab1ff30d9f19a7762720c07ab1b8c12ebb4ea) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/mistralai` ^0.2.3 → ^1.2.2
+
+- [#1601](https://github.com/open-dpp/open-dpp/pull/1601) [`fc4bb51`](https://github.com/open-dpp/open-dpp/commit/fc4bb51686d7093ffd299bfb2787d4ccae467af5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `cpx2` ^2.0.0 → ^9.1.1
+
+- [#1601](https://github.com/open-dpp/open-dpp/pull/1601) [`fc4bb51`](https://github.com/open-dpp/open-dpp/commit/fc4bb51686d7093ffd299bfb2787d4ccae467af5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `file-type` ^21.3.4 → ^22.4.0
+
 ## 7.17.3
 
 ### Patch Changes
