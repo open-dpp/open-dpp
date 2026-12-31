@@ -738,6 +738,10 @@
           "title": "Verifizierte E-Mail-Adresse für die Erstellung von Organisationen erforderlich",
           "description": "Wenn aktiviert, müssen Benutzer*innen ihre E-Mail-Adresse verifizieren, bevor sie eine Organisation erstellen können. Administrator*innen sind ausgenommen."
         },
+        "mailEnabled": {
+          "title": "E-Mail-Versand aktiviert",
+          "description": "Wenn deaktiviert, werden keine E-Mails gesendet. Verifizierungs-, Passwort-Zurücksetzen-, E-Mail-Änderungs- und Einladungslinks werden stattdessen ins Server-Log geschrieben."
+        },
         "permalinkBaseUrl": {
           "title": "Produktpass URL",
           "description": "URL, unter der permanente Links zu veröffentlichten Produktpässen bereitgestellt werden.",
