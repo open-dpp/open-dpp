@@ -168,6 +168,16 @@ The CI job skips two kinds of pull request that do not carry a changeset written
 - The `chore: version packages` PR from the `changeset-release/main` branch, which consumes changesets instead of adding them.
 - Pull requests opened by `renovate[bot]`, or labelled `dependencies`. The Renovate exemption keys on the PR author, so it still holds after someone else pushes to the PR. A bot commits a changeset to Renovate PRs that change the dependencies of a released package, dev dependencies included. See [RELEASING.md](./RELEASING.md#renovate-dependency-updates).
 
+## Dependency licenses
+
+The `licenses` CI job checks every dependency that a pull request adds or updates, transitive ones included, against the licenses allowed in [`.github/dependency-review-config.yml`](./.github/dependency-review-config.yml). Renovate pull requests are checked too. It does not look at dependencies the pull request leaves alone, and it only lists a package for which GitHub knows no license.
+
+If the job fails, read the license of the package it names:
+
+- The license is fine for this AGPL-3.0 project: add its SPDX identifier to `allow-licenses`.
+- Only this package is fine: add it to `allow-dependencies-licenses` with the reason. The entry also covers every later version.
+- Otherwise, stay on the last version with an allowed license, or use another package.
+
 ## Releasing
 
 For information on how releases and versioning work, see [RELEASING.md](./RELEASING.md).

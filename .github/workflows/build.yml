@@ -93,6 +93,22 @@ jobs:
           echo "::error::This pull request changes a workspace package but adds no changeset. Run 'pnpm changeset' to describe the change for the CHANGELOG, or 'pnpm changeset --empty' if it needs no release note, then commit the generated .changeset/*.md file. See CONTRIBUTING.md#changesets."
           exit 1
 
+  # Renovate pull requests are included on purpose: a major that leaves MIT for a
+  # commercial license passes every other job (#1598).
+  licenses:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check the licenses of new dependencies
+        uses: actions/dependency-review-action@v5
+        with:
+          config-file: ./.github/dependency-review-config.yml
+
   test:
     runs-on: ubuntu-latest
     permissions:
