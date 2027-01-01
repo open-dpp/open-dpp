@@ -341,8 +341,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/testing
       '@primevue/auto-import-resolver':
-        specifier: ^5.0.6
-        version: 5.0.6
+        specifier: ^5.0.7
+        version: 5.0.7
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
@@ -2924,8 +2924,8 @@ packages:
     resolution: {integrity: sha512-tMtdkSUEl8/6Lc5iNOp7zXMFKJGLyf7mxvS/Hf5GzHVfa2dvsnVmEn0I/i3+80oEmnsVlHhr9+8aM5cKw7vbHA==}
     engines: {node: '>=12.11.0'}
 
-  '@primevue/auto-import-resolver@5.0.6':
-    resolution: {integrity: sha512-dhkGO+V64YZrEc7WvBLGN4y3kr/ULbQSUmXxmZoWJMhsa7cTx1OuAVA9xZVkZhwBKLYsDk6DOKD0wry0N1d4sQ==}
+  '@primevue/auto-import-resolver@5.0.7':
+    resolution: {integrity: sha512-KFYf41VJ8xOY8gJXG8viMfF5SKynoP3tgEcFQxVm/GCTku1Ogw1RJ0js3/6Qs0uO3guiSdhj3/i1yH75USWURA==}
 
   '@primevue/core@4.5.5':
     resolution: {integrity: sha512-JpkXhq1ddc70JdsC3CC4dM+UbeeWuCW/8DpS9dNBfrOk824TLSlRlMEGFyVKqRMn5WPQvYLiy3xXfLQeNdSqhQ==}
@@ -2937,8 +2937,8 @@ packages:
     resolution: {integrity: sha512-eteOhTdAOXEYE9qW1AOrBBgDxQ2szHJxSkEK1XVdV2TKxGM5FQf03Ovms0VDyZTc16XBIgvwYjXJQS0BPbhPaA==}
     engines: {node: '>=12.11.0'}
 
-  '@primevue/metadata@5.0.6':
-    resolution: {integrity: sha512-6FrMoOEGjh4EIKrsa2BTM61wo+FD6FSkDw2+1+3nugCm9a2GrKAHjTKvfNqveAQzR3Usc9CUPqBYSr72n2a2UQ==}
+  '@primevue/metadata@5.0.7':
+    resolution: {integrity: sha512-GNkcpIQLH0EFtUMhftVK0P4PBHzGa15LQ+yZ6DDxz/FBfCAaO5Rs0clmL45OO5zi6j+1ytTGu7TL2jkOk5qugQ==}
 
   '@rolldown/binding-android-arm-eabi@1.6.0':
     resolution: {integrity: sha512-YMjMgmqf/nk+tzo2uKPmggduG4Ep9PU55Q9neFpo1b22ptLEl0+Ojww4pPh9uFaI7En7ylfX/RUh9WU6RBGq6w==}
@@ -10881,9 +10881,9 @@ snapshots:
 
   '@primeuix/utils@0.8.1': {}
 
-  '@primevue/auto-import-resolver@5.0.6':
+  '@primevue/auto-import-resolver@5.0.7':
     dependencies:
-      '@primevue/metadata': 5.0.6
+      '@primevue/metadata': 5.0.7
 
   '@primevue/core@4.5.5(vue@3.5.48(typescript@6.0.3))':
     dependencies:
@@ -10898,7 +10898,7 @@ snapshots:
     transitivePeerDependencies:
       - vue
 
-  '@primevue/metadata@5.0.6': {}
+  '@primevue/metadata@5.0.7': {}
 
   '@rolldown/binding-android-arm-eabi@1.6.0':
     optional: true
