@@ -12,6 +12,9 @@ import type {
   RequestEmailChangeDto,
   ResendVerificationEmailDto,
   SetUserRoleDto,
+  TourDtoType,
+  TourProgressDto,
+  TourStateDto,
   UpdateApiKeyDto,
   UpdateProfileDto,
   UserDto,
@@ -36,6 +39,15 @@ export class UsersNamespace {
   /** Deletes the signed-in User, immediately and irreversibly. */
   public async deleteMe(data: DeleteMeDto) {
     return this.axiosInstance.delete<void>("/users/me", { data });
+  }
+
+  /** How far the signed-in User got with the guided tours; one they never started is missing. */
+  public async getTours() {
+    return this.axiosInstance.get<TourStateDto[]>("/users/me/tours");
+  }
+
+  public async saveTourProgress(tour: TourDtoType, data: TourProgressDto) {
+    return this.axiosInstance.put<TourStateDto>(`/users/me/tours/${tour}`, data);
   }
 
   public async requestEmailChange(data: RequestEmailChangeDto) {

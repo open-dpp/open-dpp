@@ -31,6 +31,7 @@ describe("request bodies of the user paths", () => {
     ["patch", "/users/me"],
     ["delete", "/users/me"],
     ["post", "/users/me/email-change"],
+    ["put", "/users/me/tours/{tour}"],
     ["post", "/users/email-change/revoke"],
     ["patch", "/users/{id}/role"],
   ] as const)("documents the body of %s %s as required", (method, path) => {

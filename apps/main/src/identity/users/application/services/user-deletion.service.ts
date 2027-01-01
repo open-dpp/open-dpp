@@ -13,6 +13,7 @@ import { EmailChangeRequestsRepository } from "../../../email-change-requests/in
 import { GuestAccessRepository } from "../../../guest-access/infrastructure/adapters/guest-access.repository";
 import { InvitationsRepository } from "../../../organizations/infrastructure/adapters/invitations.repository";
 import { MembersRepository } from "../../../organizations/infrastructure/adapters/members.repository";
+import { TourStatesRepository } from "../../../tour-states/infrastructure/adapters/tour-states.repository";
 import { UsersRepository } from "../../infrastructure/adapters/users.repository";
 
 @Injectable()
@@ -32,6 +33,7 @@ export class UserDeletionService {
     private readonly invitationsRepository: InvitationsRepository,
     private readonly guestAccessRepository: GuestAccessRepository,
     private readonly apiKeysRepository: ApiKeysRepository,
+    private readonly tourStatesRepository: TourStatesRepository,
     private readonly traceabilityEventsService: TraceabilityEventsApplicationService,
     private readonly policyService: PolicyService,
   ) {}
@@ -74,6 +76,7 @@ export class UserDeletionService {
       await this.guestAccessRepository.deleteAllReceivedBy(user, options);
       // a key that is created while this runs stays, and the AuthGuard refuses it without its User
       await this.apiKeysRepository.deleteAllByUserId(userId, options);
+      await this.tourStatesRepository.deleteAllByUserId(userId, options);
       // the events stay with the user id, which nothing links to a person any more; this also
       // stores the pass after the commit as pending, so that it survives this process
       await this.traceabilityEventsService.eraseIpOfUser(userId, options);

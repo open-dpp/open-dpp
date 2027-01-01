@@ -48,6 +48,7 @@ import { GuestRole } from "../../guest-access/domain/guest-role.enum";
 import { GuestAccessRepository } from "../../guest-access/infrastructure/adapters/guest-access.repository";
 import { GUEST_ACCESS_COLLECTION } from "../../guest-access/infrastructure/schemas/guest-access.schema";
 import { OrganizationsModule } from "../../organizations/organizations.module";
+import { TOUR_STATE_COLLECTION } from "../../tour-states/infrastructure/schemas/tour-state.schema";
 import { UsersService } from "../application/services/users.service";
 import { UserRole } from "../domain/user-role.enum";
 import { UsersRepository } from "../infrastructure/adapters/users.repository";
@@ -174,6 +175,13 @@ describe("DELETE /users/me", () => {
       .send({ newEmail: `new.${randomUUID()}@test.test`, currentPassword: PASSWORD });
   }
 
+  function finishTour(cookie: string) {
+    return request(app.getHttpServer())
+      .put("/users/me/tours/first-passport")
+      .set("Cookie", cookie)
+      .send({ status: "done", version: 1 });
+  }
+
   async function insertTrustedClientGrants(userId: string | ObjectId): Promise<void> {
     for (const name of TRUSTED_CLIENT_GRANT_COLLECTIONS) {
       await collection(name).insertOne({
@@ -199,6 +207,7 @@ describe("DELETE /users/me", () => {
       emailChangeRequest: await collection(EMAIL_CHANGE_REQUEST_COLLECTION).countDocuments({
         userId,
       }),
+      tourState: await collection(TOUR_STATE_COLLECTION).countDocuments({ userId }),
       verification: await collection(VERIFICATION_COLLECTION).countDocuments({ value: userId }),
       member: await collection("member").countDocuments(byUserId),
       invitation: await collection("invitation").countDocuments({
@@ -405,6 +414,22 @@ describe("DELETE /users/me", () => {
     }
   });
 
+  it("deletes the tour states of the user and keeps those of others", async () => {
+    const { user } = await betterAuthHelper.createUser();
+    const cookie = await betterAuthHelper.signAsUser(user.id);
+    const { user: otherUser } = await betterAuthHelper.createUser();
+    const otherCookie = await betterAuthHelper.signAsUser(otherUser.id);
+    expect((await finishTour(cookie)).status).toBe(200);
+    expect((await finishTour(otherCookie)).status).toBe(200);
+
+    expect((await deleteMe(cookie)).status).toBe(204);
+
+    const tourStatesOf = (userId: string) =>
+      collection(TOUR_STATE_COLLECTION).countDocuments({ userId });
+    expect(await tourStatesOf(user.id)).toBe(0);
+    expect(await tourStatesOf(otherUser.id)).toBe(1);
+  });
+
   it("clears the ip of the user's traceability events and keeps the user id in the history", async () => {
     const { user } = await betterAuthHelper.createUser();
     const cookie = await betterAuthHelper.signAsUser(user.id);
@@ -569,6 +594,7 @@ describe("DELETE /users/me", () => {
       account: 3,
       trustedClientGrant: 6,
       emailChangeRequest: 0,
+      tourState: 0,
       verification: 0,
       member: 2,
       invitation: 2,
@@ -587,6 +613,7 @@ describe("DELETE /users/me", () => {
       account: 0,
       trustedClientGrant: 0,
       emailChangeRequest: 0,
+      tourState: 0,
       verification: 0,
       member: 0,
       invitation: 0,
@@ -616,6 +643,7 @@ describe("DELETE /users/me", () => {
       acceptedByUserId: user.id,
     });
     expect((await requestEmailChange(cookie)).status).toBe(202);
+    expect((await finishTour(cookie)).status).toBe(200);
     await auth.api.requestPasswordReset({ body: { email: userEmail, redirectTo: "/" } });
     await insertTrustedClientGrants(new ObjectId(user.id));
     await recordTraceabilityEvent(user.id, "203.0.113.7");
@@ -626,6 +654,7 @@ describe("DELETE /users/me", () => {
       account: 1,
       trustedClientGrant: 3,
       emailChangeRequest: 1,
+      tourState: 1,
       verification: 1,
       member: 1,
       invitation: 2,

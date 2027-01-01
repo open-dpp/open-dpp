@@ -6,6 +6,9 @@ import {
   RequestEmailChangeDtoSchema,
   ResendVerificationEmailDtoSchema,
   SetUserRoleDtoSchema,
+  TourDtoEnum,
+  TourProgressDtoSchema,
+  TourStateDtoSchema,
   UpdateProfileDtoSchema,
   UserDtoSchema,
 } from "@open-dpp/dto";
@@ -25,6 +28,11 @@ const RevokeInfoSchema = z.object({ valid: z.boolean(), newEmail: z.string().opt
 const RevokeTokenQueryParamSchema = z.string().meta({
   description: "Signed revoke token from the email link",
   param: { in: "query", name: "token" },
+});
+
+const TourParamSchema = TourDtoEnum.meta({
+  description: "The guided tour",
+  param: { in: "path", name: "tour" },
 });
 
 export const userPaths = {
@@ -100,6 +108,42 @@ export const userPaths = {
       },
       // an api key or an access token is refused (403); browser session only
       security: [{ sessionAuth: [] }],
+    },
+  },
+  "/users/me/tours": {
+    get: {
+      tags: [tag],
+      summary: "Returns how far the current user got with the guided tours",
+      description: "A tour the user has not started is missing from the list.",
+      responses: {
+        [HTTPCode.OK]: {
+          content: {
+            [ContentType.JSON]: { schema: TourStateDtoSchema.array() },
+          },
+        },
+      },
+    },
+  },
+  "/users/me/tours/{tour}": {
+    put: {
+      tags: [tag],
+      summary: "Saves how far the current user got with a guided tour",
+      description:
+        "The progress of an older version than the saved one changes nothing; the response holds the saved state.",
+      parameters: [TourParamSchema],
+      requestBody: {
+        required: true,
+        content: {
+          [ContentType.JSON]: { schema: TourProgressDtoSchema },
+        },
+      },
+      responses: {
+        [HTTPCode.OK]: {
+          content: {
+            [ContentType.JSON]: { schema: TourStateDtoSchema },
+          },
+        },
+      },
     },
   },
   "/users/me/email-change": {

@@ -44,7 +44,7 @@ import { passport1, passport2, passportFilterParams } from "./handlers/passports
 import { template1, template2 } from "./handlers/templates";
 
 import { server } from "./msw.server";
-import { meResponse, userInvitation } from "./handlers/users";
+import { finishedTour, meResponse, userInvitation } from "./handlers/users";
 import {
   activity1,
   activity2,
@@ -167,6 +167,21 @@ describe("apiClient", () => {
       expect(response.data.user.email).toEqual(meResponse.user.email);
       expect(response.data.pendingEmailChange).toBeNull();
       expect(MeDtoSchema.safeParse(response.data).success).toBe(true);
+    });
+
+    it("should get and save the tour states of the current user", async () => {
+      const sdk = new OpenDppClient({
+        dpp: { baseURL },
+      });
+
+      const tours = await sdk.dpp.users.getTours();
+      const saved = await sdk.dpp.users.saveTourProgress("first-passport", {
+        status: "done",
+        version: 2,
+      });
+
+      expect(tours.data).toEqual([finishedTour]);
+      expect(saved.data).toEqual({ ...finishedTour, version: 2 });
     });
 
     it("should update the profile via PATCH /users/me", async () => {

@@ -11,6 +11,7 @@ import { AuthModule } from "../auth/auth.module";
 import { EmailChangeRequestsModule } from "../email-change-requests/email-change-requests.module";
 import { GuestAccessModule } from "../guest-access/guest-access.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
+import { TourStatesModule } from "../tour-states/tour-states.module";
 import { UserDeletionService } from "./application/services/user-deletion.service";
 import { UsersService } from "./application/services/users.service";
 import { UsersRepository } from "./infrastructure/adapters/users.repository";
@@ -31,6 +32,7 @@ import { UsersController } from "./presentation/users.controller";
     forwardRef(() => GuestAccessModule),
     forwardRef(() => ApiKeysModule),
     forwardRef(() => TraceabilityEventsModule),
+    TourStatesModule,
     // the organizations the deleted User was a Member of get their usage recounted
     PolicyModule,
     DatabaseModule,
