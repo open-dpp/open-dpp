@@ -83,6 +83,15 @@
       allowedVersions: "<3",
     },
     {
+      // 5.x of this resolver lists the components of PrimeVue 5: many of its names have
+      // no module in PrimeVue 4, and components that PrimeVue 4 ships are missing. It
+      // also leaves MIT for the PrimeUI License, as does its dependency
+      // @primevue/metadata (#1623). 4.5.5 is the last 4.x release. Lift this only
+      // together with the decision to leave PrimeVue 4 (#608).
+      matchPackageNames: ["@primevue/auto-import-resolver"],
+      allowedVersions: "<5",
+    },
+    {
       // A NestJS major moves core and every satellite (swagger, mongoose, config,
       // serve-static, axios, ...) together: each satellite peers on the new core only,
       // so split PRs can never be green on their own. One PR per Nest major.
