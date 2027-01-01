@@ -245,7 +245,7 @@ importers:
     dependencies:
       '@better-auth/api-key':
         specifier: ^1.7.32
-        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(better-auth@1.7.32(mongodb@7.10.0)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
+        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(better-auth@1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
       '@heroicons/vue':
         specifier: ^2.2.0
         version: 2.2.0(vue@3.5.48(typescript@6.0.3))
@@ -281,7 +281,7 @@ importers:
         version: 1.23.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       better-auth:
         specifier: ^1.7.32
-        version: 1.7.32(mongodb@7.10.0)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
+        version: 1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
       chart.js:
         specifier: ^4.6.4
         version: 4.6.4
@@ -435,13 +435,13 @@ importers:
     dependencies:
       '@better-auth/api-key':
         specifier: ^1.7.32
-        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(better-auth@1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
+        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(better-auth@1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
       '@better-auth/core':
         specifier: ^1.7.32
         version: 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/oauth-provider':
         specifier: ^1.7.32
-        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
+        version: 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
       '@e965/xlsx':
         specifier: ^0.20.3
         version: 0.20.3
@@ -471,7 +471,7 @@ importers:
         version: 12.0.4(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(supports-color@7.2.0)
       '@nestjs/mongoose':
         specifier: ^12.0.3
-        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.13.7)(rxjs@7.8.2)(supports-color@7.2.0)
+        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.14.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/platform-express':
         specifier: ^12.7.6
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(rxjs@7.8.2)(supports-color@7.2.0)
@@ -498,7 +498,7 @@ importers:
         version: 1.23.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       better-auth:
         specifier: ^1.7.32
-        version: 1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
+        version: 1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
       body-parser:
         specifier: ^2.4.0
         version: 2.4.0(supports-color@7.2.0)
@@ -554,11 +554,11 @@ importers:
         specifier: ^4.18.0
         version: 4.18.0
       mongodb:
-        specifier: ~7.9
-        version: 7.9.1
+        specifier: ~7.10.1
+        version: 7.10.1
       mongoose:
-        specifier: ^9.13.7
-        version: 9.13.7
+        specifier: ^9.14.2
+        version: 9.14.2
       multer:
         specifier: ^2.5.0
         version: 2.5.0
@@ -843,7 +843,7 @@ importers:
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/mongoose':
         specifier: ^12.0.3
-        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.13.7)(rxjs@7.8.2)(supports-color@7.2.0)
+        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.14.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@open-dpp/dto':
         specifier: workspace:*
         version: link:../dto
@@ -6859,8 +6859,8 @@ packages:
     resolution: {integrity: sha512-URd78JJmwM5gzid/cJz/QH6RR53nOYQTygTxVEOGs+FIiiicY37oKwv9ak9xU2LBuNL70SZJobzuaPlxnPBsdg==}
     engines: {node: '>=20.19.0'}
 
-  mongodb@7.10.0:
-    resolution: {integrity: sha512-BQuCo2KC+3iqWKYDJNMX3m/v5brHryW8HFzNLhZ0JVhfAxmAYd9n7bnFrbUj01vhQB6jc3EibillgxioT9ruxw==}
+  mongodb@7.10.1:
+    resolution: {integrity: sha512-U6YbQgk4cW3Rj0JfCK/aIqIYeJiQufvj4IsLPrNY4jNyBCbxkSkkiv+Jy5sEY6lx1iWSgKAbr2yS2EL1gTWOPg==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@aws-sdk/credential-providers': ^3.806.0
@@ -6886,35 +6886,8 @@ packages:
       socks:
         optional: true
 
-  mongodb@7.9.1:
-    resolution: {integrity: sha512-OWtk/bcf8tx4Qe6lB8OsMksOwGGhC2FH+zl5UNwE+L7uz2VQDhCcnJThAvInEaBrEDaSsUWlMRbuFR4/TjF44w==}
-    engines: {node: '>=20.19.0'}
-    peerDependencies:
-      '@aws-sdk/credential-providers': ^3.806.0
-      '@mongodb-js/zstd': ^7.0.0
-      gcp-metadata: ^7.0.1
-      kerberos: ^7.0.0
-      mongodb-client-encryption: ^7.2.0
-      snappy: ^7.3.2
-      socks: ^2.8.6
-    peerDependenciesMeta:
-      '@aws-sdk/credential-providers':
-        optional: true
-      '@mongodb-js/zstd':
-        optional: true
-      gcp-metadata:
-        optional: true
-      kerberos:
-        optional: true
-      mongodb-client-encryption:
-        optional: true
-      snappy:
-        optional: true
-      socks:
-        optional: true
-
-  mongoose@9.13.7:
-    resolution: {integrity: sha512-KnXe/X2uRQb+fYOP5dSMmtoA8TJlv+NIgvHwSvx/qdp2jIypntnYDncfN7MCNml+9Qz/Cy4osYCUXhlg0xjpsw==}
+  mongoose@9.14.2:
+    resolution: {integrity: sha512-q6TpICaUPyHzcraZywj3ifnvcr5lSOiVP7AqviV7KOK0nVC/0EJhzUc2rz/PxHEjtAQ4o/hrHaSvlMGrbvat5Q==}
     engines: {node: '>=20.19.0'}
 
   motion-dom@12.43.0:
@@ -9360,19 +9333,11 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@better-auth/api-key@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(better-auth@1.7.32(mongodb@7.10.0)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
+  '@better-auth/api-key@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(better-auth@1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.3
-      better-auth: 1.7.32(mongodb@7.10.0)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
-      better-call: 1.4.6(zod@4.6.7)
-      zod: 4.6.7
-
-  '@better-auth/api-key@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(better-auth@1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
-    dependencies:
-      '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
-      '@better-auth/utils': 0.5.3
-      better-auth: 1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
+      better-auth: 1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
       better-call: 1.4.6(zod@4.6.7)
       zod: 4.6.7
 
@@ -9404,26 +9369,19 @@ snapshots:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.3
 
-  '@better-auth/mongo-adapter@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(mongodb@7.10.0)':
+  '@better-auth/mongo-adapter@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(mongodb@7.10.1)':
     dependencies:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.3
     optionalDependencies:
-      mongodb: 7.10.0
+      mongodb: 7.10.1
 
-  '@better-auth/mongo-adapter@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(mongodb@7.9.1)':
-    dependencies:
-      '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
-      '@better-auth/utils': 0.5.3
-    optionalDependencies:
-      mongodb: 7.9.1
-
-  '@better-auth/oauth-provider@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
+  '@better-auth/oauth-provider@1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/utils': 0.5.3
       '@better-fetch/fetch': 1.3.3
-      better-auth: 1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
+      better-auth: 1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3))
       better-call: 1.4.6(zod@4.6.7)
       jose: 6.2.3
       zod: 4.6.7
@@ -10483,11 +10441,11 @@ snapshots:
       '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       reflect-metadata: 0.2.2
 
-  '@nestjs/mongoose@12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.13.7)(rxjs@7.8.2)(supports-color@7.2.0)':
+  '@nestjs/mongoose@12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.14.2)(rxjs@7.8.2)(supports-color@7.2.0)':
     dependencies:
       '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
-      mongoose: 9.13.7
+      mongoose: 9.14.2
       rxjs: 7.8.2
     transitivePeerDependencies:
       - '@nestjs/platform-express'
@@ -12476,13 +12434,13 @@ snapshots:
 
   baseline-browser-mapping@2.11.39: {}
 
-  better-auth@1.7.32(mongodb@7.10.0)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)):
+  better-auth@1.7.32(mongodb@7.10.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)):
     dependencies:
       '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
       '@better-auth/drizzle-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
       '@better-auth/kysely-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(kysely@0.29.2)
       '@better-auth/memory-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
-      '@better-auth/mongo-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(mongodb@7.10.0)
+      '@better-auth/mongo-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(mongodb@7.10.1)
       '@better-auth/prisma-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
       '@better-auth/telemetry': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)
       '@better-auth/utils': 0.5.3
@@ -12496,33 +12454,7 @@ snapshots:
       nanostores: 1.3.0
       zod: 4.6.7
     optionalDependencies:
-      mongodb: 7.10.0
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@27.4.0(@noble/hashes@2.2.0)(supports-color@7.2.0))(msw@3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(tsx@4.23.16)(yaml@2.9.0))
-      vue: 3.5.48(typescript@6.0.3)
-    transitivePeerDependencies:
-      - '@opentelemetry/api'
-
-  better-auth@1.7.32(mongodb@7.9.1)(vitest@5.1.2)(vue@3.5.48(typescript@6.0.3)):
-    dependencies:
-      '@better-auth/core': 1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0)
-      '@better-auth/drizzle-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
-      '@better-auth/kysely-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(kysely@0.29.2)
-      '@better-auth/memory-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
-      '@better-auth/mongo-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(mongodb@7.9.1)
-      '@better-auth/prisma-adapter': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)
-      '@better-auth/telemetry': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.3)(kysely@0.29.2)(nanostores@1.3.0))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)
-      '@better-auth/utils': 0.5.3
-      '@better-fetch/fetch': 1.3.3
-      '@noble/ciphers': 2.2.0
-      '@noble/hashes': 2.2.0
-      better-call: 1.4.6(zod@4.6.7)
-      defu: 6.1.7
-      jose: 6.2.3
-      kysely: 0.29.2
-      nanostores: 1.3.0
-      zod: 4.6.7
-    optionalDependencies:
-      mongodb: 7.9.1
+      mongodb: 7.10.1
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@27.4.0(@noble/hashes@2.2.0)(supports-color@7.2.0))(msw@3.0.13(@types/node@26.6.12)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(tsx@4.23.16)(yaml@2.9.0))
       vue: 3.5.48(typescript@6.0.3)
     transitivePeerDependencies:
@@ -15455,7 +15387,7 @@ snapshots:
       find-cache-dir: 3.3.2
       follow-redirects: 1.16.3(debug@4.4.3(supports-color@7.2.0))
       https-proxy-agent: 7.0.6(supports-color@7.2.0)
-      mongodb: 7.10.0
+      mongodb: 7.10.1
       new-find-package-json: 2.0.0(supports-color@7.2.0)
       semver: 7.8.6
       tar-stream: 3.2.1
@@ -15491,23 +15423,17 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb@7.10.0:
+  mongodb@7.10.1:
     dependencies:
       '@mongodb-js/saslprep': 1.6.5
       bson: 7.3.4
       mongodb-connection-string-url: 7.0.3
 
-  mongodb@7.9.1:
-    dependencies:
-      '@mongodb-js/saslprep': 1.6.5
-      bson: 7.3.4
-      mongodb-connection-string-url: 7.0.3
-
-  mongoose@9.13.7:
+  mongoose@9.14.2:
     dependencies:
       '@standard-schema/spec': 1.1.0
       kareem: 3.4.1
-      mongodb: 7.9.1
+      mongodb: 7.10.1
       mpath: 0.9.0
       mquery: 6.0.1
       ms: 2.1.3

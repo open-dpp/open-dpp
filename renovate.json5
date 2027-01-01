@@ -51,6 +51,14 @@
       matchPackageNames: ["better-auth", "@better-auth/**"],
     },
     {
+      // mongoose pins the mongodb driver per minor, and apps/main declares the same
+      // driver for better-auth. Two driver copies clash in their types (#1227), so the
+      // `mongodb` range must equal the one mongoose depends on. Bump both in one PR; it
+      // stays red while mongoose has not adopted a newer driver minor yet.
+      groupName: "mongoose",
+      matchPackageNames: ["mongodb", "mongoose"],
+    },
+    {
       // Node 26 LTS is the baseline (Dockerfile, CI `NODE_VERSION`, .node-version,
       // `engines`). The runtime and its typings move to the next major together,
       // by hand, as one deliberate change, not as a scheduled Renovate PR.
