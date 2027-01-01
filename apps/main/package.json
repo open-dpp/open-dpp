@@ -54,7 +54,7 @@
     "http-proxy-3": "^2.0.2",
     "jsdom": "^27.4.0",
     "jsonata": "^2.3.3",
-    "langchain": "^1.6.14",
+    "langchain": "^1.6.16",
     "load-esm": "^1.0.3",
     "lodash": "^4.18.1",
     "minio": "^8.0.7",
