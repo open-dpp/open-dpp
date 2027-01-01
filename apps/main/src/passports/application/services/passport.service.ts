@@ -19,6 +19,7 @@ import { SubjectAttributes } from "../../../aas/domain/security/subject-attribut
 import { EnvironmentService, UserContext } from "../../../aas/presentation/environment.service";
 import { PermalinkApplicationService } from "../../../permalink/application/services/permalink.application.service";
 import { PermalinkRepository } from "../../../permalink/infrastructure/permalink.repository";
+import { PolicyService } from "../../../policy/infrastructure/policy.service";
 import {
   PresentationConfigurationService,
   PresentationReferenceHolder,
@@ -34,6 +35,7 @@ import {
   DigitalProductDocumentStatusModificationMethodDto,
   PassportDtoSchema,
   DigitalProductDocumentTypes,
+  PolicyKeyList,
 } from "@open-dpp/dto";
 import { handleDppStatusChangeRequest } from "../../../digital-product-document/domain/digital-product-document-status";
 import { DigitalProductDocumentService } from "../../../digital-product-document/application/digital-product-document.service";
@@ -56,6 +58,7 @@ export class PassportService {
     private readonly permalinkApplicationService: PermalinkApplicationService,
     private readonly templateRepository: TemplateRepository,
     private readonly transactionService: TransactionService,
+    private readonly policyService: PolicyService,
   ) {
     this.digitalProductDocumentService = new DigitalProductDocumentService(
       this.environmentService,
@@ -136,11 +139,21 @@ export class PassportService {
     return PassportDtoSchema.parse(saved.toPlain());
   }
 
+  /**
+   * Creates a passport with a copy of the environment of the template.
+   *
+   * `storeAlongside` runs in the transaction that stores the passport, for what the caller must
+   * store together with it. The environment is copied before that transaction, and so only once.
+   * MongoDB runs a transaction again when another one changed the same data in the meantime, and
+   * every new or deleted passport of the Organization changes the Usage of its passport quota. A
+   * copy made inside the transaction would be made again each time, and the earlier ones would
+   * stay behind.
+   */
   async createPassportFromTemplate(
     organizationId: string,
     templateId: string,
     subject: SubjectAttributes,
-    options?: DbSessionOptions,
+    storeAlongside?: (passport: Passport, options: DbSessionOptions) => Promise<unknown>,
   ): Promise<Passport> {
     const template = await this.loadTemplateAndCheckOwnership(templateId, subject, organizationId);
     if (template.isArchived()) {
@@ -149,19 +162,27 @@ export class PassportService {
       );
     }
     const environment = await this.environmentService.copyEnvironment(template.environment);
-    return await this.createAndPersistPassport(
-      organizationId,
-      environment,
-      templateId,
-      options,
-      template.isPublished() ? PassportEditingMode.DataOnly : PassportEditingMode.Full,
-      template.euSemantic,
-    );
+    return await this.transactionService.withTransaction(async (options) => {
+      const passport = await this.createAndPersistPassport(
+        organizationId,
+        environment,
+        templateId,
+        options,
+        template.isPublished() ? PassportEditingMode.DataOnly : PassportEditingMode.Full,
+        template.euSemantic,
+      );
+      await storeAlongside?.(passport, options);
+      return passport;
+    });
   }
 
   /**
    * Pass `options` to join an existing transaction (e.g. so a caller can persist related
    * data alongside the passport atomically); omit it to run in its own transaction.
+   *
+   * The passport is counted in that transaction, before it is written. That refuses it with a
+   * `LimitExceededError` once the yearly limit is reached, also when the place was taken by a
+   * request that ran at the same time.
    */
   async createAndPersistPassport(
     organizationId: string,
@@ -182,6 +203,7 @@ export class PassportService {
     // Passports no longer auto-mint a canonical OPEN_DPP_UUID UPI: media keys on the
     // passport and public access resolves through permalinks, so no identifier is needed.
     const persist = async (txOptions: DbSessionOptions) => {
+      await this.takePlaceOfPassportQuota(passport, txOptions);
       const persisted = await this.passportRepository.save(passport, txOptions);
       const snapshotConfigs =
         await this.presentationConfigurationService.snapshotTemplateConfigsToPassport(
@@ -208,6 +230,33 @@ export class PassportService {
     return options
       ? await persist(options)
       : await this.transactionService.withTransaction(persist);
+  }
+
+  /**
+   * Saves an imported passport in the transaction that persists its environment. Counted like
+   * every other new passport.
+   */
+  async persistImportedPassport(passport: Passport, options: DbSessionOptions): Promise<void> {
+    await this.takePlaceOfPassportQuota(passport, options);
+    await this.passportRepository.save(passport, options);
+  }
+
+  /**
+   * Raises the Usage of the yearly passport quota by the new passport. It comes first in the
+   * transaction, so a refusal writes nothing of the passport. An environment that was stored for
+   * the passport before the transaction stays behind.
+   */
+  private async takePlaceOfPassportQuota(
+    passport: Passport,
+    options: DbSessionOptions,
+  ): Promise<void> {
+    await this.policyService.raiseUsage(
+      passport.organizationId,
+      PolicyKeyList.PASSPORT_CREATE_LIMIT,
+      1,
+      options,
+      passport.createdAt,
+    );
   }
 
   private async loadTemplateAndCheckOwnership(
@@ -238,8 +287,18 @@ export class PassportService {
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
+        // Gives the place back together with the delete, if the passport was created this year.
+        await this.policyService.lowerUsage(
+          passport.organizationId,
+          PolicyKeyList.PASSPORT_CREATE_LIMIT,
+          1,
+          { session },
+          passport.createdAt,
+        );
+        // The passport was read before the transaction. If another request deleted it since,
+        // this fails and the place is not freed a second time.
+        await this.passportRepository.deleteByIdOrFail(passport.id, { session });
         await this.environmentService.deleteEnvironment(passport.getEnvironment(), { session });
-        await this.passportRepository.deleteById(passport.id, { session });
         await this.permalinkRepository.deleteGs1LinksByUpiIds(
           upis.map((upi) => upi.uuid),
           { session },

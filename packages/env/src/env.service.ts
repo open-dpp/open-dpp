@@ -2,6 +2,7 @@ import type { Env } from "./env";
 import type { TrustedClientEnv } from "./trusted-client";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { isMailConfigured as isMailConfiguredIn } from "./mail";
 import { parseTrustedClientEnv } from "./trusted-client";
 
 @Injectable()
@@ -31,6 +32,9 @@ export class EnvService {
       OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID: this.get("OPEN_DPP_OAUTH_PROVIDER_CLIENT_ID"),
       OPEN_DPP_OAUTH_PROVIDER_CLIENT_SECRET: this.get("OPEN_DPP_OAUTH_PROVIDER_CLIENT_SECRET"),
       OPEN_DPP_OAUTH_PROVIDER_REDIRECT_URIS: this.get("OPEN_DPP_OAUTH_PROVIDER_REDIRECT_URIS"),
+      OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD: this.get(
+        "OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD",
+      ),
       OPEN_DPP_OAUTH_PROVIDER_CLIENT_NAME: this.get("OPEN_DPP_OAUTH_PROVIDER_CLIENT_NAME"),
     });
     if (!result.success) {
@@ -42,5 +46,10 @@ export class EnvService {
       );
     }
     return result.data;
+  }
+
+  /** Whether an SMTP host is configured; without one no mail is sent. */
+  isMailConfigured(): boolean {
+    return isMailConfiguredIn({ OPEN_DPP_MAIL_HOST: this.get("OPEN_DPP_MAIL_HOST") });
   }
 }

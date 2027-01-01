@@ -62,6 +62,7 @@ function settingsDto(requirement: BooleanSettingsResponseDto): InstanceSettingsD
     organizationCreationEnabled: { value: true },
     organizationCreationRequiresVerifiedEmail: requirement,
     permalinkBaseUrl: { value: null },
+    mailEnabled: { value: true },
     effectiveFallback: "https://dpp.example.com",
   };
 }

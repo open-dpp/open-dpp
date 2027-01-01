@@ -3,6 +3,7 @@ import { DppApiClient } from "./dpp-api-client";
 import { UniqueProductIdentifiersNamespace } from "./unique-product-identifiers/unique-product-identifiers.namespace";
 import { PermalinksNamespace } from "./permalinks/permalinks.namespace";
 import { PoliciesNamespace } from "./policy/policies.namespace";
+import { CustomDomainNamespace } from "./custom-domain/custom-domain.namespace";
 import { GuestAccessNamespace } from "./guest-access/guest-access.namespace";
 import { OAuthProviderNamespace } from "./oauth-provider/oauth-provider.namespace";
 
@@ -50,6 +51,11 @@ describe("DppApiClient", () => {
     it("client.guestAccess is an instance of GuestAccessNamespace", () => {
       const client = new DppApiClient({});
       expect(client.guestAccess).toBeInstanceOf(GuestAccessNamespace);
+    });
+
+    it("client.customDomain is an instance of CustomDomainNamespace", () => {
+      const client = new DppApiClient({});
+      expect(client.customDomain).toBeInstanceOf(CustomDomainNamespace);
     });
 
     it("client.oauthProvider is an instance of OAuthProviderNamespace", () => {

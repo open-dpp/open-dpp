@@ -1,5 +1,132 @@
 # @open-dpp/client
 
+## 7.20.0
+
+### Minor Changes
+
+- [#1084](https://github.com/open-dpp/open-dpp/pull/1084) [`fdbf45a`](https://github.com/open-dpp/open-dpp/commit/fdbf45aa66e685f97e9cd50d409b1131668cc709) Thanks [@florianBieck](https://github.com/florianBieck)! - Mail is optional. `OPEN_DPP_MAIL_HOST` is no longer required: without it the backend starts, warns once, and writes each mail's type, recipient, subject and links to the log instead of sending, at every `OPEN_DPP_LOG_LEVEL`. `OPEN_DPP_MAIL_PORT` defaults to `587` (implicit TLS on `465`), `OPEN_DPP_MAIL_USER` / `OPEN_DPP_MAIL_PASSWORD` are optional but belong together (no `AUTH` when both are unset), and `OPEN_DPP_MAIL_SENDER_ADDRESS` is only required once a host is set. The Mailpit-only variables `OPEN_DPP_MAIL_MAILPIT_SMTP_AUTH` / `OPEN_DPP_MAIL_MAILPIT_SMTP_ALLOW_INSECURE` were dropped from the env schema (compose still reads them).
+  
+  New admin instance setting `mailEnabled` (third toggle on the Settings page, lockable via `OPEN_DPP_INSTANCE_MAIL_ENABLED`, forced off while no SMTP host is set) and a 60 s per-replica cache for instance settings. Users see the same frontend whether mail is on or off: every mail-dependent flow still runs, and while mail is off its links land in the log for an admin to hand over.
+  
+  Mailpit was removed from the example deployment and moved behind the `mail` compose profile in the development stack (`COMPOSE_PROFILES=mail` in `.env.dev`). See the Production setup guide for SMTP setup and the security note on logged links.
+  
+  **Upgrading:** an existing `.env` for the example deployment still points `OPEN_DPP_MAIL_HOST` at `mailpit`, a service that no longer exists, so every mail fails to send. Comment out the `OPEN_DPP_MAIL_*` block (mail off, links logged) or point it at your SMTP server. `scripts/setup.sh` leaves an existing `.env` untouched, so re-running it does not fix this. In the development stack, an existing `.env.dev` with the mail variables set needs `COMPOSE_PROFILES=mail` added, or `make dev` no longer starts Mailpit. If only one of `OPEN_DPP_MAIL_USER` and `OPEN_DPP_MAIL_PASSWORD` has a value, the backend no longer starts: set both, or neither for a relay without authentication.
+
+## 7.19.0
+
+No changes in this release.
+
+## 7.18.0
+
+### Minor Changes
+
+- [#1587](https://github.com/open-dpp/open-dpp/pull/1587) [`1520aa5`](https://github.com/open-dpp/open-dpp/commit/1520aa57470512626dfbe8239cc130240261641e) Thanks [@florianBieck](https://github.com/florianBieck)! - The passport limit of an organization now applies per calendar year instead of to all passports it ever had. It counts the passports created in the current year that still exist, drafts included, and starts over on 1 January. Deleting a draft frees its place only in the year it was created. A limit of `0` still means unlimited.
+  
+  A migration keeps the limit of every organization and starts its count with the passports created so far this year, so no organization has less room than before. `OPEN_DPP_DEFAULT_MODEL_CREATE_CAP` keeps its name and is now the default number of passports per organization and calendar year. The year turns at midnight in the time zone of the server, which is UTC in the published image and can be changed with `TZ`.
+  
+  `GET /policies/organizations/:organizationId` now returns `reset` for `PASSPORT_CREATE_LIMIT`, and a 429 `limit_exceeded` answer carries `reset` for the passport limit and the AI tokens. Both also carry the new `resetDate`, the date of `reset` on the calendar of the server. The usage page and the messages about a reached limit show that date.
+
+## 7.17.4
+
+### Patch Changes
+
+- [#1596](https://github.com/open-dpp/open-dpp/pull/1596) [`d29bbee`](https://github.com/open-dpp/open-dpp/commit/d29bbeee634d742d5e2e2ed95ca7df4819aa9c2c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.7.0 → ^11.7.2
+
+- [#1596](https://github.com/open-dpp/open-dpp/pull/1596) [`d29bbee`](https://github.com/open-dpp/open-dpp/commit/d29bbeee634d742d5e2e2ed95ca7df4819aa9c2c) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `@vueuse/core` ^14.4.0 → ^15.1.0
+
+## 7.17.3
+
+### Patch Changes
+
+- [#1579](https://github.com/open-dpp/open-dpp/pull/1579) [`3c1ff4f`](https://github.com/open-dpp/open-dpp/commit/3c1ff4f88c2abff280557e878743369ba3c77351) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `chart.js` ^4.6.3 → ^4.6.4
+
+- [#1579](https://github.com/open-dpp/open-dpp/pull/1579) [`3c1ff4f`](https://github.com/open-dpp/open-dpp/commit/3c1ff4f88c2abff280557e878743369ba3c77351) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-router` ^5.7.6 → ^5.7.7
+
+- [#1588](https://github.com/open-dpp/open-dpp/pull/1588) [`ca48c5d`](https://github.com/open-dpp/open-dpp/commit/ca48c5d4ac8dc0cf639e3ccc4d1b280c5e5e2b7f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.4 → ^3.4.5 (dev)
+
+- [#1591](https://github.com/open-dpp/open-dpp/pull/1591) [`f778863`](https://github.com/open-dpp/open-dpp/commit/f7788636f3ba38338e843dc59c3afd7d04333500) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/main: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/api-client: `axios` ^1.22.0 → ^1.23.0
+
+- [#1593](https://github.com/open-dpp/open-dpp/pull/1593) [`9147773`](https://github.com/open-dpp/open-dpp/commit/9147773a704768aa517ff72471ad8a793608a42b) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.5.2 → ^11.7.0
+
+## 7.17.2
+
+### Patch Changes
+
+- [#1583](https://github.com/open-dpp/open-dpp/pull/1583) [`64bc1ca`](https://github.com/open-dpp/open-dpp/commit/64bc1caa6906a9e315e5506e06436173ababdcbb) Thanks [@florianBieck](https://github.com/florianBieck)! - The German texts in the app and in the mails now address the user with "Sie" everywhere. Before, about 40 texts in the app, most of them for guest access and the account, and the mails about guest access and email changes used "du".
+
+## 7.17.1
+
+No changes in this release.
+
+## 7.17.0
+
+No changes in this release.
+
+## 7.16.1
+
+### Patch Changes
+
+- [#1566](https://github.com/open-dpp/open-dpp/pull/1566) [`940b0c9`](https://github.com/open-dpp/open-dpp/commit/940b0c92e4751cf6523122187db4cffad70b1f55) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vite` ^8.4.4 → ^8.4.6 (dev)
+
+## 7.16.0
+
+### Minor Changes
+
+- [#1214](https://github.com/open-dpp/open-dpp/pull/1214) [`19a1dd0`](https://github.com/open-dpp/open-dpp/commit/19a1dd00239f2059f34c337534f05e732dac4c08) Thanks [@florianBieck](https://github.com/florianBieck)! - Update the better-auth packages to 1.7.32, which closes their open security advisories. What changes for an instance:
+  
+  - **OAuth Provider, action needed for some Trusted Clients:** the provider now accepts the Trusted Client's secret in one position only. The new optional `OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD` names it: `client_secret_basic` (HTTP Basic header, the default) or `client_secret_post` (form body). Set it to `client_secret_post` if the Trusted Client sends its secret in the form body, otherwise its token requests fail with `invalid_client`. Discovery advertises the registered method only.
+  - OAuth Provider, token endpoint: a replayed authorization code is answered with `400 invalid_grant` (was `401 invalid_grant`) and also revokes the refresh token it yielded. A wrong `code_verifier` is answered with `400 invalid_grant` (was `401 invalid_request`). A `resource` other than the issuer is `400 invalid_target`. Revoking a JWT access token is refused with `400 unsupported_token_type` (was accepted without effect). A `code_challenge_method` other than `S256` comes back on the redirect URI as `invalid_request`.
+  - OAuth Provider, tokens: access tokens carry the header `typ: at+jwt` and the claims `client_id` and `jti`, id tokens carry `at_hash`. A refresh keeps the `resource` of the code exchange. `userinfo` and introspection stop answering for an access token once the session it was issued in has ended; API access with it still lasts until it expires.
+  - OAuth Provider, redirect URIs: a registered redirect URI matches exactly, the port of a loopback address included.
+  - Organizations: Members whose role may not invite no longer see the pending invitations of their Organization.
+  - Email change: a verification link sent before the update no longer completes the change; it has to be requested again. Opening a verification link no longer signs the User in.
+  - MongoDB: better-auth creates the indexes its collections need at startup, in the background. A database user without the `createIndex` privilege gets an error in the log, not a failed start.
+  - Rate limiting: better-auth tells clients apart by `X-Forwarded-For` only while the header holds a single address. Behind more than one proxy hop, its limits on sign-in, sign-up and password reset count all requests together; `OPEN_DPP_TRUST_PROXY` does not change that. See the note on `OPEN_DPP_TRUST_PROXY` in the configuration reference.
+  
+  Update dependencies:
+  
+  - @open-dpp/client: `@better-auth/api-key` ^1.6.17 → ^1.7.32
+  - @open-dpp/client: `better-auth` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/api-key` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/core` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `@better-auth/oauth-provider` ^1.6.17 → ^1.7.32
+  - @open-dpp/main: `better-auth` ^1.6.17 → ^1.7.32
+
+## 7.15.4
+
+### Patch Changes
+
+- [#1555](https://github.com/open-dpp/open-dpp/pull/1555) [`8bf05ad`](https://github.com/open-dpp/open-dpp/commit/8bf05ad84be279b278d3cd8fa8494b101fa8deec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-tsc` ^3.4.3 → ^3.4.4 (dev)
+
+- [#1556](https://github.com/open-dpp/open-dpp/pull/1556) [`7d8b9bf`](https://github.com/open-dpp/open-dpp/commit/7d8b9bf4690c86f7de953d5b0f92bb761addbbbc) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `dompurify` ^3.5.1 → ^3.5.2
+  - @open-dpp/main: `dompurify` ^3.5.1 → ^3.5.2
+
+- [#1561](https://github.com/open-dpp/open-dpp/pull/1561) [`d70a8c0`](https://github.com/open-dpp/open-dpp/commit/d70a8c089c548e8fbe3764c42e6af004a6deb459) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vitest` ^4.1.12 → ^5.1.2 (dev)
+
 ## 7.15.3
 
 No changes in this release.

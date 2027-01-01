@@ -7,6 +7,7 @@ import { generateMongoConfig } from "../../../database/config";
 import { InstanceSettings } from "../../domain/instance-settings";
 import {
   type InstanceSettingsDocument,
+  InstanceSettingsDocVersion,
   InstanceSettingsMongooseSchema,
   InstanceSettingsSchema,
 } from "../schemas/instance-settings.schema";
@@ -58,6 +59,37 @@ describe("InstanceSettingsRepository", () => {
 
     expect(found).not.toBeNull();
     expect(found!.permalinkBaseUrl.value).toBe("https://id.acme.com");
+  });
+
+  it("round-trips mailEnabled=false through MongoDB", async () => {
+    await repository.save(InstanceSettings.create({ mailEnabled: { value: false } }));
+    const found = await repository.findOne();
+
+    expect(found!.mailEnabled.value).toBe(false);
+  });
+
+  it("persists documents with schema version 1.5.0", async () => {
+    await repository.save(InstanceSettings.create());
+
+    const raw = await model.findOne().lean();
+
+    expect(raw?._schemaVersion).toBe(InstanceSettingsDocVersion.v1_5_0);
+  });
+
+  it("reads settings stored before mailEnabled existed as sending mail", async () => {
+    await model.collection.insertOne({
+      _id: "legacy-settings",
+      signupEnabled: true,
+      organizationCreationEnabled: true,
+      organizationCreationRequiresVerifiedEmail: true,
+      permalinkBaseUrl: null,
+      _schemaVersion: "1.4.0",
+    } as never);
+
+    const found = await repository.findOne();
+
+    expect(found!.mailEnabled.value).toBe(true);
+    expect(found!.organizationCreationRequiresVerifiedEmail.value).toBe(true);
   });
 
   it("round-trips the verified email requirement for organization creation", async () => {

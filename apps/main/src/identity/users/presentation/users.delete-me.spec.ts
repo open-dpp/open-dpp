@@ -176,7 +176,12 @@ describe("DELETE /users/me", () => {
 
   async function insertTrustedClientGrants(userId: string | ObjectId): Promise<void> {
     for (const name of TRUSTED_CLIENT_GRANT_COLLECTIONS) {
-      await collection(name).insertOne({ _id: new ObjectId(), userId, clientId: "trusted-client" });
+      await collection(name).insertOne({
+        _id: new ObjectId(),
+        userId,
+        token: new ObjectId().toHexString(),
+        clientId: "trusted-client",
+      });
     }
   }
 

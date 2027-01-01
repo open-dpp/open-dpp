@@ -7,6 +7,11 @@ function parseEnv(env: Record<string, string>) {
   return envSchema.parse(env);
 }
 
+/** `baseEnv` as an instance without any mail configuration has it. */
+const envWithoutMail = Object.fromEntries(
+  Object.entries(baseEnv).filter(([key]) => !key.startsWith("OPEN_DPP_MAIL_")),
+);
+
 /** What the schema reports for `env`: one entry per problem, addressed by its variable. */
 function issuesOf(env: Record<string, string>) {
   const result = envSchema.safeParse(env);
@@ -37,6 +42,102 @@ describe("envSchema — OPEN_DPP_URL", () => {
   it("rejects when OPEN_DPP_URL includes a fragment", () => {
     expect(() => parseEnv({ ...baseEnv, OPEN_DPP_URL: "https://dpp.example.com#frag" })).toThrow(
       /OPEN_DPP_URL/,
+    );
+  });
+});
+
+describe("envSchema — mail", () => {
+  it("boots without any OPEN_DPP_MAIL_* variable and defaults the port to 587", () => {
+    const env = parseEnv(envWithoutMail);
+    expect(env.OPEN_DPP_MAIL_HOST).toBeUndefined();
+    expect(env.OPEN_DPP_MAIL_PORT).toBe(587);
+    expect(env.OPEN_DPP_MAIL_USER).toBeUndefined();
+    expect(env.OPEN_DPP_MAIL_SENDER_ADDRESS).toBeUndefined();
+  });
+
+  it("treats an empty OPEN_DPP_MAIL_HOST like unset", () => {
+    const env = parseEnv({ ...envWithoutMail, OPEN_DPP_MAIL_HOST: "" });
+    expect(env.OPEN_DPP_MAIL_HOST).toBeUndefined();
+  });
+
+  it("requires OPEN_DPP_MAIL_SENDER_ADDRESS once a host is set", () => {
+    expect(() => parseEnv({ ...envWithoutMail, OPEN_DPP_MAIL_HOST: "smtp.example.com" })).toThrow(
+      /OPEN_DPP_MAIL_SENDER_ADDRESS/,
+    );
+  });
+
+  it("accepts a host with a sender and no credentials", () => {
+    const env = parseEnv({
+      ...envWithoutMail,
+      OPEN_DPP_MAIL_HOST: "smtp.example.com",
+      OPEN_DPP_MAIL_SENDER_ADDRESS: "noreply@example.com",
+    });
+    expect(env.OPEN_DPP_MAIL_HOST).toBe("smtp.example.com");
+    expect(env.OPEN_DPP_MAIL_USER).toBeUndefined();
+    expect(env.OPEN_DPP_MAIL_PASSWORD).toBeUndefined();
+  });
+
+  it.each([
+    ["OPEN_DPP_MAIL_PASSWORD", "OPEN_DPP_MAIL_USER"],
+    ["OPEN_DPP_MAIL_USER", "OPEN_DPP_MAIL_PASSWORD"],
+  ])(
+    "reports the missing %s when a host and only %s are set",
+    (missingKey: string, presentKey: string) => {
+      const env = {
+        ...envWithoutMail,
+        OPEN_DPP_MAIL_HOST: "smtp.example.com",
+        OPEN_DPP_MAIL_SENDER_ADDRESS: "noreply@example.com",
+        [presentKey]: "mailer",
+      };
+      const missing = {
+        path: [missingKey],
+        message:
+          "Provide both OPEN_DPP_MAIL_USER and OPEN_DPP_MAIL_PASSWORD, or neither for a relay without authentication.",
+      };
+      expect(issuesOf(env)).toEqual([missing]);
+      expect(issuesOf({ ...env, [missingKey]: "" })).toEqual([missing]);
+    },
+  );
+
+  it("ignores a single credential while no host is set", () => {
+    expect(issuesOf({ ...envWithoutMail, OPEN_DPP_MAIL_USER: "mailer" })).toEqual([]);
+  });
+
+  it("parses an explicit port", () => {
+    const env = parseEnv({
+      ...envWithoutMail,
+      OPEN_DPP_MAIL_HOST: "smtp.example.com",
+      OPEN_DPP_MAIL_PORT: "465",
+      OPEN_DPP_MAIL_SENDER_ADDRESS: "noreply@example.com",
+    });
+    expect(env.OPEN_DPP_MAIL_PORT).toBe(465);
+  });
+
+  it("drops the Mailpit-only variables from the validated env", () => {
+    const env = parseEnv({ ...envWithoutMail, OPEN_DPP_MAIL_MAILPIT_SMTP_AUTH: "admin:admin" });
+    expect(env).not.toHaveProperty("OPEN_DPP_MAIL_MAILPIT_SMTP_AUTH");
+  });
+});
+
+describe("envSchema — OPEN_DPP_INSTANCE_MAIL_ENABLED", () => {
+  it("is undefined when unset", () => {
+    expect(parseEnv(envWithoutMail).OPEN_DPP_INSTANCE_MAIL_ENABLED).toBeUndefined();
+  });
+
+  it("parses the strict boolean strings", () => {
+    expect(
+      parseEnv({ ...envWithoutMail, OPEN_DPP_INSTANCE_MAIL_ENABLED: "false" })
+        .OPEN_DPP_INSTANCE_MAIL_ENABLED,
+    ).toBe(false);
+    expect(
+      parseEnv({ ...envWithoutMail, OPEN_DPP_INSTANCE_MAIL_ENABLED: "true" })
+        .OPEN_DPP_INSTANCE_MAIL_ENABLED,
+    ).toBe(true);
+  });
+
+  it("rejects anything but true/false", () => {
+    expect(() => parseEnv({ ...envWithoutMail, OPEN_DPP_INSTANCE_MAIL_ENABLED: "yes" })).toThrow(
+      /OPEN_DPP_INSTANCE_MAIL_ENABLED/,
     );
   });
 });
@@ -171,6 +272,16 @@ describe("envSchema — OPEN_DPP_OAUTH_PROVIDER_* (Trusted Client)", () => {
       );
     },
   );
+
+  it("rejects an enabled provider whose client authentication method is unknown", () => {
+    expect(() =>
+      parseEnv({
+        ...baseEnv,
+        ...trustedClientEnv,
+        OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD: "basic",
+      }),
+    ).toThrow(/OPEN_DPP_OAUTH_PROVIDER_CLIENT_AUTH_METHOD must be/);
+  });
 
   it("rejects an enabled provider with an empty client secret", () => {
     expect(() =>
@@ -346,6 +457,38 @@ describe("envSchema — OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIE
 
   it.each(["yes", "1", ""])("rejects %p", (value: string) => {
     expect(() => parseEnv({ ...baseEnv, [NAME]: value })).toThrow(NAME);
+  });
+});
+
+describe("envSchema — custom domains", () => {
+  const ENABLED = "OPEN_DPP_CUSTOM_DOMAINS_ENABLED";
+  const LIST_TOKEN = "OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN";
+
+  it("offers them by default, without a list", () => {
+    const env = parseEnv(baseEnv);
+
+    expect(env[ENABLED]).toBe(true);
+    expect(env[LIST_TOKEN]).toBeUndefined();
+  });
+
+  it("counts an empty value as unset", () => {
+    const env = parseEnv({ ...baseEnv, [ENABLED]: "", [LIST_TOKEN]: "" });
+
+    expect(env[ENABLED]).toBe(true);
+    expect(env[LIST_TOKEN]).toBeUndefined();
+  });
+
+  it("can be turned off", () => {
+    expect(parseEnv({ ...baseEnv, [ENABLED]: "false" })[ENABLED]).toBe(false);
+  });
+
+  it("rejects anything but true and false", () => {
+    expect(() => parseEnv({ ...baseEnv, [ENABLED]: "off" })).toThrow(ENABLED);
+  });
+
+  it("rejects a token that is easy to guess", () => {
+    expect(() => parseEnv({ ...baseEnv, [LIST_TOKEN]: "a".repeat(15) })).toThrow(LIST_TOKEN);
+    expect(parseEnv({ ...baseEnv, [LIST_TOKEN]: "a".repeat(16) })[LIST_TOKEN]).toBe("a".repeat(16));
   });
 });
 

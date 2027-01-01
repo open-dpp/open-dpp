@@ -34,6 +34,12 @@ describe("InstanceSettings", () => {
       expect(settings.organizationCreationEnabled.value).toBeTruthy();
     });
 
+    it("should enable mail by default", () => {
+      const settings = InstanceSettings.create();
+      expect(settings.mailEnabled.value).toBe(true);
+      expect(settings.mailEnabled.locked).toBeUndefined();
+    });
+
     it("does not require a verified email for organization creation by default", () => {
       const settings = InstanceSettings.create();
       expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(false);
@@ -62,12 +68,24 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: false,
         organizationCreationRequiresVerifiedEmail: true,
         permalinkBaseUrl: null,
+        mailEnabled: false,
       });
       expect(settings.id).toBe("abc");
       expect(settings.signupEnabled.value).toBeFalsy();
       expect(settings.organizationCreationEnabled.value).toBeFalsy();
       expect(settings.organizationCreationRequiresVerifiedEmail.value).toBe(true);
       expect(settings.permalinkBaseUrl.value).toBeNull();
+      expect(settings.mailEnabled.value).toBe(false);
+    });
+
+    it("should default mailEnabled to true for documents written before the setting existed", () => {
+      const settings = InstanceSettings.loadFromDb({
+        id: "abc",
+        signupEnabled: true,
+        organizationCreationEnabled: true,
+        permalinkBaseUrl: null,
+      } as never);
+      expect(settings.mailEnabled.value).toBe(true);
     });
   });
 
@@ -141,6 +159,21 @@ describe("InstanceSettings", () => {
       expect(overridden.permalinkBaseUrl.locked).toBe(true);
     });
 
+    it("should apply env override on mailEnabled and lock the setting", () => {
+      const overridden = InstanceSettings.create().withEnvOverrides({ mailEnabled: false });
+
+      expect(overridden.mailEnabled.value).toBe(false);
+      expect(overridden.mailEnabled.locked).toBe(true);
+    });
+
+    it("should reject update when mailEnabled is locked", () => {
+      const settings = InstanceSettings.create().withEnvOverrides({ mailEnabled: false });
+
+      expect(() => settings.update({ mailEnabled: true })).toThrow(
+        "Cannot override mailEnabled when OPEN_DPP_INSTANCE_MAIL_ENABLED is set",
+      );
+    });
+
     it("locks the verified email requirement to the value of its env variable", () => {
       const overridden = InstanceSettings.create().withEnvOverrides({
         organizationCreationRequiresVerifiedEmail: true,
@@ -180,6 +213,43 @@ describe("InstanceSettings", () => {
     });
   });
 
+  describe("withMailNotConfigured", () => {
+    it("forces mail off and locks it, even over an env lock that says on", () => {
+      const settings = InstanceSettings.create()
+        .withEnvOverrides({ mailEnabled: true })
+        .withMailNotConfigured();
+
+      expect(settings.mailEnabled.value).toBe(false);
+      expect(settings.mailEnabled.locked).toBe(true);
+    });
+
+    it("names the missing SMTP host when an update tries to turn mail on", () => {
+      const settings = InstanceSettings.create().withMailNotConfigured();
+
+      expect(() => settings.update({ mailEnabled: true })).toThrow(
+        "Cannot override mailEnabled when OPEN_DPP_MAIL_HOST is not set",
+      );
+    });
+
+    it("never replaces the stored value, even when an update repeats the forced one", () => {
+      const settings = InstanceSettings.create()
+        .withMailNotConfigured()
+        .update({ mailEnabled: false, signupEnabled: false });
+
+      expect(settings.toDatabase()).toMatchObject({ mailEnabled: true, signupEnabled: false });
+      expect(settings.mailEnabled.toResponse()).toEqual({ value: false, locked: true });
+    });
+
+    it("leaves the other settings alone", () => {
+      const original = InstanceSettings.create({ signupEnabled: { value: false } });
+      const settings = original.withMailNotConfigured();
+
+      expect(settings.id).toBe(original.id);
+      expect(settings.signupEnabled.value).toBe(false);
+      expect(original.mailEnabled.value).toBe(true);
+    });
+  });
+
   describe("update", () => {
     it("should return a new instance with updated value", () => {
       const original = InstanceSettings.create({
@@ -206,6 +276,11 @@ describe("InstanceSettings", () => {
 
       expect(updated.signupEnabled.value).toBeFalsy();
       expect(updated.organizationCreationEnabled.value).toBeFalsy();
+    });
+
+    it("should turn mail off", () => {
+      const updated = InstanceSettings.create().update({ mailEnabled: false });
+      expect(updated.mailEnabled.value).toBe(false);
     });
 
     it("turns the verified email requirement on and leaves the other settings alone", () => {
@@ -259,6 +334,7 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: settings.organizationCreationEnabled.value,
         organizationCreationRequiresVerifiedEmail: false,
         permalinkBaseUrl: settings.permalinkBaseUrl.value,
+        mailEnabled: settings.mailEnabled.value,
       });
     });
 
@@ -277,12 +353,14 @@ describe("InstanceSettings", () => {
       organizationCreationEnabled: true,
       organizationCreationRequiresVerifiedEmail: true,
       permalinkBaseUrl: "https://stored.example.com",
+      mailEnabled: true,
     };
     const fromEnv = {
       signupEnabled: false,
       organizationCreationEnabled: false,
       organizationCreationRequiresVerifiedEmail: false,
       permalinkBaseUrl: "https://env.example.com",
+      mailEnabled: false,
     };
 
     function storedSettings(): InstanceSettings {
@@ -333,6 +411,7 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: { value: true, locked: undefined },
         organizationCreationRequiresVerifiedEmail: { value: true, locked: undefined },
         permalinkBaseUrl: { value: "https://stored.example.com", locked: undefined },
+        mailEnabled: { value: true, locked: undefined },
       });
     });
   });
@@ -351,6 +430,7 @@ describe("InstanceSettings", () => {
         organizationCreationEnabled: settings.organizationCreationEnabled.toResponse(),
         organizationCreationRequiresVerifiedEmail: { value: false, locked: undefined },
         permalinkBaseUrl: settings.permalinkBaseUrl.toResponse(),
+        mailEnabled: settings.mailEnabled.toResponse(),
       });
     });
 

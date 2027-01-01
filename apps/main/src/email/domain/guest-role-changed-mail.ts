@@ -7,7 +7,7 @@ import { EmailTemplate } from "./email-template";
 // Localized like the mjml template siblings (see EmailTemplate.localizedName).
 const SUBJECT_BY_LANGUAGE: Record<DisplayLanguageType, string> = {
   en: "Your guest role has changed",
-  de: "Deine Gastrolle wurde geändert",
+  de: "Ihre Gastrolle wurde geändert",
 };
 
 export interface GuestRoleChangedMailTemplateProps extends BaseEmailTemplateProperties {

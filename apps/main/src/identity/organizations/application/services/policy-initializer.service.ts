@@ -1,7 +1,12 @@
 import { Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
-import { OrganizationsRepository } from "../../identity/organizations/infrastructure/adapters/organizations.repository";
-import { PolicyManagementService } from "../application/services/policy-management.service";
+import { PolicyManagementService } from "../../../../policy/application/services/policy-management.service";
+import { OrganizationsRepository } from "../../infrastructure/adapters/organizations.repository";
 
+/**
+ * Gives every Organization the policy documents it does not have yet. It lives here rather than
+ * in the policy module, which knows no Organization: that module depends on none of the modules
+ * whose data it caps.
+ */
 @Injectable()
 export class PolicyInitializerService implements OnApplicationBootstrap {
   private readonly logger = new Logger(PolicyInitializerService.name);

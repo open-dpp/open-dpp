@@ -4,7 +4,12 @@ import { useI18n } from "vue-i18n";
 import { ExclamationTriangleIcon } from "@heroicons/vue/24/solid";
 import apiClient from "../../lib/api-client.ts";
 import { useErrorHandlingStore } from "../../stores/error.handling.ts";
-import { type BooleanSettingsResponseDto, type StringSettingsResponseDto } from "@open-dpp/dto";
+import {
+  BOOLEAN_INSTANCE_SETTING_KEYS,
+  type BooleanInstanceSettingKey,
+  type BooleanSettingsResponseDto,
+  type StringSettingsResponseDto,
+} from "@open-dpp/dto";
 import { authClient } from "../../auth-client.ts";
 import { useNotificationStore } from "../../stores/notification.ts";
 
@@ -12,27 +17,22 @@ const { t } = useI18n();
 const errorHandlingStore = useErrorHandlingStore();
 const notificationStore = useNotificationStore();
 type BooleanInstanceSetting = {
-  key:
-    | "signupEnabled"
-    | "organizationCreationEnabled"
-    | "organizationCreationRequiresVerifiedEmail";
+  key: BooleanInstanceSettingKey;
   setting: BooleanSettingsResponseDto;
 };
 
-const instanceSettings = ref<BooleanInstanceSetting[]>([
-  {
-    key: "signupEnabled",
-    setting: { value: true },
-  },
-  {
-    key: "organizationCreationEnabled",
-    setting: { value: true },
-  },
-  {
-    key: "organizationCreationRequiresVerifiedEmail",
-    setting: { value: false },
-  },
-]);
+// shown until the stored settings are loaded
+const INITIAL_VALUES: Record<BooleanInstanceSettingKey, boolean> = {
+  signupEnabled: true,
+  organizationCreationEnabled: true,
+  organizationCreationRequiresVerifiedEmail: false,
+  mailEnabled: true,
+};
+
+// one toggle per boolean setting of the admin DTO
+const instanceSettings = ref<BooleanInstanceSetting[]>(
+  BOOLEAN_INSTANCE_SETTING_KEYS.map((key) => ({ key, setting: { value: INITIAL_VALUES[key] } })),
+);
 
 const permalinkBaseUrl = ref<StringSettingsResponseDto>({ value: null });
 const effectiveFallback = ref<string>("");

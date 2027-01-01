@@ -25,7 +25,7 @@ export class ProductPage {
   }
 
   profileEntry(): Locator {
-    return this.page.getByText(/Dein Profil|Your profile/i);
+    return this.page.getByText(/Ihr Profil|Your profile/i);
   }
 
   async openProfile() {

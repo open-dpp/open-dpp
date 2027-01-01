@@ -3,6 +3,7 @@ import { MongooseModule } from "@nestjs/mongoose";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { DatabaseModule } from "../../database/database.module";
 import { EmailModule } from "../../email/email.module";
+import { PolicyModule } from "../../policy/policy.module";
 import { TraceabilityEventsModule } from "../../traceability-events/traceability-events.module";
 import { AccountsModule } from "../accounts/accounts.module";
 import { ApiKeysModule } from "../api-keys/api-keys.module";
@@ -30,6 +31,8 @@ import { UsersController } from "./presentation/users.controller";
     forwardRef(() => GuestAccessModule),
     forwardRef(() => ApiKeysModule),
     forwardRef(() => TraceabilityEventsModule),
+    // the organizations the deleted User was a Member of get their usage recounted
+    PolicyModule,
     DatabaseModule,
   ],
   controllers: [UsersController],
