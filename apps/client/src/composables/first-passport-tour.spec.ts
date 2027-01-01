@@ -361,6 +361,40 @@ describe("the first passport tour", () => {
       expect(title()).toBe("Textile passport");
     });
 
+    it("skips the explanation when the first page shows only archived templates", async () => {
+      const old = Array.from({ length: 10 }, (_, i) => archived(template(`Old ${i}`)));
+      templatesAre([...old, batteryTemplate()]);
+      await start();
+      await go(TEMPLATES);
+
+      expect(title()).toBe("On to the passports");
+    });
+
+    it("stays ended when the user ends the tour while the template is looked up", async () => {
+      await start();
+      let answer = (_response: unknown) => {};
+      api.getTemplates.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      await go(TEMPLATES);
+      clickX();
+
+      answer({ data: { paging_metadata: { cursor: null }, result: [] } });
+      await flushPromises();
+
+      expect(station()).toBeNull();
+    });
+
+    it("goes on without a template when the search is not answered within 10 seconds", async () => {
+      api.getTemplates.mockReturnValue(new Promise(() => {}));
+      await start();
+      await vi.advanceTimersByTimeAsync(9_900);
+      expect(tour.preparing.value).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(200);
+
+      expect(tour.preparing.value).toBe(false);
+      expect(title()).toBe("Add a passport");
+    });
+
     it("does not start when the offer is declined while it waits", async () => {
       templatesAre([]);
       await start();
@@ -469,6 +503,45 @@ describe("the first passport tour", () => {
 
       expect(station()).toBeNull();
       expect(addInfoNotification).toHaveBeenCalledOnce();
+    });
+
+    async function goBackDuringCreation() {
+      await goToAdd();
+      await reportDialog(null);
+      await reportDialog("template");
+      await clickTarget();
+      await go(TEMPLATES);
+      expect(station()).toBeNull();
+      expect(addInfoNotification).not.toHaveBeenCalled();
+    }
+
+    it("says that the sample passport stays when the user goes back while it is created", async () => {
+      await goBackDuringCreation();
+
+      await go(SAMPLE);
+      store.reportCreation({ succeeded: true });
+      await flushPromises();
+
+      expect(addInfoNotification).toHaveBeenCalledOnce();
+    });
+
+    it("says that the sample passport stays when its editor does not open", async () => {
+      await goBackDuringCreation();
+
+      store.reportCreation({ succeeded: true });
+      await flushPromises();
+
+      expect(addInfoNotification).toHaveBeenCalledOnce();
+    });
+
+    it("does not take another passport for the sample when the creation has failed", async () => {
+      await goBackDuringCreation();
+
+      store.reportCreation({ succeeded: false });
+      await flushPromises();
+      await go(`${PASSPORTS}/other-1`);
+
+      expect(addInfoNotification).not.toHaveBeenCalled();
     });
 
     it("does not say that the sample passport stays while it is deleted", async () => {

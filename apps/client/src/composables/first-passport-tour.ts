@@ -35,14 +35,26 @@ async function searchTemplates(): Promise<TemplateDto[]> {
 
 /** A new organization gets its templates in the background. Answers whether there is any. */
 async function waitForTemplates(signal: AbortSignal): Promise<boolean> {
-  const deadline = Date.now() + TEMPLATE_TIMEOUT_MS;
-  for (;;) {
-    const templates = await searchTemplates();
-    if (signal.aborted || templates.some(isTourTemplate) || Date.now() >= deadline) {
-      return templates.length > 0;
+  let templates: TemplateDto[] = [];
+  let isTimeUp = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  async function search() {
+    while (!signal.aborted && !isTimeUp) {
+      templates = await searchTemplates();
+      if (templates.some(isTourTemplate)) return;
+      await new Promise((resolve) => setTimeout(resolve, TEMPLATE_POLL_MS));
     }
-    await new Promise((resolve) => setTimeout(resolve, TEMPLATE_POLL_MS));
   }
+
+  // Ends the wait for a request without an answer as well
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, TEMPLATE_TIMEOUT_MS);
+  });
+  await Promise.race([search(), timeout]);
+  clearTimeout(timer);
+  isTimeUp = true;
+  return templates.length > 0;
 }
 
 /**
@@ -81,8 +93,8 @@ export function useFirstPassportTour() {
   let station: Station | undefined;
   let samplePassportId: string | undefined;
   let isSampleBlank = false;
-  // Both requests go on when the user ends the tour meanwhile, and only then is it known whether
-  // the sample passport stays
+  // Both requests go on when the user ends the tour or leaves the page meanwhile, and only then is
+  // it known whether the sample passport stays
   let isSampleRequested = false;
   let passportIdInDeletion: string | undefined;
 
@@ -103,7 +115,12 @@ export function useFirstPassportTour() {
     station = to;
     const description = await describe(to);
     // The user may have gone on or ended the tour while the template was looked up
-    if (station === to) spotlight?.show(description);
+    if (station !== to) return;
+    if (typeof description === "string") {
+      await enter(description);
+    } else {
+      spotlight?.show(description);
+    }
   }
 
   async function enterDeletion() {
@@ -199,7 +216,7 @@ export function useFirstPassportTour() {
   function onPageChange() {
     const page = route.name;
     const isSampleCreated = page === "passport" && isSampleRequested;
-    isSampleRequested = false;
+    if (isSampleCreated) isSampleRequested = false;
     dropOffer();
     if (isSampleCreated || (station === "create" && page === "passport")) {
       onSampleCreated();
@@ -239,6 +256,15 @@ export function useFirstPassportTour() {
         // While a page loads, the dialog is gone because the passport was created
         void enter("add");
       }
+    },
+  );
+
+  watch(
+    () => store.lastCreation,
+    (creation) => {
+      // Usually the editor has opened by now, and the request is no longer open
+      if (isSampleRequested && creation?.succeeded && !station) notifySampleStays();
+      isSampleRequested = false;
     },
   );
 

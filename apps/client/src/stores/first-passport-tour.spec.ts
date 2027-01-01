@@ -86,6 +86,15 @@ describe("offering the first passport tour", () => {
     expect((await offer()).isOffered).toBe(false);
   });
 
+  it("offers nothing when the window gets too narrow while the server answers", async () => {
+    api.getTours.mockImplementation(async () => {
+      vi.stubGlobal("innerWidth", 1023);
+      return { data: [] };
+    });
+
+    expect((await offer()).isOffered).toBe(false);
+  });
+
   it("offers nothing when the tour state cannot be read", async () => {
     api.getTours.mockRejectedValue(new Error("offline"));
 

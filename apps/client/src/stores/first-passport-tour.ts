@@ -11,6 +11,8 @@ export type PassportBasis = "template" | "blank";
 /** What the user has chosen in the open create dialog, null while there is no choice yet. */
 export type PassportCreateDialogState = { choice: PassportBasis | null };
 
+export type PassportCreation = { succeeded: boolean };
+
 /** Passports and templates are deleted with the same controls. */
 export type DocumentDeletion = { documentId: string; succeeded: boolean };
 
@@ -24,6 +26,7 @@ export const useFirstPassportTourStore = defineStore("first-passport-tour", () =
   const isOffered = ref(false);
   /** Null while the dialog is closed. */
   const createDialog = ref<PassportCreateDialogState | null>(null);
+  const lastCreation = ref<PassportCreation | null>(null);
   const lastDeletion = ref<DocumentDeletion | null>(null);
 
   // Not only the saved state: saving it can fail, and after the tour the list is empty again
@@ -57,7 +60,8 @@ export const useFirstPassportTourStore = defineStore("first-passport-tour", () =
       console.error("Failed to find out whether to offer the tour", error);
       return;
     }
-    if (!isOnList() || createDialog.value !== null) return;
+    // The user may have gone on meanwhile, or made the window narrower
+    if (!isOnList() || createDialog.value !== null || !isWideEnoughForTour()) return;
     offeredToUserId = userId;
     isOffered.value = true;
   }
@@ -89,6 +93,10 @@ export const useFirstPassportTourStore = defineStore("first-passport-tour", () =
     createDialog.value = state;
   }
 
+  function reportCreation(creation: PassportCreation): void {
+    lastCreation.value = creation;
+  }
+
   function reportDeletion(deletion: DocumentDeletion): void {
     lastDeletion.value = deletion;
   }
@@ -96,11 +104,13 @@ export const useFirstPassportTourStore = defineStore("first-passport-tour", () =
   return {
     isOffered,
     createDialog,
+    lastCreation,
     lastDeletion,
     offer,
     answerOffer,
     withdrawOffer,
     reportCreateDialog,
+    reportCreation,
     reportDeletion,
   };
 });

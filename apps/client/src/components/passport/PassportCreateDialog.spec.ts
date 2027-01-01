@@ -67,6 +67,19 @@ describe("PassportCreateDialog", () => {
     expect(createPassport).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ["created", { id: "passport-1" }, true],
+    ["not created", undefined, false],
+  ])("tells the tour that the passport was %s", async (_outcome, result, succeeded) => {
+    createPassport.mockResolvedValue(result);
+    await chooseBlank();
+
+    createButton().click();
+    await flushPromises();
+
+    expect(useFirstPassportTourStore().lastCreation).toEqual({ succeeded });
+  });
+
   it("closes with Escape while the template select has the focus", async () => {
     await pressEscapeInSelect();
 

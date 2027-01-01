@@ -53,6 +53,8 @@ export function usePassports() {
           assetAdministrationShells: [{ ...data }],
         },
       }));
+    // The user may leave the list before the server has answered
+    const listPath = route.path;
     let response;
     try {
       response = await apiClient.dpp.passports.create(body);
@@ -63,7 +65,7 @@ export function usePassports() {
       return undefined;
     }
     if (response.status === HTTPCode.CREATED) {
-      await router.push(`${route.path}/${response.data.id}`);
+      await router.push(`${listPath}/${response.data.id}`);
     }
     return response.data;
   };

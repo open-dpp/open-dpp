@@ -42,7 +42,7 @@ export function findTourTarget(target: TourTargetType): Element | null {
 }
 
 /** The row of the document in the shown list, or the first row when it is not among them. */
-export function findDocumentRow(documentId: string | undefined): Element | null {
+export function findDocumentRow(documentId: string): Element | null {
   const cells = [...document.querySelectorAll<HTMLElement>("[data-document-id]")];
   const cell = cells.find(({ dataset }) => dataset.documentId === documentId) ?? cells[0];
   return cell?.closest("tr") ?? null;

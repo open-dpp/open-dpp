@@ -108,11 +108,13 @@ export function useFirstPassportStations(actions: StationActions) {
     );
   }
 
-  async function describeTemplate(): Promise<SpotlightStation> {
+  async function describeTemplate(): Promise<SpotlightStation | Station> {
     const template = await pickTemplate(fetchListedTemplates);
+    // Without one in the list there is no row to explain
+    if (!template) return "openPassports";
     return {
-      ...texts("template", { template: template?.name ?? t("templates.label", 1) }),
-      target: () => findDocumentRow(template?.id),
+      ...texts("template", { template: template.name }),
+      target: () => findDocumentRow(template.id),
       next: next(() => actions.enter("openPassports")),
     };
   }
@@ -131,7 +133,10 @@ export function useFirstPassportStations(actions: StationActions) {
     };
   }
 
-  const descriptions: Record<Station, () => SpotlightStation | Promise<SpotlightStation>> = {
+  const descriptions: Record<
+    Station,
+    () => SpotlightStation | Promise<SpotlightStation | Station>
+  > = {
     openTemplates: () => ({
       ...texts("openTemplates", { control: t("templates.label", 2) }),
       ...usable(TourTarget.TemplatesLink),
@@ -176,6 +181,7 @@ export function useFirstPassportStations(actions: StationActions) {
     done: () => ({ ...texts("done", { control: t("common.add") }), next: finish() }),
   };
 
+  /** Answers another station when there is nothing to show at this one. */
   const describe = async (station: Station) => descriptions[station]();
 
   return { describe };

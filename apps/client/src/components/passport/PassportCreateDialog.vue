@@ -50,6 +50,7 @@ async function createChosenPassport() {
       : { displayName: [] };
 
   const result = await createPassport(passportParams);
+  tourStore.reportCreation({ succeeded: result !== undefined });
   if (result) {
     await close();
   }
