@@ -1,0 +1,51 @@
+# Licenses a pull request may bring in, read by the `licenses` job in
+# workflows/build.yml. See CONTRIBUTING.md#dependency-licenses.
+
+# #791 covers vulnerabilities.
+vulnerability-check: false
+license-check: true
+show-openssf-scorecard: false
+
+# The default is runtime only. Development dependencies count too: GitHub's scope for
+# pnpm packages is not reliable, and a build tool needs a license we may use as well.
+fail-on-scopes:
+  - runtime
+  - development
+  - unknown
+
+# SPDX identifiers only, no AND / OR expressions: the action drops those from this
+# list and matches an expression against its parts.
+allow-licenses:
+  - 0BSD
+  - Apache-2.0
+  - BlueOak-1.0.0
+  - BSD-2-Clause
+  - BSD-2-Clause-Views
+  - BSD-3-Clause
+  - CC-BY-4.0
+  - CC0-1.0
+  - ISC
+  - LGPL-3.0-only
+  - LGPL-3.0-or-later
+  - MIT
+  - MIT-0
+  - MPL-2.0
+  - PSF-2.0
+  - Python-2.0
+  - Unlicense
+  - Zlib
+
+# Packages that skip the check. An entry covers every version, also a later one under
+# another license, so keep the list short.
+allow-dependencies-licenses:
+  # PrimeUI License, not MIT. On main since before this check; still to be decided.
+  - pkg:npm/%40primeicons/core
+  - pkg:npm/%40primeicons/vue
+  - pkg:npm/%40primeuix/utils
+  - pkg:npm/%40primevue/auto-import-resolver
+  - pkg:npm/%40primevue/metadata
+  # On main since before this check, with a part GitHub reports outside the list above:
+  # "JSON", "LicenseRef-scancode-public-domain" and "LicenseRef-scancode-unicode".
+  - pkg:npm/json-schema-typed
+  - pkg:npm/fs-monkey
+  - pkg:npm/xmlbuilder
