@@ -6,7 +6,7 @@ import type { ImageSize } from "./upload-files";
 /**
  * How long the editor may take to show the gallery. The first test that opens the editor makes the
  * Vite dev server find dependencies it has not bundled yet: it bundles them, more than once, and
- * reloads the page. On a busy machine that alone takes longer than the default 5 seconds.
+ * reloads the page. On a busy machine that alone can take longer than the default 5 seconds.
  */
 const EDITOR_LOAD_TIMEOUT_MS = 30_000;
 
