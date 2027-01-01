@@ -471,7 +471,7 @@ importers:
         version: 12.0.4(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(supports-color@7.2.0)
       '@nestjs/mongoose':
         specifier: ^12.0.3
-        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.13.7)(rxjs@7.8.2)(supports-color@7.2.0)
+        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.14.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/platform-express':
         specifier: ^12.7.6
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(rxjs@7.8.2)(supports-color@7.2.0)
@@ -557,8 +557,8 @@ importers:
         specifier: ~7.10.1
         version: 7.10.1
       mongoose:
-        specifier: ^9.13.7
-        version: 9.13.7
+        specifier: ^9.14.2
+        version: 9.14.2
       multer:
         specifier: ^2.5.0
         version: 2.5.0
@@ -843,7 +843,7 @@ importers:
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/mongoose':
         specifier: ^12.0.3
-        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.13.7)(rxjs@7.8.2)(supports-color@7.2.0)
+        version: 12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.14.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@open-dpp/dto':
         specifier: workspace:*
         version: link:../dto
@@ -6886,35 +6886,8 @@ packages:
       socks:
         optional: true
 
-  mongodb@7.9.1:
-    resolution: {integrity: sha512-OWtk/bcf8tx4Qe6lB8OsMksOwGGhC2FH+zl5UNwE+L7uz2VQDhCcnJThAvInEaBrEDaSsUWlMRbuFR4/TjF44w==}
-    engines: {node: '>=20.19.0'}
-    peerDependencies:
-      '@aws-sdk/credential-providers': ^3.806.0
-      '@mongodb-js/zstd': ^7.0.0
-      gcp-metadata: ^7.0.1
-      kerberos: ^7.0.0
-      mongodb-client-encryption: ^7.2.0
-      snappy: ^7.3.2
-      socks: ^2.8.6
-    peerDependenciesMeta:
-      '@aws-sdk/credential-providers':
-        optional: true
-      '@mongodb-js/zstd':
-        optional: true
-      gcp-metadata:
-        optional: true
-      kerberos:
-        optional: true
-      mongodb-client-encryption:
-        optional: true
-      snappy:
-        optional: true
-      socks:
-        optional: true
-
-  mongoose@9.13.7:
-    resolution: {integrity: sha512-KnXe/X2uRQb+fYOP5dSMmtoA8TJlv+NIgvHwSvx/qdp2jIypntnYDncfN7MCNml+9Qz/Cy4osYCUXhlg0xjpsw==}
+  mongoose@9.14.2:
+    resolution: {integrity: sha512-q6TpICaUPyHzcraZywj3ifnvcr5lSOiVP7AqviV7KOK0nVC/0EJhzUc2rz/PxHEjtAQ4o/hrHaSvlMGrbvat5Q==}
     engines: {node: '>=20.19.0'}
 
   motion-dom@12.43.0:
@@ -10468,11 +10441,11 @@ snapshots:
       '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       reflect-metadata: 0.2.2
 
-  '@nestjs/mongoose@12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.13.7)(rxjs@7.8.2)(supports-color@7.2.0)':
+  '@nestjs/mongoose@12.0.3(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(mongoose@9.14.2)(rxjs@7.8.2)(supports-color@7.2.0)':
     dependencies:
       '@nestjs/common': 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       '@nestjs/core': 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/platform-express@12.7.6)(@nestjs/platform-socket.io@12.7.6)(@nestjs/websockets@12.7.6)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
-      mongoose: 9.13.7
+      mongoose: 9.14.2
       rxjs: 7.8.2
     transitivePeerDependencies:
       - '@nestjs/platform-express'
@@ -15456,17 +15429,11 @@ snapshots:
       bson: 7.3.4
       mongodb-connection-string-url: 7.0.3
 
-  mongodb@7.9.1:
-    dependencies:
-      '@mongodb-js/saslprep': 1.6.5
-      bson: 7.3.4
-      mongodb-connection-string-url: 7.0.3
-
-  mongoose@9.13.7:
+  mongoose@9.14.2:
     dependencies:
       '@standard-schema/spec': 1.1.0
       kareem: 3.4.1
-      mongodb: 7.9.1
+      mongodb: 7.10.1
       mpath: 0.9.0
       mquery: 6.0.1
       ms: 2.1.3
