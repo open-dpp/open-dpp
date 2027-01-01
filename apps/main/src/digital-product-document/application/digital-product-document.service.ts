@@ -31,7 +31,7 @@ import {
 } from "../infrastructure/digital-product-document-repository.interface";
 import { ActivityRepository } from "../../activity-history/infrastructure/activity.repository";
 import { Pagination } from "../../pagination/pagination";
-import archiver, { Archiver } from "archiver";
+import { Archiver, ZipArchive } from "archiver";
 import { Period } from "../../time/period";
 import { ActivityTypesType } from "../../activity-history/domain/activities/activity-types";
 import { SubmodelElementRequest } from "../../aas/presentation/requests/submodel-element.request";
@@ -909,7 +909,7 @@ export class DigitalProductDocumentService<T extends DigitalProductDocumentEntit
     startDate: string | undefined,
     endDate: string | undefined,
   ) {
-    const archive = archiver("zip", {
+    const archive = new ZipArchive({
       zlib: { level: 9 },
     });
     await this.downloadActivitiesWithArchiver(

@@ -1,4 +1,4 @@
-import archiver, { Archiver } from "archiver";
+import { Archiver, ZipArchive } from "archiver";
 import { Response } from "express";
 import { RegistryExportFile } from "../domain/registry-export-file";
 import { EuRegistryExportResult } from "../application/services/eu-registry-export.service";
@@ -17,7 +17,7 @@ export async function writeRegistryExportZip(
     archive?: Archiver;
   } = {},
 ): Promise<void> {
-  const { now = new Date(), archive = archiver("zip", { zlib: { level: 9 } }) } = options;
+  const { now = new Date(), archive = new ZipArchive({ zlib: { level: 9 } }) } = options;
   // Pulling the first step before touching `res` lets an error still become a regular 4xx.
   let step = await files.next();
 
