@@ -51,7 +51,7 @@
       matchPackageNames: ["better-auth", "@better-auth/**"],
     },
     {
-      // Node 26 LTS is the baseline (Dockerfile, CI `NODE_VERSION`, .node-version,
+      // Node 26 LTS is the baseline (Dockerfile, .node-version, which CI reads,
       // `engines`). The runtime and its typings move to the next major together,
       // by hand, as one deliberate change, not as a scheduled Renovate PR.
       matchPackageNames: ["node", "@types/node"],
