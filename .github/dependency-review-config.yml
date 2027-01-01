@@ -42,8 +42,6 @@ allow-dependencies-licenses:
   - pkg:npm/%40primeicons/core
   - pkg:npm/%40primeicons/vue
   - pkg:npm/%40primeuix/utils
-  - pkg:npm/%40primevue/auto-import-resolver
-  - pkg:npm/%40primevue/metadata
   # On main since before this check, with a part GitHub reports outside the list above:
   # "JSON", "LicenseRef-scancode-public-domain" and "LicenseRef-scancode-unicode".
   - pkg:npm/json-schema-typed
