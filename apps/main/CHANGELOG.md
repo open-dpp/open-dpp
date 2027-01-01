@@ -1,5 +1,23 @@
 # @open-dpp/main
 
+## 7.20.1
+
+### Patch Changes
+
+- [#1614](https://github.com/open-dpp/open-dpp/pull/1614) [`6559c31`](https://github.com/open-dpp/open-dpp/commit/6559c314bc69c14191bdb70fa7c1068e69c76541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mongodb` ~7.9 → ~7.10.1
+  - @open-dpp/main: `mongoose` ^9.13.7 → ^9.14.2
+
+- [#1600](https://github.com/open-dpp/open-dpp/pull/1600) [`59caf47`](https://github.com/open-dpp/open-dpp/commit/59caf47d84af9917a5aae74e9135d431613692c9) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `archiver` ^7.0.1 → ^8.0.0
+  - @open-dpp/main: `@types/archiver` ^7.0.0 → ^8.0.0 (dev)
+
+- [#1614](https://github.com/open-dpp/open-dpp/pull/1614) [`6559c31`](https://github.com/open-dpp/open-dpp/commit/6559c314bc69c14191bdb70fa7c1068e69c76541) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `http-proxy-3` ^1.23.3 → ^2.0.2
+
 ## 7.20.0
 
 ### Minor Changes
