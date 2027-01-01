@@ -145,7 +145,7 @@ export class PassportService {
    * `storeAlongside` runs in the transaction that stores the passport, for what the caller must
    * store together with it. The environment is copied before that transaction, and so only once.
    * MongoDB runs a transaction again when another one changed the same data in the meantime, and
-   * every new or deleted passport of the Organization changes the Usage of its passport limit. A
+   * every new or deleted passport of the Organization changes the Usage of its passport quota. A
    * copy made inside the transaction would be made again each time, and the earlier ones would
    * stay behind.
    */
@@ -181,7 +181,7 @@ export class PassportService {
    * data alongside the passport atomically); omit it to run in its own transaction.
    *
    * The passport is counted in that transaction, before it is written. That refuses it with a
-   * `LimitExceededError` once the passport limit is reached, also when the place was taken by a
+   * `LimitExceededError` once the yearly limit is reached, also when the place was taken by a
    * request that ran at the same time.
    */
   async createAndPersistPassport(
@@ -203,7 +203,7 @@ export class PassportService {
     // Passports no longer auto-mint a canonical OPEN_DPP_UUID UPI: media keys on the
     // passport and public access resolves through permalinks, so no identifier is needed.
     const persist = async (txOptions: DbSessionOptions) => {
-      await this.takePlaceOfPassportLimit(organizationId, txOptions);
+      await this.takePlaceOfPassportQuota(passport, txOptions);
       const persisted = await this.passportRepository.save(passport, txOptions);
       const snapshotConfigs =
         await this.presentationConfigurationService.snapshotTemplateConfigsToPassport(
@@ -237,24 +237,25 @@ export class PassportService {
    * every other new passport.
    */
   async persistImportedPassport(passport: Passport, options: DbSessionOptions): Promise<void> {
-    await this.takePlaceOfPassportLimit(passport.organizationId, options);
+    await this.takePlaceOfPassportQuota(passport, options);
     await this.passportRepository.save(passport, options);
   }
 
   /**
-   * Raises the Usage of the passport limit by the new passport. It comes first in the
+   * Raises the Usage of the yearly passport quota by the new passport. It comes first in the
    * transaction, so a refusal writes nothing of the passport. An environment that was stored for
    * the passport before the transaction stays behind.
    */
-  private async takePlaceOfPassportLimit(
-    organizationId: string,
+  private async takePlaceOfPassportQuota(
+    passport: Passport,
     options: DbSessionOptions,
   ): Promise<void> {
     await this.policyService.raiseUsage(
-      organizationId,
+      passport.organizationId,
       PolicyKeyList.PASSPORT_CREATE_LIMIT,
       1,
       options,
+      passport.createdAt,
     );
   }
 
@@ -286,12 +287,13 @@ export class PassportService {
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
-        // frees the place of the passport limit together with the delete
+        // Gives the place back together with the delete, if the passport was created this year.
         await this.policyService.lowerUsage(
           passport.organizationId,
           PolicyKeyList.PASSPORT_CREATE_LIMIT,
           1,
           { session },
+          passport.createdAt,
         );
         // The passport was read before the transaction. If another request deleted it since,
         // this fails and the place is not freed a second time.

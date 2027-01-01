@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { type PolicyKey, type SetPolicyLimitsDto } from "@open-dpp/dto";
 import { TransactionService } from "../../../database/transaction.service";
-import { LIMIT_KEYS, PolicyDefinitions } from "../../domain/policy-rules";
+import { PolicyDefinitions, RECOUNTABLE_KEYS } from "../../domain/policy-rules";
 import { LimitRepository } from "../../infrastructure/limit.repository";
 import { type LimitAndValue, PolicyService } from "../../infrastructure/policy.service";
 import { QuotaRepository } from "../../infrastructure/quota.repository";
@@ -18,8 +18,8 @@ export class PolicyManagementService {
   ) {}
 
   /**
-   * Creates the policy documents the Organization does not have yet. A limit is created from a
-   * Recount; a limit that exists is left as it is, also when it has no Usage yet.
+   * Creates the policy documents the Organization does not have yet. A limit and the passport
+   * quota are created from a Recount; a limit that exists is left as it is, also when it has no Usage yet.
    */
   async ensureDefaultPolicies(organizationId: string): Promise<void> {
     for (const rule of Object.values(PolicyDefinitions)) {
@@ -77,24 +77,24 @@ export class PolicyManagementService {
   }
 
   /**
-   * Recounts the Usage of every limit of the Organization from the source data, in one
-   * transaction, and logs a warning for each value that was wrong. A quota has no source data to
-   * recount from.
+   * Recounts the Usage of every limit and of the passport quota from the source data, in one
+   * transaction, and logs a warning for each value that was wrong. The AI token quota has no
+   * source data to recount from.
    */
   async recount(organizationId: string): Promise<Record<PolicyKey, LimitAndValue>> {
     const results = await this.transactionService.withTransaction(async (options) => {
       const recounted = [];
-      for (const key of LIMIT_KEYS) {
+      for (const key of RECOUNTABLE_KEYS) {
         recounted.push(await this.policyService.recount(organizationId, key, options));
       }
       return recounted;
     });
 
     // after the commit: the transaction can run more than once
-    for (const { limit, previousCount } of results) {
-      if (previousCount !== undefined && previousCount !== limit.getCount()) {
+    for (const { policy, previousCount } of results) {
+      if (previousCount !== undefined && previousCount !== policy.getCount()) {
         this.logger.warn(
-          `Recount corrected the usage of ${limit.getKey()} for organization ${organizationId} from ${previousCount} to ${limit.getCount()}`,
+          `Recount corrected the usage of ${policy.getKey()} for organization ${organizationId} from ${previousCount} to ${policy.getCount()}`,
         );
       }
     }

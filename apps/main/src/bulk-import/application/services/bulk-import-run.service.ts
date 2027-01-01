@@ -4,7 +4,10 @@ import { SubjectAttributes } from "../../../aas/domain/security/subject-attribut
 import { Pagination } from "../../../pagination/pagination";
 import { PagingResult } from "../../../pagination/paging-result";
 import { PassportService } from "../../../passports/application/services/passport.service";
-import { LimitExceededError } from "../../../policy/domain/limit-exceeded.error";
+import {
+  type LimitExceededDetails,
+  LimitExceededError,
+} from "../../../policy/domain/limit-exceeded.error";
 import { PolicyService } from "../../../policy/infrastructure/policy.service";
 import { BulkImportConfig } from "../../domain/bulk-import-config";
 import { BulkImportProductLink } from "../../domain/bulk-import-product-link";
@@ -280,9 +283,14 @@ export class BulkImportRunService implements OnApplicationBootstrap {
   }
 }
 
-/** The error of a row whose passport could not be created because the limit is reached. */
-function passportLimitExceededError(utilization: { used: number; limit: number }): ValueError {
+/**
+ * The error of a row whose passport could not be created because the yearly limit is reached. It
+ * is stored on the row in English. The date is in the time zone of the server, in which the year
+ * turns.
+ */
+function passportLimitExceededError({ used, limit, reset }: LimitExceededDetails): ValueError {
+  const until = reset ? ` until ${reset.toLocaleDateString("en-US", { dateStyle: "long" })}` : "";
   return new ValueError(
-    `Passport limit exceeded: ${utilization.used}/${utilization.limit} passports used. No further passports can be created.`,
+    `Passport limit exceeded: ${used}/${limit} passports used this year. No further passports can be created${until}.`,
   );
 }

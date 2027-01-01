@@ -11,6 +11,7 @@ import App from "./App.vue";
 import { authClient } from "./auth-client.ts";
 import apiClient from "./lib/api-client.ts";
 import { router } from "./router";
+import { RUNTIME_CONFIG } from "./runtime-config.ts";
 import { useIndexStore } from "./stores";
 import { useLanguageStore } from "./stores/language.ts";
 import { setNotificationTranslator } from "./stores/notification.ts";
@@ -73,6 +74,37 @@ const imagePassThrough = {
   originalContainer: { class: "grid h-full w-full place-items-center" },
 };
 
+/** Loads who is signed in, with their language and organizations. */
+async function loadSession() {
+  const { data: session } = await authClient.getSession();
+  const isSignedIn = session !== null;
+  const userStore = useUserStore();
+  userStore.updateUserBySession(session);
+  if (isSignedIn) {
+    try {
+      const me = await apiClient.dpp.users.getMe();
+      userStore.setMe(me.data.user);
+      if (me.data.user.preferredLanguage) {
+        (i18n.global.locale as unknown as { value: Locale }).value = convertLanguageToLocale(
+          me.data.user.preferredLanguage,
+        );
+      }
+    } catch (error) {
+      console.error("Failed to load preferred language for signed-in user", error);
+    }
+    const organizationStore = useOrganizationsStore();
+    await organizationStore.fetchOrganizations();
+    const indexStore = useIndexStore();
+    if (organizationStore.organizations.length === 0) {
+      indexStore.selectOrganization(null);
+    } else if (session.session.activeOrganizationId) {
+      indexStore.selectOrganization(session.session.activeOrganizationId);
+    } else {
+      indexStore.selectOrganization(toRaw(organizationStore.organizations[0]!).id);
+    }
+  }
+}
+
 async function startApp() {
   const app = createApp(App).use(pinia);
   app.use(i18n);
@@ -101,32 +133,9 @@ async function startApp() {
     { immediate: true }, // Run once on startup
   );
 
-  const { data: session } = await authClient.getSession();
-  const isSignedIn = session !== null;
-  const userStore = useUserStore();
-  userStore.updateUserBySession(session);
-  if (isSignedIn) {
-    try {
-      const me = await apiClient.dpp.users.getMe();
-      userStore.setMe(me.data.user);
-      if (me.data.user.preferredLanguage) {
-        (i18n.global.locale as unknown as { value: Locale }).value = convertLanguageToLocale(
-          me.data.user.preferredLanguage,
-        );
-      }
-    } catch (error) {
-      console.error("Failed to load preferred language for signed-in user", error);
-    }
-    const organizationStore = useOrganizationsStore();
-    await organizationStore.fetchOrganizations();
-    const indexStore = useIndexStore();
-    if (organizationStore.organizations.length === 0) {
-      indexStore.selectOrganization(null);
-    } else if (session.session.activeOrganizationId) {
-      indexStore.selectOrganization(session.session.activeOrganizationId);
-    } else {
-      indexStore.selectOrganization(toRaw(organizationStore.organizations[0]!).id);
-    }
+  // Visitors of a custom domain are always anonymous, and it has no route to ask for a session
+  if (!RUNTIME_CONFIG.customDomain) {
+    await loadSession();
   }
 
   app.use(router);

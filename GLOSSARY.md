@@ -52,14 +52,21 @@ _Not to be confused with_: leaving an Organization (self-initiated, a separate c
 **Organization Slug**:
 better-auth's internal alias of an Organization. It always equals the Organization's id — set at creation and backfilled for older Organizations — is never chosen by a User and never exposed by the API. Organization names therefore need not be unique.
 
+## Mail
+
+**Mail Link**:
+The URL a mail gives its recipient for completing a flow: verifying an address, resetting a password, revoking an Email Change Request or accepting an invitation. While mail is off, the Mail Link goes to the server log instead of the recipient's inbox, and an admin hands it over.
+_Not to be confused with_: the verification token the link carries (the secret that proves the recipient received the mail).
+_Avoid_: action token, mail URL.
+
 ## Usage Caps
 
 **Limit**:
-A cap on how much of something an Organization may hold at once: passports, media storage or Members. Room is freed by removing things or by raising the cap.
+A cap on how much of something an Organization may hold at once: media storage or Members. Room is freed by removing things or by raising the cap.
 _Avoid_: quota (see below).
 
 **Quota**:
-A cap on how much an Organization may consume within a period, such as AI tokens per month. Consumption starts over with each new period; removing things frees nothing.
+A cap on how much an Organization may consume within a period: AI tokens per month, passports per calendar year. Consumption starts over with each new period. Removing things frees nothing, with one exception: a draft passport deleted in the year it was created no longer counts.
 _Note_: "Usage quotas" is the title of the page that shows both Limits and Quotas.
 
 **Usage**:
@@ -77,6 +84,10 @@ A public address under which a passport is presented. A passport can have severa
 The one Permalink of a passport whose public URL is published to the EU registry as the passport's unique product identifier. A passport with Permalinks always has exactly one. While the passport is a draft the choice can be moved to another Permalink, and deleting the Official Permalink hands the role to the newest remaining one. From publication on the choice is fixed.
 _Avoid_: primary Permalink; default Permalink (the one created automatically, which need not stay official).
 _Not to be confused with_: a Unique Product Identifier recorded on the passport, which identifies the product but is not itself what the registry receives.
+
+**Custom Domain**:
+A subdomain an Organization owns and has pointed to open-dpp, on which only its own passports are shown, always to anonymous visitors. An Organization has at most one. It is reserved for the Organization as soon as it is entered, and becomes active once open-dpp is reached over it with HTTPS. From then on, new public URLs use it.
+_Not to be confused with_: the base URL for passports, an address the Organization runs itself and that leads to open-dpp in a way open-dpp knows nothing about.
 
 ## Passport & Media
 

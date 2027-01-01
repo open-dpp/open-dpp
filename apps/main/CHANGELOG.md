@@ -1,5 +1,98 @@
 # @open-dpp/main
 
+## 7.20.0
+
+### Minor Changes
+
+- [#1084](https://github.com/open-dpp/open-dpp/pull/1084) [`fdbf45a`](https://github.com/open-dpp/open-dpp/commit/fdbf45aa66e685f97e9cd50d409b1131668cc709) Thanks [@florianBieck](https://github.com/florianBieck)! - Mail is optional. `OPEN_DPP_MAIL_HOST` is no longer required: without it the backend starts, warns once, and writes each mail's type, recipient, subject and links to the log instead of sending, at every `OPEN_DPP_LOG_LEVEL`. `OPEN_DPP_MAIL_PORT` defaults to `587` (implicit TLS on `465`), `OPEN_DPP_MAIL_USER` / `OPEN_DPP_MAIL_PASSWORD` are optional but belong together (no `AUTH` when both are unset), and `OPEN_DPP_MAIL_SENDER_ADDRESS` is only required once a host is set. The Mailpit-only variables `OPEN_DPP_MAIL_MAILPIT_SMTP_AUTH` / `OPEN_DPP_MAIL_MAILPIT_SMTP_ALLOW_INSECURE` were dropped from the env schema (compose still reads them).
+  
+  New admin instance setting `mailEnabled` (third toggle on the Settings page, lockable via `OPEN_DPP_INSTANCE_MAIL_ENABLED`, forced off while no SMTP host is set) and a 60 s per-replica cache for instance settings. Users see the same frontend whether mail is on or off: every mail-dependent flow still runs, and while mail is off its links land in the log for an admin to hand over.
+  
+  Mailpit was removed from the example deployment and moved behind the `mail` compose profile in the development stack (`COMPOSE_PROFILES=mail` in `.env.dev`). See the Production setup guide for SMTP setup and the security note on logged links.
+  
+  **Upgrading:** an existing `.env` for the example deployment still points `OPEN_DPP_MAIL_HOST` at `mailpit`, a service that no longer exists, so every mail fails to send. Comment out the `OPEN_DPP_MAIL_*` block (mail off, links logged) or point it at your SMTP server. `scripts/setup.sh` leaves an existing `.env` untouched, so re-running it does not fix this. In the development stack, an existing `.env.dev` with the mail variables set needs `COMPOSE_PROFILES=mail` added, or `make dev` no longer starts Mailpit. If only one of `OPEN_DPP_MAIL_USER` and `OPEN_DPP_MAIL_PASSWORD` has a value, the backend no longer starts: set both, or neither for a relay without authentication.
+
+## 7.19.0
+
+No changes in this release.
+
+## 7.18.0
+
+### Minor Changes
+
+- [#1587](https://github.com/open-dpp/open-dpp/pull/1587) [`1520aa5`](https://github.com/open-dpp/open-dpp/commit/1520aa57470512626dfbe8239cc130240261641e) Thanks [@florianBieck](https://github.com/florianBieck)! - The passport limit of an organization now applies per calendar year instead of to all passports it ever had. It counts the passports created in the current year that still exist, drafts included, and starts over on 1 January. Deleting a draft frees its place only in the year it was created. A limit of `0` still means unlimited.
+  
+  A migration keeps the limit of every organization and starts its count with the passports created so far this year, so no organization has less room than before. `OPEN_DPP_DEFAULT_MODEL_CREATE_CAP` keeps its name and is now the default number of passports per organization and calendar year. The year turns at midnight in the time zone of the server, which is UTC in the published image and can be changed with `TZ`.
+  
+  `GET /policies/organizations/:organizationId` now returns `reset` for `PASSPORT_CREATE_LIMIT`, and a 429 `limit_exceeded` answer carries `reset` for the passport limit and the AI tokens. Both also carry the new `resetDate`, the date of `reset` on the calendar of the server. The usage page and the messages about a reached limit show that date.
+
+## 7.17.4
+
+### Patch Changes
+
+- [#1597](https://github.com/open-dpp/open-dpp/pull/1597) [`23dab1f`](https://github.com/open-dpp/open-dpp/commit/23dab1ff30d9f19a7762720c07ab1b8c12ebb4ea) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/mistralai` ^0.2.3 → ^1.2.2
+
+- [#1601](https://github.com/open-dpp/open-dpp/pull/1601) [`fc4bb51`](https://github.com/open-dpp/open-dpp/commit/fc4bb51686d7093ffd299bfb2787d4ccae467af5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `cpx2` ^2.0.0 → ^9.1.1
+
+- [#1601](https://github.com/open-dpp/open-dpp/pull/1601) [`fc4bb51`](https://github.com/open-dpp/open-dpp/commit/fc4bb51686d7093ffd299bfb2787d4ccae467af5) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `file-type` ^21.3.4 → ^22.4.0
+
+## 7.17.3
+
+### Patch Changes
+
+- [#1575](https://github.com/open-dpp/open-dpp/pull/1575) [`8fb3e38`](https://github.com/open-dpp/open-dpp/commit/8fb3e38089bf44ef66949829f4663525d1216bbf) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/serve-static` ^12.1.1 → ^12.1.2
+
+- [#1578](https://github.com/open-dpp/open-dpp/pull/1578) [`eb96fb7`](https://github.com/open-dpp/open-dpp/commit/eb96fb77da7a198ce52254893fd0d07c477562ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.13 → ^1.6.14
+
+- [#1578](https://github.com/open-dpp/open-dpp/pull/1578) [`eb96fb7`](https://github.com/open-dpp/open-dpp/commit/eb96fb77da7a198ce52254893fd0d07c477562ec) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `nodemailer` ^10.6.8 → ^10.6.11
+
+- [#1590](https://github.com/open-dpp/open-dpp/pull/1590) [`2e82ca3`](https://github.com/open-dpp/open-dpp/commit/2e82ca37a1b4bf5bacb54557dc86fdbf60a262a6) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/swagger` ^12.1.3 → ^12.2.0
+
+- [#1591](https://github.com/open-dpp/open-dpp/pull/1591) [`f778863`](https://github.com/open-dpp/open-dpp/commit/f7788636f3ba38338e843dc59c3afd7d04333500) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/main: `axios` ^1.22.0 → ^1.23.0
+  - @open-dpp/api-client: `axios` ^1.22.0 → ^1.23.0
+
+- [#1594](https://github.com/open-dpp/open-dpp/pull/1594) [`a4fbcba`](https://github.com/open-dpp/open-dpp/commit/a4fbcbac63b9f3ea3576ec3deff988f8269116f9) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/config` ^12.1.1 → ^12.1.2
+  - @open-dpp/main: `@nestjs/core` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/platform-express` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/platform-socket.io` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/websockets` ^12.7.3 → ^12.7.6
+  - @open-dpp/main: `@nestjs/cli` ^12.0.15 → ^12.1.0 (dev)
+  - @open-dpp/main: `@nestjs/schematics` ^12.0.17 → ^12.1.0 (dev)
+  - @open-dpp/main: `@nestjs/testing` ^12.7.3 → ^12.7.6 (dev)
+  - @open-dpp/env: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/env: `@nestjs/config` ^12.1.1 → ^12.1.2
+  - @open-dpp/env: `@nestjs/core` ^12.7.3 → ^12.7.6
+  - @open-dpp/exception: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/exception: `@nestjs/core` ^12.7.3 → ^12.7.6
+  - @open-dpp/exception: `@nestjs/testing` ^12.7.3 → ^12.7.6 (dev)
+  - @open-dpp/testing: `@nestjs/common` ^12.7.3 → ^12.7.6
+  - @open-dpp/testing: `@nestjs/config` ^12.1.1 → ^12.1.2
+  - @open-dpp/testing: `@nestjs/core` ^12.7.3 → ^12.7.6
+
+- [#1595](https://github.com/open-dpp/open-dpp/pull/1595) [`8309ee3`](https://github.com/open-dpp/open-dpp/commit/8309ee3be207c08db6f36dbed58485da9e2ddcf1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `@langchain/langgraph` ^0.4.10 → ^1.8.2
+
 ## 7.17.2
 
 ### Patch Changes

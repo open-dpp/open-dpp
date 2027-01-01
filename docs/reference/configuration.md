@@ -13,7 +13,7 @@ open-dpp is configured through environment variables. Some settings can also be 
 | `OPEN_DPP_PORT`                 | number                                                        | No       | `3000`  | HTTP port for the main service.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `OPEN_DPP_URL`                  | URL                                                           | Yes      | –       | Public base URL of open-dpp (`https://your-open-dpp.example`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `OPEN_DPP_LOG_FORMAT`           | `json` \| `plain`                                             | No       | `plain` | Log output format.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `OPEN_DPP_LOG_LEVEL`            | `fatal` \| `error` \| `warn` \| `log` \| `debug` \| `verbose` | No       | `debug` | Most verbose level that is printed. Requests are logged at `debug`, successfully served frontend assets (JS, CSS, images, …) at `verbose`, and failed requests at `warn` (4xx) or `error` (5xx).                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `OPEN_DPP_LOG_LEVEL`            | `fatal` \| `error` \| `warn` \| `log` \| `debug` \| `verbose` | No       | `debug` | Most verbose level that is printed. Requests are logged at `debug`, successfully served frontend assets (JS, CSS, images, …) at `verbose`, and failed requests at `warn` (4xx) or `error` (5xx). While mail is off, Mail Links are printed at every level.                                                                                                                                                                                                                                                                                                                                                                                         |
 | `OPEN_DPP_TRUST_PROXY`          | `true` \| `false` \| number \| string                         | No       | `false` | Express [`trust proxy`](https://expressjs.com/en/guide/behind-proxies.html) setting. Set it when running behind a reverse proxy so the real client IP is logged and used for open-dpp's own rate limits (the note below covers the limits on sign-in): a hop count (`1`), or a comma-separated list of trusted proxy IP addresses, CIDR ranges and the presets `loopback`, `linklocal` and `uniquelocal` (`loopback, 10.0.0.0/8`). Netmask notation (`10.0.0.0/255.0.0.0`) and hostnames are not accepted, and invalid values stop open-dpp at startup. `true` trusts any `X-Forwarded-For`, so only use it if open-dpp is not reachable directly. |
 | `OPEN_DPP_INSTANCE_BRANDING`    | string                                                        | No       | –       | Optional instance branding image location.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `OPEN_DPP_USAGE_MANAGEMENT_URL` | URL                                                           | No       | –       | http(s) URL where users manage their usage. When set, a button to it appears on the usage page. `{organizationId}` in the URL is replaced with the current organization's ID (e.g. `https://billing.example.com/organizations/{organizationId}`).                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -61,13 +61,17 @@ open-dpp is configured through environment variables. Some settings can also be 
 
 ## Mail
 
-| Variable                       | Type   | Required | Default | Description                             |
-| ------------------------------ | ------ | -------- | ------- | --------------------------------------- |
-| `OPEN_DPP_MAIL_HOST`           | string | Yes      | –       | SMTP host.                              |
-| `OPEN_DPP_MAIL_PORT`           | number | Yes      | –       | SMTP port.                              |
-| `OPEN_DPP_MAIL_USER`           | string | Yes      | –       | SMTP username.                          |
-| `OPEN_DPP_MAIL_PASSWORD`       | string | Yes      | –       | SMTP password.                          |
-| `OPEN_DPP_MAIL_SENDER_ADDRESS` | string | Yes      | –       | Sender address used in outgoing emails. |
+| Variable                       | Type   | Required    | Default | Description                                                                                            |
+| ------------------------------ | ------ | ----------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `OPEN_DPP_MAIL_HOST`           | string | No          | –       | SMTP host. Unset (or empty) ⇒ mail is disabled and mail links are written to the log.                  |
+| `OPEN_DPP_MAIL_PORT`           | number | No          | `587`   | SMTP port. `465` switches to implicit TLS; other ports upgrade via STARTTLS when the server offers it. |
+| `OPEN_DPP_MAIL_USER`           | string | Conditional | –       | SMTP username.                                                                                         |
+| `OPEN_DPP_MAIL_PASSWORD`       | string | Conditional | –       | SMTP password.                                                                                         |
+| `OPEN_DPP_MAIL_SENDER_ADDRESS` | string | Conditional | –       | Sender address used in outgoing emails. Required when `OPEN_DPP_MAIL_HOST` is set.                     |
+
+> When `OPEN_DPP_MAIL_HOST` is set, `OPEN_DPP_MAIL_USER` and `OPEN_DPP_MAIL_PASSWORD` must be provided together, or both omitted for a relay without authentication.
+>
+> See the [Production setup guide](/guides/production-setup#mail-smtp) for the full behaviour of the disabled mode.
 
 ## Authentication
 
@@ -99,10 +103,20 @@ open-dpp is configured through environment variables. Some settings can also be 
 | `OPEN_DPP_INSTANCE_SIGNUP_ENABLED`                                | strict boolean (string) | No       | true    | Allows/disables signup; value must be `"true"` or `"false"`.                                                                      |
 | `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_ENABLED`                 | strict boolean (string) | No       | true    | Allows/disables creation of organizations for users which are not admins; value must be `"true"` or `"false"`.                    |
 | `OPEN_DPP_INSTANCE_ORGANIZATION_CREATION_REQUIRES_VERIFIED_EMAIL` | strict boolean (string) | No       | false   | Requires a verified email address to create an organization, for users which are not admins; value must be `"true"` or `"false"`. |
+| `OPEN_DPP_INSTANCE_MAIL_ENABLED`                                  | strict boolean (string) | No       | true    | Locks the admin "Sending mail enabled" toggle; ignored (mail stays off) while `OPEN_DPP_MAIL_HOST` is unset.                      |
 
 > An admin can change each of these settings on the instance settings page. A variable that is set wins over the stored value and locks the setting on that page. The stored value is kept and applies again once the variable is removed.
 >
 > While a verified email address is required, a user who has not verified theirs gets `403 Forbidden` from `POST /organizations`, and the create-organization page shows how to verify it, with a button that sends the verification email again, instead of the form. The check reads the verification on every request, so a user who verifies their address can create an organization without signing in again. Users invited to an existing organization are not affected. The requirement only helps when the verification email arrives, so check the [mail settings](#mail) before turning it on. `GET /instance-settings/public` returns the setting as `organizationCreationRequiresVerifiedEmail` to signed-in users.
+
+## Custom domains
+
+| Variable                             | Type                    | Required | Default | Description                                                                                                                                                                     |
+| ------------------------------------ | ----------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPEN_DPP_CUSTOM_DOMAINS_ENABLED`    | strict boolean (string) | No       | `true`  | Lets organizations show their passports on a subdomain of their own; value must be `"true"` or `"false"`. The reverse proxy has to get a certificate for each of these domains. |
+| `OPEN_DPP_CUSTOM_DOMAINS_LIST_TOKEN` | string (>= 16)          | No       | –       | Bearer token for `GET /custom-domains`, the list of all custom domains that need a certificate. The list is not available without it.                                           |
+
+> See the [Custom domains](/guides/custom-domains#running-an-instance-with-custom-domains) guide for what the reverse proxy has to do. An empty value counts as unset.
 
 ## Legal links
 
@@ -126,11 +140,13 @@ open-dpp is configured through environment variables. Some settings can also be 
 
 ## Default caps
 
-| Variable                                   | Type          | Required | Default | Description                                  |
-| ------------------------------------------ | ------------- | -------- | ------- | -------------------------------------------- |
-| `OPEN_DPP_DEFAULT_MODEL_CREATE_CAP`        | number (>= 0) | No       | `0`     | Default model creation cap per organization. |
-| `OPEN_DPP_DEFAULT_AI_TOKEN_QUOTA`          | number (>= 0) | No       | `0`     | Default AI token quota per organization.     |
-| `OPEN_DPP_DEFAULT_MEDIA_STORAGE_CAP`       | number (>= 0) | No       | `0`     | Default media storage cap per organization.  |
-| `OPEN_DPP_DEFAULT_ORGANIZATION_MEMBER_CAP` | number (>= 0) | No       | `0`     | Default member cap per organization.         |
+| Variable                                   | Type          | Required | Default | Description                                                     |
+| ------------------------------------------ | ------------- | -------- | ------- | --------------------------------------------------------------- |
+| `OPEN_DPP_DEFAULT_MODEL_CREATE_CAP`        | number (>= 0) | No       | `0`     | Default number of passports per organization and calendar year. |
+| `OPEN_DPP_DEFAULT_AI_TOKEN_QUOTA`          | number (>= 0) | No       | `0`     | Default AI token quota per organization.                        |
+| `OPEN_DPP_DEFAULT_MEDIA_STORAGE_CAP`       | number (>= 0) | No       | `0`     | Default media storage cap per organization.                     |
+| `OPEN_DPP_DEFAULT_ORGANIZATION_MEMBER_CAP` | number (>= 0) | No       | `0`     | Default member cap per organization.                            |
 
 > A value of `0` means unlimited.
+
+> The passports start over on 1 January and the AI tokens on the first of each month, both at midnight in the time zone of the server. That is UTC in the published image; set the `TZ` environment variable of the container, for example `TZ=Europe/Berlin`, to move it.

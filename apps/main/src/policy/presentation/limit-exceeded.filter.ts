@@ -6,7 +6,7 @@ import { LimitExceededException } from "./policy.exception";
 /**
  * A write that passed the `PolicyGuard` can still be refused inside its transaction, when another
  * request took the last place first. That refusal is answered like the one of the guard: 429 with
- * `{ error, message, key, limit, used }`.
+ * `{ error, message, key, limit, used }`, and `reset` and `resetDate` for a Quota.
  */
 @Catch(LimitExceededError)
 export class LimitExceededErrorFilter implements ExceptionFilter {

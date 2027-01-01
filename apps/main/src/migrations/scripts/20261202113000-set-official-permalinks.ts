@@ -8,9 +8,11 @@ import {
   PermalinkKind,
 } from "@open-dpp/dto";
 import { EnvService } from "@open-dpp/env";
-import { Branding } from "../../branding/domain/branding";
 import { InstanceSettingsService } from "../../instance-settings/application/services/instance-settings.service";
-import { resolveInstanceBaseUrl } from "../../permalink/application/services/base-url-resolver.service";
+import {
+  type OrganizationLinkBases,
+  resolveInstanceBaseUrl,
+} from "../../permalink/application/services/base-url-resolver.service";
 import {
   resolveGs1LinkPublicUrl,
   resolvePublicUrl,
@@ -46,7 +48,7 @@ interface PermalinkDocument {
 }
 
 interface UrlContext {
-  branding: Branding | null;
+  linkBases: OrganizationLinkBases;
   instanceBaseUrl: string;
 }
 
@@ -212,7 +214,7 @@ export class SetOfficialPermalinksMigration implements Migration {
       return await this.markOfficial(inPreferenceOrder(frozen)[0]);
     }
     return await this.freezeOfficial(passport, permalinks, {
-      branding: await this.loadBranding(passport.organizationId),
+      linkBases: await this.loadLinkBases(passport.organizationId),
       instanceBaseUrl,
     });
   }
@@ -272,7 +274,7 @@ export class SetOfficialPermalinksMigration implements Migration {
     });
     const frozen = created
       .withOfficial()
-      .withPublishedUrl(resolvePublicUrl(created, context.branding, context.instanceBaseUrl));
+      .withPublishedUrl(resolvePublicUrl(created, context.linkBases, context.instanceBaseUrl));
     const { id, ...plain } = frozen.toPlain();
     await this.connection
       .collection(PERMALINKS)
@@ -293,11 +295,11 @@ export class SetOfficialPermalinksMigration implements Migration {
       kind: !raw?.kind || raw.kind === LEGACY_PERMALINK_KIND ? PermalinkKind.OPEN_DPP : raw.kind,
     });
     if (!isGs1Link(permalink)) {
-      return resolvePublicUrl(domain, context.branding, context.instanceBaseUrl);
+      return resolvePublicUrl(domain, context.linkBases, context.instanceBaseUrl);
     }
     const identity = await this.loadGs1Identity(permalink.uniqueProductIdentifierId);
     return identity
-      ? resolveGs1LinkPublicUrl(domain, identity, context.branding, context.instanceBaseUrl)
+      ? resolveGs1LinkPublicUrl(domain, identity, context.linkBases, context.instanceBaseUrl)
       : null;
   }
 
@@ -327,10 +329,11 @@ export class SetOfficialPermalinksMigration implements Migration {
     }).gs1;
   }
 
-  private async loadBranding(organizationId: string): Promise<Branding | null> {
+  private async loadLinkBases(organizationId: string): Promise<OrganizationLinkBases> {
     const doc = await this.connection
       .collection<{ organizationId: string; permalinkBaseUrl?: string | null }>(BRANDING)
       .findOne({ organizationId });
-    return doc ? Branding.fromDb(doc) : null;
+    // Custom domains came later, so no organization can have one while this runs.
+    return { customDomainUrl: null, brandingUrl: doc?.permalinkBaseUrl ?? null };
   }
 }

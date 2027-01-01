@@ -61,6 +61,11 @@ export class QuotaRepository {
     return quotaDocs.map((quotaDoc) => this.convertToDomain(quotaDoc));
   }
 
+  /**
+   * Stores the quota as it is, the Usage included. Every call writes the document, for the reason
+   * that `LimitRepository.update` gives: a Recount that finds the stored Usage right must still
+   * conflict with another transaction that changes the same Usage.
+   */
   async update(quota: Quota, options?: DbSessionOptions): Promise<Quota> {
     const quotaDoc =
       (await this.findDoc(quota.getOrganizationId(), quota.getKey(), options)) ??
@@ -75,6 +80,7 @@ export class QuotaRepository {
       period: quota.getPeriod(),
       lastSetBack: quota.getLastReset(),
     });
+    quotaDoc.increment();
 
     return this.convertToDomain(await quotaDoc.save({ session: options?.session }));
   }

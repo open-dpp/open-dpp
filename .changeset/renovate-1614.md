@@ -4,4 +4,4 @@
 
 Update dependencies:
 
-- @open-dpp/main: `nodemailer` ^10.6.8 → ^10.6.11
+- @open-dpp/main: `http-proxy-3` ^1.23.3 → ^2.0.2

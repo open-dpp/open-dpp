@@ -105,6 +105,7 @@ const qrPermalink = computed(() =>
         id: qrUpi.value.permalink.id,
         kind: qrUpi.value.permalink.kind,
         publicUrl: qrUpi.value.permalink.publicUrl,
+        publishedUrl: qrUpi.value.passportPublished ? qrUpi.value.permalink.publicUrl : null,
       }
     : null,
 );

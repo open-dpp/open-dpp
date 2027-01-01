@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { DigitalProductDocumentTypes, LEGACY_PERMALINK_KIND, PermalinkKind } from "@open-dpp/dto";
 import { NotFoundInDatabaseException } from "@open-dpp/exception";
+import _ from "lodash";
 import type { Model as MongooseModel } from "mongoose";
 import { DbSessionOptions } from "../../database/query-options";
 import { isDuplicateKeyErrorOnField } from "../../lib/mongo-errors";
@@ -418,6 +419,14 @@ export class PermalinkRepository implements OnApplicationBootstrap {
       hasNextPage && last ? encodeCursor(last.createdAt.toISOString(), last.id) : null,
     );
     return PagingResult.create<Permalink>({ pagination, items });
+  }
+
+  /** How many published links of the organization lead to `hostname`. */
+  async countPublishedUnderHostname(organizationId: string, hostname: string): Promise<number> {
+    return await this.permalinkDoc.countDocuments({
+      organizationId: { $eq: organizationId },
+      publishedUrl: { $regex: `^https?://${_.escapeRegExp(hostname)}(?:[:/?]|$)` },
+    });
   }
 
   async deleteById(id: string, options?: DbSessionOptions): Promise<void> {

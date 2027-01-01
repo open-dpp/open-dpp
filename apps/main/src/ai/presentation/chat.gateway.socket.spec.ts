@@ -4,6 +4,7 @@ import { type INestApplication, StandardSchemaValidationPipe } from "@nestjs/com
 import { Test } from "@nestjs/testing";
 import { LatestApiVersionWithPrefixDto } from "@open-dpp/dto";
 import { io, type Socket } from "socket.io-client";
+import { CustomDomainService } from "../../custom-domains/application/services/custom-domain.service";
 import { WebsocketAuthGuard } from "../../identity/auth/infrastructure/guards/websocket-auth.guard";
 import { PermalinkApplicationService } from "../../permalink/application/services/permalink.application.service";
 import { ChatService } from "../chat.service";
@@ -28,6 +29,10 @@ describe("ChatGateway behind the global validation pipe", () => {
         ChatGateway,
         { provide: ChatService, useValue: { askAgent } },
         { provide: PermalinkApplicationService, useValue: { resolveToPassport } },
+        {
+          provide: CustomDomainService,
+          useValue: { findByRequestHostname: vi.fn(async () => null) },
+        },
       ],
     })
       .overrideGuard(WebsocketAuthGuard)

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
+import { sameOriginRedirectOf } from "../lib/login-utils";
 import { usePresentationMenu } from "./presentation-menu";
 
 const mocks = vi.hoisted(() => ({
@@ -8,7 +9,14 @@ const mocks = vi.hoisted(() => ({
   routeFullPath: "/p/my-product?language=de",
   sessionData: null as unknown,
   organizations: [] as { id: string }[],
+  runtimeConfig: { apiUrl: "", customDomain: null as { instanceUrl: string } | null },
+  useSession: vi.fn(),
+  navigateTo: vi.fn(),
 }));
+
+vi.mock("../runtime-config.ts", () => ({ RUNTIME_CONFIG: mocks.runtimeConfig }));
+
+vi.mock("../lib/navigation.ts", () => ({ navigateTo: mocks.navigateTo }));
 
 vi.mock("vue-i18n", () => ({
   useI18n: () => ({
@@ -25,7 +33,7 @@ vi.mock("vue-router", () => ({
 
 vi.mock("../auth-client.ts", () => ({
   authClient: {
-    useSession: () => ref({ data: mocks.sessionData }),
+    useSession: mocks.useSession,
   },
 }));
 
@@ -44,6 +52,8 @@ describe("usePresentationMenu", () => {
     mocks.routeFullPath = "/p/my-product?language=de";
     mocks.sessionData = null;
     mocks.organizations = [];
+    mocks.runtimeConfig.customDomain = null;
+    mocks.useSession.mockImplementation(() => ref({ data: mocks.sessionData }));
   });
 
   describe("permalink", () => {
@@ -85,6 +95,15 @@ describe("usePresentationMenu", () => {
           icon: "pi pi-comments",
         }),
       );
+    });
+
+    it("only offers to sign in where no passport is shown", () => {
+      mocks.routeParams = {};
+
+      const { hasPassport, menuItems } = usePresentationMenu();
+
+      expect(hasPassport.value).toBe(false);
+      expect(menuItems.value.map((item) => item.label)).toEqual(["auth.signin.button"]);
     });
 
     it("includes backToApp and logout items and no sign in for a member", () => {
@@ -162,7 +181,10 @@ describe("usePresentationMenu", () => {
 
       menuItems.value[0]!.command();
 
-      expect(mocks.routerPush).toHaveBeenCalledWith("/p/my-product");
+      expect(mocks.routerPush).toHaveBeenCalledWith({
+        name: "PRESENTATION_VIEW",
+        params: { permalink: "my-product" },
+      });
     });
 
     it("chatWithAI command navigates to chat view", () => {
@@ -170,7 +192,10 @@ describe("usePresentationMenu", () => {
 
       menuItems.value[1]!.command();
 
-      expect(mocks.routerPush).toHaveBeenCalledWith("/p/my-product/chat");
+      expect(mocks.routerPush).toHaveBeenCalledWith({
+        name: "PRESENTATION_VIEW_CHAT",
+        params: { permalink: "my-product" },
+      });
     });
 
     it("signIn command signs in and returns to the current product page", () => {
@@ -213,13 +238,57 @@ describe("usePresentationMenu", () => {
     });
   });
 
+  describe("on a custom domain", () => {
+    beforeEach(() => {
+      mocks.runtimeConfig.customDomain = { instanceUrl: "https://cloud.example.com" };
+      mocks.routeFullPath = "/my-product/chat?language=de";
+    });
+
+    it("never asks for a session", () => {
+      const { menuItems } = usePresentationMenu();
+
+      expect(menuItems.value.map((item) => item.label)).toEqual([
+        "presentation.toPass",
+        "presentation.chatWithAI",
+        "auth.signin.button",
+      ]);
+      expect(mocks.useSession).not.toHaveBeenCalled();
+    });
+
+    it("signs in on the instance and returns to the same page there", () => {
+      const { menuItems } = usePresentationMenu();
+
+      menuItems.value[2]!.command();
+
+      expect(mocks.routerPush).not.toHaveBeenCalled();
+      const url = new URL(mocks.navigateTo.mock.calls[0]![0]);
+      expect(url.origin + url.pathname).toBe("https://cloud.example.com/signin");
+      expect(
+        sameOriginRedirectOf(Object.fromEntries(url.searchParams), "https://cloud.example.com"),
+      ).toBe("/p/my-product/chat?language=de");
+    });
+
+    it("signs in on the instance without a way back where no passport is shown", () => {
+      mocks.routeParams = {};
+      mocks.routeFullPath = "/";
+      const { menuItems } = usePresentationMenu();
+
+      menuItems.value[0]!.command();
+
+      expect(mocks.navigateTo).toHaveBeenCalledExactlyOnceWith("https://cloud.example.com/signin");
+    });
+  });
+
   describe("navigateToAiChat", () => {
     it("navigates to the chat route for current permalink", () => {
       const { navigateToAiChat } = usePresentationMenu();
 
       navigateToAiChat();
 
-      expect(mocks.routerPush).toHaveBeenCalledWith("/p/my-product/chat");
+      expect(mocks.routerPush).toHaveBeenCalledWith({
+        name: "PRESENTATION_VIEW_CHAT",
+        params: { permalink: "my-product" },
+      });
     });
   });
 });

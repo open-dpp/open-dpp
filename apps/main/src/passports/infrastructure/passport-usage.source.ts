@@ -1,13 +1,16 @@
 import { Injectable } from "@nestjs/common";
 import { PolicyKeyList } from "@open-dpp/dto";
-import { DbSessionOptions } from "../../database/query-options";
 import {
+  UsageCountOptions,
   UsageSource,
   UsageSourceRegistry,
 } from "../../policy/infrastructure/usage-source.registry";
 import { PassportRepository } from "./passport.repository";
 
-/** The Usage of the passport limit is the number of passports the Organization has. */
+/**
+ * The Usage of the passport quota is the number of passports that the Organization created in the
+ * current year and still has.
+ */
 @Injectable()
 export class PassportUsageSource implements UsageSource {
   readonly key = PolicyKeyList.PASSPORT_CREATE_LIMIT;
@@ -19,7 +22,7 @@ export class PassportUsageSource implements UsageSource {
     registry.register(this);
   }
 
-  async count(organizationId: string, options?: DbSessionOptions): Promise<number> {
+  async count(organizationId: string, options?: UsageCountOptions): Promise<number> {
     return await this.passportRepository.countByOrganizationId(organizationId, options);
   }
 }

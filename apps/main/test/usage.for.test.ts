@@ -2,8 +2,10 @@ import type { INestApplicationContext } from "@nestjs/common";
 import type { PolicyKey } from "@open-dpp/dto";
 import { expect } from "vitest";
 import { TransactionService } from "../src/database/transaction.service";
+import { PolicyDefinitions } from "../src/policy/domain/policy-rules";
 import { LimitRepository } from "../src/policy/infrastructure/limit.repository";
 import { PolicyService } from "../src/policy/infrastructure/policy.service";
+import { QuotaRepository } from "../src/policy/infrastructure/quota.repository";
 import { UsageSourceRegistry } from "../src/policy/infrastructure/usage-source.registry";
 
 /**
@@ -22,16 +24,19 @@ export function registerEmptyUsageSources(
 }
 
 /**
- * The Usage as the limit document holds it, in the unit of the limit. Reading it recounts and
- * stores nothing: a limit that is missing, or that has no Usage yet, fails the test.
+ * The Usage as the policy document holds it, in the unit of the limit. Reading it recounts,
+ * resets and stores nothing: a policy that is missing, or that has no Usage yet, fails the test.
  */
 export async function storedUsage(
   app: INestApplicationContext,
   organizationId: string,
   key: PolicyKey,
 ): Promise<number> {
-  const limitRepository = app.get(LimitRepository, { strict: false });
-  return (await limitRepository.findOneByOrganizationIdAndKeyOrFail(organizationId, key)).getUsed();
+  const repository =
+    PolicyDefinitions[key].type === "quota"
+      ? app.get(QuotaRepository, { strict: false })
+      : app.get(LimitRepository, { strict: false });
+  return (await repository.findOneByOrganizationIdAndKeyOrFail(organizationId, key)).getUsed();
 }
 
 /**
@@ -52,7 +57,7 @@ export async function expectUsageToEqualRecount(
   let recounted: number | undefined;
   await transactions
     .withTransaction(async (options) => {
-      recounted = (await policyService.recount(organizationId, key, options)).limit.getUsed();
+      recounted = (await policyService.recount(organizationId, key, options)).policy.getUsed();
       throw rollback;
     })
     .catch((error: unknown) => {

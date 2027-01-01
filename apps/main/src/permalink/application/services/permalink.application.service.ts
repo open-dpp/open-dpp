@@ -11,8 +11,6 @@ import {
 } from "@open-dpp/dto";
 import { ValueError } from "@open-dpp/exception";
 import { z } from "zod/v4";
-import { Branding } from "../../../branding/domain/branding";
-import { BrandingRepository } from "../../../branding/infrastructure/branding.repository";
 import { DbSessionOptions } from "../../../database/query-options";
 import { TransactionService } from "../../../database/transaction.service";
 import { MembersService } from "../../../identity/organizations/application/services/members.service";
@@ -28,7 +26,11 @@ import { Permalink } from "../../domain/permalink";
 import { PermalinkRepository } from "../../infrastructure/permalink.repository";
 import type { Gs1Identity } from "../../../unique-product-identifier/domain/unique.product.identifier";
 import { UniqueProductIdentifierRepository } from "../../../unique-product-identifier/infrastructure/unique-product-identifier.repository";
-import { BaseUrlResolver, resolveFallbackBaseUrl } from "./base-url-resolver.service";
+import {
+  BaseUrlResolver,
+  type OrganizationLinkBases,
+  resolveFallbackBaseUrl,
+} from "./base-url-resolver.service";
 
 export interface PermalinkAccessContext {
   userId?: string;
@@ -76,7 +78,6 @@ export class PermalinkApplicationService {
     private readonly presentationConfigurationRepository: PresentationConfigurationRepository,
     private readonly presentationConfigurationService: PresentationConfigurationService,
     private readonly passportRepository: PassportRepository,
-    private readonly brandingRepository: BrandingRepository,
     private readonly baseUrlResolver: BaseUrlResolver,
     private readonly uniqueProductIdentifierRepository: UniqueProductIdentifierRepository,
     private readonly membersService: MembersService,
@@ -134,6 +135,15 @@ export class PermalinkApplicationService {
       return await this.permalinkRepository.findOneOrFail(idOrSlug);
     }
     return await this.permalinkRepository.findBySlugOrFail(idOrSlug);
+  }
+
+  /** The organization whose passport the permalink shows, or undefined if it shows none. */
+  async findOrganizationId(idOrSlug: string): Promise<string | undefined> {
+    const permalink = z.uuid().safeParse(idOrSlug).success
+      ? await this.permalinkRepository.findOne(idOrSlug)
+      : await this.permalinkRepository.findBySlug(idOrSlug);
+    const passport = permalink && (await this.passportRepository.findOne(permalink.passportId));
+    return passport?.organizationId;
   }
 
   async resolveToPassport(
@@ -214,8 +224,8 @@ export class PermalinkApplicationService {
     if (!passport || !passport.isPublished()) {
       return permalink;
     }
-    const branding = await this.loadBranding(passport.organizationId);
-    return this.freezePermalink(permalink, branding, await this.getPermalinkBaseUrl(), options);
+    const linkBases = await this.loadLinkBases(passport.organizationId);
+    return this.freezePermalink(permalink, linkBases, await this.getPermalinkBaseUrl(), options);
   }
 
   async getPermalinkBaseUrl(): Promise<string> {
@@ -224,14 +234,14 @@ export class PermalinkApplicationService {
 
   async freezePermalink(
     permalink: Permalink,
-    branding: Branding | null,
+    linkBases: OrganizationLinkBases | null,
     fallbackEnvUrl: string,
     options?: DbSessionOptions,
   ): Promise<Permalink> {
     if (permalink.publishedUrl !== null) {
       return permalink;
     }
-    const publicUrl = await this.computeFreezeUrl(permalink, branding, fallbackEnvUrl);
+    const publicUrl = await this.computeFreezeUrl(permalink, linkBases, fallbackEnvUrl);
     const frozen = permalink.withPublishedUrl(publicUrl);
     // a racing freeze may have won since `permalink` was loaded; this returns the persisted winner
     return await this.permalinkRepository.save(frozen, options);
@@ -239,11 +249,11 @@ export class PermalinkApplicationService {
 
   private async computeFreezeUrl(
     permalink: Permalink,
-    branding: Branding | null,
+    linkBases: OrganizationLinkBases | null,
     fallbackEnvUrl: string,
   ): Promise<string> {
     if (permalink.kind !== PermalinkKind.GS1_LINK) {
-      return resolvePublicUrl(permalink, branding, fallbackEnvUrl);
+      return resolvePublicUrl(permalink, linkBases, fallbackEnvUrl);
     }
     const upi = await this.uniqueProductIdentifierRepository.findOneOrFail(
       permalink.uniqueProductIdentifierId as string,
@@ -253,7 +263,7 @@ export class PermalinkApplicationService {
         `Cannot freeze gs1-link permalink ${permalink.id}: UPI ${upi.uuid} has no GS1 identity`,
       );
     }
-    return resolveGs1LinkPublicUrl(permalink, upi.gs1, branding, fallbackEnvUrl);
+    return resolveGs1LinkPublicUrl(permalink, upi.gs1, linkBases, fallbackEnvUrl);
   }
 
   /**
@@ -261,26 +271,26 @@ export class PermalinkApplicationService {
    * Publishing freezes a passport's permalinks; this catches up the ones it missed, such as a
    * gs1-link created after the passport was published.
    *
-   * @param branding `null` when it could not be loaded; the permalink then stays unfrozen.
+   * @param linkBases `null` when they could not be loaded; the permalink then stays unfrozen.
    */
   async resolvePublicUrlAndFreezeIfPublished(
     permalink: Permalink,
     passport: Passport,
-    branding: Branding | null,
+    linkBases: OrganizationLinkBases | null,
     fallbackEnvUrl: string,
     options?: DbSessionOptions,
   ): Promise<{ permalink: Permalink; publicUrl: string }> {
     if (permalink.publishedUrl !== null) {
       return { permalink, publicUrl: permalink.publishedUrl };
     }
-    if (!isDueForFreeze(permalink, passport, branding)) {
+    if (!isDueForFreeze(permalink, passport, linkBases)) {
       const gs1Identities = await this.loadGs1IdentitiesForPermalinks([permalink]);
       return {
         permalink,
-        publicUrl: this.resolveReadUrl(permalink, gs1Identities, branding, fallbackEnvUrl),
+        publicUrl: this.resolveReadUrl(permalink, gs1Identities, linkBases, fallbackEnvUrl),
       };
     }
-    const frozen = await this.freezePermalink(permalink, branding, fallbackEnvUrl, options);
+    const frozen = await this.freezePermalink(permalink, linkBases, fallbackEnvUrl, options);
     return { permalink: frozen, publicUrl: frozen.publishedUrl as string };
   }
 
@@ -293,16 +303,16 @@ export class PermalinkApplicationService {
       const existing = await this.permalinkRepository.findAllByPassportId(passport.id, tx);
       const permalinks =
         existing.length > 0 ? existing : [await this.ensureDefaultForPassport(passport, tx)];
-      const branding = await this.loadBranding(passport.organizationId);
+      const linkBases = await this.loadLinkBases(passport.organizationId);
       const fallbackEnvUrl = await this.getPermalinkBaseUrl();
       for (const permalink of permalinks) {
-        await this.freezePermalink(permalink, branding, fallbackEnvUrl, tx);
+        await this.freezePermalink(permalink, linkBases, fallbackEnvUrl, tx);
       }
     });
   }
 
-  async loadBranding(organizationId: string): Promise<Branding> {
-    return await this.brandingRepository.findOneByOrganizationId(organizationId);
+  async loadLinkBases(organizationId: string): Promise<OrganizationLinkBases> {
+    return await this.baseUrlResolver.loadLinkBases(organizationId);
   }
 
   private async loadGs1IdentitiesForPermalinks(
@@ -334,30 +344,30 @@ export class PermalinkApplicationService {
     permalinks: Permalink[],
     organizationId: string | null,
   ): Promise<{
-    branding: Branding | null;
+    linkBases: OrganizationLinkBases | null;
     envUrl: string;
     gs1Identities: Map<string, Gs1Identity>;
   }> {
-    const branding = organizationId
-      ? await this.baseUrlResolver.loadBrandingOrNull(organizationId)
+    const linkBases = organizationId
+      ? await this.baseUrlResolver.loadLinkBasesOrNull(organizationId)
       : null;
     const envUrl = await this.getPermalinkBaseUrl();
     const gs1Identities = await this.loadGs1IdentitiesForPermalinks(permalinks);
-    return { branding, envUrl, gs1Identities };
+    return { linkBases, envUrl, gs1Identities };
   }
 
   private async renderListItems(
     permalinks: Permalink[],
     organizationId: string | null,
   ): Promise<PermalinkListItem[]> {
-    const { branding, envUrl, gs1Identities } = await this.resolvePageContext(
+    const { linkBases, envUrl, gs1Identities } = await this.resolvePageContext(
       permalinks,
       organizationId,
     );
-    const fallback = resolveFallbackBaseUrl(branding, envUrl);
+    const fallback = resolveFallbackBaseUrl(linkBases, envUrl);
     return permalinks.map((permalink) => ({
       permalink,
-      publicUrl: this.resolveReadUrl(permalink, gs1Identities, branding, envUrl),
+      publicUrl: this.resolveReadUrl(permalink, gs1Identities, linkBases, envUrl),
       fallbackBaseUrl: fallback.url,
       fallbackBaseUrlSource: fallback.source,
     }));
@@ -366,7 +376,7 @@ export class PermalinkApplicationService {
   private resolveReadUrl(
     permalink: Permalink,
     gs1Identities: Map<string, Gs1Identity>,
-    branding: Branding | null,
+    linkBases: OrganizationLinkBases | null,
     envUrl: string,
   ): string {
     if (permalink.publishedUrl !== null) {
@@ -375,10 +385,10 @@ export class PermalinkApplicationService {
     if (permalink.kind === PermalinkKind.GS1_LINK && permalink.uniqueProductIdentifierId !== null) {
       const gs1 = gs1Identities.get(permalink.uniqueProductIdentifierId);
       if (gs1) {
-        return resolveGs1LinkPublicUrl(permalink, gs1, branding, envUrl);
+        return resolveGs1LinkPublicUrl(permalink, gs1, linkBases, envUrl);
       }
     }
-    return resolvePublicUrl(permalink, branding, envUrl);
+    return resolvePublicUrl(permalink, linkBases, envUrl);
   }
 
   /**
@@ -479,8 +489,8 @@ export class PermalinkApplicationService {
         if (!passport || !passport.isPublished()) {
           return saved;
         }
-        const branding = await this.loadBranding(passport.organizationId);
-        return await this.freezePermalink(saved, branding, await this.getPermalinkBaseUrl(), tx);
+        const linkBases = await this.loadLinkBases(passport.organizationId);
+        return await this.freezePermalink(saved, linkBases, await this.getPermalinkBaseUrl(), tx);
       });
     } catch (error) {
       if (isDuplicateKeyErrorOnField(error, "slug")) {
@@ -606,7 +616,7 @@ export class PermalinkApplicationService {
     if (upiUuids.length === 0) return new Map();
     const permalinks = await this.permalinkRepository.findLatestPermalinksByUpiIds(upiUuids);
     if (permalinks.size === 0) return new Map();
-    const { branding, envUrl, gs1Identities } = await this.resolvePageContext(
+    const { linkBases, envUrl, gs1Identities } = await this.resolvePageContext(
       [...permalinks.values()],
       organizationId,
     );
@@ -616,7 +626,7 @@ export class PermalinkApplicationService {
         {
           id: permalink.id,
           kind: permalink.kind,
-          publicUrl: this.resolveReadUrl(permalink, gs1Identities, branding, envUrl),
+          publicUrl: this.resolveReadUrl(permalink, gs1Identities, linkBases, envUrl),
         },
       ]),
     );
@@ -625,23 +635,23 @@ export class PermalinkApplicationService {
 
 /**
  * A permalink is frozen once its passport is published and it has no published URL yet. A failed
- * branding load holds the freeze back: the URL would be pinned to the instance's fallback base
+ * load of the link bases holds the freeze back: the URL would be pinned to the instance's fallback base
  * instead of the organization's own.
  */
 function isDueForFreeze(
   permalink: Permalink,
   passport: Passport,
-  branding: Branding | null,
+  linkBases: OrganizationLinkBases | null,
 ): boolean {
-  return permalink.publishedUrl === null && passport.isPublished() && branding !== null;
+  return permalink.publishedUrl === null && passport.isPublished() && linkBases !== null;
 }
 
 export function resolvePublicUrl(
   permalink: Permalink,
-  branding: Branding | null,
+  linkBases: OrganizationLinkBases | null,
   fallbackEnvUrl: string,
 ): string {
-  const base = permalink.baseUrl ?? resolveFallbackBaseUrl(branding, fallbackEnvUrl).url;
+  const base = permalink.baseUrl ?? resolveFallbackBaseUrl(linkBases, fallbackEnvUrl).url;
   const slugOrId = permalink.slug ?? permalink.id;
   return `${base}/${slugOrId}`;
 }
@@ -649,10 +659,10 @@ export function resolvePublicUrl(
 export function resolveGs1LinkPublicUrl(
   permalink: Permalink,
   gs1: Gs1Identity,
-  branding: Branding | null,
+  linkBases: OrganizationLinkBases | null,
   fallbackEnvUrl: string,
 ): string {
-  const base = permalink.baseUrl ?? resolveFallbackBaseUrl(branding, fallbackEnvUrl).url;
+  const base = permalink.baseUrl ?? resolveFallbackBaseUrl(linkBases, fallbackEnvUrl).url;
   return buildGs1DigitalLink(baseUrlOrigin(base), {
     gtin: gs1.gtin,
     batch: gs1.batch,
@@ -663,9 +673,9 @@ export function resolveGs1LinkPublicUrl(
 
 export function resolvePresentationViewUrl(
   permalink: Permalink,
-  branding: Branding | null,
+  linkBases: OrganizationLinkBases | null,
   fallbackEnvUrl: string,
 ): string {
-  const base = resolveFallbackBaseUrl(branding, fallbackEnvUrl).url;
+  const base = resolveFallbackBaseUrl(linkBases, fallbackEnvUrl).url;
   return `${base}/${permalink.slug ?? permalink.id}`;
 }

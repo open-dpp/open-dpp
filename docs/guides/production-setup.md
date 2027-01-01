@@ -8,7 +8,7 @@ This guide describes the infrastructure requirements and configuration steps for
 A production deployment of open-dpp requires the following external services:
 
 - A **MongoDB** instance with a replica set enabled
-- An **SMTP server** for outgoing email
+- An **SMTP server** for outgoing email (optional; without one the mail links are written to the log, see [Mail (SMTP)](#mail-smtp))
 - An **S3-compatible object storage** service
 - Optionally, a **ClamAV** scanner for virus-scanning uploads
 
@@ -88,19 +88,59 @@ After an upgrade, open-dpp applies pending data migrations on startup, before it
 - **Start a single instance for the upgrade.** Migrations are not yet coordinated between instances. Scale out once the new version is running.
 - **Allow for a slower first start.** Depending on the size of your data, migrations can take a while. Make sure container health checks do not restart the instance in the meantime.
 - **A failed migration stops startup.** The error is in the log and the migration is retried on the next start. Later migrations do not run until it succeeds.
-- **After a rollback, recount the usage.** open-dpp stores how many passports, bytes of media and Members each Organization has, and keeps that number up to date with every write. A previous release that does not store it leaves it behind: after you roll back to such a release and upgrade again, the stored usage misses every write made in between. Call `POST /api/v2/policies/organizations/:id/recount` with an instance-admin API key for each Organization to correct it. There is no recount on a schedule or at startup.
+- **After a rollback, recount the usage.** open-dpp stores how many passports each Organization created this year and how many bytes of media and Members it has, and keeps that number up to date with every write. A previous release that does not store it leaves it behind: after you roll back to such a release and upgrade again, the stored usage misses every write made in between. Call `POST /api/v2/policies/organizations/:id/recount` with an instance-admin API key for each Organization to correct it. There is no recount on a schedule or at startup. A release from before the yearly passport limit goes back to the cap on all passports as it was before the upgrade: a passport limit you changed since then is not carried back, and its usage needs the same recount after the rollback. The migration does not run a second time when you upgrade again, so set passport limits you changed in between once more.
 
-## SMTP
+## Mail (SMTP)
 
-open-dpp sends transactional email for account management and notifications. Configure your SMTP server using the following variables:
+open-dpp sends mail for signup verification, password resets, email changes and organization invitations. The example deployment ships without a mail server (the development stack can start Mailpit behind the `mail` compose profile); connect your SMTP relay through these variables:
 
-| Variable                       | Description                              |
-| ------------------------------ | ---------------------------------------- |
-| `OPEN_DPP_MAIL_HOST`           | SMTP server hostname                     |
-| `OPEN_DPP_MAIL_PORT`           | SMTP server port (typically `587`)       |
-| `OPEN_DPP_MAIL_USER`           | SMTP username                            |
-| `OPEN_DPP_MAIL_PASSWORD`       | SMTP password                            |
-| `OPEN_DPP_MAIL_SENDER_ADDRESS` | From address used in all outgoing emails |
+| Variable                       | Description                                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `OPEN_DPP_MAIL_HOST`           | SMTP server hostname. Unset (or empty) ⇒ mail is disabled, see [Disabled mode](#disabled-mode) |
+| `OPEN_DPP_MAIL_PORT`           | SMTP server port (default `587`; `465` = implicit TLS)                                         |
+| `OPEN_DPP_MAIL_USER`           | SMTP username; omit for an unauthenticated relay                                               |
+| `OPEN_DPP_MAIL_PASSWORD`       | SMTP password                                                                                  |
+| `OPEN_DPP_MAIL_SENDER_ADDRESS` | From address used in all outgoing emails, e.g. `open-dpp <noreply@example.com>`                |
+
+- `OPEN_DPP_MAIL_SENDER_ADDRESS` is required as soon as `OPEN_DPP_MAIL_HOST` is set; startup fails otherwise.
+- `OPEN_DPP_MAIL_USER` and `OPEN_DPP_MAIL_PASSWORD` belong together: set both, or neither for a relay without authentication. Startup fails when a host and only one of them are set.
+- Port `587` (the default) connects in plain text and upgrades to TLS via STARTTLS when the server offers it. Port `465` uses implicit TLS from the first byte.
+- With credentials on port `587`, make sure the relay advertises STARTTLS: the upgrade is opportunistic, so against a relay without it the password is sent in plain text. Use `465` when in doubt.
+
+### Disabled mode
+
+When `OPEN_DPP_MAIL_HOST` is unset (or empty) the backend starts normally, logs a warning at startup and, instead of sending, writes one line per mail to its log with the mail type, recipient, subject and the contained links, for example:
+
+```
+WARN [EmailService] Mail not sent (mail disabled): type=VERIFY_EMAIL to=ada@example.com subject="Verify E-Mail address" links=https://dpp.example.com/api/v1/auth/verify-email?token=…
+```
+
+These lines are printed at every `OPEN_DPP_LOG_LEVEL`, even `error` or `fatal`, because the log is the only way a link reaches anyone while mail is off. The startup warning appears either way too, because it is printed before `OPEN_DPP_LOG_LEVEL` takes effect.
+
+An operator can complete the flow by handing that link to the user. The same happens when an admin switches the **Sending mail enabled** toggle off on the admin Settings page while SMTP is configured.
+
+> [!WARNING]
+> In disabled mode the log contains live verification, password-reset, email-change-revoke and invitation links. Anyone who can read the log can act on them. Restrict log access accordingly, or configure SMTP.
+
+### Admin toggle and env lock
+
+`mailEnabled` is an instance setting (default on) shown as the third toggle on the admin Settings page. Precedence, highest first:
+
+1. `OPEN_DPP_MAIL_HOST` unset ⇒ mail is off and the toggle is locked, whatever else is set.
+2. `OPEN_DPP_INSTANCE_MAIL_ENABLED="true"` / `"false"` ⇒ that value, toggle locked.
+3. Otherwise the value stored by the admin toggle.
+
+Instance settings are cached in memory per replica for 60 seconds and refreshed immediately on update, so a toggle takes effect at once on the replica that handled it and within a minute on the others.
+
+### What changes while mail is off
+
+Only delivery changes. The backend keeps every route, and the frontend looks the same whether mail is on or off. Every action that sends a mail still works, both self-service and admin:
+
+- sign-in: "Forgot password?"
+- profile: change email, resend verification
+- admin: create or invite users, resend reset or verification mails
+
+The user still sees the usual "mail sent" confirmation, but the link only reaches the log. To complete the flow, the user asks an admin, who picks the link from the log and hands it over. Signing in with an unverified address is allowed either way.
 
 ## S3-compatible object storage
 
@@ -144,6 +184,10 @@ OPEN_DPP_CLAMAV_URL=http://clamav-rest:9000
 ```
 
 ClamAV loads its signature database on start; plan for roughly 1–2 GB of RAM and a short delay before the first scan succeeds. While the scanner is unreachable, uploads are rejected with `The file was denied by our virus scanning system.`
+
+## Custom domains
+
+Organizations can show their passports on a subdomain of their own. This is on by default and needs a reverse proxy that gets certificates for these domains. See the [Custom domains](/guides/custom-domains#running-an-instance-with-custom-domains) guide for what it has to do, and set `OPEN_DPP_CUSTOM_DOMAINS_ENABLED` to `"false"` if yours cannot do it.
 
 ## Stopping the container
 
@@ -365,14 +409,14 @@ The request runs **as the User**, with the User's own memberships and roles; not
 
 The endpoints a Trusted Client typically needs:
 
-| Request                                                                                              | Answer                                                                                                                                                                                                                                                                                                                             |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v2/organizations/member`                                                                   | The Organizations the User is a Member of: `[{ "id", "name", "metadata", "createdAt" }]`.                                                                                                                                                                                                                                          |
-| `GET /api/v2/organizations/:id/members`                                                              | The Members of one Organization, including the User's own entry: `[{ "id", "organizationId", "userId", "role", "createdAt", "user": { "id", "email", "name", "image" } }]`. Look up the User's role per Organization here; `role` is `"owner"` or `"member"`, and **`owner`** is the privileged role (billing, member management). |
-| `GET /api/v2/policies/organizations/:id` with the header `x-open-dpp-organization-id: <the same id>` | Quota utilization of the Organization: `{ "AI_TOKEN_QUOTA": { "limit", "used", "reset" }, "MEDIA_STORAGE_LIMIT": { "limit", "used" }, "PASSPORT_CREATE_LIMIT": { "limit", "used" }, "ORGANIZATION_MEMBER_LIMIT": { "limit", "used" } }`; a `limit` of `0` means unlimited.                                                         |
+| Request                                                                                              | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v2/organizations/member`                                                                   | The Organizations the User is a Member of: `[{ "id", "name", "metadata", "createdAt" }]`.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `GET /api/v2/organizations/:id/members`                                                              | The Members of one Organization, including the User's own entry: `[{ "id", "organizationId", "userId", "role", "createdAt", "user": { "id", "email", "name", "image" } }]`. Look up the User's role per Organization here; `role` is `"owner"` or `"member"`, and **`owner`** is the privileged role (billing, member management).                                                                                                                                                                                                                  |
+| `GET /api/v2/policies/organizations/:id` with the header `x-open-dpp-organization-id: <the same id>` | Quota utilization of the Organization: `{ "AI_TOKEN_QUOTA": { "limit", "used", "reset", "resetDate" }, "MEDIA_STORAGE_LIMIT": { "limit", "used" }, "PASSPORT_CREATE_LIMIT": { "limit", "used", "reset", "resetDate" }, "ORGANIZATION_MEMBER_LIMIT": { "limit", "used" } }`; a `limit` of `0` means unlimited. `PASSPORT_CREATE_LIMIT` counts the passports created in the current calendar year; `reset` is when the counter starts over, and `resetDate` is its date in the [time zone of the server](../reference/configuration.md#default-caps). |
 
 Provisioning, quota changes and every other administrative write stay on an instance-admin API key (`x-api-key`); the Trusted Client's access token adds no write endpoints of its own. One of them repairs what the table above reports:
 
-| Request                                                                          | Answer                                                                                                                                                                                                                                                                |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/v2/policies/organizations/:id/recount` with an instance-admin API key | Recounts the `used` value of `MEDIA_STORAGE_LIMIT`, `PASSPORT_CREATE_LIMIT` and `ORGANIZATION_MEMBER_LIMIT` from the passports, media and Members the Organization has, logs a warning for each value it corrects, and answers like the `GET` endpoint above (`200`). |
+| Request                                                                          | Answer                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v2/policies/organizations/:id/recount` with an instance-admin API key | Recounts the `used` value of `MEDIA_STORAGE_LIMIT`, `PASSPORT_CREATE_LIMIT` and `ORGANIZATION_MEMBER_LIMIT` from the passports created this year, the media and the Members the Organization has, logs a warning for each value it corrects, and answers like the `GET` endpoint above (`200`). |
