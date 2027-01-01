@@ -74,6 +74,15 @@
       allowedVersions: "<7",
     },
     {
+      // PrimeVue 4 renders its theme through @primeuix/styled 0.7, the same copy
+      // @primeuix/themes 2 uses. Themes 3 brings its own @primeuix/styled 1, so
+      // `updatePreset` no longer reaches PrimeVue and an Organization's primary color
+      // is lost, with CI still green (#1598). It also leaves MIT for the PrimeUI
+      // License. Lift this only together with the decision to leave PrimeVue 4 (#608).
+      matchPackageNames: ["@primeuix/themes"],
+      allowedVersions: "<3",
+    },
+    {
       // A NestJS major moves core and every satellite (swagger, mongoose, config,
       // serve-static, axios, ...) together: each satellite peers on the new core only,
       // so split PRs can never be green on their own. One PR per Nest major.
