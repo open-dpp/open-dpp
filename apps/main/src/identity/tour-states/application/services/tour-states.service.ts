@@ -23,7 +23,8 @@ export class TourStatesService {
   ): Promise<TourState> {
     return this.transactionService.withTransaction(async (options) => {
       const current = await this.tourStatesRepository.findByUserIdAndTour(userId, tour, options);
-      const next = current?.withProgress(progress) ?? TourState.create({ userId, tour, ...progress });
+      const next =
+        current?.withProgress(progress) ?? TourState.create({ userId, tour, ...progress });
       return this.tourStatesRepository.save(next, options);
     });
   }

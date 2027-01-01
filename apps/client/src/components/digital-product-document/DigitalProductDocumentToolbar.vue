@@ -9,6 +9,8 @@ import {
 import { useDigitalProductDocument } from "../../composables/digital-product-document.ts";
 import { useRouterUtils } from "../../composables/router-utils.ts";
 import { useRoute, useRouter } from "vue-router";
+import { TourTarget } from "../../lib/first-passport-tour.ts";
+import { useFirstPassportTourStore } from "../../stores/first-passport-tour.ts";
 
 const { t } = useI18n();
 
@@ -22,6 +24,7 @@ const { publishWithConfirmation, archive, restore, deleteDPD, fetchById } =
   useDigitalProductDocument(props.type);
 const route = useRoute();
 const router = useRouter();
+const tourStore = useFirstPassportTourStore();
 
 async function fetchDPD(id: string) {
   try {
@@ -35,9 +38,14 @@ async function fetchDPD(id: string) {
 const qrCodeDialogVisible = ref<boolean>(false);
 
 async function onDeleteButtonClicked(item: DigitalProductDocumentDto) {
-  await deleteDPD(item.id, async () => {
-    await goToParent();
-  });
+  await deleteDPD(
+    item.id,
+    async () => {
+      tourStore.reportDeletion({ passportId: item.id, succeeded: true });
+      await goToParent();
+    },
+    () => tourStore.reportDeletion({ passportId: item.id, succeeded: false }),
+  );
 }
 
 async function onArchiveButtonClicked(item: DigitalProductDocumentDto) {
@@ -101,6 +109,7 @@ const permalinkActions = computed(() => [
             text
             :aria-label="t('common.remove')"
             v-tooltip.bottom="t('common.remove')"
+            :data-tour="TourTarget.DeletePassport"
             @click="onDeleteButtonClicked(model)"
           />
           <Button
@@ -154,6 +163,7 @@ const permalinkActions = computed(() => [
             severity="primary"
             :label="t('common.qrCode')"
             :model="permalinkActions"
+            :data-tour="TourTarget.QrCode"
             @click="qrCodeDialogVisible = true"
           />
         </div>

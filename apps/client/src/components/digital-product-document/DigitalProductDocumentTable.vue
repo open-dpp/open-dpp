@@ -61,7 +61,7 @@ async function goToItem(item: DigitalProductDocumentDto) {
     </template>
     <Column field="environment" header="Name">
       <template #body="slotProps">
-        <p>
+        <p :data-document-id="slotProps.data.id">
           {{ parseDisplayNameFromEnvironment(slotProps.data.environment) }}
         </p>
       </template>

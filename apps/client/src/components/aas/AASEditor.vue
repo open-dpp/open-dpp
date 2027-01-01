@@ -19,6 +19,7 @@ import {
   DigitalProductDocumentType,
   type DigitalProductDocumentTypeType,
 } from "../../lib/digital-product-document.ts";
+import { TourTarget } from "../../lib/first-passport-tour.ts";
 import AasEditorDrawer, { type AasEditorContext } from "./AasEditorDrawer.vue";
 import AasSubmodelTree from "./AasSubmodelTree.vue";
 
@@ -242,6 +243,7 @@ const editorContext = computed<AasEditorContext>(() => ({
     </Card>
     <AasSubmodelTree
       v-if="submodels"
+      :data-tour="TourTarget.PassportValues"
       v-model:selected-keys="selectedKeys"
       v-model:move-to-dialog-visible="moveToDialogVisible"
       v-model:move-to-dialog-selected="moveToDialogSelected"

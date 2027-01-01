@@ -1425,5 +1425,76 @@
     "privacyPolicy": "Datenschutzerklärung",
     "termsOfService": "Nutzungsbedingungen",
     "imprint": "Impressum"
+  },
+  "tour": {
+    "firstPassport": {
+      "start": {
+        "title": "Erstellen Sie Ihren ersten Produktpass",
+        "text": "Diese kurze Tour zeigt, wie Passvorlagen und Produktpässe zusammenhängen. Sie erstellen einen Beispielpass aus einer Vorlage, sehen, wo Sie seinen QR-Code finden, und löschen das Beispiel wieder. Sie können jederzeit aufhören.",
+        "confirm": "Tour starten",
+        "decline": "Nicht jetzt",
+        "preparing": "Die Tour wird vorbereitet…"
+      },
+      "next": "Weiter",
+      "finish": "Fertig",
+      "close": "Tour beenden",
+      "openTemplates": {
+        "title": "Am Anfang steht die Vorlage",
+        "text": "Ein Produktpass kann aus einer Vorlage entstehen. Klicken Sie auf „{control}“."
+      },
+      "template": {
+        "title": "{template}",
+        "text": "Das ist eine Vorlage. Sie legt fest, welche Angaben ein Produktpass enthält. Aus einer Vorlage können Sie beliebig viele Produktpässe erstellen."
+      },
+      "openPassports": {
+        "title": "Weiter zu den Produktpässen",
+        "text": "Ihre Produktpässe stehen in einer eigenen Liste. Klicken Sie auf „{control}“."
+      },
+      "add": {
+        "title": "Einen Produktpass hinzufügen",
+        "text": "Klicken Sie auf „{control}“."
+      },
+      "chooseTemplate": {
+        "title": "Eine Vorlage auswählen",
+        "text": "Öffnen Sie die Liste und wählen Sie „{template}“. Jede andere Vorlage funktioniert ebenso."
+      },
+      "chooseBlank": {
+        "title": "Ohne Vorlage beginnen",
+        "text": "Ihre Organisation hat noch keine Vorlagen. Wählen Sie „{control}“."
+      },
+      "create": {
+        "title": "Den Produktpass erstellen",
+        "text": "Klicken Sie auf „{control}“. Das ist nur ein Beispiel, das Sie am Ende der Tour wieder löschen."
+      },
+      "values": {
+        "title": "Ihr Produktpass ist fertig",
+        "text": "Die Abschnitte und Werte stammen aus der Vorlage. Hier tragen Sie ein, was für Ihr Produkt gilt."
+      },
+      "valuesBlank": {
+        "title": "Ihr Produktpass ist fertig",
+        "text": "Er ist noch leer, weil er nicht aus einer Vorlage erstellt wurde. Hier fügen Sie Abschnitte hinzu und tragen ein, was für Ihr Produkt gilt."
+      },
+      "qrCode": {
+        "title": "So sieht ihn Ihre Kundschaft",
+        "text": "„{control}“ zeigt den Code für Ihr Produkt. Sobald der Produktpass veröffentlicht ist, sehen ihn alle, die den Code scannen."
+      },
+      "delete": {
+        "title": "Das Beispiel löschen",
+        "text": "Sie brauchen den Beispielpass nicht mehr. Klicken Sie auf den Papierkorb."
+      },
+      "confirmDelete": {
+        "title": "Das Löschen bestätigen",
+        "text": "Klicken Sie auf „{control}“. Damit löschen Sie nur den Beispielpass."
+      },
+      "done": {
+        "title": "Jetzt kennen Sie den Weg",
+        "text": "Sie haben einen Produktpass erstellt und wieder gelöscht. Klicken Sie auf „{control}“, sobald Sie einen für Ihr eigenes Produkt erstellen möchten."
+      },
+      "notDeletable": {
+        "title": "Die Tour endet hier",
+        "text": "Der Beispielpass ist kein Entwurf mehr. Veröffentlichte Produktpässe können nicht gelöscht werden, daher bleibt er in Ihrer Liste."
+      },
+      "sampleStays": "Der Beispielpass bleibt in Ihrer Liste. Dort können Sie ihn entfernen."
+    }
   }
 }

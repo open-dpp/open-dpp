@@ -1425,5 +1425,76 @@
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
     "imprint": "Imprint"
+  },
+  "tour": {
+    "firstPassport": {
+      "start": {
+        "title": "Create your first passport",
+        "text": "This short tour shows how templates and passports fit together. You create a sample passport from a template, see where its QR code is, and delete the sample again. You can stop at any time.",
+        "confirm": "Start tour",
+        "decline": "Not now",
+        "preparing": "Preparing the tour…"
+      },
+      "next": "Next",
+      "finish": "Finish",
+      "close": "End tour",
+      "openTemplates": {
+        "title": "Start with the templates",
+        "text": "A passport can start from a template. Click “{control}”."
+      },
+      "template": {
+        "title": "{template}",
+        "text": "This is a template. It defines which information a passport contains. You can create any number of passports from one template."
+      },
+      "openPassports": {
+        "title": "On to the passports",
+        "text": "Your product passports are in a list of their own. Click “{control}”."
+      },
+      "add": {
+        "title": "Add a passport",
+        "text": "Click “{control}”."
+      },
+      "chooseTemplate": {
+        "title": "Choose a template",
+        "text": "Open the list and choose “{template}”. Any other template works as well."
+      },
+      "chooseBlank": {
+        "title": "Start without a template",
+        "text": "Your organization has no templates yet. Choose “{control}”."
+      },
+      "create": {
+        "title": "Create the passport",
+        "text": "Click “{control}”. This is only a sample, and you delete it at the end of the tour."
+      },
+      "values": {
+        "title": "Your passport is ready",
+        "text": "The sections and values come from the template. Here you fill in what applies to your product."
+      },
+      "valuesBlank": {
+        "title": "Your passport is ready",
+        "text": "It is still empty, because it was not created from a template. Here you add sections and fill in what applies to your product."
+      },
+      "qrCode": {
+        "title": "See it the way your customer does",
+        "text": "“{control}” shows the code for your product. Once the passport is published, anyone who scans the code sees it."
+      },
+      "delete": {
+        "title": "Delete the sample",
+        "text": "You no longer need the sample passport. Click the trash icon."
+      },
+      "confirmDelete": {
+        "title": "Confirm the deletion",
+        "text": "Click “{control}”. This deletes only the sample passport."
+      },
+      "done": {
+        "title": "You know the way now",
+        "text": "You created a passport and deleted it again. Click “{control}” whenever you want to create one for your own product."
+      },
+      "notDeletable": {
+        "title": "The tour ends here",
+        "text": "The sample passport is no longer a draft. Published passports cannot be deleted, so it stays in your list."
+      },
+      "sampleStays": "The sample passport stays in your list. You can remove it there."
+    }
   }
 }

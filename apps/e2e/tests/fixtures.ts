@@ -7,6 +7,7 @@ type AccountFixtures = {
   makeDisposableUser: (opts?: {
     verified?: boolean;
     preferredLanguage?: string;
+    withTour?: boolean;
   }) => Promise<DisposableUser>;
 };
 
@@ -23,7 +24,11 @@ export const test = base.extend<AccountFixtures>({
     await use(async (opts) => {
       const u = await createDisposableUser(
         { browser, request, mailpit },
-        { verified: opts?.verified ?? true, preferredLanguage: opts?.preferredLanguage },
+        {
+          verified: opts?.verified ?? true,
+          preferredLanguage: opts?.preferredLanguage,
+          withTour: opts?.withTour,
+        },
       );
       created.push(u);
       return u;

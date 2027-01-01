@@ -1,0 +1,86 @@
+/* The card of a tour station, in the look of the application's dialogs. Driver.js resets its card
+   with `all: unset` and sets its own look with single classes, hence the doubled selectors. */
+.driver-popover.tour-card {
+  min-width: 18rem;
+  max-width: 22rem;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background-color: #fff;
+  color: var(--ink-muted);
+  font-family: inherit;
+  box-shadow:
+    0 20px 25px -5px rgb(0 0 0 / 0.1),
+    0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+.driver-popover.tour-card:focus-visible {
+  outline: 2px solid var(--primary-500);
+  outline-offset: 2px;
+}
+
+.tour-card .driver-popover-title {
+  padding-right: 1.5rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  overflow-wrap: break-word;
+}
+
+.tour-card .driver-popover-title:not([style*="none"]) + .driver-popover-description {
+  margin-top: 0.5rem;
+}
+
+.tour-card .driver-popover-description {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  overflow-wrap: break-word;
+}
+
+.tour-card .driver-popover-close-btn {
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  color: var(--ink-muted);
+  line-height: 2rem;
+}
+
+.tour-card .driver-popover-close-btn:hover {
+  background-color: #f1f5f9;
+  color: var(--ink);
+}
+
+.tour-card .driver-popover-footer {
+  margin-top: 1rem;
+}
+
+.tour-card .driver-popover-footer-btn {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--primary-500);
+  border-radius: 0.375rem;
+  background-color: var(--primary-500);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.tour-card .driver-popover-footer-btn:hover,
+.tour-card .driver-popover-footer-btn:focus-visible {
+  border-color: var(--primary-600);
+  background-color: var(--primary-600);
+}
+
+.tour-card .driver-popover-close-btn:focus-visible,
+.tour-card .driver-popover-footer-btn:focus-visible {
+  outline: 2px solid var(--primary-600);
+  outline-offset: 2px;
+}
+
+/* PrimeVue sets the z-index of what it opens inline, far below the one of the dimmed page. The
+   options of the highlighted select, the details of an option and error messages must stay above. */
+.driver-active :is(.p-select-overlay, .p-popover, .p-toast) {
+  z-index: 10001 !important;
+}
