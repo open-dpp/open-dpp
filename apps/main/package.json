@@ -51,7 +51,7 @@
     "form-data": "^4.0.7",
     "handlebars": "^4.7.10",
     "handlebars-helpers": "^0.10.0",
-    "http-proxy-3": "^1.23.3",
+    "http-proxy-3": "^2.0.2",
     "jsdom": "^27.4.0",
     "jsonata": "^2.3.3",
     "langchain": "^1.6.14",
