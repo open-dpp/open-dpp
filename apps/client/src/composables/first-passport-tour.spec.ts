@@ -23,10 +23,12 @@ const api = vi.hoisted(() => ({
   saveTourProgress: vi.fn(),
 }));
 const addInfoNotification = vi.hoisted(() => vi.fn());
+const addErrorNotification = vi.hoisted(() => vi.fn());
 // What the user sees: the station the spotlight shows, null when there is none
 const spotlight = vi.hoisted(() => ({
   station: null as unknown,
   callbacks: null as unknown,
+  fails: false,
 }));
 
 vi.mock("../lib/api-client.ts", () => ({
@@ -39,10 +41,11 @@ vi.mock("../lib/api-client.ts", () => ({
   },
 }));
 vi.mock("../stores/notification.ts", () => ({
-  useNotificationStore: () => ({ addInfoNotification }),
+  useNotificationStore: () => ({ addInfoNotification, addErrorNotification }),
 }));
 vi.mock("../lib/tour-spotlight.ts", () => ({
   makeSpotlight: (callbacks: unknown) => {
+    if (spotlight.fails) throw new Error("no spotlight");
     spotlight.callbacks = callbacks;
     return {
       show: (station: unknown) => {
@@ -83,6 +86,14 @@ const batteryTemplate = () =>
     },
   });
 
+const archived = (document: TemplateDto): TemplateDto => ({
+  ...document,
+  lastStatusChange: {
+    ...document.lastStatusChange,
+    currentStatus: DigitalProductDocumentStatusDto.Archived,
+  },
+});
+
 describe("the first passport tour", () => {
   let router: Router;
   let wrapper: VueWrapper;
@@ -94,6 +105,8 @@ describe("the first passport tour", () => {
     vi.resetAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     spotlight.station = null;
+    spotlight.fails = false;
+    vi.stubGlobal("innerWidth", 1280);
     (i18n.global.locale as unknown as { value: string }).value = "en";
     api.saveTourProgress.mockResolvedValue({});
     templatesAre([template("Textile passport"), batteryTemplate()]);
@@ -131,12 +144,21 @@ describe("the first passport tour", () => {
   afterEach(() => {
     wrapper.unmount();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
   function templatesAre(templates: TemplateDto[]) {
-    api.getTemplates.mockImplementation(async ({ pagination }) => ({
-      data: { paging_metadata: { cursor: null }, result: templates.slice(0, pagination.limit) },
+    api.getTemplates.mockImplementation(async ({ pagination, filter }) => ({
+      data: {
+        paging_metadata: { cursor: null },
+        result: templates
+          .filter(
+            ({ lastStatusChange }) =>
+              !filter || filter.status.includes(lastStatusChange.currentStatus),
+          )
+          .slice(0, pagination.limit),
+      },
     }));
   }
 
@@ -188,8 +210,16 @@ describe("the first passport tour", () => {
     await next();
   }
 
-  async function clickTrash() {
+  async function clickTarget() {
     station()!.onTargetClick!();
+    await flushPromises();
+  }
+
+  const clickX = () => (spotlight.callbacks as SpotlightCallbacks).onClose();
+
+  async function narrowWindow() {
+    vi.stubGlobal("innerWidth", 1000);
+    window.dispatchEvent(new Event("resize"));
     await flushPromises();
   }
 
@@ -220,9 +250,9 @@ describe("the first passport tour", () => {
     note();
     await next();
     note();
-    await clickTrash();
+    await clickTarget();
     note();
-    store.reportDeletion({ passportId: "sample-1", succeeded: true });
+    store.reportDeletion({ documentId: "sample-1", succeeded: true });
     await go(PASSPORTS);
     note();
     await next();
@@ -314,13 +344,21 @@ describe("the first passport tour", () => {
       expect(title()).toBe("Start without a template");
     });
 
-    it("asks for drafts and published templates only", async () => {
+    it("takes an organization with archived templates only for one without templates", async () => {
+      templatesAre([archived(template("Old passport"))]);
+      await start();
+      await vi.advanceTimersByTimeAsync(11_000);
+
+      expect(title()).toBe("Add a passport");
+    });
+
+    it("names a template that is visible in the list, where archived ones take up room", async () => {
+      const old = Array.from({ length: 9 }, (_, i) => archived(template(`Old ${i}`)));
+      templatesAre([...old, template("Textile passport"), batteryTemplate()]);
       await start();
       await go(TEMPLATES);
 
-      for (const [params] of api.getTemplates.mock.calls) {
-        expect(params.filter).toEqual({ status: ["Draft", "Published"] });
-      }
+      expect(title()).toBe("Textile passport");
     });
 
     it("does not start when the offer is declined while it waits", async () => {
@@ -371,6 +409,30 @@ describe("the first passport tour", () => {
       expect(title()).toBe("Your passport is ready");
     });
 
+    it("takes the button back when the remembered choice is undone", async () => {
+      await goToAdd();
+      await reportDialog("blank");
+      expect(station()!.next).toBeDefined();
+
+      await reportDialog(null);
+
+      expect(title()).toBe("Choose a template");
+      expect(station()!.next).toBeUndefined();
+    });
+
+    it("goes on in the editor when the dialog is closed while the passport is created", async () => {
+      await goToAdd();
+      await reportDialog(null);
+      await reportDialog("template");
+      await clickTarget();
+      store.reportCreateDialog(null);
+      await flushPromises();
+
+      await go(SAMPLE);
+
+      expect(title()).toBe("Your passport is ready");
+    });
+
     it("says that a blank passport is empty", async () => {
       await createSample("blank");
 
@@ -380,7 +442,7 @@ describe("the first passport tour", () => {
 
   describe("ending it early", () => {
     it.each([
-      ["X", () => (spotlight.callbacks as SpotlightCallbacks).onClose()],
+      ["X", clickX],
       ["Escape", pressEscape],
       ["leaving the path", () => go("/media")],
       ["a missing control", () => (spotlight.callbacks as SpotlightCallbacks).onMissing()],
@@ -395,6 +457,70 @@ describe("the first passport tour", () => {
       );
     });
 
+    it("says that the sample passport stays when it is created after the end", async () => {
+      await goToAdd();
+      await reportDialog(null);
+      await reportDialog("template");
+      await clickTarget();
+      clickX();
+      expect(addInfoNotification).not.toHaveBeenCalled();
+
+      await go(SAMPLE);
+
+      expect(station()).toBeNull();
+      expect(addInfoNotification).toHaveBeenCalledOnce();
+    });
+
+    it("does not say that the sample passport stays while it is deleted", async () => {
+      await goToDelete();
+      await clickTarget();
+      await clickTarget();
+      clickX();
+
+      store.reportDeletion({ documentId: "sample-1", succeeded: true });
+      await go(PASSPORTS);
+
+      expect(addInfoNotification).not.toHaveBeenCalled();
+    });
+
+    it("says that the sample passport stays when its deletion fails after the end", async () => {
+      await goToDelete();
+      await clickTarget();
+      await clickTarget();
+      clickX();
+
+      store.reportDeletion({ documentId: "sample-1", succeeded: false });
+      await flushPromises();
+
+      expect(addInfoNotification).toHaveBeenCalledOnce();
+    });
+
+    it("ends when the window gets too narrow for the sidebar it points at", async () => {
+      await start();
+
+      await narrowWindow();
+
+      expect(station()).toBeNull();
+    });
+
+    it("withdraws the offer when the window gets too narrow", async () => {
+      await narrowWindow();
+
+      expect(store.isOffered).toBe(false);
+      expect(api.saveTourProgress).not.toHaveBeenCalled();
+    });
+
+    it("says so when the tour cannot start", async () => {
+      spotlight.fails = true;
+
+      await start();
+
+      expect(tour.preparing.value).toBe(false);
+      expect(addErrorNotification).toHaveBeenCalledExactlyOnceWith(
+        "The tour could not be started.",
+      );
+    });
+
     it("says nothing when there is no sample passport", async () => {
       await start();
 
@@ -406,7 +532,7 @@ describe("the first passport tour", () => {
 
     it("does not take going back in the browser for the deletion", async () => {
       await goToDelete();
-      await clickTrash();
+      await clickTarget();
 
       await go(PASSPORTS);
 
@@ -430,9 +556,10 @@ describe("the first passport tour", () => {
 
     it("returns to the trash icon when the deletion fails", async () => {
       await goToDelete();
-      await clickTrash();
+      await clickTarget();
+      await clickTarget();
 
-      store.reportDeletion({ passportId: "sample-1", succeeded: false });
+      store.reportDeletion({ documentId: "sample-1", succeeded: false });
       await flushPromises();
 
       expect(title()).toBe("Delete the sample");

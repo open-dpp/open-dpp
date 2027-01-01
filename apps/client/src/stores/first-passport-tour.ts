@@ -2,16 +2,17 @@ import { TourDto, TourStatusDto } from "@open-dpp/dto";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import apiClient from "../lib/api-client.ts";
-import {
-  FIRST_PASSPORT_TOUR_MIN_WIDTH,
-  FIRST_PASSPORT_TOUR_VERSION,
-} from "../lib/first-passport-tour.ts";
+import { FIRST_PASSPORT_TOUR_VERSION, isWideEnoughForTour } from "../lib/first-passport-tour.ts";
 import { useUserStore } from "./user.ts";
 
-/** What the user has chosen in the open create dialog, null while there is no choice yet. */
-export type PassportCreateDialogState = { choice: "template" | "blank" | null };
+/** What a new passport starts from. */
+export type PassportBasis = "template" | "blank";
 
-export type PassportDeletion = { passportId: string; succeeded: boolean };
+/** What the user has chosen in the open create dialog, null while there is no choice yet. */
+export type PassportCreateDialogState = { choice: PassportBasis | null };
+
+/** Passports and templates are deleted with the same controls. */
+export type DocumentDeletion = { documentId: string; succeeded: boolean };
 
 /**
  * What the tour shares with the rest of the application: whether it is offered to the user, and
@@ -23,12 +24,10 @@ export const useFirstPassportTourStore = defineStore("first-passport-tour", () =
   const isOffered = ref(false);
   /** Null while the dialog is closed. */
   const createDialog = ref<PassportCreateDialogState | null>(null);
-  const lastDeletion = ref<PassportDeletion | null>(null);
+  const lastDeletion = ref<DocumentDeletion | null>(null);
 
   // Not only the saved state: saving it can fail, and after the tour the list is empty again
   let offeredToUserId: string | null | undefined;
-
-  const isWideEnough = () => window.innerWidth >= FIRST_PASSPORT_TOUR_MIN_WIDTH;
 
   async function hasNoPassports(): Promise<boolean> {
     // without a filter, so that archived and published passports count as well
@@ -50,7 +49,7 @@ export const useFirstPassportTourStore = defineStore("first-passport-tour", () =
    */
   async function offer(isOnList: () => boolean): Promise<void> {
     const userId = userStore.user.id;
-    if (offeredToUserId === userId || !isWideEnough()) return;
+    if (offeredToUserId === userId || !isWideEnoughForTour()) return;
     try {
       if (!(await hasNoPassports()) || !(await isNotStarted())) return;
     } catch (error) {
@@ -90,7 +89,7 @@ export const useFirstPassportTourStore = defineStore("first-passport-tour", () =
     createDialog.value = state;
   }
 
-  function reportDeletion(deletion: PassportDeletion): void {
+  function reportDeletion(deletion: DocumentDeletion): void {
     lastDeletion.value = deletion;
   }
 

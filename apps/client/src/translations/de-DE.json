@@ -1494,7 +1494,8 @@
         "title": "Die Tour endet hier",
         "text": "Der Beispielpass ist kein Entwurf mehr. Veröffentlichte Produktpässe können nicht gelöscht werden, daher bleibt er in Ihrer Liste."
       },
-      "sampleStays": "Der Beispielpass bleibt in Ihrer Liste. Dort können Sie ihn entfernen."
+      "sampleStays": "Der Beispielpass bleibt in Ihrer Liste. Dort können Sie ihn entfernen.",
+      "startFailed": "Die Tour konnte nicht gestartet werden."
     }
   }
 }

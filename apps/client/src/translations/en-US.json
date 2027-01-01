@@ -1494,7 +1494,8 @@
         "title": "The tour ends here",
         "text": "The sample passport is no longer a draft. Published passports cannot be deleted, so it stays in your list."
       },
-      "sampleStays": "The sample passport stays in your list. You can remove it there."
+      "sampleStays": "The sample passport stays in your list. You can remove it there.",
+      "startFailed": "The tour could not be started."
     }
   }
 }

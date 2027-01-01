@@ -54,7 +54,21 @@ test("a new user creates a sample passport and deletes it again, and is not aske
   await page.getByRole("button", { name: "Hinzufügen" }).click();
 
   await expectStation(page, "Eine Vorlage auswählen");
-  await page.getByRole("dialog").getByRole("combobox").click();
+  const templateSelect = page.getByRole("dialog").getByRole("combobox");
+  // the first Escape closes the options, the second one the dialog
+  await templateSelect.click();
+  await expect(page.getByRole("option").first()).toBeVisible();
+  // disabled, and deaf to keys, while it loads
+  await expect(templateSelect).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expectStation(page, "Eine Vorlage auswählen");
+  await page.keyboard.press("Escape");
+  await expectStation(page, "Einen Produktpass hinzufügen");
+  await page.getByRole("button", { name: "Hinzufügen" }).click();
+
+  await expectStation(page, "Eine Vorlage auswählen");
+  await templateSelect.click();
   await page.getByRole("option", { name: templateName }).first().click();
   await expectStation(page, "Den Produktpass erstellen");
   await page.getByRole("button", { name: "Erstellen", exact: true }).click();
@@ -64,7 +78,7 @@ test("a new user creates a sample passport and deletes it again, and is not aske
   await expectStation(page, "So sieht ihn Ihre Kundschaft");
   await next(page);
   await expectStation(page, "Das Beispiel löschen");
-  await page.locator('[data-tour="delete-passport"]').click();
+  await page.locator('[data-tour="delete-document"]').click();
   await expectStation(page, "Das Löschen bestätigen");
   await page.locator(".p-confirmdialog-accept-button").click();
 

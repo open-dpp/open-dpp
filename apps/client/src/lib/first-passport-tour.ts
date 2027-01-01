@@ -8,10 +8,9 @@ import { EuSemanticVersionDto, ProductGroupDto, ProductSubGroupDto } from "@open
 export const FIRST_PASSPORT_TOUR_VERSION = 1;
 
 /** Below this width the sidebar, which the tour leads through, is hidden (Tailwind's `lg`). */
-export const FIRST_PASSPORT_TOUR_MIN_WIDTH = 1024;
+const FIRST_PASSPORT_TOUR_MIN_WIDTH = 1024;
 
-/** How many templates the template list and the template select show at first. */
-export const TEMPLATES_ON_FIRST_PAGE = 10;
+export const isWideEnoughForTour = () => window.innerWidth >= FIRST_PASSPORT_TOUR_MIN_WIDTH;
 
 /** The template the tour is written for: batteries of light means of transport, February 2027. */
 export function isTourTemplate({ euSemantic }: Pick<TemplateDto, "euSemantic">): boolean {
@@ -34,7 +33,7 @@ export const TourTarget = {
   CreatePassport: "create-passport",
   PassportValues: "passport-values",
   QrCode: "qr-code",
-  DeletePassport: "delete-passport",
+  DeleteDocument: "delete-document",
 } as const;
 export type TourTargetType = (typeof TourTarget)[keyof typeof TourTarget];
 

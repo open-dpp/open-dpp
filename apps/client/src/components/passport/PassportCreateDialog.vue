@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePassports } from "../../composables/passports";
 import { TourTarget } from "../../lib/first-passport-tour.ts";
-import { useFirstPassportTourStore } from "../../stores/first-passport-tour.ts";
+import { type PassportBasis, useFirstPassportTourStore } from "../../stores/first-passport-tour.ts";
 import TemplateSelect from "../template/TemplateSelect.vue";
 
 const { createPassport } = usePassports();
@@ -11,10 +11,10 @@ const { createPassport } = usePassports();
 const { t } = useI18n();
 
 const visible = ref(false);
-const mode = ref<"blank" | "template">("template");
+const mode = ref<PassportBasis>("template");
 const template = ref<string | null>(null);
 
-const choice = computed(() => {
+const choice = computed<PassportBasis | null>(() => {
   if (mode.value === "blank") return "blank";
   return template.value === null ? null : "template";
 });
@@ -59,6 +59,13 @@ async function close() {
   visible.value = false;
 }
 
+// The select keeps Escape to itself, even when its options are closed
+function closeUnlessOptionsAreOpen({ target }: KeyboardEvent) {
+  if (target instanceof Element && target.getAttribute("aria-expanded") !== "true") {
+    void close();
+  }
+}
+
 defineExpose({
   open,
 });
@@ -72,7 +79,11 @@ defineExpose({
     :header="t('passports.create')"
     @hide="close"
   >
-    <div class="mb-8 flex flex-col flex-wrap gap-4" :data-tour="TourTarget.ChooseTemplate">
+    <div
+      class="mb-8 flex flex-col flex-wrap gap-4"
+      :data-tour="TourTarget.ChooseTemplate"
+      @keydown.esc.capture="closeUnlessOptionsAreOpen"
+    >
       <div class="flex items-center gap-2">
         <RadioButton v-model="mode" input-id="blank" name="mode" value="blank" />
         <label for="blank">{{ t("passports.blank") }}</label>

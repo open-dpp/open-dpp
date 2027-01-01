@@ -71,12 +71,15 @@ export function makeSpotlight({ closeLabel, onClose, onMissing }: SpotlightCallb
     // Escape is up to the tour: in a dialog it closes the dialog
     allowKeyboardControl: false,
     overlayClickBehavior: "none",
-    overlayColor: "#101828",
+    overlayColor: "var(--ink)",
     overlayOpacity: 0.6,
     stagePadding: 6,
-    stageRadius: 8,
+    stageRadius: 6,
     popoverClass: "tour-card",
     closeBtnLabel: closeLabel,
+    onPopoverRender: ({ closeButton }) => {
+      closeButton.title = closeLabel;
+    },
   });
   let current = new AbortController();
 
@@ -86,8 +89,10 @@ export function makeSpotlight({ closeLabel, onClose, onMissing }: SpotlightCallb
     let last = "";
     const check = () => {
       if (signal.aborted) return;
-      const rect = JSON.stringify(target()?.getBoundingClientRect() ?? null);
-      if (rect !== last) {
+      const element = target();
+      // A control that is gone would pull the card into the corner of the page
+      const rect = element && isVisible(element) && JSON.stringify(element.getBoundingClientRect());
+      if (rect && rect !== last) {
         last = rect;
         overlay.refresh();
       }
@@ -117,7 +122,8 @@ export function makeSpotlight({ closeLabel, onClose, onMissing }: SpotlightCallb
           doneBtnText: escapeHtml(next.label),
           onNextClick: unlessOver(next.onClick),
         }),
-        onCloseClick: unlessOver(onClose),
+        // Also while the next station waits for its control, when this card is still shown
+        onCloseClick: onClose,
       },
     });
   }

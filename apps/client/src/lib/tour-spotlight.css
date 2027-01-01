@@ -5,7 +5,7 @@
   max-width: 22rem;
   padding: 1.25rem;
   border-radius: 0.75rem;
-  background-color: #fff;
+  background-color: var(--surface);
   color: var(--ink-muted);
   font-family: inherit;
   box-shadow:

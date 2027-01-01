@@ -1,49 +1,65 @@
-import { DigitalProductDocumentStatusDto, Populates, type TemplateDto } from "@open-dpp/dto";
+import { DigitalProductDocumentStatusDto, type TemplateDto } from "@open-dpp/dto";
 import { useEventListener } from "@vueuse/core";
 import { isAxiosError } from "axios";
 import { onScopeDispose, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import apiClient from "../lib/api-client.ts";
-import {
-  findConfirmButton,
-  findDocumentRow,
-  findTourTarget,
-  isTourTemplate,
-  TEMPLATES_ON_FIRST_PAGE,
-  TourTarget,
-  type TourTargetType,
-} from "../lib/first-passport-tour.ts";
-import type { Spotlight, SpotlightStation } from "../lib/tour-spotlight.ts";
+import { isTourTemplate, isWideEnoughForTour } from "../lib/first-passport-tour.ts";
+import type { Spotlight } from "../lib/tour-spotlight.ts";
+import { useErrorHandlingStore } from "../stores/error.handling.ts";
 import { useFirstPassportTourStore } from "../stores/first-passport-tour.ts";
 import { HTTPCode } from "../stores/http-codes.ts";
 import { useLayoutStore } from "../stores/layout.ts";
 import { useNotificationStore } from "../stores/notification.ts";
-import { useAasUtils } from "./aas-utils.ts";
+import {
+  fetchUsableTemplates,
+  type Station,
+  useFirstPassportStations,
+} from "./first-passport-stations.ts";
 
 const TEMPLATE_TIMEOUT_MS = 10_000;
 const TEMPLATE_POLL_MS = 1_000;
 // More than the first page, so that the tour does not wait for a template that is further behind
 const TEMPLATES_TO_SEARCH = 100;
 
-type Station =
-  // on the passport list
-  | "openTemplates"
-  // on the template list
-  | "template"
-  | "openPassports"
-  // on the passport list
-  | "add"
-  | "choose"
-  | "create"
-  // in the editor of the sample passport
-  | "values"
-  | "qrCode"
-  | "delete"
-  | "confirmDelete"
-  | "notDeletable"
-  // back on the passport list
-  | "done";
+async function searchTemplates(): Promise<TemplateDto[]> {
+  try {
+    return await fetchUsableTemplates(TEMPLATES_TO_SEARCH);
+  } catch (error) {
+    // The tour does without: it goes on as if there was no template
+    console.error("Failed to load the templates for the tour", error);
+    return [];
+  }
+}
+
+/** A new organization gets its templates in the background. Answers whether there is any. */
+async function waitForTemplates(signal: AbortSignal): Promise<boolean> {
+  const deadline = Date.now() + TEMPLATE_TIMEOUT_MS;
+  for (;;) {
+    const templates = await searchTemplates();
+    if (signal.aborted || templates.some(isTourTemplate) || Date.now() >= deadline) {
+      return templates.length > 0;
+    }
+    await new Promise((resolve) => setTimeout(resolve, TEMPLATE_POLL_MS));
+  }
+}
+
+/**
+ * Only a draft can be deleted, and someone else may have published or deleted the passport. When
+ * the status cannot be read, the user may try.
+ */
+async function checkDeletable(passportId: string): Promise<"draft" | "notDraft" | "gone"> {
+  try {
+    const { data } = await apiClient.dpp.passports.getById(passportId);
+    const { currentStatus } = data.lastStatusChange;
+    return currentStatus === DigitalProductDocumentStatusDto.Draft ? "draft" : "notDraft";
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === HTTPCode.NOT_FOUND) return "gone";
+    console.error("Failed to load the status of the sample passport", error);
+    return "draft";
+  }
+}
 
 /**
  * Leads the user through their first passport: from the templates to a sample passport, which they
@@ -56,7 +72,7 @@ export function useFirstPassportTour() {
   const store = useFirstPassportTourStore();
   const layoutStore = useLayoutStore();
   const notificationStore = useNotificationStore();
-  const { parseDisplayNameFromEnvironment } = useAasUtils();
+  const errorHandlingStore = useErrorHandlingStore();
 
   /** The user has started the tour, and it still looks for the template. */
   const preparing = ref(false);
@@ -65,144 +81,23 @@ export function useFirstPassportTour() {
   let station: Station | undefined;
   let samplePassportId: string | undefined;
   let isSampleBlank = false;
+  // Both requests go on when the user ends the tour meanwhile, and only then is it known whether
+  // the sample passport stays
+  let isSampleRequested = false;
+  let passportIdInDeletion: string | undefined;
 
-  async function fetchTemplates(limit: number, populate: string[] = []): Promise<TemplateDto[]> {
-    try {
-      const { data } = await apiClient.dpp.templates.getAll({
-        pagination: { limit },
-        ...(populate.length > 0 && { populate }),
-        filter: {
-          status: [
-            DigitalProductDocumentStatusDto.Draft,
-            DigitalProductDocumentStatusDto.Published,
-          ],
-        },
-      });
-      return data.result;
-    } catch (error) {
-      // The tour does without: it goes on as if there was no template
-      console.error("Failed to load the templates for the tour", error);
-      return [];
-    }
-  }
-
-  /** A new organization gets its templates in the background. Answers whether there is any. */
-  async function waitForTemplates(signal: AbortSignal): Promise<boolean> {
-    const deadline = Date.now() + TEMPLATE_TIMEOUT_MS;
-    for (;;) {
-      const templates = await fetchTemplates(TEMPLATES_TO_SEARCH);
-      if (signal.aborted || templates.some(isTourTemplate) || Date.now() >= deadline) {
-        return templates.length > 0;
-      }
-      await new Promise((resolve) => setTimeout(resolve, TEMPLATE_POLL_MS));
-    }
-  }
-
-  /** The template the tour talks about, among those the user sees without paging. */
-  async function findShownTemplate(): Promise<{ id: string; name: string } | undefined> {
-    const templates = await fetchTemplates(TEMPLATES_ON_FIRST_PAGE, [
-      Populates.assetAdministrationShells,
-    ]);
-    const template = templates.find(isTourTemplate) ?? templates[0];
-    return (
-      template && {
-        id: template.id,
-        name: parseDisplayNameFromEnvironment(template.environment),
-      }
-    );
-  }
-
-  const next = (onClick: () => void) => ({ label: t("tour.firstPassport.next"), onClick });
-
-  const usable = (target: TourTargetType) => ({
-    target: () => findTourTarget(target),
-    isTargetUsable: true,
+  const { describe } = useFirstPassportStations({
+    enter: (to) => void enter(to),
+    enterDeletion: () => void enterDeletion(),
+    onCreate: () => {
+      isSampleRequested = true;
+    },
+    onDelete: () => {
+      passportIdInDeletion = samplePassportId;
+    },
+    isSampleBlank: () => isSampleBlank,
+    end,
   });
-
-  const texts = (key: string, params: { control?: string; template?: string } = {}) => ({
-    title: t(`tour.firstPassport.${key}.title`, params),
-    text: t(`tour.firstPassport.${key}.text`, params),
-  });
-
-  async function describe(of: Station): Promise<SpotlightStation> {
-    switch (of) {
-      case "openTemplates":
-        return {
-          ...texts("openTemplates", { control: t("templates.label", 2) }),
-          ...usable(TourTarget.TemplatesLink),
-        };
-      case "template": {
-        const template = await findShownTemplate();
-        return {
-          ...texts("template", { template: template?.name ?? t("templates.label", 1) }),
-          target: () => findDocumentRow(template?.id),
-          next: next(() => enter("openPassports")),
-        };
-      }
-      case "openPassports":
-        return {
-          ...texts("openPassports", { control: t("passports.label", 2) }),
-          ...usable(TourTarget.PassportsLink),
-        };
-      case "add":
-        return {
-          ...texts("add", { control: t("common.add") }),
-          ...usable(TourTarget.AddPassport),
-        };
-      case "choose": {
-        const template = await findShownTemplate();
-        return {
-          ...(template
-            ? texts("chooseTemplate", { template: template.name })
-            : texts("chooseBlank", { control: t("passports.blank") })),
-          ...usable(TourTarget.ChooseTemplate),
-          // The options open below
-          side: "top",
-          // The dialog remembers the choice when it is closed and opened again
-          ...(store.createDialog?.choice && { next: next(() => enter("create")) }),
-        };
-      }
-      case "create":
-        return {
-          ...texts("create", { control: t("common.create") }),
-          ...usable(TourTarget.CreatePassport),
-        };
-      case "values":
-        return {
-          ...texts(isSampleBlank ? "valuesBlank" : "values"),
-          target: () => findTourTarget(TourTarget.PassportValues),
-          next: next(() => enter("qrCode")),
-        };
-      case "qrCode":
-        return {
-          ...texts("qrCode", { control: t("common.qrCode") }),
-          target: () => findTourTarget(TourTarget.QrCode),
-          next: next(enterDeletion),
-        };
-      case "delete":
-        return {
-          ...texts("delete"),
-          ...usable(TourTarget.DeletePassport),
-          onTargetClick: () => enter("confirmDelete"),
-        };
-      case "confirmDelete":
-        return {
-          ...texts("confirmDelete", { control: t("common.remove") }),
-          target: findConfirmButton,
-          isTargetUsable: true,
-        };
-      case "notDeletable":
-        return {
-          ...texts("notDeletable"),
-          next: { label: t("tour.firstPassport.finish"), onClick: end },
-        };
-      case "done":
-        return {
-          ...texts("done", { control: t("common.add") }),
-          next: { label: t("tour.firstPassport.finish"), onClick: end },
-        };
-    }
-  }
 
   async function enter(to: Station) {
     station = to;
@@ -211,26 +106,16 @@ export function useFirstPassportTour() {
     if (station === to) spotlight?.show(description);
   }
 
-  /** Only a draft can be deleted, and someone else may have published the sample passport. */
   async function enterDeletion() {
     const from = station;
     const passportId = samplePassportId;
     if (!passportId) return;
-    let isDraft = true;
-    let isGone = false;
-    try {
-      const { data } = await apiClient.dpp.passports.getById(passportId);
-      isDraft = data.lastStatusChange.currentStatus === DigitalProductDocumentStatusDto.Draft;
-    } catch (error) {
-      isGone = isAxiosError(error) && error.response?.status === HTTPCode.NOT_FOUND;
-      if (!isGone) console.error("Failed to load the status of the sample passport", error);
-    }
+    const state = await checkDeletable(passportId);
     if (station !== from || samplePassportId !== passportId) return;
-    if (isGone) {
+    if (state === "gone") {
       end();
     } else {
-      // The last station says itself that the passport stays
-      await enter(isDraft ? "delete" : "notDeletable");
+      await enter(state === "draft" ? "delete" : "notDeletable");
     }
   }
 
@@ -240,13 +125,18 @@ export function useFirstPassportTour() {
     spotlight?.clear();
   }
 
+  const notifySampleStays = () =>
+    notificationStore.addInfoNotification(t("tour.firstPassport.sampleStays"));
+
   /** Ends the tour before its last station. */
   function quit() {
-    const isSampleLeft = samplePassportId !== undefined && station !== "notDeletable";
+    const isSampleLeft =
+      samplePassportId !== undefined &&
+      samplePassportId !== passportIdInDeletion &&
+      // this station says itself that the passport stays
+      station !== "notDeletable";
     end();
-    if (isSampleLeft) {
-      notificationStore.addInfoNotification(t("tour.firstPassport.sampleStays"));
-    }
+    if (isSampleLeft) notifySampleStays();
   }
 
   function cancelPreparation() {
@@ -259,6 +149,8 @@ export function useFirstPassportTour() {
   async function start() {
     if (preparing.value) return;
     preparing.value = true;
+    isSampleRequested = false;
+    passportIdInDeletion = undefined;
     store.answerOffer();
     const { signal } = (preparation = new AbortController());
     try {
@@ -275,8 +167,9 @@ export function useFirstPassportTour() {
       preparing.value = false;
       await enter(hasTemplates ? "openTemplates" : "add");
     } catch (error) {
-      console.error("Failed to start the tour", error);
-      if (!signal.aborted) preparing.value = false;
+      if (signal.aborted) return;
+      preparing.value = false;
+      errorHandlingStore.logErrorWithNotification(t("tour.firstPassport.startFailed"), error);
     }
   }
 
@@ -288,32 +181,46 @@ export function useFirstPassportTour() {
     }
   }
 
+  /** Before the tour has shown a station. */
+  function dropOffer() {
+    if (store.isOffered) store.withdrawOffer();
+    if (preparing.value) cancelPreparation();
+  }
+
   function isInCreateDialog() {
     return station === "choose" || station === "create";
   }
 
   function isSampleDeleted() {
     const deletion = store.lastDeletion;
-    return deletion?.succeeded === true && deletion.passportId === samplePassportId;
+    return deletion?.succeeded === true && deletion.documentId === samplePassportId;
   }
 
   function onPageChange() {
     const page = route.name;
-    if (store.isOffered) store.withdrawOffer();
-    if (preparing.value) cancelPreparation();
-    if (!station) return;
-    if (station === "openTemplates" && page === "templates") {
+    const isSampleCreated = page === "passport" && isSampleRequested;
+    isSampleRequested = false;
+    dropOffer();
+    if (isSampleCreated || (station === "create" && page === "passport")) {
+      onSampleCreated();
+    } else if (station === "openTemplates" && page === "templates") {
       void enter("template");
     } else if (station === "openPassports" && page === "passports") {
       void enter("add");
-    } else if (station === "create" && page === "passport") {
-      samplePassportId = String(route.params.passportId);
-      void enter("values");
     } else if (station === "confirmDelete" && page === "passports" && isSampleDeleted()) {
       samplePassportId = undefined;
       void enter("done");
-    } else {
+    } else if (station) {
       quit();
+    }
+  }
+
+  function onSampleCreated() {
+    if (station) {
+      samplePassportId = String(route.params.passportId);
+      void enter("values");
+    } else {
+      notifySampleStays();
     }
   }
 
@@ -326,8 +233,8 @@ export function useFirstPassportTour() {
       if (dialog?.choice) isSampleBlank = dialog.choice === "blank";
       if (station === "add" && dialog) {
         void enter("choose");
-      } else if (station === "choose" && dialog?.choice) {
-        void enter("create");
+      } else if (station === "choose" && dialog) {
+        void enter(dialog.choice ? "create" : "choose");
       } else if (!dialog && !layoutStore.isPageLoading && isInCreateDialog()) {
         // While a page loads, the dialog is gone because the passport was created
         void enter("add");
@@ -338,8 +245,13 @@ export function useFirstPassportTour() {
   watch(
     () => store.lastDeletion,
     (deletion) => {
-      if (station !== "confirmDelete" || deletion?.passportId !== samplePassportId) return;
-      if (!deletion?.succeeded) void enterDeletion();
+      if (!deletion || deletion.succeeded || deletion.documentId !== passportIdInDeletion) return;
+      passportIdInDeletion = undefined;
+      if (station === "confirmDelete") {
+        void enterDeletion();
+      } else {
+        notifySampleStays();
+      }
     },
   );
 
@@ -354,6 +266,13 @@ export function useFirstPassportTour() {
     },
     { capture: true },
   );
+
+  // The sidebar, which the first stations point at, is hidden in a narrow window
+  useEventListener(window, "resize", () => {
+    if (isWideEnoughForTour()) return;
+    dropOffer();
+    if (station === "openTemplates" || station === "openPassports") quit();
+  });
 
   onScopeDispose(() => {
     cancelPreparation();

@@ -41,10 +41,10 @@ async function onDeleteButtonClicked(item: DigitalProductDocumentDto) {
   await deleteDPD(
     item.id,
     async () => {
-      tourStore.reportDeletion({ passportId: item.id, succeeded: true });
+      tourStore.reportDeletion({ documentId: item.id, succeeded: true });
       await goToParent();
     },
-    () => tourStore.reportDeletion({ passportId: item.id, succeeded: false }),
+    () => tourStore.reportDeletion({ documentId: item.id, succeeded: false }),
   );
 }
 
@@ -109,7 +109,7 @@ const permalinkActions = computed(() => [
             text
             :aria-label="t('common.remove')"
             v-tooltip.bottom="t('common.remove')"
-            :data-tour="TourTarget.DeletePassport"
+            :data-tour="TourTarget.DeleteDocument"
             @click="onDeleteButtonClicked(model)"
           />
           <Button

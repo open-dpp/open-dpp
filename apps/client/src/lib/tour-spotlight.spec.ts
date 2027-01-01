@@ -85,6 +85,15 @@ describe("makeSpotlight", () => {
     expect(onMissing).toHaveBeenCalledOnce();
   });
 
+  it("can be closed while it waits for the next control", () => {
+    spotlight.show({ title: "Create", text: "" });
+    spotlight.show({ title: "Values", text: "", target: () => null });
+
+    click(".driver-popover-close-btn");
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("takes the card away", () => {
     spotlight.show({ title: "Done", text: "" });
 
