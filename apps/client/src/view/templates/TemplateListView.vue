@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { DOCUMENTS_PER_PAGE } from "../../lib/pagination.ts";
 import {
   type PagingParamsDto,
   type DigitalProductDocumentDto,
@@ -62,7 +63,7 @@ const {
   totalCount,
 } = usePagination({
   initialCursor: route.query.cursor ? String(route.query.cursor) : undefined,
-  limit: 10,
+  limit: DOCUMENTS_PER_PAGE,
   fetchCallback,
   changeQueryParams,
 });

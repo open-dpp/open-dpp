@@ -5,6 +5,7 @@ import { useLayoutStore } from "../stores/layout";
 import Breadcrumbs from "../components/navigation/Breadcrumbs.vue";
 import RingLoader from "../components/navigation/RingLoader.vue";
 import SidebarContent from "../components/navigation/SidebarContent.vue";
+import FirstPassportTour from "../components/tour/FirstPassportTour.vue";
 import ProfileDropdown from "../components/profile/ProfileDropdown.vue";
 
 const layoutStore = useLayoutStore();
@@ -67,5 +68,7 @@ const sidebarOpen = ref(false);
         </div>
       </main>
     </div>
+
+    <FirstPassportTour />
   </div>
 </template>

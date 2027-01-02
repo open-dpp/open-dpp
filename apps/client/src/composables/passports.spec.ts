@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
     createPassport: vi.fn(),
     fetchPassports: vi.fn(),
     routerPush: vi.fn(),
+    route: { path: "/passports" },
     addWarningNotification: vi.fn(),
     logErrorWithNotification: vi.fn(),
   };
@@ -40,7 +41,7 @@ vi.mock("../stores/error.handling", () => ({
 }));
 
 vi.mock("vue-router", () => ({
-  useRoute: () => ({ path: "/passports" }),
+  useRoute: () => mocks.route,
   useRouter: () => ({
     push: mocks.routerPush,
   }),
@@ -55,6 +56,7 @@ vi.mock("vue-i18n", () => ({
 describe("passports", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.route.path = "/passports";
     setActivePinia(createPinia());
   });
 
@@ -109,6 +111,18 @@ describe("passports", () => {
       environment: { assetAdministrationShells: [{ displayName }] },
     });
     expect(mocks.routerPush).toHaveBeenCalledWith(`/passports/${p1.id}`);
+  });
+
+  it("opens the new passport when the user has left the list while it was created", async () => {
+    const { createPassport } = mountHarness();
+    mocks.createPassport.mockImplementationOnce(async () => {
+      mocks.route.path = "/templates";
+      return { data: { id: "p1" }, status: HTTPCode.CREATED };
+    });
+
+    await createPassport({ templateId: "t1" });
+
+    expect(mocks.routerPush).toHaveBeenCalledExactlyOnceWith("/passports/p1");
   });
 
   it("warns and creates nothing when the passport limit is reached", async () => {

@@ -9,6 +9,8 @@ import {
   type MeDto,
   RequestEmailChangeDtoSchema,
   ResendVerificationEmailDtoSchema,
+  TourProgressDtoSchema,
+  type TourStateDto,
   UpdateProfileDtoSchema,
 } from "@open-dpp/dto";
 
@@ -38,6 +40,8 @@ export const mePendingResponse: MeDto = {
   },
 };
 
+export const finishedTour: TourStateDto = { tour: "first-passport", status: "done", version: 1 };
+
 function validationError(details: unknown) {
   return HttpResponse.json({ message: "Validation failed", details }, { status: 422 });
 }
@@ -48,6 +52,16 @@ export const userHandlers = [
       status: InvitationStatusDto.PENDING,
     });
     return HttpResponse.json(errorResponse || [userInvitation], { status: 200 });
+  }),
+  http.get(`${baseURL}/users/me/tours`, async () => {
+    return HttpResponse.json([finishedTour], { status: 200 });
+  }),
+  http.put(`${baseURL}/users/me/tours/first-passport`, async ({ request }) => {
+    const result = TourProgressDtoSchema.safeParse(await request.json());
+    if (!result.success) {
+      return validationError(result.error.issues);
+    }
+    return HttpResponse.json({ tour: "first-passport", ...result.data }, { status: 200 });
   }),
   http.get(`${baseURL}/users/me`, async () => {
     return HttpResponse.json(meResponse, { status: 200 });

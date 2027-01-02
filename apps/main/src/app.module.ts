@@ -24,6 +24,7 @@ import { EmailChangeRequestsModule } from "./identity/email-change-requests/emai
 import { GuestAccessModule } from "./identity/guest-access/guest-access.module";
 import { OrganizationsModule } from "./identity/organizations/organizations.module";
 import { ApiKeysModule } from "./identity/api-keys/api-keys.module";
+import { TourStatesModule } from "./identity/tour-states/tour-states.module";
 import { UsersModule } from "./identity/users/users.module";
 import { InstanceSettingsModule } from "./instance-settings/instance-settings.module";
 import { MediaModule } from "./media/media.module";
@@ -60,6 +61,7 @@ import { UniqueProductIdentifierModule } from "./unique-product-identifier/uniqu
     OrganizationsModule,
     GuestAccessModule,
     UsersModule,
+    TourStatesModule,
     ApiKeysModule,
     EmailChangeRequestsModule,
     HttpModule,

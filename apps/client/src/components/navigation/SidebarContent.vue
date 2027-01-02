@@ -21,6 +21,7 @@ import LegalLinks from "../legal/LegalLinks.vue";
 import { useOrganizationsStore } from "../../stores/organizations";
 import { useUserStore } from "../../stores/user";
 import { MemberRoleDto } from "@open-dpp/dto";
+import { TourTarget, type TourTargetType } from "../../lib/first-passport-tour";
 
 const { src } = useBranding();
 const route = useRoute();
@@ -31,6 +32,7 @@ interface MenuItemInterface {
   to: string;
   icon: FunctionalComponent;
   show: () => boolean;
+  tourTarget?: TourTargetType;
 }
 
 interface MenuItemGroupInterface {
@@ -65,12 +67,14 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
           to: `/organizations/${indexStore.selectedOrganization}/passports`,
           icon: CubeIcon,
           show: () => indexStore.selectedOrganization !== null,
+          tourTarget: TourTarget.PassportsLink,
         },
         {
           name: `${t("templates.label", 2)}`,
           to: `/organizations/${indexStore.selectedOrganization}/templates`,
           icon: Square3Stack3DIcon,
           show: () => indexStore.selectedOrganization !== null,
+          tourTarget: TourTarget.TemplatesLink,
         },
         {
           name: t("integrations.integrations"),
@@ -186,6 +190,7 @@ const { t } = useI18n();
                     : 'text-gray-700 hover:bg-gray-50 hover:text-black',
                 ]"
                 :to="item.to"
+                :data-tour="item.tourTarget"
               >
                 <component
                   :is="item.icon"

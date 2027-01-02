@@ -1,6 +1,6 @@
 import { APIRequestContext, Browser, BrowserContext, Page } from "@playwright/test";
 import { v4 as uuidv4 } from "uuid";
-import { AuthBase, EnvConfig } from "../config";
+import { ApiBase, AuthBase, EnvConfig } from "../config";
 import { MailpitClient } from "./mailpit";
 
 export const DEFAULT_PASSWORD = "E2ePassw0rd!";
@@ -45,7 +45,7 @@ async function signUpViaApi(
   }
 }
 
-async function signInViaUi(page: Page, email: string, password: string): Promise<void> {
+export async function signInViaUi(page: Page, email: string, password: string): Promise<void> {
   await page.goto(`${EnvConfig.OPEN_DPP_URL}/signin`);
   // Locale-agnostic selectors (the signin form labels are i18n'd): the email
   // InputText has name="email"; the PrimeVue Password renders input[type=password].
@@ -56,15 +56,29 @@ async function signInViaUi(page: Page, email: string, password: string): Promise
 }
 
 /**
+ * Saves the tour for new users as done. Without it the tour would open on the passport list of
+ * every new organization and block the page.
+ */
+async function markTourAsDone(context: BrowserContext): Promise<void> {
+  const res = await context.request.put(`${ApiBase}/users/me/tours/first-passport`, {
+    // far above the version of the client, so that raising that one breaks no other spec
+    data: { status: "done", version: 1_000 },
+  });
+  if (!res.ok()) {
+    throw new Error(`Saving the tour state failed (${res.status()}): ${await res.text()}`);
+  }
+}
+
+/**
  * Mints a brand-new throwaway user in its own browser context so destructive
  * email/locale changes never touch any shared user. `verified: true` (default)
  * clicks the signup verification link from Mailpit first — required because
  * better-auth only emails the NEW address on changeEmail when the current
- * email is already verified.
+ * email is already verified. The tour for new users stays away unless `withTour` is set.
  */
 export async function createDisposableUser(
   deps: { browser: Browser; request: APIRequestContext; mailpit: MailpitClient },
-  opts: { verified: boolean; preferredLanguage?: string },
+  opts: { verified: boolean; preferredLanguage?: string; withTour?: boolean },
 ): Promise<DisposableUser> {
   const since = new Date();
   const user = {
@@ -95,5 +109,6 @@ export async function createDisposableUser(
   }
 
   await signInViaUi(page, user.email, user.password);
+  if (!opts.withTour) await markTourAsDone(context);
   return { user, context, page, dispose: () => context.close() };
 }

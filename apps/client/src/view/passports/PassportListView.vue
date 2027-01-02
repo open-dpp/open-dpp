@@ -5,7 +5,7 @@ import {
   DigitalProductDocumentStatusDto,
   type PagingParamsDto,
 } from "@open-dpp/dto";
-import { onMounted, ref, useTemplateRef } from "vue";
+import { onMounted, onUnmounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import BulkImportLaunchDialog from "../../components/bulk-import/BulkImportLaunchDialog.vue";
@@ -23,6 +23,8 @@ import DigitalProductDocumentStatusChangeMenu from "../../components/digital-pro
 import { useDigitalProductDocument } from "../../composables/digital-product-document.ts";
 import { DigitalProductDocumentType } from "../../lib/digital-product-document.ts";
 import { useNotificationStore } from "../../stores/notification.ts";
+import { TourTarget } from "../../lib/first-passport-tour.ts";
+import { useFirstPassportTourStore } from "../../stores/first-passport-tour.ts";
 
 const route = useRoute();
 const router = useRouter();
@@ -171,8 +173,17 @@ async function onFilterChange(applyChange: () => Promise<void>) {
   await resetCursor();
 }
 
+const tourStore = useFirstPassportTourStore();
+let isLeft = false;
+onUnmounted(() => {
+  isLeft = true;
+});
+
 onMounted(async () => {
   await nextPage();
+  if (totalCount.value === 0) {
+    await tourStore.offer(() => !isLeft);
+  }
 });
 </script>
 
@@ -204,7 +215,7 @@ onMounted(async () => {
       />
     </template>
     <template #headerActions>
-      <Button :label="t('common.add')" @click="newPassport" />
+      <Button :label="t('common.add')" :data-tour="TourTarget.AddPassport" @click="newPassport" />
       <FileUpload
         mode="basic"
         :auto="true"

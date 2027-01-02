@@ -87,7 +87,7 @@ export function useDigitalProductDocument(type: DigitalProductDocumentTypeType) 
     });
   }
 
-  async function deleteDPD(id: string, onDeleted: () => Promise<void>) {
+  async function deleteDPD(id: string, onDeleted: () => Promise<void>, onFailed?: () => void) {
     const errorMessage = t(`${prefix}.errorDelete`);
     const removeLabel = t("common.remove");
     const cancelLabel = t("common.cancel");
@@ -120,6 +120,8 @@ export function useDigitalProductDocument(type: DigitalProductDocumentTypeType) 
         }
         if (deleted) {
           await onDeleted();
+        } else {
+          onFailed?.();
         }
       },
     });

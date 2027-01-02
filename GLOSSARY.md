@@ -29,6 +29,12 @@ _Avoid_: cancel (used interchangeably in UI, but Revoke is the precise term for 
 **Preferred Language**:
 The User's chosen UI language, persisted on the User and mirrored to the browser locale on load and on save.
 
+**Tour**:
+A guided walk through the application in which the User operates the real controls, one highlighted at a time. It belongs to the User, not to an Organization, and has a version: a User who finished an older version is offered the newer one.
+
+**Tour State**:
+How far a User got with one Tour. A Tour the User never started has none; starting or declining it makes it done. It is deleted together with the User.
+
 **OAuth Provider**:
 open-dpp acting as the identity provider and authorization server for a Trusted Client: a User signs in once with open-dpp, and the Trusted Client receives proof of who they are and may act on their behalf against open-dpp. The inverse of an Account's external identity provider, where open-dpp is the one relying on someone else. Optional per instance; when not configured, open-dpp is nobody's identity provider.
 

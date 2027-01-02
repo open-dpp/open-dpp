@@ -226,4 +226,21 @@ describe("passports", () => {
     expect(mocks.deleteById).toHaveBeenCalledWith(id);
     expect(onDelete).toHaveBeenCalled();
   });
+
+  it("should report a failed deletion", async () => {
+    const { deleteDPD } = mountHarness(DigitalProductDocumentType.Passport);
+    mocks.deleteById.mockRejectedValueOnce(new Error("offline"));
+    let accepted: unknown;
+    mocks.confirm.mockImplementation((data: ConfirmationOptions) => {
+      accepted = data.accept!();
+    });
+    const onDeleted = vi.fn();
+    const onFailed = vi.fn();
+
+    await deleteDPD("123", onDeleted, onFailed);
+    await accepted;
+
+    expect(onFailed).toHaveBeenCalledOnce();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
 });

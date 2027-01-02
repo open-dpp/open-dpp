@@ -1,3 +1,4 @@
+import { DOCUMENTS_PER_PAGE } from "../lib/pagination.ts";
 import {
   DigitalProductDocumentStatusDto,
   type PagingParamsDto,
@@ -32,7 +33,7 @@ export function useTemplateOptions(isDisabled: () => boolean = () => false) {
   }
 
   const { hasNext, nextPage } = usePagination({
-    limit: 10,
+    limit: DOCUMENTS_PER_PAGE,
     fetchCallback,
     changeQueryParams: () => {},
   });
