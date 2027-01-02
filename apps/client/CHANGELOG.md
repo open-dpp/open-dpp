@@ -1,5 +1,26 @@
 # @open-dpp/client
 
+## 7.20.3
+
+### Patch Changes
+
+- [#1629](https://github.com/open-dpp/open-dpp/pull/1629) [`239f723`](https://github.com/open-dpp/open-dpp/commit/239f7230928fdb345d2c5bf8dbe2d547b7470abb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `vue-i18n` ^11.7.2 → ^11.7.3
+
+- [#1631](https://github.com/open-dpp/open-dpp/pull/1631) [`4c6721e`](https://github.com/open-dpp/open-dpp/commit/4c6721e42199167a0a769e9eb8edb51656d406a1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `jsdom` ^27.4.0 → ^31.3.0 (dev)
+  - @open-dpp/main: `jsdom` ^27.4.0 → ^31.3.0
+
+- [#1629](https://github.com/open-dpp/open-dpp/pull/1629) [`239f723`](https://github.com/open-dpp/open-dpp/commit/239f7230928fdb345d2c5bf8dbe2d547b7470abb) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `marked` ^17.0.6 → ^18.4.5
+
+- [#1635](https://github.com/open-dpp/open-dpp/pull/1635) [`39660d8`](https://github.com/open-dpp/open-dpp/commit/39660d86262f0d488f6b8a05bc5ad7d94339de3f) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `motion` ^12.43.0 → ^15.0.3
+
 ## 7.20.2
 
 ### Patch Changes
