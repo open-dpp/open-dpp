@@ -295,8 +295,8 @@ importers:
         specifier: ^4.18.1
         version: 4.18.1
       marked:
-        specifier: ^17.0.6
-        version: 17.0.6
+        specifier: ^18.4.5
+        version: 18.4.5
       motion:
         specifier: ^12.43.0
         version: 12.43.0
@@ -6549,8 +6549,8 @@ packages:
   mark.js@8.11.1:
     resolution: {integrity: sha512-1I+1qpDt4idfgLQG+BNWmrqku+7/2bi5nLf4YwF8y8zXvmfiTBY3PV3ZibfrjBueCByROpuBjLLFCajqkgYoLQ==}
 
-  marked@17.0.6:
-    resolution: {integrity: sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==}
+  marked@18.4.5:
+    resolution: {integrity: sha512-iabnNqolmUQPpe52I8bWvcPRrqf7Ytl5pxF1Yq3X0A1/+qiCQG0Oj4Pj63WwLuryY0E/Uc6hr852m0VfmKfjlA==}
     engines: {node: '>= 20'}
     hasBin: true
 
@@ -14644,7 +14644,7 @@ snapshots:
 
   mark.js@8.11.1: {}
 
-  marked@17.0.6: {}
+  marked@18.4.5: {}
 
   math-intrinsics@1.1.0: {}
 
