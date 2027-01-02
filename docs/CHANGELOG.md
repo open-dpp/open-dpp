@@ -1,5 +1,9 @@
 # @open-dpp/docs
 
+## 7.20.2
+
+No changes in this release.
+
 ## 7.20.1
 
 No changes in this release.

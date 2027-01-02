@@ -1,5 +1,13 @@
 # @open-dpp/client
 
+## 7.20.2
+
+### Patch Changes
+
+- [#1625](https://github.com/open-dpp/open-dpp/pull/1625) [`34a9bcc`](https://github.com/open-dpp/open-dpp/commit/34a9bcc33bc8ac42a479dcb1f4452ce09aef36f6) Thanks [@florianBieck](https://github.com/florianBieck)! - Update dependencies:
+  
+  - @open-dpp/client: `@primevue/auto-import-resolver` ^5.0.6 → ^4.5.5 (dev), its last MIT release. 5.x is under the PrimeUI License and lists the components of PrimeVue 5, while the client runs PrimeVue 4.
+
 ## 7.20.1
 
 No changes in this release.
