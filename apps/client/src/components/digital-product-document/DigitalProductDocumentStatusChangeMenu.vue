@@ -22,13 +22,13 @@ const items = computed<MenuItem[]>(() => {
 
   const restoreMenuItem = {
     label: t("status.restore"),
-    icon: "pi pi-undo",
+    icon: "icon-[mingcute--back-line]",
     command: () => emits("onRestoreClicked", props.item),
   };
 
   const archiveMenuItem = {
     label: t("status.archive"),
-    icon: "pi pi-folder-open",
+    icon: "icon-[mingcute--folder-open-line]",
     command: () => emits("onArchiveClicked", props.item),
   };
 
@@ -40,13 +40,13 @@ const items = computed<MenuItem[]>(() => {
     return [
       {
         label: t("status.publish"),
-        icon: "pi pi-megaphone",
+        icon: "icon-[mingcute--announcement-line]",
         command: () => emits("onPublishClicked", props.item),
       },
       archiveMenuItem,
       {
         label: t("common.remove"),
-        icon: "pi pi-trash",
+        icon: "icon-[mingcute--delete-2-line]",
         command: () => emits("onDeleteClicked", props.item),
       },
     ];
@@ -62,7 +62,7 @@ const toggle = (event: PointerEvent) => {
     <Button
       severity="secondary"
       type="button"
-      icon="pi pi-ellipsis-v"
+      icon="icon-[mingcute--more-2-line]"
       @click="toggle"
       aria-haspopup="true"
       :aria-controls="`select-status-menu-for-id-${item.id}`"

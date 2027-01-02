@@ -34,7 +34,12 @@ onMounted(async () => {
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xl font-bold">{{ t("organizations.userInvitations.title") }}</span>
-            <Button icon="pi pi-refresh" rounded raised @click="fetchPendingInvitations()" />
+            <Button
+              icon="icon-[mingcute--refresh-2-line]"
+              rounded
+              raised
+              @click="fetchPendingInvitations()"
+            />
           </div>
         </template>
         <Column field="id" header="Id"></Column>

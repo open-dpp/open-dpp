@@ -2,7 +2,6 @@
 import { PermalinkBaseUrlSchema } from "@open-dpp/dto";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { LockClosedIcon } from "@heroicons/vue/24/outline";
 
 const model = defineModel<string | null>();
 const props = defineProps<{
@@ -79,7 +78,7 @@ function commit() {
           }}
         </small>
         <span v-if="isLocked" class="mt-1 flex items-center gap-1 text-sm text-amber-600">
-          <LockClosedIcon class="size-4" />
+          <span class="icon-[mingcute--lock-line] size-4" aria-hidden="true" />
           {{ t("organizations.admin.instanceSettings.lockedByEnv") }}
         </span>
       </div>

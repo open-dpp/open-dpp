@@ -154,14 +154,16 @@ function canEditPath(path: string): boolean {
             v-if="position === defaultPosition"
             severity="secondary"
             variant="text"
-            icon="pi pi-window-maximize"
+            icon="icon-[mingcute--fullscreen-line]"
+            data-cy="drawer-maximize"
             @click="position = fullPosition"
           />
           <Button
             v-else
             severity="secondary"
             variant="text"
-            icon="pi pi-window-minimize"
+            icon="icon-[mingcute--fullscreen-exit-line]"
+            data-cy="drawer-minimize"
             @click="position = defaultPosition"
           />
           <Button

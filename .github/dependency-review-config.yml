@@ -39,8 +39,6 @@ allow-licenses:
 # another license, so keep the list short.
 allow-dependencies-licenses:
   # PrimeUI License, not MIT. On main since before this check; still to be decided.
-  - pkg:npm/%40primeicons/core
-  - pkg:npm/%40primeicons/vue
   - pkg:npm/%40primeuix/utils
   # On main since before this check, with a part GitHub reports outside the list above:
   # "JSON", "LicenseRef-scancode-public-domain" and "LicenseRef-scancode-unicode".

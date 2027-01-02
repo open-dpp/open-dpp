@@ -80,7 +80,7 @@ const { imageUrl, loadFailed, downloading, url, href, urlLabel, elementString, d
       />
       <Button
         :label="t('dataCarrier.download.svg')"
-        icon="pi pi-download"
+        icon="icon-[mingcute--download-2-line]"
         data-testid="data-carrier-download-svg"
         severity="secondary"
         :loading="downloading === CarrierExportFormat.SVG"
@@ -89,7 +89,7 @@ const { imageUrl, loadFailed, downloading, url, href, urlLabel, elementString, d
       />
       <Button
         :label="t('dataCarrier.download.png')"
-        icon="pi pi-download"
+        icon="icon-[mingcute--download-2-line]"
         data-testid="data-carrier-download-png"
         severity="secondary"
         :loading="downloading === CarrierExportFormat.PNG"

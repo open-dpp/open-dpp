@@ -18,7 +18,7 @@ const { t } = useI18n();
     <Column>
       <template #body="{ index }">
         <Button
-          icon="pi pi-trash"
+          icon="icon-[mingcute--delete-2-line]"
           severity="danger"
           text
           :aria-label="t('common.delete')"

@@ -176,7 +176,7 @@ onMounted(async () => {
     <template #actions="{ item, goToItem }">
       <Button
         v-if="!isArchived(item)"
-        icon="pi pi-pencil"
+        icon="icon-[mingcute--pencil-line]"
         severity="primary"
         :aria-label="t('common.edit')"
         :title="t('common.edit')"
@@ -184,14 +184,14 @@ onMounted(async () => {
       />
       <Button
         v-if="isArchived(item)"
-        icon="pi pi-eye"
+        icon="icon-[mingcute--eye-2-line]"
         severity="primary"
         :aria-label="t('common.view')"
         :title="t('common.view')"
         @click="goToItem(item)"
       />
       <Button
-        icon="pi pi-copy"
+        icon="icon-[mingcute--copy-2-line]"
         severity="secondary"
         :aria-label="t('common.copyTemplate')"
         :title="t('common.copyTemplate')"
@@ -199,7 +199,7 @@ onMounted(async () => {
         @click="onCopyButtonClicked(item)"
       />
       <Button
-        icon="pi pi-download"
+        icon="icon-[mingcute--download-2-line]"
         severity="secondary"
         :aria-label="t('common.exportTemplate')"
         :title="t('common.exportTemplate')"

@@ -8,6 +8,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useUserDeletion } from "../../composables/user-deletion.ts";
 import type { PasswordConfirmedChangeFailure } from "../../lib/api-error-mapping.ts";
+import { BUSY_ICON } from "../../lib/icons.ts";
 import { useUserStore } from "../../stores/user.ts";
 
 const CONSEQUENCE_KEYS = [
@@ -106,7 +107,7 @@ async function confirmDeletion() {
         type="button"
         severity="secondary"
         size="small"
-        icon="pi pi-trash"
+        icon="icon-[mingcute--delete-2-line]"
         :label="t('user.deleteAccount.action')"
         data-testid="delete-account-open"
         @click="open"
@@ -171,7 +172,7 @@ async function confirmDeletion() {
             type="submit"
             severity="danger"
             :dt="DANGER_FILL_ABOVE_THE_CONTRAST_FLOOR"
-            :icon="deleting ? 'pi pi-spinner pi-spin' : 'pi pi-trash'"
+            :icon="deleting ? BUSY_ICON : 'icon-[mingcute--delete-2-line]'"
             :label="t('user.deleteAccount.confirm')"
             :aria-busy="deleting"
             :disabled="!password"

@@ -1,11 +1,5 @@
 <script lang="ts" setup>
 import type { MediaInfo } from "./MediaInfo.interface";
-import {
-  DocumentIcon,
-  ExclamationTriangleIcon,
-  PhotoIcon,
-  VideoCameraIcon,
-} from "@heroicons/vue/24/solid";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMediaStore } from "../../stores/media";
@@ -88,16 +82,28 @@ watch(
       :preview="props.preview"
     />
     <div v-else class="flex h-full w-full items-center justify-center text-gray-400">
-      <PhotoIcon v-if="media.mimeType.startsWith('image/')" class="h-1/3 w-1/3" />
-      <VideoCameraIcon v-else-if="media.mimeType.startsWith('video/')" class="h-1/3 w-1/3" />
-      <DocumentIcon v-else class="h-1/3 w-1/3" />
+      <span
+        v-if="media.mimeType.startsWith('image/')"
+        class="icon-[mingcute--pic-line] h-1/3 w-1/3 mask-contain mask-center"
+        aria-hidden="true"
+      />
+      <span
+        v-else-if="media.mimeType.startsWith('video/')"
+        class="icon-[mingcute--video-line] h-1/3 w-1/3 mask-contain mask-center"
+        aria-hidden="true"
+      />
+      <span
+        v-else
+        class="icon-[mingcute--document-line] h-1/3 w-1/3 mask-contain mask-center"
+        aria-hidden="true"
+      />
     </div>
     <div
       v-if="url === null && !loading"
       class="absolute top-1 right-1 z-10 max-w-[80%] rounded bg-red-500 px-2 py-1 text-xs text-white shadow-sm"
     >
       <div class="flex flex-row items-center justify-center gap-1">
-        <ExclamationTriangleIcon class="h-3 w-3" />
+        <span class="icon-[mingcute--alert-fill] h-3 w-3" aria-hidden="true" />
         <span class="truncate">{{ t("file.notFound") }}</span>
       </div>
     </div>

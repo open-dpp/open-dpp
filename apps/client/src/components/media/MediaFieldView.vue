@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ArrowDownTrayIcon } from "@heroicons/vue/24/outline";
 import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMediaFile } from "../../composables/media-file.ts";
@@ -25,7 +24,7 @@ onMounted(async () => {
         :href="fileUrl"
         class="bg-primary-500/50 hover:bg-primary-500 my-auto h-8 w-8 shrink-0 rounded-sm p-2 hover:cursor-pointer"
       >
-        <ArrowDownTrayIcon class="h-4 w-4" />
+        <span class="icon-[mingcute--download-2-line] block h-4 w-4" aria-hidden="true" />
       </a>
     </div>
   </div>

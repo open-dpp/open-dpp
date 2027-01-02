@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { BuildingOfficeIcon } from "@heroicons/vue/24/outline";
 import { useI18n } from "vue-i18n";
 
 const emits = defineEmits<{
@@ -14,7 +13,7 @@ const { t } = useI18n();
     type="button"
     @click="emits('add')"
   >
-    <BuildingOfficeIcon class="mx-auto size-32" />
+    <span class="icon-[mingcute--building-1-line] mx-auto block size-32" aria-hidden="true" />
     <span class="mt-2 block text-sm font-semibold text-gray-900">{{ t("organizations.new") }}</span>
   </button>
 </template>

@@ -134,7 +134,11 @@ onMounted(async () => {
   <div class="flex flex-col gap-4">
     <Toolbar>
       <template #start>
-        <Button @click="refreshActivities" :aria-label="t('common.refresh')" icon="pi pi-refresh" />
+        <Button
+          @click="refreshActivities"
+          :aria-label="t('common.refresh')"
+          icon="icon-[mingcute--refresh-2-line]"
+        />
       </template>
       <template v-if="historyStack.length > 0" #end>
         <ActivityHistoryStackBreadcrumb :items="stackOptions" @navigate="goToEntry" />

@@ -275,7 +275,7 @@ function buildAllColumnTypeMenuItems(
       : [
           buildColumnTypeMenuItem(
             translate(`${translatePrefix}.submodelElementList`),
-            "pi pi-table",
+            "icon-[mingcute--table-2-line]",
             options,
             AasSubmodelElements.SubmodelElementList,
             deps,
@@ -295,7 +295,7 @@ function buildMoveColumnMenuItems(
   return [
     {
       label: translate("common.moveLeft"),
-      icon: "pi pi-arrow-left",
+      icon: "icon-[mingcute--arrow-left-line]",
       disabled: !!disableColumnEditing || position <= 0,
       command: async () => {
         await deps.onReorderColumn(column, position - 1, groupIdShort);
@@ -303,7 +303,7 @@ function buildMoveColumnMenuItems(
     },
     {
       label: translate("common.moveRight"),
-      icon: "pi pi-arrow-right",
+      icon: "icon-[mingcute--arrow-right-line]",
       disabled: !!disableColumnEditing || position >= containerLength - 1,
       command: async () => {
         await deps.onReorderColumn(column, position + 1, groupIdShort);
@@ -316,7 +316,7 @@ function modifyColumnMenuItem(column: Column, deps: TableMenuDeps) {
   const { translate, openDrawer, pathToList, disableColumnEditing } = deps;
   return {
     label: translate(`common.edit`),
-    icon: "pi pi-pencil",
+    icon: "icon-[mingcute--pencil-line]",
     disabled: disableColumnEditing,
     command: (_event: MenuItemCommandEvent) => {
       openDrawer({
@@ -339,7 +339,7 @@ function removeColumnMenuItem(column: Column, deps: TableMenuDeps) {
 
   return {
     label: removeLabel,
-    icon: "pi pi-trash",
+    icon: "icon-[mingcute--delete-2-line]",
     disabled: disableColumnDeletion,
     command: async () => {
       openConfirm({
@@ -347,7 +347,7 @@ function removeColumnMenuItem(column: Column, deps: TableMenuDeps) {
           ? translate(`${translateTablePrefix}.removeGroupColumn`)
           : translate(`${translateTablePrefix}.removeColumn`),
         header: removeLabel,
-        icon: "pi pi-info-circle",
+        icon: "icon-[mingcute--information-line]",
         rejectLabel: cancelLabel,
         rejectProps: {
           label: cancelLabel,
@@ -371,7 +371,7 @@ function createGroupFromColumnMenuItem(column: Column, deps: TableMenuDeps): Men
   const label = translate(`${translateTablePrefix}.newGroup`);
   return {
     label,
-    icon: "pi pi-plus",
+    icon: "icon-[mingcute--add-line]",
     disabled: !!disableColumnEditing,
     command: (_event: MenuItemCommandEvent) => {
       openDrawer({
@@ -398,7 +398,7 @@ function modifySubColumnMenuItem(
   const { translate, openDrawer, pathToList, disableColumnEditing } = deps;
   return {
     label: translate(`common.edit`),
-    icon: "pi pi-pencil",
+    icon: "icon-[mingcute--pencil-line]",
     disabled: disableColumnEditing,
     command: (_event: MenuItemCommandEvent) => {
       openDrawer({
@@ -424,13 +424,13 @@ function removeFromGroupMenuItem(
   const cancelLabel = translate("common.cancel");
   return {
     label: removeLabel,
-    icon: "pi pi-sign-out",
+    icon: "icon-[mingcute--exit-line]",
     disabled: disableColumnDeletion,
     command: async () => {
       openConfirm({
         message: translate(`${translateTablePrefix}.removeFromGroupConfirm`),
         header: removeLabel,
-        icon: "pi pi-info-circle",
+        icon: "icon-[mingcute--information-line]",
         rejectLabel: cancelLabel,
         rejectProps: { label: cancelLabel, severity: "secondary", outlined: true },
         acceptProps: { label: removeLabel, severity: "danger" },
@@ -451,12 +451,17 @@ function buildAddColumnLeftRightSections(
   return [
     {
       label: translate(`${translateTablePrefix}.addColumnLeft`),
-      items: buildAllColumnTypeMenuItems("pi pi-arrow-left", { position }, deps, groupIdShort),
+      items: buildAllColumnTypeMenuItems(
+        "icon-[mingcute--arrow-left-line]",
+        { position },
+        deps,
+        groupIdShort,
+      ),
     },
     {
       label: translate(`${translateTablePrefix}.addColumnRight`),
       items: buildAllColumnTypeMenuItems(
-        "pi pi-arrow-right",
+        "icon-[mingcute--arrow-right-line]",
         { position: position + 1 },
         deps,
         groupIdShort,
@@ -473,7 +478,7 @@ function buildTopLevelColumnMenu(
   const { translate, errorHandlingStore, disableColumnEditing } = deps;
 
   if (!options.addColumnActions) {
-    return buildAllColumnTypeMenuItems("pi pi-arrow-right", options, deps);
+    return buildAllColumnTypeMenuItems("icon-[mingcute--arrow-right-line]", options, deps);
   }
 
   const position = options.position ?? 0;
@@ -505,7 +510,7 @@ function buildTopLevelColumnMenu(
         items: [
           ...groups.map((group) => ({
             label: group.label,
-            icon: "pi pi-objects-column",
+            icon: "icon-[mingcute--layout-line]",
             disabled: !!disableColumnEditing,
             command: async () => {
               await deps.onMoveColumnToGroup(column, group.idShort);
@@ -536,7 +541,7 @@ function buildGroupHeaderMenu(
 
   const subColPosition = groupColumn.children?.length ?? 0;
   const subColMenuItems = buildAllColumnTypeMenuItems(
-    "pi pi-arrow-right",
+    "icon-[mingcute--arrow-right-line]",
     { position: subColPosition },
     deps,
     groupIdShort,
@@ -620,13 +625,13 @@ function removeRowMenuItem(rowIndex: number, rowsLength: number, deps: TableMenu
   const cancelLabel = translate("common.cancel");
   return {
     label: removeLabel,
-    icon: "pi pi-trash",
+    icon: "icon-[mingcute--delete-2-line]",
     disabled: disableRowDeletion || rowsLength <= 1,
     command: async () => {
       openConfirm({
         message: translate(`${translateTablePrefix}.removeRow`),
         header: removeLabel,
-        icon: "pi pi-info-circle",
+        icon: "icon-[mingcute--information-line]",
         rejectLabel: cancelLabel,
         rejectProps: {
           label: cancelLabel,
@@ -657,7 +662,7 @@ export function buildRowMenu(
   return [
     {
       label: translate(`${translateTablePrefix}.addRowAbove`),
-      icon: "pi pi-arrow-up",
+      icon: "icon-[mingcute--arrow-up-line]",
       command: async () => {
         await deps.onAddRow(options);
       },
@@ -665,7 +670,7 @@ export function buildRowMenu(
     },
     {
       label: translate(`${translateTablePrefix}.addRowBelow`),
-      icon: "pi pi-arrow-down",
+      icon: "icon-[mingcute--arrow-down-line]",
       command: async () => {
         await deps.onAddRow({
           position: options.position !== undefined ? options.position + 1 : rowsLength,
@@ -676,7 +681,7 @@ export function buildRowMenu(
     removeRowMenuItem(options.position ?? 0, rowsLength, deps),
     {
       label: translate(`${translateTablePrefix}.clearRowValues`),
-      icon: "pi pi-eraser",
+      icon: "icon-[mingcute--eraser-line]",
       disabled: deps.disableRowValueEditing,
       command: async () => {
         await deps.onClearRow(options.position ?? 0);

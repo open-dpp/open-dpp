@@ -346,7 +346,7 @@ describe("column menu commands delegate to the injected callbacks", () => {
     });
     const menu = buildColumnMenu({ addColumnActions: true, position: 0 }, [scalarColumn], deps);
     const actionsSection = menu!.find((item) => item.label === "common.actions");
-    const removeItem = actionsSection!.items!.find((item) => item.icon === "pi pi-trash");
+    const removeItem = actionsSection!.items!.find((item) => item.label === "common.remove");
     await (removeItem!.command as any)();
     expect(deps.onRemoveColumn).toHaveBeenCalledWith(scalarColumn);
   });

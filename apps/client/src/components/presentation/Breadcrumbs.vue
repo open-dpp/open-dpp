@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { HomeIcon } from "@heroicons/vue/20/solid";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
@@ -53,7 +52,7 @@ function getLinkTarget(index: number) {
 <template>
   <div class="flex items-center justify-center gap-2">
     <router-link class="text-gray-400 hover:text-gray-500" :to="{ path: route.path }">
-      <HomeIcon aria-hidden="true" class="h-5 w-5 shrink-0" />
+      <span aria-hidden="true" class="icon-[mingcute--home-3-line] block h-5 w-5 shrink-0" />
       <span class="sr-only">{{ t("common.home") }}</span>
     </router-link>
     <div

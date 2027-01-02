@@ -12,11 +12,9 @@
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.32",
-    "@heroicons/vue": "^2.2.0",
     "@open-dpp/api-client": "workspace:*",
     "@open-dpp/dto": "workspace:*",
     "@open-dpp/permission": "workspace:*",
-    "@primeicons/vue": "^8.1.0",
     "@primeuix/themes": "^2.0.3",
     "@tailwindcss/aspect-ratio": "^0.4.2",
     "@tailwindcss/forms": "^0.5.11",
@@ -31,7 +29,6 @@
     "marked": "^18.4.5",
     "motion": "^15.0.3",
     "pinia": "^3.0.4",
-    "primeicons": "^7.0.0",
     "primevue": "^4.5.5",
     "socket.io-client": "^4.8.4",
     "ts-pattern": "^5.9.2",
@@ -44,6 +41,8 @@
     "zod-vue-i18n": "^0.0.11"
   },
   "devDependencies": {
+    "@iconify-json/mingcute": "^1.2.10",
+    "@iconify/tailwind4": "^1.2.3",
     "@open-dpp/testing": "workspace:*",
     "@primevue/auto-import-resolver": "^4.5.5",
     "@tailwindcss/postcss": "^4.3.5",

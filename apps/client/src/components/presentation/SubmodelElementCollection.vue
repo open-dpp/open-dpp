@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { ChevronRightIcon } from "@heroicons/vue/16/solid";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useSubmodelTree } from "../../composables/submodel-tree";
@@ -36,6 +35,6 @@ const { t } = useI18n();
     class="text-primary-600 hover:text-primary-700 mt-1 inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
   >
     <span>{{ t("presentation.moreInfo") }}</span>
-    <ChevronRightIcon class="size-4 shrink-0" aria-hidden="true" />
+    <span class="icon-[mingcute--right-line] size-4 shrink-0" aria-hidden="true" />
   </router-link>
 </template>

@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { PlusCircleIcon } from "@heroicons/vue/20/solid";
 import { onMounted } from "vue";
 
 import { useI18n } from "vue-i18n";
@@ -51,7 +50,7 @@ function setOrganization(organizationId: string) {
       type="button"
       class="bg-primary-500 hover:bg-primary-600 flex items-center rounded-sm p-2 text-white"
     >
-      <PlusCircleIcon class="size-5" />
+      <span class="icon-[mingcute--add-circle-line] size-5" aria-hidden="true" />
       <span v-if="organizationsStore.organizations.length <= 1" class="text-md pl-1">{{
         t("organizations.new")
       }}</span>

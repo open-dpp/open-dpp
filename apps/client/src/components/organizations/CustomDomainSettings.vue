@@ -16,9 +16,9 @@ import CustomDomainHostnameField from "./CustomDomainHostnameField.vue";
 import CustomDomainReleaseDialog from "./CustomDomainReleaseDialog.vue";
 
 const STEP_ICONS: Record<CustomDomainStepState, string> = {
-  done: "pi pi-check-circle text-status-success",
-  open: "pi pi-clock text-ink-muted",
-  problem: "pi pi-exclamation-triangle text-status-danger",
+  done: "icon-[mingcute--check-circle-line] text-status-success",
+  open: "icon-[mingcute--time-line] text-ink-muted",
+  problem: "icon-[mingcute--alert-line] text-status-danger",
 };
 
 /** The custom domain once it is active, so that links use it, and null before. */
@@ -162,7 +162,7 @@ onMounted(load);
             <dd class="text-ink m-0 flex-1 font-mono break-all">{{ value }}</dd>
             <Button
               v-if="key !== 'type'"
-              icon="pi pi-copy"
+              icon="icon-[mingcute--copy-2-line]"
               severity="secondary"
               size="small"
               text
@@ -214,7 +214,7 @@ onMounted(load);
       <div class="flex flex-wrap gap-2">
         <Button
           type="button"
-          icon="pi pi-refresh"
+          icon="icon-[mingcute--refresh-2-line]"
           :label="t('organizations.customDomain.checkNow')"
           :loading="checking"
           data-testid="custom-domain-check"

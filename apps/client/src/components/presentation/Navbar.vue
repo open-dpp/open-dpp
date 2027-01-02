@@ -30,7 +30,7 @@ const { src } = useBrandingAnonymous(permalink);
     <template #start>
       <div class="flex items-center gap-2">
         <Button
-          icon="pi pi-bars"
+          icon="icon-[mingcute--menu-line]"
           text
           rounded
           class="md:hidden!"
@@ -46,7 +46,7 @@ const { src } = useBrandingAnonymous(permalink);
         <PresentationLanguageSelect />
         <Button
           v-if="hasPassport"
-          icon="pi pi-comments"
+          icon="icon-[mingcute--messages-square-line]"
           size="large"
           rounded
           :aria-label="t('presentation.chatWithAI')"

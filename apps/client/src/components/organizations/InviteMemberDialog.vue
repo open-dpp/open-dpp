@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { EnvelopeIcon } from "@heroicons/vue/24/outline";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Message from "primevue/message";
@@ -32,7 +31,7 @@ defineExpose({
   <Dialog modal v-model:visible="visible" :header="t('organizations.inviteUser')">
     <div>
       <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-green-100">
-        <EnvelopeIcon aria-hidden="true" class="size-6 text-green-600" />
+        <span aria-hidden="true" class="icon-[mingcute--mail-line] size-6 text-green-600" />
       </div>
       <div class="mt-3 text-center sm:mt-5">
         <div v-if="success" class="mt-3">

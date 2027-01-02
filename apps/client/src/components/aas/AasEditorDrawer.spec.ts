@@ -207,12 +207,12 @@ describe("AasEditorDrawer", () => {
   it("toggles between maximize and minimize when clicked", async () => {
     mountDrawer();
     await new Promise((resolve) => setTimeout(resolve));
-    const maximize = body().querySelector(".pi-window-maximize") as HTMLElement;
+    const maximize = body().querySelector('[data-cy="drawer-maximize"]') as HTMLElement;
     expect(maximize).toBeTruthy();
     maximize.dispatchEvent(new Event("click", { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve));
-    expect(body().querySelector(".pi-window-minimize")).toBeTruthy();
-    expect(body().querySelector(".pi-window-maximize")).toBeFalsy();
+    expect(body().querySelector('[data-cy="drawer-minimize"]')).toBeTruthy();
+    expect(body().querySelector('[data-cy="drawer-maximize"]')).toBeFalsy();
   });
 
   it("clicking Save calls the active sub-editor's submit()", async () => {

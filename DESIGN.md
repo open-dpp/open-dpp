@@ -310,10 +310,21 @@ Quiet and dependable: Aura defaults, no flourish.
 
 ### Navigation
 
-- **Sidebar:** groups headed by Label-sized gray text, with items in Body Strong. Each item has a 6px radius, 8px padding and a 24px Heroicons outline icon. The active and hover state is a Recessed Gray wash with Deep Ink text and icon; resting icons are subtle gray.
+- **Sidebar:** groups headed by Label-sized gray text, with items in Body Strong. Each item has a 6px radius, 8px padding and a 24px icon. The active and hover state is a Recessed Gray wash with Deep Ink text and icon; resting icons are subtle gray.
 - **Top bar:** breadcrumbs on the left (from `md` up), the user name and profile dropdown on the right.
 - **Passport Menubar:** translucent white with a hairline. Its menu items fold into a Drawer below `md`.
-- **Icons:** PrimeIcons (`pi pi-*`) inside PrimeVue controls, Heroicons outline in the shell navigation and top bar.
+
+### Icons
+
+One set: [MingCute](https://www.mingcute.com) (Apache-2.0), drawn through Iconify's Tailwind plugin. An icon is a class, `icon-[mingcute--<name>]`. Its CSS is generated at build time from `@iconify-json/mingcute`: there is no icon font and no icon component, and nothing is loaded at runtime.
+
+- **Use:** PrimeVue takes the class as the `icon` prop of a component and as the `icon` of a menu item (`icon="icon-[mingcute--delete-2-line]"`). Anywhere else it goes on an empty element with `aria-hidden="true"`.
+- **Names:** written out in full. Tailwind finds the classes by reading the source text, so a name put together at runtime draws nothing, and neither does a component that takes the name as a prop. `icons.spec.ts` fails on a name the set does not have.
+- **One name per meaning:** before adding an icon, search the client for the meaning and reuse its name (`delete-2-line` removes, `pencil-line` edits, `more-2-line` opens a row menu). For a new meaning, look the name up in the [set](https://icon-sets.iconify.design/mingcute/). MingCute names cannot be guessed: a clock is `time-line`, a database `cylinder-line`.
+- **Line and fill:** the `-line` variant everywhere. The `-fill` twin of the same name is only for an icon drawn smaller than 16px whose line form closes up, such as the 12px warning mark on a media preview.
+- **Size and color:** 1.25em by default, so 20px beside 16px text, because the drawing fills about three quarters of its box. `size-*` sets another size (24px in the sidebar). The color is the text color (`text-*`); `fill-*` and `stroke-*` do nothing.
+- **Busy:** `BUSY_ICON` (`lib/icons.ts`) is the spinner of a button that is working. It stands still under `prefers-reduced-motion`.
+- **PrimeVue's own icons** (sort arrows, checkmarks, the close button of a dialog) come from `@primevue/icons` and stay as they are.
 
 ### Data Tables
 

@@ -23,7 +23,7 @@ const rowMenuRef = ref();
 const rowMenuItems = ref<MenuItem[]>([
   {
     label: t("organizations.usage.setLimitsDialog.title"),
-    icon: "pi pi-database",
+    icon: "icon-[mingcute--cylinder-line]",
     command: () => emits("setLimits", activeRowId.value),
   },
 ]);
@@ -60,7 +60,7 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
       <template #body="{ data }">
         <div class="flex w-full justify-end">
           <Button
-            icon="pi pi-ellipsis-v"
+            icon="icon-[mingcute--more-2-line]"
             severity="secondary"
             text
             rounded
@@ -79,7 +79,7 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
           <InputGroupAddon>ID</InputGroupAddon>
           <InputText readonly :value="activeRowId" />
           <InputGroupAddon>
-            <Button icon="pi pi-copy" severity="secondary" @click="copyId" />
+            <Button icon="icon-[mingcute--copy-2-line]" severity="secondary" @click="copyId" />
           </InputGroupAddon>
         </InputGroup>
       </div>

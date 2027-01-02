@@ -3,18 +3,7 @@ import { useI18n } from "vue-i18n";
 import { useBranding } from "../../composables/branding";
 import { useRoute, useRouter } from "vue-router";
 import { useIndexStore } from "../../stores";
-import {
-  CubeIcon,
-  Square3Stack3DIcon,
-  UsersIcon,
-  Cog6ToothIcon,
-  BuildingOfficeIcon,
-  UserGroupIcon,
-  UserPlusIcon,
-  CircleStackIcon,
-} from "@heroicons/vue/24/outline";
-import { ChartBarIcon, CloudIcon, LinkIcon } from "@heroicons/vue/16/solid";
-import { computed, onMounted, type FunctionalComponent } from "vue";
+import { computed, onMounted } from "vue";
 import { authClient } from "../../auth-client";
 import { useStatusStore } from "../../stores/status";
 import LegalLinks from "../legal/LegalLinks.vue";
@@ -29,7 +18,8 @@ const router = useRouter();
 interface MenuItemInterface {
   name: string;
   to: string;
-  icon: FunctionalComponent;
+  /** The class of the icon, written out in full so that Tailwind finds it. */
+  icon: string;
   show: () => boolean;
 }
 
@@ -63,25 +53,25 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
         {
           name: `${t("passports.label", 2)}`,
           to: `/organizations/${indexStore.selectedOrganization}/passports`,
-          icon: CubeIcon,
+          icon: "icon-[mingcute--box-3-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
         {
           name: `${t("templates.label", 2)}`,
           to: `/organizations/${indexStore.selectedOrganization}/templates`,
-          icon: Square3Stack3DIcon,
+          icon: "icon-[mingcute--layers-2-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
         {
           name: t("integrations.integrations"),
           to: `/organizations/${indexStore.selectedOrganization}/integrations`,
-          icon: LinkIcon,
+          icon: "icon-[mingcute--link-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
         {
           name: t("analytics.analytics"),
           to: `/organizations/${indexStore.selectedOrganization}/analytics`,
-          icon: ChartBarIcon,
+          icon: "icon-[mingcute--chart-bar-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
       ],
@@ -92,25 +82,25 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
         {
           name: t("members.members"),
           to: `/organizations/${indexStore.selectedOrganization}/members`,
-          icon: UsersIcon,
+          icon: "icon-[mingcute--group-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
         {
           name: t("guestAccess.title"),
           to: `/organizations/${indexStore.selectedOrganization}/guests`,
-          icon: UserPlusIcon,
+          icon: "icon-[mingcute--user-add-line]",
           show: () => indexStore.selectedOrganization !== null && isOwner.value,
         },
         {
           name: t("organizations.settings.title"),
           to: `/organizations/${indexStore.selectedOrganization}`,
-          icon: Cog6ToothIcon,
+          icon: "icon-[mingcute--settings-3-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
         {
           name: t("organizations.usage.title"),
           to: `/organizations/${indexStore.selectedOrganization}/usage`,
-          icon: CircleStackIcon,
+          icon: "icon-[mingcute--cylinder-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
       ],
@@ -121,7 +111,7 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
         {
           name: t("media.media"),
           to: "/media",
-          icon: CloudIcon,
+          icon: "icon-[mingcute--cloud-line]",
           show: () => indexStore.selectedOrganization !== null,
         },
       ],
@@ -134,19 +124,19 @@ const navigation = computed<Array<MenuItemGroupInterface>>(() => {
         {
           name: t("organizations.admin.organizations"),
           to: "/admin/organizations",
-          icon: BuildingOfficeIcon,
+          icon: "icon-[mingcute--building-1-line]",
           show: () => role.value === "admin",
         },
         {
           name: t("organizations.admin.users"),
           to: "/admin/users",
-          icon: UserGroupIcon,
+          icon: "icon-[mingcute--group-3-line]",
           show: () => role.value === "admin",
         },
         {
           name: t("organizations.admin.settings"),
           to: "/admin/settings",
-          icon: Cog6ToothIcon,
+          icon: "icon-[mingcute--settings-3-line]",
           show: () => role.value === "admin",
         },
       ],
@@ -187,10 +177,10 @@ const { t } = useI18n();
                 ]"
                 :to="item.to"
               >
-                <component
-                  :is="item.icon"
+                <span
                   class="h-6 w-6 shrink-0"
                   :class="[
+                    item.icon,
                     item.to === route.path ? 'text-black' : 'text-gray-400 group-hover:text-black',
                   ]"
                   aria-hidden="true"

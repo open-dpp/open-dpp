@@ -70,7 +70,7 @@ const status = computed(() => model.value?.lastStatusChange.currentStatus);
 const permalinkActions = computed(() => [
   {
     label: t("permalink.list.label", 2),
-    icon: "pi pi-link",
+    icon: "icon-[mingcute--link-line]",
     command: () => {
       if (model.value?.id) {
         navigateTo("passportPermalinks", model.value.id);
@@ -79,7 +79,7 @@ const permalinkActions = computed(() => [
   },
   {
     label: t("uniqueProductIdentifiers.label", 2),
-    icon: "pi pi-barcode",
+    icon: "icon-[mingcute--barcode-line]",
     command: () => {
       if (model.value?.id) {
         navigateTo("passportUniqueProductIdentifiers", model.value.id);
@@ -96,7 +96,7 @@ const permalinkActions = computed(() => [
         <div class="flex gap-2">
           <Button
             v-if="status === DigitalProductDocumentStatusDto.Draft"
-            icon="pi pi-trash"
+            icon="icon-[mingcute--delete-2-line]"
             severity="danger"
             text
             :aria-label="t('common.remove')"
@@ -108,7 +108,7 @@ const permalinkActions = computed(() => [
               status === DigitalProductDocumentStatusDto.Draft ||
               status === DigitalProductDocumentStatusDto.Published
             "
-            icon="pi pi-folder-open"
+            icon="icon-[mingcute--folder-open-line]"
             severity="secondary"
             text
             :aria-label="t('status.archive')"
@@ -117,7 +117,7 @@ const permalinkActions = computed(() => [
           />
           <Button
             v-if="status === DigitalProductDocumentStatusDto.Archived"
-            icon="pi pi-undo"
+            icon="icon-[mingcute--back-line]"
             severity="secondary"
             text
             :aria-label="t('status.restore')"
@@ -125,7 +125,7 @@ const permalinkActions = computed(() => [
             @click="onRestoreButtonClicked(model)"
           />
           <Button
-            icon="pi pi-history"
+            icon="icon-[mingcute--history-anticlockwise-line]"
             text
             severity="secondary"
             :aria-label="t('activityHistory.label')"
@@ -143,14 +143,14 @@ const permalinkActions = computed(() => [
         <div class="flex items-center gap-2">
           <Button
             v-if="status === DigitalProductDocumentStatusDto.Draft"
-            icon="pi pi-megaphone"
+            icon="icon-[mingcute--announcement-line]"
             severity="secondary"
             :label="t('status.publish')"
             @click="onPublishButtonClicked(model)"
           />
           <SplitButton
             v-if="type === DigitalProductDocumentType.Passport"
-            icon="pi pi-qrcode"
+            icon="icon-[mingcute--qrcode-line]"
             severity="primary"
             :label="t('common.qrCode')"
             :model="permalinkActions"

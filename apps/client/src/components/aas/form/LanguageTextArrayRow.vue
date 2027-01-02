@@ -73,7 +73,7 @@ const fieldGroupClasses = computed(() => (props.multiline ? "flex flex-col gap-4
       :class="props.multiline ? 'self-start' : undefined"
       :data-cy="`remove-${props.dataCyPrefix}-${index}`"
       :aria-label="t('common.remove')"
-      icon="pi pi-trash"
+      icon="icon-[mingcute--delete-2-line]"
       severity="danger"
       rounded
       :disabled="props.disabled"

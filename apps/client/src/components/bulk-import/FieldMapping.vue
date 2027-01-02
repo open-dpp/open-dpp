@@ -44,7 +44,7 @@ const selectedTargetField = defineModel<IdShortPathOption | null>("selectedTarge
       </label>
       <Button
         class="col-span-1"
-        icon="pi pi-plus"
+        icon="icon-[mingcute--add-line]"
         aria-label="Add Mapping"
         :disabled="!selectedInputField || !selectedTargetField"
         @click="emits('onAddMapping')"

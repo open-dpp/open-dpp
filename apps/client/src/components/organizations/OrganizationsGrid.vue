@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { CheckIcon, Cog8ToothIcon } from "@heroicons/vue/20/solid";
 import Checkbox from "primevue/checkbox";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -95,9 +94,9 @@ function setOrganization(organizationId: string) {
                 class="flex flex-1 flex-row items-center justify-center gap-x-3 rounded-br-lg border border-transparent py-4 text-sm font-semibold text-gray-900"
                 @click="router.push(`/organizations/${organization.id}`)"
               >
-                <Cog8ToothIcon
+                <span
                   aria-hidden="true"
-                  class="size-5 text-gray-400 hover:text-blue-500"
+                  class="icon-[mingcute--settings-3-line] size-5 text-gray-400 hover:text-blue-500"
                 />
               </button>
             </div>
@@ -113,7 +112,10 @@ function setOrganization(organizationId: string) {
                   :data-cy="organization.id"
                   @click="setOrganization(organization.id)"
                 >
-                  <CheckIcon aria-hidden="true" class="size-5 text-gray-400" />
+                  <span
+                    aria-hidden="true"
+                    class="icon-[mingcute--check-line] size-5 text-gray-400"
+                  />
                   {{ t("common.select") }}
                 </button>
               </div>

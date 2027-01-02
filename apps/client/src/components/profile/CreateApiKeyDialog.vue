@@ -111,7 +111,7 @@ function close() {
           <InputText readonly :value="createdKey.key" data-testid="api-key-created-value" />
           <InputGroupAddon>
             <Button
-              icon="pi pi-copy"
+              icon="icon-[mingcute--copy-2-line]"
               severity="secondary"
               :aria-label="t('common.copy')"
               :title="t('common.copy')"
