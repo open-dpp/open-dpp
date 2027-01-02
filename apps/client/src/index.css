@@ -26,6 +26,8 @@
   --color-status-success: var(--status-success);
   --color-status-warning: var(--status-warning);
   --color-status-danger: var(--status-danger);
+  /* One turn in 2s, the pace of PrimeVue's own spinners. */
+  --animate-spin-slow: spin 2s linear infinite;
 }
 
 @plugin "@tailwindcss/forms";

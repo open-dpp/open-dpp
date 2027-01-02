@@ -28,7 +28,7 @@ function onMenuItemClick(item: PresentationMenuItem) {
             class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
             @click="onMenuItemClick(item)"
           >
-            <i :class="item.icon" class="text-base" />
+            <i :class="item.icon" class="text-base" aria-hidden="true" />
             {{ item.label }}
           </button>
         </li>

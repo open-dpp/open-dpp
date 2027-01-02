@@ -25,6 +25,17 @@ const internalUrl = ref<string | null>(null);
 const loading = ref<boolean>(!usesProvidedUrl.value);
 const url = computed(() => (usesProvidedUrl.value ? (props.objectUrl ?? null) : internalUrl.value));
 
+/** Stands in for a file that has no picture to show. */
+const placeholderIcon = computed(() => {
+  if (props.media.mimeType.startsWith("image/")) {
+    return "icon-[mingcute--pic-line]";
+  }
+  if (props.media.mimeType.startsWith("video/")) {
+    return "icon-[mingcute--video-line]";
+  }
+  return "icon-[mingcute--document-line]";
+});
+
 async function loadMedia(media: MediaInfo) {
   if (usesProvidedUrl.value) {
     return;
@@ -83,18 +94,8 @@ watch(
     />
     <div v-else class="flex h-full w-full items-center justify-center text-gray-400">
       <span
-        v-if="media.mimeType.startsWith('image/')"
-        class="icon-[mingcute--pic-line] h-1/3 w-1/3 mask-contain mask-center"
-        aria-hidden="true"
-      />
-      <span
-        v-else-if="media.mimeType.startsWith('video/')"
-        class="icon-[mingcute--video-line] h-1/3 w-1/3 mask-contain mask-center"
-        aria-hidden="true"
-      />
-      <span
-        v-else
-        class="icon-[mingcute--document-line] h-1/3 w-1/3 mask-contain mask-center"
+        :class="placeholderIcon"
+        class="h-1/3 w-1/3 mask-contain mask-center"
         aria-hidden="true"
       />
     </div>

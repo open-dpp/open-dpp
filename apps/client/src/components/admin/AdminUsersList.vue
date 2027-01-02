@@ -109,6 +109,8 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
             v-if="!data.emailVerified"
             v-tooltip.top="t('organizations.admin.emailNotVerified')"
             class="icon-[mingcute--warning-line] text-orange-500"
+            role="img"
+            :aria-label="t('organizations.admin.emailNotVerified')"
           />
         </div>
       </template>
