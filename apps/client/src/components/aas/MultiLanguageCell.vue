@@ -40,7 +40,7 @@ function save(newTexts: LanguageTextDto[]) {
     <InputGroupAddon v-if="additionalCount > 0">+{{ additionalCount }}</InputGroupAddon>
     <InputGroupAddon>
       <Button
-        icon="pi pi-pencil"
+        icon="icon-[mingcute--pencil-line]"
         severity="secondary"
         variant="text"
         :aria-label="`${t('common.edit')} ${props.header}`"

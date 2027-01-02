@@ -2,7 +2,6 @@
 import type { LocationQueryRaw } from "vue-router";
 import type { SubmodelElementResponseDto } from "@open-dpp/dto";
 import { AasSubmodelElements } from "@open-dpp/dto";
-import { ChevronRightIcon } from "@heroicons/vue/16/solid";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { childElementsOf } from "../../lib/presentation/table.ts";
@@ -31,7 +30,7 @@ function navigateToTable() {
     :label="t('presentation.table.rows')"
     v-tooltip.top="t('presentation.table.viewTable')"
     :aria-label="t('presentation.table.viewTable')"
-    icon="pi pi-table"
+    icon="icon-[mingcute--table-2-line]"
     :badge="rowCount.toFixed()"
     @click="navigateToTable"
     :disabled="rowCount === 0"

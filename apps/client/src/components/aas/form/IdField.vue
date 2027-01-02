@@ -39,7 +39,7 @@ onMounted(() => {
         <Button
           v-tooltip.top="'Generate Id'"
           :disabled="props.disabled"
-          icon="pi pi-sparkles"
+          icon="icon-[mingcute--sparkles-line]"
           severity="secondary"
           variant="text"
           @click="generateIdShort"

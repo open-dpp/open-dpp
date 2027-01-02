@@ -36,7 +36,7 @@ const rangeTo = computed(() =>
       <Button
         v-tooltip.top="t('pagination.firstPage')"
         :aria-label="t('pagination.firstPage')"
-        icon="pi pi-home"
+        icon="icon-[mingcute--home-3-line]"
         rounded
         text
         @click="emits('resetCursor')"
@@ -45,7 +45,7 @@ const rangeTo = computed(() =>
         v-tooltip.top="t('pagination.previousPage')"
         :aria-label="t('pagination.previousPage')"
         :disabled="!props.hasPrevious"
-        icon="pi pi-chevron-left"
+        icon="icon-[mingcute--left-line]"
         rounded
         text
         @click="emits('previousPage')"
@@ -70,7 +70,7 @@ const rangeTo = computed(() =>
     <Button
       v-tooltip.top="t('pagination.nextPage')"
       :aria-label="t('pagination.nextPage')"
-      icon="pi pi-chevron-right"
+      icon="icon-[mingcute--right-line]"
       rounded
       text
       :disabled="!props.hasNext"

@@ -34,9 +34,9 @@ export default defineConfig([
     },
     rules: {
       "shadcn/no-raw-colors": "error",
-      // PrimeIcons (`pi pi-*`) are loaded globally in main.ts.
-      "shadcn/no-unknown-classes": ["error", { allow: ["pi", "pi-*"] }],
-      "shadcn/no-arbitrary-values": "error",
+      "shadcn/no-unknown-classes": "error",
+      // An icon is written as `icon-[mingcute--<name>]`: the brackets hold its name, not a value.
+      "shadcn/no-arbitrary-values": ["error", { allow: ["icon-[mingcute--*]"] }],
       // PrimeVue sizes columns and dialogs through their `style` prop.
       "shadcn/no-inline-styles": [
         "error",

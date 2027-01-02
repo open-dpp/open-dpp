@@ -1,11 +1,5 @@
 <script lang="ts" setup>
 import type { MediaInfo } from "./MediaInfo.interface";
-import {
-  DocumentIcon,
-  ExclamationTriangleIcon,
-  PhotoIcon,
-  VideoCameraIcon,
-} from "@heroicons/vue/24/solid";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMediaStore } from "../../stores/media";
@@ -30,6 +24,17 @@ const usesProvidedUrl = computed(() => props.objectUrl !== undefined);
 const internalUrl = ref<string | null>(null);
 const loading = ref<boolean>(!usesProvidedUrl.value);
 const url = computed(() => (usesProvidedUrl.value ? (props.objectUrl ?? null) : internalUrl.value));
+
+/** Stands in for a file that has no picture to show. */
+const placeholderIcon = computed(() => {
+  if (props.media.mimeType.startsWith("image/")) {
+    return "icon-[mingcute--pic-line]";
+  }
+  if (props.media.mimeType.startsWith("video/")) {
+    return "icon-[mingcute--video-line]";
+  }
+  return "icon-[mingcute--document-line]";
+});
 
 async function loadMedia(media: MediaInfo) {
   if (usesProvidedUrl.value) {
@@ -88,16 +93,18 @@ watch(
       :preview="props.preview"
     />
     <div v-else class="flex h-full w-full items-center justify-center text-gray-400">
-      <PhotoIcon v-if="media.mimeType.startsWith('image/')" class="h-1/3 w-1/3" />
-      <VideoCameraIcon v-else-if="media.mimeType.startsWith('video/')" class="h-1/3 w-1/3" />
-      <DocumentIcon v-else class="h-1/3 w-1/3" />
+      <span
+        :class="placeholderIcon"
+        class="h-1/3 w-1/3 mask-contain mask-center"
+        aria-hidden="true"
+      />
     </div>
     <div
       v-if="url === null && !loading"
       class="absolute top-1 right-1 z-10 max-w-[80%] rounded bg-red-500 px-2 py-1 text-xs text-white shadow-sm"
     >
       <div class="flex flex-row items-center justify-center gap-1">
-        <ExclamationTriangleIcon class="h-3 w-3" />
+        <span class="icon-[mingcute--alert-fill] h-3 w-3" aria-hidden="true" />
         <span class="truncate">{{ t("file.notFound") }}</span>
       </div>
     </div>

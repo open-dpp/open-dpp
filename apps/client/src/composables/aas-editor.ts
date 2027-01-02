@@ -573,12 +573,12 @@ export function useAasEditor({
     submodelElementsToAdd.value = [
       buildPropertyEntry(
         translate(`${translatePrefix}.textField`),
-        "pi pi-align-left",
+        "icon-[mingcute--align-left-line]",
         DataTypeDef.String,
       ),
       {
         label: translate(`${translatePrefix}.multiLanguageTextField`),
-        icon: "pi pi-language",
+        icon: "icon-[mingcute--translate-2-line]",
         command: (_event: MenuItemCommandEvent) => {
           drawer.openDrawer({
             type: KeyTypes.MultiLanguageProperty,
@@ -593,28 +593,32 @@ export function useAasEditor({
       },
       buildPropertyEntry(
         translate(`${translatePrefix}.numberField`),
-        "pi pi-calculator",
+        "icon-[mingcute--counter-line]",
         DataTypeDef.Double,
       ),
       buildPropertyEntry(
         translate(`${translatePrefix}.booleanField`),
-        "pi pi-check-square",
+        "icon-[mingcute--checkbox-line]",
         DataTypeDef.Boolean,
       ),
       buildPropertyEntry(
         translate(`${translatePrefix}.dateField`),
-        "pi pi-calendar",
+        "icon-[mingcute--calendar-line]",
         DataTypeDef.Date,
       ),
       buildPropertyEntry(
         translate(`${translatePrefix}.dateTimeField`),
-        "pi pi-calendar-clock",
+        "icon-[mingcute--calendar-time-add-line]",
         DataTypeDef.DateTime,
       ),
-      buildPropertyEntry(translate(`${translatePrefix}.link`), "pi pi-link", DataTypeDef.AnyUri),
+      buildPropertyEntry(
+        translate(`${translatePrefix}.link`),
+        "icon-[mingcute--link-line]",
+        DataTypeDef.AnyUri,
+      ),
       {
         label: translate(`${translatePrefix}.file`),
-        icon: "pi pi-file-plus",
+        icon: "icon-[mingcute--file-new-line]",
         command: (_event: MenuItemCommandEvent) => {
           drawer.openDrawer({
             type: KeyTypes.File,
@@ -628,7 +632,7 @@ export function useAasEditor({
       },
       {
         label: translate(`${translatePrefix}.submodelElementCollection`),
-        icon: "pi pi-folder-plus",
+        icon: "icon-[mingcute--new-folder-line]",
         command: (_event: MenuItemCommandEvent) => {
           drawer.openDrawer({
             type: KeyTypes.SubmodelElementCollection,
@@ -643,7 +647,7 @@ export function useAasEditor({
       },
       {
         label: translate(`${translatePrefix}.submodelElementList`),
-        icon: "pi pi-table",
+        icon: "icon-[mingcute--table-2-line]",
         command: (_event: MenuItemCommandEvent) => {
           drawer.openDrawer({
             type: KeyTypes.SubmodelElementList,
@@ -681,7 +685,7 @@ export function useAasEditor({
     openConfirm({
       message: translate(`${translatePrefix}.removeSubmodelElement`),
       header: removeLabel,
-      icon: "pi pi-info-circle",
+      icon: "icon-[mingcute--information-line]",
       rejectLabel: cancelLabel,
       rejectProps: {
         label: cancelLabel,
@@ -719,7 +723,7 @@ export function useAasEditor({
     openConfirm({
       message: translate(`${translatePrefix}.removeSubmodel`),
       header: removeLabel,
-      icon: "pi pi-info-circle",
+      icon: "icon-[mingcute--information-line]",
       rejectLabel: cancelLabel,
       rejectProps: {
         label: cancelLabel,
@@ -831,7 +835,7 @@ export function useAasEditor({
       moveMenuItems.value = [
         {
           label: moveUpLabel,
-          icon: "pi pi-arrow-up",
+          icon: "icon-[mingcute--arrow-up-line]",
           disabled: !canMoveUp,
           command: async () => {
             await moveSubmodelTo(node.key as string, absolutePosition - 1);
@@ -839,7 +843,7 @@ export function useAasEditor({
         },
         {
           label: moveDownLabel,
-          icon: "pi pi-arrow-down",
+          icon: "icon-[mingcute--arrow-down-line]",
           disabled: !canMoveDown,
           command: async () => {
             await moveSubmodelTo(node.key as string, absolutePosition + 1);
@@ -859,7 +863,7 @@ export function useAasEditor({
     moveMenuItems.value = [
       {
         label: moveUpLabel,
-        icon: "pi pi-arrow-up",
+        icon: "icon-[mingcute--arrow-up-line]",
         disabled: index <= 0,
         command: async () => {
           await moveSubmodelElementTo(path, { position: index - 1 });
@@ -867,7 +871,7 @@ export function useAasEditor({
       },
       {
         label: moveDownLabel,
-        icon: "pi pi-arrow-down",
+        icon: "icon-[mingcute--arrow-down-line]",
         disabled: index >= siblings.length - 1,
         command: async () => {
           await moveSubmodelElementTo(path, { position: index + 1 });
@@ -880,7 +884,7 @@ export function useAasEditor({
         ? [
             {
               label: translate("common.moveTo"),
-              icon: "pi pi-sign-in",
+              icon: "icon-[mingcute--entrance-line]",
               command: () => {
                 moveDialog.openMoveToDialog(path);
               },

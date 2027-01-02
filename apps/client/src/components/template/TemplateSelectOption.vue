@@ -17,7 +17,7 @@ const popover = useTemplateRef<{ show: (event: Event) => void; hide: () => void 
   <div class="flex w-full min-w-0 items-center gap-2" data-cy="template-select-option">
     <span class="max-w-96 truncate text-xl xl:max-w-3/4">{{ option.label }}</span>
     <i
-      class="pi pi-info-circle text-muted-color"
+      class="icon-[mingcute--information-line] text-muted-color"
       role="img"
       :aria-label="t('notifications.info')"
       data-cy="template-select-option-info"

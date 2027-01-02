@@ -80,19 +80,19 @@ describe("usePresentationMenu", () => {
       expect(menuItems.value[2]).toEqual(
         expect.objectContaining({
           label: "auth.signin.button",
-          icon: "pi pi-sign-in",
+          icon: "icon-[mingcute--entrance-line]",
         }),
       );
       expect(menuItems.value[0]).toEqual(
         expect.objectContaining({
           label: "presentation.toPass",
-          icon: "pi pi-home",
+          icon: "icon-[mingcute--home-3-line]",
         }),
       );
       expect(menuItems.value[1]).toEqual(
         expect.objectContaining({
           label: "presentation.chatWithAI",
-          icon: "pi pi-comments",
+          icon: "icon-[mingcute--messages-square-line]",
         }),
       );
     });
@@ -118,8 +118,12 @@ describe("usePresentationMenu", () => {
         "presentation.backToApp",
         "user.logout",
       ]);
-      expect(menuItems.value[2]).toEqual(expect.objectContaining({ icon: "pi pi-arrow-left" }));
-      expect(menuItems.value[3]).toEqual(expect.objectContaining({ icon: "pi pi-sign-out" }));
+      expect(menuItems.value[2]).toEqual(
+        expect.objectContaining({ icon: "icon-[mingcute--arrow-left-line]" }),
+      );
+      expect(menuItems.value[3]).toEqual(
+        expect.objectContaining({ icon: "icon-[mingcute--exit-line]" }),
+      );
     });
 
     it("has no backToApp for a signed-in user without any organization, but profile and logout", () => {

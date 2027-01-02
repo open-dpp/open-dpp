@@ -62,7 +62,7 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
   const items: MenuItem[] = [
     {
       label: t("organizations.admin.inviteToOrganizationDialog.title"),
-      icon: "pi pi-building",
+      icon: "icon-[mingcute--building-1-line]",
       command: () => emits("inviteToOrg", row.email),
     },
   ];
@@ -71,19 +71,19 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
     if (!isSelf) {
       items.push({
         label: t("organizations.admin.changeRoleDialog.title"),
-        icon: "pi pi-shield",
+        icon: "icon-[mingcute--shield-line]",
         command: () => emits("changeRole", row.id, row.email, row.role),
       });
       items.push({
         label: t("organizations.admin.resendPasswordReset.action"),
-        icon: "pi pi-envelope",
+        icon: "icon-[mingcute--mail-line]",
         command: () => emits("resendPasswordReset", row.id, row.email),
       });
     }
     if (!row.emailVerified) {
       items.push({
         label: t("organizations.admin.resendVerificationEmail.action"),
-        icon: "pi pi-verified",
+        icon: "icon-[mingcute--certificate-line]",
         command: () => emits("resendVerificationEmail", row.id, row.email),
       });
     }
@@ -108,7 +108,9 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
           <i
             v-if="!data.emailVerified"
             v-tooltip.top="t('organizations.admin.emailNotVerified')"
-            class="pi pi-exclamation-circle text-orange-500"
+            class="icon-[mingcute--warning-line] text-orange-500"
+            role="img"
+            :aria-label="t('organizations.admin.emailNotVerified')"
           />
         </div>
       </template>
@@ -124,7 +126,7 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
       <template #body="{ data }">
         <div class="flex w-full justify-end">
           <Button
-            icon="pi pi-ellipsis-v"
+            icon="icon-[mingcute--more-2-line]"
             severity="secondary"
             text
             rounded
@@ -143,7 +145,7 @@ function toggleRowMenu(event: Event, row: (typeof rows.value)[number]) {
           <InputGroupAddon>{{ t("common.id") }}</InputGroupAddon>
           <InputText readonly :value="activeRowId" />
           <InputGroupAddon>
-            <Button icon="pi pi-copy" severity="secondary" @click="copyId" />
+            <Button icon="icon-[mingcute--copy-2-line]" severity="secondary" @click="copyId" />
           </InputGroupAddon>
         </InputGroup>
       </div>

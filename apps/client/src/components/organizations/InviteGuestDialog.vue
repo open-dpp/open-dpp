@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { GuestRoleDtoType } from "@open-dpp/dto";
-import { EnvelopeIcon } from "@heroicons/vue/24/outline";
 import { GuestRoleDto } from "@open-dpp/dto";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
@@ -55,7 +54,7 @@ defineExpose({ open });
 <template>
   <Dialog v-model:visible="visible" modal class="w-3/4" :header="t('guestAccess.invite')">
     <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-green-100">
-      <EnvelopeIcon aria-hidden="true" class="size-6 text-green-600" />
+      <span aria-hidden="true" class="icon-[mingcute--mail-line] size-6 text-green-600" />
     </div>
     <div class="mt-3 text-center sm:mt-5">
       <div v-if="success" class="mt-3">

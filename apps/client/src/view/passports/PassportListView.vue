@@ -228,7 +228,7 @@ onMounted(async () => {
     </template>
     <template #actions="{ item, goToItem }">
       <Button
-        icon="pi pi-qrcode"
+        icon="icon-[mingcute--qrcode-line]"
         severity="info"
         :aria-label="t('common.qrCode')"
         :title="t('common.qrCode')"
@@ -236,7 +236,7 @@ onMounted(async () => {
       />
       <Button
         v-if="!isArchived(item)"
-        icon="pi pi-pencil"
+        icon="icon-[mingcute--pencil-line]"
         severity="primary"
         :aria-label="t('common.edit')"
         :title="t('common.edit')"
@@ -244,14 +244,14 @@ onMounted(async () => {
       />
       <Button
         v-if="isArchived(item)"
-        icon="pi pi-eye"
+        icon="icon-[mingcute--eye-2-line]"
         severity="primary"
         :aria-label="t('common.view')"
         :title="t('common.view')"
         @click="goToItem(item)"
       />
       <Button
-        icon="pi pi-download"
+        icon="icon-[mingcute--download-2-line]"
         severity="secondary"
         :aria-label="t('common.exportPassport')"
         :title="t('common.exportPassport')"

@@ -70,7 +70,7 @@ export function useDigitalProductDocument(type: DigitalProductDocumentTypeType) 
     confirm.require({
       message: t(`${prefix}.publishConfirm`),
       header: publishLabel,
-      icon: "pi pi-info-circle",
+      icon: "icon-[mingcute--information-line]",
       rejectLabel: cancelLabel,
       rejectProps: {
         label: cancelLabel,
@@ -95,7 +95,7 @@ export function useDigitalProductDocument(type: DigitalProductDocumentTypeType) 
     confirm.require({
       message: t(`${prefix}.delete`),
       header: removeLabel,
-      icon: "pi pi-info-circle",
+      icon: "icon-[mingcute--information-line]",
       rejectLabel: cancelLabel,
       rejectProps: {
         label: cancelLabel,

@@ -145,7 +145,7 @@ async function onDelete(permalink: PermalinkPublicDto) {
   confirm.require({
     message: deleteMessage(permalink, t("permalink.list.deleteConfirmMessage")),
     header: t("permalink.list.deleteConfirmHeader"),
-    icon: "pi pi-info-circle",
+    icon: "icon-[mingcute--information-line]",
     rejectLabel: t("common.cancel"),
     rejectProps: { label: t("common.cancel"), severity: "secondary", outlined: true },
     acceptProps: { label: t("permalink.list.delete"), severity: "danger" },
@@ -242,7 +242,7 @@ onMounted(async () => {
           <div class="flex gap-1">
             <Button
               v-if="canMakeOfficial(data)"
-              icon="pi pi-star"
+              icon="icon-[mingcute--star-line]"
               severity="secondary"
               :aria-label="t('permalink.list.makeOfficial')"
               :title="t('permalink.list.makeOfficial')"
@@ -251,7 +251,7 @@ onMounted(async () => {
             />
 
             <Button
-              icon="pi pi-qrcode"
+              icon="icon-[mingcute--qrcode-line]"
               severity="info"
               :aria-label="t('common.qrCode')"
               :title="t('common.qrCode')"
@@ -260,7 +260,7 @@ onMounted(async () => {
             />
 
             <Button
-              icon="pi pi-pencil"
+              icon="icon-[mingcute--pencil-line]"
               severity="primary"
               :aria-label="t('common.edit')"
               :title="t('common.edit')"
@@ -270,7 +270,7 @@ onMounted(async () => {
 
             <Button
               v-if="canDelete(data)"
-              icon="pi pi-trash"
+              icon="icon-[mingcute--delete-2-line]"
               severity="danger"
               :aria-label="t('permalink.list.delete')"
               :title="t('permalink.list.delete')"

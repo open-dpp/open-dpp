@@ -17,7 +17,7 @@ const { t } = useI18n();
     <Button
       v-tooltip.top="t('common.edit')"
       size="small"
-      icon="pi pi-pencil"
+      icon="icon-[mingcute--pencil-line]"
       :aria-label="t('common.edit')"
       :disabled="props.disabled"
       @click.prevent="emit('edit')"
@@ -26,7 +26,7 @@ const { t } = useI18n();
       v-if="props.removable"
       v-tooltip.bottom="t('common.remove')"
       size="small"
-      icon="pi pi-trash"
+      icon="icon-[mingcute--delete-2-line]"
       severity="danger"
       :aria-label="t('common.remove')"
       :disabled="props.disabled"

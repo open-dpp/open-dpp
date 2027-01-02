@@ -110,7 +110,7 @@ async function changeRole() {
     <div class="flex flex-col gap-5">
       <div class="flex items-center gap-3">
         <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-purple-100">
-          <i class="pi pi-user text-purple-600" aria-hidden="true" />
+          <i class="icon-[mingcute--user-3-line] text-purple-600" aria-hidden="true" />
         </div>
         <div class="min-w-0">
           <p class="truncate text-sm font-medium text-gray-900">

@@ -73,7 +73,7 @@ function onMoveImageDown(image: MediaInfo) {
             data-cy="add-image"
             data-testid="galleria-add-image"
             :aria-label="t('common.add')"
-            icon="pi pi-plus"
+            icon="icon-[mingcute--add-line]"
             rounded
             raised
             @click="openMediaModal = true"
@@ -95,7 +95,7 @@ function onMoveImageDown(image: MediaInfo) {
         <template #body="{ data, index }">
           <div class="flex items-center justify-end gap-2 rounded-md">
             <Button
-              icon="pi pi-pencil"
+              icon="icon-[mingcute--pencil-line]"
               :data-cy="`modify-media-${data.mediaInfo.id}`"
               :aria-label="t('common.edit')"
               severity="primary"
@@ -103,7 +103,7 @@ function onMoveImageDown(image: MediaInfo) {
               @click="onModifyImage(data.mediaInfo)"
             />
             <Button
-              icon="pi pi-chevron-up"
+              icon="icon-[mingcute--up-line]"
               :data-cy="`move-media-${data.mediaInfo.id}-up`"
               :aria-label="t('common.moveUp')"
               severity="secondary"
@@ -112,7 +112,7 @@ function onMoveImageDown(image: MediaInfo) {
               @click="onMoveImageUp(data.mediaInfo)"
             />
             <Button
-              icon="pi pi-chevron-down"
+              icon="icon-[mingcute--down-line]"
               :data-cy="`move-media-${data.mediaInfo.id}-down`"
               :aria-label="t('common.moveDown')"
               severity="secondary"
@@ -121,7 +121,7 @@ function onMoveImageDown(image: MediaInfo) {
               @click="onMoveImageDown(data.mediaInfo)"
             />
             <Button
-              icon="pi pi-trash"
+              icon="icon-[mingcute--delete-2-line]"
               :data-cy="`delete-media-${data.mediaInfo.id}`"
               :aria-label="t('common.remove')"
               severity="danger"

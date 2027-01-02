@@ -88,14 +88,14 @@ export function usePresentationMenu() {
       ? [
           {
             label: t("presentation.toPass"),
-            icon: "pi pi-home",
+            icon: "icon-[mingcute--home-3-line]",
             command: () => {
               navigateToPassportView();
             },
           },
           {
             label: t("presentation.chatWithAI"),
-            icon: "pi pi-comments",
+            icon: "icon-[mingcute--messages-square-line]",
             command: () => {
               navigateToAiChat();
             },
@@ -110,7 +110,7 @@ export function usePresentationMenu() {
           ? [
               {
                 label: t("presentation.backToApp"),
-                icon: "pi pi-arrow-left",
+                icon: "icon-[mingcute--arrow-left-line]",
                 command: () => {
                   backToApp();
                 },
@@ -122,7 +122,7 @@ export function usePresentationMenu() {
           : [
               {
                 label: t("user.profile"),
-                icon: "pi pi-user",
+                icon: "icon-[mingcute--user-3-line]",
                 command: () => {
                   openProfile();
                 },
@@ -130,7 +130,7 @@ export function usePresentationMenu() {
             ]),
         {
           label: t("user.logout"),
-          icon: "pi pi-sign-out",
+          icon: "icon-[mingcute--exit-line]",
           command: () => {
             signOut();
           },
@@ -142,7 +142,7 @@ export function usePresentationMenu() {
       ...items,
       {
         label: t("auth.signin.button"),
-        icon: "pi pi-sign-in",
+        icon: "icon-[mingcute--entrance-line]",
         command: () => {
           signIn();
         },

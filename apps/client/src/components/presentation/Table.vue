@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { SubmodelElementCollectionResponseDto } from "@open-dpp/dto";
-import { ChevronLeftIcon } from "@heroicons/vue/16/solid";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
@@ -92,7 +91,7 @@ const parentQuery = computed(() =>
           :to="{ query: parentQuery, hash }"
           class="text-primary-600 hover:text-primary-700 mb-2 inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
         >
-          <ChevronLeftIcon class="size-4 shrink-0" aria-hidden="true" />
+          <span class="icon-[mingcute--left-line] size-4 shrink-0" aria-hidden="true" />
           <span>{{ t("presentation.table.backToParentTable") }}</span>
         </router-link>
       </div>

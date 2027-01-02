@@ -101,7 +101,12 @@ onMounted(async () => {
             @update:model-value="onPeriodChange"
           />
         </div>
-        <Button icon="pi pi-download" :label="t('common.download')" raised @click="downloadZip" />
+        <Button
+          icon="icon-[mingcute--download-2-line]"
+          :label="t('common.download')"
+          raised
+          @click="downloadZip"
+        />
       </div>
     </template>
     <Column field="header.createdAt" :header="t('activityHistory.createdAt')">

@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { MediaInfo } from "./MediaInfo.interface";
-import { PencilIcon, TrashIcon } from "@heroicons/vue/16/solid";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useMediaFile } from "../../composables/media-file";
@@ -60,14 +59,14 @@ watch(
             class="bg-primary-500/50 shrink rounded-sm p-2 hover:cursor-pointer"
             @click.prevent="openFileModal = true"
           >
-            <PencilIcon class="h-4 w-4" />
+            <span class="icon-[mingcute--pencil-line] block h-4 w-4" aria-hidden="true" />
           </button>
           <button
             v-if="model"
             class="shrink rounded-sm bg-red-200 p-2 hover:cursor-pointer"
             @click.prevent="model = null"
           >
-            <TrashIcon class="h-4 w-4" />
+            <span class="icon-[mingcute--delete-2-line] block h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>

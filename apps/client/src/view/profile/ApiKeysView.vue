@@ -111,7 +111,7 @@ function onRevoke(apiKey: ApiKeyDto) {
   confirm.require({
     message: t("user.apiKeys.revokeConfirmMessage"),
     header: t("user.apiKeys.revokeConfirmHeader"),
-    icon: "pi pi-info-circle",
+    icon: "icon-[mingcute--information-line]",
     rejectLabel: t("common.cancel"),
     rejectProps: { label: t("common.cancel"), severity: "secondary", outlined: true },
     acceptProps: { label: t("user.apiKeys.revoke"), severity: "danger" },
@@ -188,7 +188,7 @@ onMounted(async () => {
           <template #body="{ data }">
             <div class="flex gap-1">
               <Button
-                icon="pi pi-pencil"
+                icon="icon-[mingcute--pencil-line]"
                 severity="primary"
                 :aria-label="t('common.edit')"
                 :title="t('common.edit')"
@@ -196,7 +196,7 @@ onMounted(async () => {
                 @click="openRenameDialog(data)"
               />
               <Button
-                icon="pi pi-trash"
+                icon="icon-[mingcute--delete-2-line]"
                 severity="danger"
                 :aria-label="t('user.apiKeys.revoke')"
                 :title="t('user.apiKeys.revoke')"

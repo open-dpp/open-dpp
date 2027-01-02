@@ -159,14 +159,14 @@ onMounted(async () => {
     <Column :header="t('common.actions')">
       <template #body="{ data }">
         <Button
-          icon="pi pi-play"
+          icon="icon-[mingcute--play-line]"
           text
           :aria-label="t('integrations.bulkImport.runNow')"
           :title="t('integrations.bulkImport.runNow')"
           @click="openWizard(data)"
         />
         <Button
-          icon="pi pi-pencil"
+          icon="icon-[mingcute--pencil-line]"
           text
           :aria-label="t('common.edit')"
           :title="t('common.edit')"
@@ -174,7 +174,7 @@ onMounted(async () => {
           @click="onEditConfig(data)"
         />
         <Button
-          icon="pi pi-trash"
+          icon="icon-[mingcute--delete-2-line]"
           severity="danger"
           text
           :aria-label="t('integrations.bulkImport.delete')"

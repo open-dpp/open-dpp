@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { BuildingOfficeIcon } from "@heroicons/vue/24/outline";
 import Button from "primevue/button";
 import Message from "primevue/message";
 import Select from "primevue/select";
@@ -39,7 +38,7 @@ defineExpose({
   >
     <div>
       <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-blue-100">
-        <BuildingOfficeIcon aria-hidden="true" class="size-6 text-blue-600" />
+        <span aria-hidden="true" class="icon-[mingcute--building-1-line] size-6 text-blue-600" />
       </div>
       <div class="mt-3 text-center sm:mt-5">
         <p class="mt-1 text-sm text-gray-500">

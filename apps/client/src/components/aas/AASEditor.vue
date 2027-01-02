@@ -196,9 +196,13 @@ const editorContext = computed<AasEditorContext>(() => ({
 
 <template>
   <div class="flex flex-col gap-2">
-    <Message v-if="editingModeMessage" severity="info" icon="pi pi-lock" :closable="false">{{
-      editingModeMessage
-    }}</Message>
+    <Message
+      v-if="editingModeMessage"
+      severity="info"
+      icon="icon-[mingcute--lock-line]"
+      :closable="false"
+      >{{ editingModeMessage }}</Message
+    >
     <Card>
       <template #content>
         <div class="flex items-start justify-between gap-2">
@@ -231,7 +235,7 @@ const editorContext = computed<AasEditorContext>(() => ({
           </div>
           <Button
             v-if="canEditStructure"
-            icon="pi pi-pencil"
+            icon="icon-[mingcute--pencil-line]"
             severity="primary"
             :aria-label="t('common.edit')"
             :label="t('common.edit')"

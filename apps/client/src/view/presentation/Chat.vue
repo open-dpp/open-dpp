@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ChatBubbleOvalLeftEllipsisIcon, UserCircleIcon } from "@heroicons/vue/16/solid";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { onMounted, ref } from "vue";
@@ -47,14 +46,14 @@ function sanitizeMarkdown(text: string): string {
     <ul role="list" class="space-y-6">
       <li v-for="(message, messageIndex) in aiAgentStore.messages" :key="messageIndex">
         <div class="flex gap-2">
-          <UserCircleIcon
+          <span
             v-if="message.sender === Sender.User"
-            class="size-8 text-[#6EAED7]"
+            class="icon-[mingcute--user-4-line] size-8 text-[#6EAED7]"
             aria-hidden="true"
           />
-          <ChatBubbleOvalLeftEllipsisIcon
+          <span
             v-else-if="message.sender === Sender.Bot"
-            class="text-primary-500 size-8 dark:text-gray-400"
+            class="icon-[mingcute--chat-2-line] text-primary-500 size-8 dark:text-gray-400"
             aria-hidden="true"
           />
           <div
@@ -70,7 +69,7 @@ function sanitizeMarkdown(text: string): string {
       </li>
     </ul>
     <div class="flex gap-2">
-      <UserCircleIcon class="size-8 text-[#6EAED7]" aria-hidden="true" />
+      <span class="icon-[mingcute--user-4-line] size-8 text-[#6EAED7]" aria-hidden="true" />
       <textarea
         id="question"
         v-model="input"

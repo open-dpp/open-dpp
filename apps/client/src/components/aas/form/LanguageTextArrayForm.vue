@@ -69,7 +69,7 @@ function ignoreOptions(language: LanguageType): LanguageType[] {
         severity="secondary"
         :data-cy="`add-${props.dataCyPrefix}`"
         :aria-label="t('common.add')"
-        icon="pi pi-plus"
+        icon="icon-[mingcute--add-line]"
         :label="t('aasEditor.addLanguage')"
         :disabled="remainingLanguages.length === 0 || props.disabled"
         @click="

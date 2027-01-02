@@ -41,6 +41,9 @@ const i18n = createI18n({
       pagination: {
         footer: "{from} - {to} of {count}",
         footerWithTotal: "{from} - {to} of {total}",
+        firstPage: "First page",
+        previousPage: "Previous page",
+        nextPage: "Next page",
       },
     },
   },
@@ -263,11 +266,11 @@ describe("AasSubmodelTree", () => {
       previousPage,
       nextPage,
     });
-    await wrapper.get(".pi-home").trigger("click");
+    await wrapper.get('[aria-label="First page"]').trigger("click");
     expect(resetCursor).toHaveBeenCalled();
-    await wrapper.get(".pi-chevron-left").trigger("click");
+    await wrapper.get('[aria-label="Previous page"]').trigger("click");
     expect(previousPage).toHaveBeenCalled();
-    await wrapper.get(".pi-chevron-right").trigger("click");
+    await wrapper.get('[aria-label="Next page"]').trigger("click");
     expect(nextPage).toHaveBeenCalled();
   });
 

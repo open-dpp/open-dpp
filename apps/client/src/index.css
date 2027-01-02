@@ -26,12 +26,42 @@
   --color-status-success: var(--status-success);
   --color-status-warning: var(--status-warning);
   --color-status-danger: var(--status-danger);
+  /* One turn in 2s, the pace of PrimeVue's own spinners. */
+  --animate-spin-slow: spin 2s linear infinite;
 }
 
 @plugin "@tailwindcss/forms";
 @plugin "@tailwindcss/aspect-ratio";
+/*
+  Icons: `icon-[mingcute--<name>]`, see DESIGN.md. The drawing fills about three quarters
+  of its box, so the box is 1.25em by default: next to 16px text an icon is 20px.
+*/
+@plugin "@iconify/tailwind4" {
+  scale: 1.25;
+}
 
 @custom-variant dark (&:is(.dark *));
+
+/*
+  An icon is an empty element drawn through a mask. It has no content that keeps a flex
+  container from squeezing it, and a squeezed mask is a distorted icon.
+*/
+@layer base {
+  [class*="icon-[mingcute--"] {
+    flex-shrink: 0;
+  }
+}
+
+/*
+  The mask is filled with `background-color: currentColor`. Forced colors (Windows high
+  contrast) replaces that fill with the page background, which hides the icon, so it
+  takes the system text color there.
+*/
+@media (forced-colors: active) {
+  [class*="icon-[mingcute--"] {
+    background-color: CanvasText;
+  }
+}
 
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,

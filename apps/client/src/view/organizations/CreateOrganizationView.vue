@@ -4,10 +4,9 @@ import { useI18n } from "vue-i18n";
 import RingLoader from "../../components/navigation/RingLoader.vue";
 import CreateOrganizationForm from "../../components/organizations/CreateOrganizationForm.vue";
 import { useOrganizationCreationAccess } from "../../composables/organization-creation-access.ts";
+import { BUSY_ICON } from "../../lib/icons.ts";
 import { OrganizationCreationAccess } from "../../stores/instance-settings.ts";
 import ContentViewWrapper from "../ContentViewWrapper.vue";
-
-const BUSY_ICON = "pi pi-spinner pi-spin";
 
 const { t } = useI18n();
 const {

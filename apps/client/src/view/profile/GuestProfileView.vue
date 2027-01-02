@@ -15,7 +15,7 @@ const { backTarget, goBack, signOut } = useGuestProfile();
       <div class="mx-auto flex max-w-5xl items-center justify-between gap-2">
         <Button
           v-if="backTarget"
-          icon="pi pi-arrow-left"
+          icon="icon-[mingcute--arrow-left-line]"
           :label="t('user.backToPassport')"
           text
           data-testid="guest-profile-back"
@@ -23,7 +23,7 @@ const { backTarget, goBack, signOut } = useGuestProfile();
         />
         <span v-else />
         <Button
-          icon="pi pi-sign-out"
+          icon="icon-[mingcute--exit-line]"
           :label="t('user.logout')"
           text
           data-testid="guest-profile-sign-out"

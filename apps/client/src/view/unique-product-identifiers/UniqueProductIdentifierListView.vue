@@ -135,7 +135,7 @@ function onDeleteUpi(upi: UniqueProductIdentifierListItemDto) {
   confirm.require({
     message: upiDeleteMessage(upi, t("uniqueProductIdentifiers.list.deleteConfirmMessage")),
     header: t("uniqueProductIdentifiers.list.deleteConfirmHeader"),
-    icon: "pi pi-info-circle",
+    icon: "icon-[mingcute--information-line]",
     rejectLabel: t("common.cancel"),
     rejectProps: { label: t("common.cancel"), severity: "secondary", outlined: true },
     acceptProps: { label: t("uniqueProductIdentifiers.list.delete"), severity: "danger" },
@@ -210,7 +210,7 @@ onMounted(async () => {
           <div data-testid="upi-row-actions" class="flex gap-1">
             <Button
               v-if="data.permalink"
-              icon="pi pi-qrcode"
+              icon="icon-[mingcute--qrcode-line]"
               severity="info"
               :aria-label="t('common.qrCode')"
               :title="t('common.qrCode')"
@@ -222,7 +222,7 @@ onMounted(async () => {
                 (data.type === UniqueProductIdentifierType.GS1 && !data.permalink) ||
                 data.type === UniqueProductIdentifierType.OPEN_DPP_UUID
               "
-              icon="pi pi-link"
+              icon="icon-[mingcute--link-line]"
               severity="primary"
               :aria-label="t('uniqueProductIdentifiers.list.createPermalink')"
               :title="t('uniqueProductIdentifiers.list.createPermalink')"
@@ -231,7 +231,7 @@ onMounted(async () => {
             />
             <Button
               v-if="canDelete(data)"
-              icon="pi pi-trash"
+              icon="icon-[mingcute--delete-2-line]"
               severity="danger"
               :aria-label="t('uniqueProductIdentifiers.list.delete')"
               :title="t('uniqueProductIdentifiers.list.delete')"

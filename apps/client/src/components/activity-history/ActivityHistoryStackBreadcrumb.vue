@@ -32,7 +32,7 @@ function onNavigate() {
     <template v-for="(item, index) in props.items" :key="item.value">
       <i
         v-if="index > 0"
-        class="pi pi-angle-right shrink-0 text-xs text-gray-400"
+        class="icon-[mingcute--right-line] shrink-0 text-xs text-gray-400"
         aria-hidden="true"
       />
       <span

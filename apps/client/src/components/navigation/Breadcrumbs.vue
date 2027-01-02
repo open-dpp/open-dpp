@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { RouteRecordRaw } from "vue-router";
-import { HomeIcon } from "@heroicons/vue/20/solid";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
@@ -42,7 +41,7 @@ function isCurrent(record: RouteRecordRaw) {
       <li class="flex">
         <div class="flex items-center">
           <router-link class="text-gray-400 hover:text-gray-500" to="/">
-            <HomeIcon aria-hidden="true" class="h-5 w-5 shrink-0" />
+            <span aria-hidden="true" class="icon-[mingcute--home-3-line] block h-5 w-5 shrink-0" />
             <span class="sr-only">{{ t("common.home") }}</span>
           </router-link>
         </div>

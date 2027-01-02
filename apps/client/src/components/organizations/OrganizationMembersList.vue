@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import type { MemberDto } from "@open-dpp/api-client";
 import type { InvitationStatus } from "better-auth/plugins";
-import { UserCircleIcon } from "@heroicons/vue/24/solid";
 import { computed, onMounted, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { authClient } from "../../auth-client.ts";
@@ -121,7 +120,10 @@ onMounted(async () => {
       <template #body="{ data }: { data: MemberDto | InvitedMember }">
         <div class="flex items-center">
           <div class="h-11 w-11 shrink-0">
-            <UserCircleIcon class="h-11 w-11 rounded-full text-gray-700" />
+            <span
+              class="icon-[mingcute--user-4-line] block h-11 w-11 rounded-full text-gray-700"
+              aria-hidden="true"
+            />
           </div>
           <div v-if="isMember(data)" class="ml-4">
             <div class="font-medium text-gray-900">

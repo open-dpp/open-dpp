@@ -167,7 +167,7 @@ function removeRow(index: number) {
 
       <Button
         :data-testid="`gs1-data-attr-remove-${index}`"
-        icon="pi pi-times"
+        icon="icon-[mingcute--close-line]"
         severity="secondary"
         variant="text"
         size="small"

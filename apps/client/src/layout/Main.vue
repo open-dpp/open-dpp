@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { Bars3Icon } from "@heroicons/vue/24/outline";
 import { ref } from "vue";
 import { useLayoutStore } from "../stores/layout";
 import Breadcrumbs from "../components/navigation/Breadcrumbs.vue";
@@ -34,7 +33,7 @@ const sidebarOpen = ref(false);
           @click="sidebarOpen = true"
         >
           <span class="sr-only">Open sidebar</span>
-          <Bars3Icon aria-hidden="true" class="h-6 w-6" />
+          <span aria-hidden="true" class="icon-[mingcute--menu-line] block h-6 w-6" />
         </button>
 
         <!-- Separator -->
