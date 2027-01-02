@@ -1,5 +1,23 @@
 # @open-dpp/main
 
+## 7.20.3
+
+### Patch Changes
+
+- [#1628](https://github.com/open-dpp/open-dpp/pull/1628) [`5862892`](https://github.com/open-dpp/open-dpp/commit/5862892da399062ee19caafcdb3195ea785e0cf7) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `langchain` ^1.6.14 → ^1.6.16
+
+- [#1631](https://github.com/open-dpp/open-dpp/pull/1631) [`4c6721e`](https://github.com/open-dpp/open-dpp/commit/4c6721e42199167a0a769e9eb8edb51656d406a1) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/client: `jsdom` ^27.4.0 → ^31.3.0 (dev)
+  - @open-dpp/main: `jsdom` ^27.4.0 → ^31.3.0
+
+- [#1633](https://github.com/open-dpp/open-dpp/pull/1633) [`6cdf9f7`](https://github.com/open-dpp/open-dpp/commit/6cdf9f75f9dbcc0e061f1ac38aadb8db31e21e3a) Thanks [@renovate](https://github.com/apps/renovate)! - Update dependencies:
+  
+  - @open-dpp/main: `mjml-core` ^4.18.0 → ^5.4.1
+  - @open-dpp/main: `@types/mjml-core` ^4.15.2 → ^5.1.1 (dev)
+
 ## 7.20.2
 
 No changes in this release.
